@@ -292,6 +292,8 @@ class QuoteClientLink(BaseModel):
     first_opened_at: dt.datetime | None
     last_opened_at: dt.datetime | None
     can_revoke: bool
+    #: WAY-OUT: КП ещё ждёт отправки или ответа клиента, новая отправка даст новую ссылку
+    new_link_possible: bool
 
 
 class QuoteApprovalCard(BaseModel):

@@ -20,6 +20,7 @@ import { ReasonForm, ScanForm } from "./forms";
 import { actAcceptedOnBehalf, actNotSent, actStateKey } from "./model";
 import { SigningButton, signingHintKey } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
+import { actButton, useIsMain } from "./mainAction";
 
 function ActBody({
   card,
@@ -36,6 +37,7 @@ function ActBody({
   onReissue: () => void;
 }) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   const failedText = useFailedText();
   const { date } = useFormat();
   const { message } = App.useApp();
@@ -44,6 +46,7 @@ function ActBody({
   const act = card.act;
   const [returning, setReturning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [scanReady, setScanReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fail = (e: unknown) => {
@@ -69,6 +72,7 @@ function ActBody({
   const stateKey = actStateKey(act);
   // Пока акт не отправлен, главная кнопка экрана — «Отправить клиенту» в строке акта.
   const unsent = actNotSent(act);
+  const main = actButton(card, scanReady);
   // «Принят» без скана: сам клиент в кабинете или сотрудник записал приёмку заметкой — тексты разные.
   const staffNote = stateKey === "accepted" ? actAcceptedOnBehalf(card.journal) : null;
   return (
@@ -139,7 +143,8 @@ function ActBody({
               submit: t("act.scan.submit"),
               choose: t("act.scan.choose"),
             }}
-            primary={!unsent}
+            primary={isMain("act") && main === "scan"}
+            onReady={setScanReady}
             busy={scan.isPending}
             error={returning || cancelling ? null : error}
             onSubmit={(file) => {
@@ -157,7 +162,9 @@ function ActBody({
         </>
       ) : null}
 
-      {may("mark_accepted") ? <ActAcceptedButton objectId={objectId} primary={!unsent} /> : null}
+      {may("mark_accepted") ? (
+        <ActAcceptedButton objectId={objectId} primary={isMain("act") && main === "accepted"} />
+      ) : null}
 
       {may("reissue") ? (
         <div className="pf-fp-form">
@@ -167,7 +174,11 @@ function ActBody({
             </p>
           ) : null}
           <ActionRow>
-            <Button type="primary" disabled={busy} onClick={onReissue}>
+            <Button
+              type={isMain("act") && main === "reissue" ? "primary" : "default"}
+              disabled={busy}
+              onClick={onReissue}
+            >
               {t("act.action.reissue")}
             </Button>
           </ActionRow>
@@ -279,10 +290,11 @@ function ActBody({
 /** Кнопка строки «Акт»: выпустить акт — только через окно «Отправка» (кому он уйдёт, видно до нажатия). */
 export function ActIssueButton({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   return (
     <Button
       size="small"
-      type="primary"
+      type={isMain("act") ? "primary" : "default"}
       aria-label={t("card.documents.issueActLabel")}
       onClick={onOpen}
     >

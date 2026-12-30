@@ -35,7 +35,7 @@ import { StatusTag } from "../../../../shared/ui/StatusTag";
 import { useSheetPanel } from "../../../../shared/ui/useSheetPanel";
 import { ConfirmModal, FormSheet, ListTable, QueryGate } from "../common";
 import { changedFields, codeLabel } from "../diff";
-import { errorFields, fieldReasons } from "../errors";
+import { errorFields, fieldReasons, unplacedError } from "../errors";
 
 interface Values {
   place: BankPlace;
@@ -389,9 +389,7 @@ function BankAccountForm({
       formId={formId}
       submitLabel={t("save")}
       saving={mutation.isPending}
-      error={
-        mutation.error && errorFields(mutation.error).length === 0 ? mutation.error : undefined
-      }
+      error={unplacedError(mutation.error, EMPTY)}
       onCancel={onClose}
     >
       <Form<Values>

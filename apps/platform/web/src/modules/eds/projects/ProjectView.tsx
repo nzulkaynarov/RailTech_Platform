@@ -49,6 +49,7 @@ import { signingStep, actNotSent, partlyShipped } from "./model";
 import { doersSentence, holderNames } from "../../../features/capabilities/holders";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
 import { ActIssueButton, ActPanel } from "./ActPanel";
+import { claimOpen, mainActionOf, MainActionContext, useIsMain } from "./mainAction";
 import { type ActSendMode, ActSendWindow } from "./ActSendWindow";
 import { ContractCreateButton, ContractPanel } from "./ContractPanel";
 import { ContractSendWindow } from "./ContractSendWindow";
@@ -200,6 +201,7 @@ function InvoiceList({
   // WAY-TAILS-1: «Отправить» is the server's answer; where an issued invoice has none, say who sends it
   const sendHidden = card.invoices.some((invoice) => issued(invoice) && !invoice.can_send);
   const noteId = useId();
+  const isMain = useIsMain();
   // One phrase about who works with invoices, with the names of the card's own answer: the holders of the section are not
   // the server's rule, and two lists next to each other named different people. It stands for «send» and «sign» alike.
   const billers = card.who_can.create_invoice ?? [];
@@ -213,7 +215,11 @@ function InvoiceList({
       {invoice.can_send ? (
         <Button
           size="small"
-          type={invoice.sent_to_client ? "default" : "primary"}
+          type={
+            isMain(`invoice:${String(invoice.id)}`) && !invoice.sent_to_client
+              ? "primary"
+              : "default"
+          }
           aria-label={t(invoice.sent_to_client ? "invoice.resendLabel" : "invoice.sendLabel", {
             number: invoice.number,
           })}
@@ -383,6 +389,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
   const [sending, setSending] = useState<ProjectContract | null>(null);
   const [actSending, setActSending] = useState<ActSendMode | null>(null);
   const { t: tp } = useTranslation("payments");
+  const isMain = useIsMain();
   // Поиск ведёт к договору или акту его строкой в проекте: `?focus=contract:<id>|act:<id>`. Строка текущего договора/акта
   // выделяется только при совпадении id: у сделки их несколько, старый не должен подсветить текущий.
   const focus = useSearchParams()[0].get("focus");
@@ -507,7 +514,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
               act.can_send ? (
                 <Button
                   size="small"
-                  type={act.sent_to_client ? "default" : "primary"}
+                  type={isMain("act") && !act.sent_to_client ? "primary" : "default"}
                   aria-label={t(
                     act.sent_to_client ? "act.send.resendLabel" : "act.send.sendLabel",
                     {
@@ -606,7 +613,10 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
   const { date, qty } = useFormat();
   const f = card.fulfillment;
   const acceptable = card.delivery_lines.filter((line) => line.actions.includes("accept")).length;
-  const claimed = card.delivery_lines.filter((line) => line.actions.includes("settle")).length;
+  const claims = card.delivery_lines.filter((line) => line.actions.includes("settle"));
+  const claimed = claims.length;
+  // `NextStep` shows the single claim's button only while the delivery is being closed
+  const claimLead = claimed === 1 && card.delivery_closing != null ? undefined : claims[0]?.line_no;
   return (
     <Card size="small" title={<h2 className="pf-dec-title">{t("card.execution.title")}</h2>}>
       <Flex vertical gap="middle">
@@ -706,6 +716,7 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
                       line={line}
                       acceptAbove={acceptable === 1}
                       settleAbove={claimed === 1 && card.delivery_closing === "claim"}
+                      settleMain={line.line_no === claimLead}
                     />
                   </li>
                 ))}
@@ -798,64 +809,67 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
     );
   const note: ReactNode =
     card.step === "DONE" ? (
-      <p className="pf-proj-done">{t("card.doneNote")}</p>
+      // WAY-OUT: a completed project with an open claim says so — the claim still waits below
+      <p className="pf-proj-done">{t(claimOpen(card) ? "card.doneClaimNote" : "card.doneNote")}</p>
     ) : (
       <p className="pf-hint">{t("card.doneRule")}</p>
     );
   return (
-    <PageFrame layout="object">
-      <div className="pf-dec-page pf-overlay-aware">
-        <PageHeader
-          title={t("card.title", { number: card.number })}
-          subtitle={card.title}
-          extra={
-            <div className="pf-dec-row">
-              {problems.length > 0 ? (
-                // Один статус в шапке (СЦ-8): проблема важнее слова для клиента; где проект по пути — показывает шкала.
-                <StatusTag
-                  kind="projectProblem"
-                  status={leadingStatus("projectProblem", problems) ?? "no_contract"}
-                >
-                  {problems.map((p) => t(`problem.${p}`)).join(" · ")}
-                </StatusTag>
-              ) : (
-                <StatusTag kind="stage" status={card.step}>
-                  {headerWord()}
-                </StatusTag>
-              )}
-              {writer ? null : <StatusTag tone="default">{t("card.readOnly")}</StatusTag>}
-            </div>
-          }
-        />
-        <DoNotWorkStrip mark={card.do_not_work} />
-        <section className="pf-card pf-dec-steps" aria-label={t("card.steps")}>
-          <RequestSteps stage={card.step} number={card.request_number} />
-        </section>
-        {awaitingLine}
-        {signersLine}
-        {awaiting?.block ? (
-          <SigningBlockNote key={awaiting.block.signer.id} block={awaiting.block} />
-        ) : null}
-        {(card.deputy_visas ?? []).map((put) => (
-          <p
-            key={put.visa}
-            className="pf-dec-note pf-proj-awaiting"
-            data-testid="project-deputy-visa"
-          >
-            {t(`card.deputyVisa.${put.visa}`, {
-              by: put.by.name,
-              holder: put.on_behalf_of.name,
-            })}
-          </p>
-        ))}
-        {note}
-        <Documents card={card} objectId={objectId} />
-        <Execution card={card} objectId={objectId} />
-        <ProjectFactsTab card={card} />
-        <ProjectHistoryTab card={card} />
-        <SigningDecision id={signingId} onClose={closeSigning} onCard />
-      </div>
-    </PageFrame>
+    <MainActionContext.Provider value={mainActionOf(card, myAction !== undefined && !stalled)}>
+      <PageFrame layout="object">
+        <div className="pf-dec-page pf-overlay-aware">
+          <PageHeader
+            title={t("card.title", { number: card.number })}
+            subtitle={card.title}
+            extra={
+              <div className="pf-dec-row">
+                {problems.length > 0 ? (
+                  // Один статус в шапке (СЦ-8): проблема важнее слова для клиента; где проект по пути — показывает шкала.
+                  <StatusTag
+                    kind="projectProblem"
+                    status={leadingStatus("projectProblem", problems) ?? "no_contract"}
+                  >
+                    {problems.map((p) => t(`problem.${p}`)).join(" · ")}
+                  </StatusTag>
+                ) : (
+                  <StatusTag kind="stage" status={card.step}>
+                    {headerWord()}
+                  </StatusTag>
+                )}
+                {writer ? null : <StatusTag tone="default">{t("card.readOnly")}</StatusTag>}
+              </div>
+            }
+          />
+          <DoNotWorkStrip mark={card.do_not_work} />
+          <section className="pf-card pf-dec-steps" aria-label={t("card.steps")}>
+            <RequestSteps stage={card.step} number={card.request_number} />
+          </section>
+          {awaitingLine}
+          {signersLine}
+          {awaiting?.block ? (
+            <SigningBlockNote key={awaiting.block.signer.id} block={awaiting.block} />
+          ) : null}
+          {(card.deputy_visas ?? []).map((put) => (
+            <p
+              key={put.visa}
+              className="pf-dec-note pf-proj-awaiting"
+              data-testid="project-deputy-visa"
+            >
+              {t(`card.deputyVisa.${put.visa}`, {
+                by: put.by.name,
+                holder: put.on_behalf_of.name,
+              })}
+            </p>
+          ))}
+          {note}
+          <Documents card={card} objectId={objectId} />
+          <Execution card={card} objectId={objectId} />
+          <ProjectFactsTab card={card} />
+          <ProjectHistoryTab card={card} />
+          <SigningDecision id={signingId} onClose={closeSigning} onCard />
+        </div>
+      </PageFrame>
+    </MainActionContext.Provider>
   );
 }
 

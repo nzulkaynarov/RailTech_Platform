@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 from datetime import date as _date
+from types import SimpleNamespace
 
 import pytest
 from django.utils import timezone
@@ -252,3 +253,43 @@ def test_the_closed_link_row_asks_only_for_what_can_be_done(kind, status_code, a
     served = sender.get("/api/v1/notifications/").json()
     found = next(item for item in served.get("results", served) if item["id"] == row.pk)
     assert found["open_work"] is open_work
+
+
+@pytest.mark.parametrize(
+    ("kind", "status_code", "reason", "possible"),
+    [
+        ("contract", "DRAFT", None, True),  # revised after a rejection: goes to the client once more
+        ("contract", "REJECTED", None, True),
+        ("contract", "PENDING_CLIENT", None, True),
+        ("contract", "PENDING_MANAGER", None, False),  # accepted by the client: only our signature is left
+        ("contract", "SIGNED", None, False),
+        ("invoice", "ISSUED", None, True),
+        ("invoice", "PAID", None, True),  # a paid invoice can still be sent
+        ("invoice", "CANCELLED", None, False),
+        ("act", "ISSUED", None, True),
+        ("act", "DRAFT", "Wrong amount", True),  # returned by the client: issued again
+        ("act", "DRAFT", "", False),
+        ("act", "SIGNED", None, False),
+    ],
+)
+def test_the_list_says_whether_a_new_link_can_still_be_issued(kind, status_code, reason, possible, request, sender):
+    doc = request.getfixturevalue(kind)
+    mint(kind, doc)
+    _set_status(doc, status_code)
+    if reason is not None:
+        type(doc).objects.filter(pk=doc.pk).update(rejection_reason=reason)
+
+    assert sender.get(_url(kind, doc, "client-links")).json()["new_link_possible"] is possible
+    assert sender.post(_url(kind, doc, "revoke-client-links")).json()["new_link_possible"] is possible
+
+
+@pytest.mark.parametrize(
+    ("kind", "status", "possible"),
+    [
+        ("supplier_order", "sent", True),
+        ("supplier_order", "confirmed", False),
+        ("price_request", "sent", False),  # never sent twice
+    ],
+)
+def test_partner_documents_say_whether_a_new_link_can_be_issued(kind, status, possible):
+    assert doc_links.new_link_possible(kind, SimpleNamespace(status=status)) is possible

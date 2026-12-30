@@ -28,6 +28,8 @@ interface Props {
   resendInRow?: boolean;
   /** WAY-OUT-3: чего не хватает, чтобы отправить повторно; показывается, пока получатель ждёт ссылку */
   resendHint?: ReactNode;
+  /** The server's answer: a new link can still be issued, now or after the document's next step — asked before revoking */
+  newLinkPossible: boolean;
   /** Номер документа: им уведомление называет блок, который открыть (`?doc=вид:номер`) */
   number?: string;
 }
@@ -49,6 +51,7 @@ export function ClientLinkBlock({
   resendPrimary = false,
   resendInRow = false,
   resendHint,
+  newLinkPossible,
   number,
 }: Props) {
   const { t } = useTranslation("ui");
@@ -60,14 +63,15 @@ export function ClientLinkBlock({
   const fail = useActionError("ui", t("clientLink.failed"), { grantors: true });
   const confirmAction = useConfirmAction();
   const [busy, setBusy] = useState(false);
-
   const confirmRevoke = () => {
     confirmAction({
       action: t("clientLink.confirmAction"),
       object: t("clientLink.confirmObject", { context: kind }),
-      summary: t("clientLink.confirmText", {
-        context: partner ? "partner" : kind === "quote" ? "quote" : "",
-      }),
+      summary: newLinkPossible
+        ? t("clientLink.confirmText", {
+            context: partner ? "partner" : kind === "quote" ? "quote" : "",
+          })
+        : t("clientLink.confirmFinal", { context: kind }),
       danger: true,
       onConfirm: () => {
         setBusy(true);
@@ -97,24 +101,26 @@ export function ClientLinkBlock({
 
   // «Ссылки нет» — только у state=none; живая ссылка без срока — просто «действует».
   const line =
-    state === "revoked"
-      ? // «a new send gives a new link» is said only where the send stands below
-        t(
-          onResend
-            ? "clientLink.state.revoked"
-            : resendInRow && lost
-              ? "clientLink.state.revokedInRow"
-              : "clientLink.state.revokedPlain",
-          {
-            context: partner ? "partner" : "",
-            ...(onResend && kind === "quote" ? { context: "quote" } : {}),
-          },
-        )
-      : state !== "active"
-        ? t(`clientLink.state.${state}`)
-        : expiresAt
-          ? t("clientLink.state.active", { date: date(expiresAt, "date") })
-          : t("clientLink.state.activeNoDate");
+    state === "revoked" && !newLinkPossible
+      ? t("clientLink.state.revokedFinal", { context: kind })
+      : state === "revoked"
+        ? // «a new send gives a new link» is said only where the send stands below
+          t(
+            onResend
+              ? "clientLink.state.revoked"
+              : resendInRow && lost
+                ? "clientLink.state.revokedInRow"
+                : "clientLink.state.revokedPlain",
+            {
+              context: partner ? "partner" : "",
+              ...(onResend && kind === "quote" ? { context: "quote" } : {}),
+            },
+          )
+        : state !== "active"
+          ? t(`clientLink.state.${state}`)
+          : expiresAt
+            ? t("clientLink.state.active", { date: date(expiresAt, "date") })
+            : t("clientLink.state.activeNoDate");
   const several = rows.length > 1;
   const failed = rows.some((row) => row.failure);
   return (

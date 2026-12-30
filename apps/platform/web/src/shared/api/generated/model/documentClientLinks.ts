@@ -8,4 +8,6 @@ export interface DocumentClientLinks {
   links: DocumentClientLink[];
   /** Есть живая ссылка, и у сотрудника есть право отправлять этот документ */
   can_revoke: boolean;
+  /** Получателю ещё можно выпустить новую ссылку — сейчас или после следующего шага документа */
+  new_link_possible: boolean;
 }

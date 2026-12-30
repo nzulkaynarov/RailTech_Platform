@@ -126,7 +126,7 @@ export function patchOrderMock(number: string, patch: Partial<MockOrder>): void 
 const seg = (value: string) => encodeURIComponent(value);
 
 /** Ссылки партнёра документа: ушедший партнёру документ — одна живая ссылка контакту; черновик и не ушедший запрос — пусто. */
-function partnerLinksOf(state: MockStock, key: string, sent: boolean) {
+function partnerLinksOf(state: MockStock, key: string, sent: boolean, newLinkPossible: boolean) {
   const links = (state.partnerLinks ??= {})[key] ?? (sent ? [seedPartnerLink()] : []);
   return {
     links: links.map((l) => ({
@@ -140,6 +140,7 @@ function partnerLinksOf(state: MockStock, key: string, sent: boolean) {
       resend_due: l.state !== "active" && !links.some((o) => o.state === "active"),
     })),
     can_revoke: links.some((l) => l.state === "active"),
+    new_link_possible: newLinkPossible,
   };
 }
 
@@ -154,7 +155,12 @@ function seedPartnerLink(): MockPartnerLink {
   };
 }
 
-function revokePartnerLinks(state: MockStock, key: string, sent: boolean) {
+function revokePartnerLinks(
+  state: MockStock,
+  key: string,
+  sent: boolean,
+  newLinkPossible: boolean,
+) {
   const current = (state.partnerLinks ??= {})[key] ?? (sent ? [seedPartnerLink()] : []);
   state.partnerLinks[key] = current.map((l) =>
     l.state === "active" ? { ...l, state: "revoked" } : l,
@@ -162,7 +168,7 @@ function revokePartnerLinks(state: MockStock, key: string, sent: boolean) {
   const order = state.orders.find((o) => `order:${o.number}` === key);
   if (order) order.linkDead = true;
   write(state);
-  return partnerLinksOf(state, key, sent);
+  return partnerLinksOf(state, key, sent, newLinkPossible);
 }
 const today = () => new Date().toISOString().slice(0, 10);
 const money = (value: number) => value.toFixed(2);
@@ -1391,7 +1397,12 @@ export const erpStockHandlers = [
     );
     if (!order) return orderMissing();
     return HttpResponse.json(
-      partnerLinksOf(read(), `order:${order.number}`, order.status !== "draft"),
+      partnerLinksOf(
+        read(),
+        `order:${order.number}`,
+        order.status !== "draft",
+        order.status === "sent",
+      ),
     );
   }),
 
@@ -1404,7 +1415,12 @@ export const erpStockHandlers = [
     );
     if (!order) return orderMissing();
     return HttpResponse.json(
-      revokePartnerLinks(state, `order:${order.number}`, order.status !== "draft"),
+      revokePartnerLinks(
+        state,
+        `order:${order.number}`,
+        order.status !== "draft",
+        order.status === "sent",
+      ),
     );
   }),
 
@@ -1414,7 +1430,7 @@ export const erpStockHandlers = [
     const entry = read().priceRequests.find((p) => String(p.id) === String(params["id"]));
     if (!entry) return missing("request_not_found", "Запроса нет.");
     return HttpResponse.json(
-      partnerLinksOf(read(), `request:${String(entry.id)}`, entry.status === "sent"),
+      partnerLinksOf(read(), `request:${String(entry.id)}`, entry.status === "sent", false),
     );
   }),
 
@@ -1425,7 +1441,7 @@ export const erpStockHandlers = [
     const entry = state.priceRequests.find((p) => String(p.id) === String(params["id"]));
     if (!entry) return missing("request_not_found", "Запроса нет.");
     return HttpResponse.json(
-      revokePartnerLinks(state, `request:${String(entry.id)}`, entry.status === "sent"),
+      revokePartnerLinks(state, `request:${String(entry.id)}`, entry.status === "sent", false),
     );
   }),
 

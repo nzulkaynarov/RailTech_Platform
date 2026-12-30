@@ -872,9 +872,10 @@
         "confirm": "Reset",
         "cancel": "Cancel",
         "done": "Second factor reset: {{name}}",
+        "nothing": "There is nothing to reset: sign-in with a code is not switched on. The employee switches it on in their own profile.",
+        "close": "Close",
         "self": "Another administrator resets your own factor.",
         "errors": {
-          "notEnabled": "Sign-in with a code is not on for this employee.",
           "default": "Something went wrong. Try again."
         }
       },

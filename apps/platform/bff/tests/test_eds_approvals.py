@@ -928,7 +928,11 @@ async def test_sent_quote_card_shows_the_client_link_and_who_may_revoke_it(
     response = await web.client.get(QUOTE)
 
     check(response, "/eds/quotes/{ref}", "get")
-    assert response.json()["client_link"] == {**CLIENT_LINK, "can_revoke": True}
+    assert response.json()["client_link"] == {
+        **CLIENT_LINK,
+        "can_revoke": True,
+        "new_link_possible": True,
+    }
 
 
 async def test_reader_without_the_clients_section_cannot_revoke_in_the_card(
@@ -948,6 +952,15 @@ async def test_revoked_link_is_not_offered_for_revoking_again(web: Web, eds: App
     link = (await web.client.get(QUOTE)).json()["client_link"]
 
     assert (link["state"], link["can_revoke"]) == ("revoked", False)
+    # the quote still waits for the answer: a new send gives a new link
+    assert link["new_link_possible"] is True
+
+
+async def test_an_answered_quote_takes_no_new_link(web: Web, eds: ApprovalsFake) -> None:
+    _approved(eds, "APPROVED", {}, client_link=CLIENT_LINK)
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    assert (await web.client.get(QUOTE)).json()["client_link"]["new_link_possible"] is False
 
 
 async def test_a_quote_not_sent_yet_has_no_client_link(web: Web, eds: ApprovalsFake) -> None:

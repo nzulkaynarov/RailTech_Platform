@@ -10,6 +10,7 @@ import type {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { SignerPickDialog } from "./SignerDialogs";
+import { useIsMain } from "./mainAction";
 
 type Send = (
   action: ProjectContractActionInAction,
@@ -40,6 +41,7 @@ export function ContractTemplateBlock({
   send: Send;
 }) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   const { date } = useFormat();
   const fieldId = useId();
   const [asking, setAsking] = useState(false);
@@ -89,7 +91,7 @@ export function ContractTemplateBlock({
       {may("sign_ours") ? (
         <ActionRow>
           <Button
-            type="primary"
+            type={isMain("contract:sign_ours") ? "primary" : "default"}
             loading={pending === "sign_ours"}
             disabled={busy}
             onClick={() => {
@@ -116,7 +118,7 @@ export function ContractTemplateBlock({
       {may("decide_deviation") ? (
         <div className="pf-ctpl-row">
           <Button
-            type="primary"
+            type={isMain("contract:decide_deviation") ? "primary" : "default"}
             loading={pending === "decide_deviation"}
             disabled={busy}
             onClick={() => {

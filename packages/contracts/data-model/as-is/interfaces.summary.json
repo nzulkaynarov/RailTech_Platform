@@ -301,14 +301,14 @@
         "registration_number": 20,
         "related_number": 2,
         "reply_number": 1,
-        "request_number": 14,
+        "request_number": 17,
         "sender_ref_number": 4,
         "shipment_number": 2,
         "signing_number": 1,
         "supplier_order_number": 1,
         "tracking_number": 10
       },
-      "occurrences": 408,
+      "occurrences": 411,
       "pattern": "(number|num|no|numero)(_.*)?|.*_(number|num|no)"
     },
     "person_ref": {
@@ -525,9 +525,9 @@
     "openapi_schemas": 2848,
     "operations": 1847,
     "operations_with_operation_id": 1847,
-    "properties_all_nested": 15762,
+    "properties_all_nested": 15768,
     "properties_all_nested_events": 808,
-    "properties_with_description": 5458,
+    "properties_with_description": 5464,
     "properties_with_extension": 19,
     "properties_with_max_length": 1492,
     "properties_with_pattern": 433
@@ -792,8 +792,8 @@
       "openapi": "3.0.3",
       "operations": 633,
       "operations_with_operation_id": 633,
-      "properties_all_nested": 4636,
-      "properties_top_level": 4636,
+      "properties_all_nested": 4639,
+      "properties_top_level": 4639,
       "schemas": 858
     },
     "erp-portal": {
@@ -810,8 +810,8 @@
       "openapi": "3.1.0",
       "operations": 674,
       "operations_with_operation_id": 674,
-      "properties_all_nested": 5879,
-      "properties_top_level": 5720,
+      "properties_all_nested": 5882,
+      "properties_top_level": 5723,
       "schemas": 1149
     }
   }

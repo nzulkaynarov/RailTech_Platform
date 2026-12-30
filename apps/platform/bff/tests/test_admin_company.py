@@ -2919,3 +2919,25 @@ async def test_brand_translations_go_to_erp_and_come_back_with_both_languages(
         "PATCH", "/api/v1/admin/company/brand", json={"translations": {"de": {"legal_name": "x"}}}
     )
     assert bad.status_code == 422
+
+
+async def test_a_protected_letter_key_is_refused_at_the_key_field(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """WAY-2: ERP answers {detail, message}; `message` is not a form field — the key is."""
+    await web.login(["DIRECTOR"])
+    erp.post(f"{API}/settings/email-templates/").mock(
+        return_value=httpx.Response(
+            400, json={"detail": "EMAIL_TEMPLATE_PROTECTED", "message": "protected"}
+        )
+    )
+
+    refused = await web.send(
+        "POST",
+        "/api/v1/admin/company/email-templates",
+        json={"key": "portal_magic_link", "subject": "s", "text_body": "t"},
+    )
+
+    assert refused.status_code == 422
+    assert refused.json()["details"]["fields"] == ["key"]
+    assert refused.json()["details"]["reason"] == "email_template_protected"

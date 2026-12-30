@@ -63,6 +63,7 @@ export function DocumentClientLink({
         expiresAt={expiresAt}
         rows={rows}
         canRevoke={data.can_revoke}
+        newLinkPossible={data.new_link_possible}
         number={number}
         resendInRow={resendInRow}
         onRefused={() => void query.refetch()}

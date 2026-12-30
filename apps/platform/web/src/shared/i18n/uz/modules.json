@@ -872,9 +872,10 @@
         "confirm": "Tiklaş",
         "cancel": "Bekor qiliş",
         "done": "Ikkinci omil tiklandi: {{name}}",
+        "nothing": "Tiklaydigan narsa yöq: xodimda kod bilan kiriş yoqilmagan. Uni xodimning özi öz profilida yoqadi.",
+        "close": "Yopiş",
         "self": "Öz omilingizni boşqa administrator tiklaydi.",
         "errors": {
-          "notEnabled": "Xodimda kod bilan kiriş yoqilmagan.",
           "default": "Bölmadi. Qayta urinib köring."
         }
       },

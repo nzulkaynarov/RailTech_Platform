@@ -73,9 +73,8 @@ test.describe("CLAIM-LATE-1: претензия по выполненному п
       await expect(
         card.getByRole("button", { name: "Клиент принял", exact: true }),
       ).not.toHaveClass(/ant-btn-primary/);
-      await expect(
-        page.getByText("Проект выполнен: акт принят, все счета оплачены."),
-      ).toBeVisible();
+      // WAY-OUT: the completed project says the claim is still open
+      await expect(page.getByText(/Осталась открытая претензия клиента/)).toBeVisible();
       await check(page, "claim-late-project-top");
       await card.getByRole("region", { name: "Строки поставки" }).scrollIntoViewIfNeeded();
       await check(page, "claim-late-project");

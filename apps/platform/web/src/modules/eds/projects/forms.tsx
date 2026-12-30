@@ -1,5 +1,5 @@
 import { Button, Input, Upload } from "antd";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatFileSize } from "../../../shared/lib/fileSize";
@@ -25,6 +25,7 @@ export function ScanForm({
   error,
   onSubmit,
   primary = true,
+  onReady,
 }: {
   labels: ScanFormLabels;
   busy: boolean;
@@ -32,12 +33,17 @@ export function ScanForm({
   onSubmit: (file: File) => void;
   /** `false` — главное действие экрана сейчас другое */
   primary?: boolean;
+  /** A file that can be attached is chosen — the submit button can be pressed */
+  onReady?: (ready: boolean) => void;
 }) {
   const { t, i18n } = useTranslation("projects");
   const id = useId();
   const [file, setFile] = useState<File | null>(null);
   const problem = file ? scanProblem(file) : null;
   const ready = file !== null && problem === null;
+  useEffect(() => {
+    onReady?.(ready);
+  }, [ready, onReady]);
 
   return (
     <form

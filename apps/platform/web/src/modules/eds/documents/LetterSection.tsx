@@ -205,6 +205,8 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
   const [openedMark, setOpenedMark] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState<string | null>(null);
   const [stale, setStale] = useState<string | null>(null);
+  // WAY-OUT: the letter was withdrawn under the open window — nothing to sign, the window only says so
+  const [gone, setGone] = useState(false);
   const client = useQueryClient();
   const signersQuery = useListEdsSigners({ query: { enabled: pickerOpen, staleTime: 60_000 } });
   const letter = doc.letter;
@@ -233,6 +235,9 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
 
   const closeSign = () => {
     setSignModalOpen(false);
+    // the card is read again only now: the reader has seen why, the card then says the letter is not there
+    if (gone) refresh();
+    setGone(false);
     setStale(null);
     setOpenedMark(null);
     if (params.has("sign")) {
@@ -262,7 +267,9 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
       refresh();
     } catch (failure) {
       const stalled = failure instanceof ApiError ? failure.details["block"] : null;
-      if (typeof stalled === "object" && stalled !== null) {
+      if (failure instanceof ApiError && failure.status === 404) {
+        setGone(true);
+      } else if (typeof stalled === "object" && stalled !== null) {
         // SIGN-DEPUTY-2: the note on the card says why and what to do; the window has nothing to offer
         setRefused(stalled as SigningBlock);
         closeSign();
@@ -563,38 +570,48 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
         }}
         title={t("panel.letter.signModalTitle")}
         footer={
-          stale
+          gone
             ? [
-                <Button key="reread" type="primary" onClick={reread}>
-                  {t("panel.letter.reread")}
+                <Button key="close" type="primary" onClick={closeSign}>
+                  {t("panel.letter.close")}
                 </Button>,
               ]
-            : [
-                <Button
-                  key="cancel"
-                  disabled={busy === "sign"}
-                  onClick={() => {
-                    closeSign();
-                  }}
-                >
-                  {t("panel.letter.cancel")}
-                </Button>,
-                <Button
-                  key="sign"
-                  type="primary"
-                  loading={busy === "sign"}
-                  disabled={needsPreview && openedMark === null}
-                  onClick={() => {
-                    void handleSign();
-                  }}
-                >
-                  {t("panel.letter.confirmSign")}
-                </Button>,
-              ]
+            : stale
+              ? [
+                  <Button key="reread" type="primary" onClick={reread}>
+                    {t("panel.letter.reread")}
+                  </Button>,
+                ]
+              : [
+                  <Button
+                    key="cancel"
+                    disabled={busy === "sign"}
+                    onClick={() => {
+                      closeSign();
+                    }}
+                  >
+                    {t("panel.letter.cancel")}
+                  </Button>,
+                  <Button
+                    key="sign"
+                    type="primary"
+                    loading={busy === "sign"}
+                    disabled={needsPreview && openedMark === null}
+                    onClick={() => {
+                      void handleSign();
+                    }}
+                  >
+                    {t("panel.letter.confirmSign")}
+                  </Button>,
+                ]
         }
       >
-        {stale ? <Alert type="info" showIcon role="alert" message={stale} /> : null}
-        <div hidden={stale !== null}>
+        {gone ? (
+          <Alert type="info" showIcon role="alert" message={t("panel.letter.gone")} />
+        ) : stale ? (
+          <Alert type="info" showIcon role="alert" message={stale} />
+        ) : null}
+        <div hidden={gone || stale !== null}>
           {needsPreview && openedMark === null ? (
             <p className="pf-hint" role="status">
               {waiting}
