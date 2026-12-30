@@ -420,9 +420,10 @@ def _accept(contract, remark, actor) -> None:
     """Принята редакция контрагента: договор «Согласован» (у нас «Ожидает подписания»), клиент видит «выставим на подпись»."""
     from notifications.services import notify_user
 
+    from ..tasks import render_document_pdf
     from . import contract_flow
     from .contracts import _contract_seller_recipient
-    from .documents.contract_sheet import save_issue
+    from .documents.contract_sheet import save_issue, unsign_sheet
 
     now = timezone.now()
     remark.resolution = ContractRemark.ACCEPTED
@@ -431,7 +432,18 @@ def _accept(contract, remark, actor) -> None:
     remark.save(update_fields=["resolution", "resolved_at", "resolved_by"])
     contract.status = contract_flow._status_row(S.PENDING_MANAGER)
     contract.client_signed_at = now
-    save_issue(contract, ["status", "client_signed_at", "updated_at"])
+    fields = ["status", "client_signed_at", "updated_at"]
+    signed = contract_flow.signed_by_us(contract)
+    fields += contract_flow.drop_company_signature(
+        contract,
+        cause="Принята редакция клиента",
+        comment="Принята редакция клиента: запрос подписи прежней редакции закрыт.",
+    )
+    if signed:
+        unsign_sheet(contract)
+        fields.append("sheet_snapshot")
+        transaction.on_commit(lambda: render_document_pdf.delay("contract", contract.pk))
+    save_issue(contract, fields)
     _journal(contract, actor, "contract.remark_accepted", "Принята редакция контрагента", file=bool(remark.file))
     from portal.services import notice_sources
 
@@ -444,7 +456,10 @@ def _accept(contract, remark, actor) -> None:
         notify_user(
             user=recipient,
             title=f"Договор {contract.number} ожидает подписания",
-            message="Принята редакция контрагента. Когда договор будет подписан, отметьте это в карточке.",
+            message=(
+                "Принята редакция контрагента. Когда обе стороны её подпишут, внесите подписанный оригинал "
+                "в карточке или сделайте новую редакцию."
+            ),
             link=_link(contract),
             deal=contract.deal,
             type_code="INFO",

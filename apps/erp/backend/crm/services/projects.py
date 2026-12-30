@@ -1064,7 +1064,7 @@ def awaiting_step(contract) -> Optional[str]:
     if code == ContractStatusCode.DRAFT:
         return _draft_step(contract)
     if code in (ContractStatusCode.PENDING_MANAGER, ContractStatusCode.ISSUED_EXTERNAL):
-        if contract_flow.signed_by_us(contract):
+        if contract_flow.signed_by_us(contract) or signing_outbound.agreed_outside_the_text(contract):
             return "mark_signed"
         state = contract_visas.signing_state(contract)
         return {None: "request_signing", "visas": "visas", "on_signature": "sign", "signed": "sign"}[state]
@@ -1207,14 +1207,8 @@ def _cabinet_marks(contract, card: dict, of) -> dict:
     out: dict = {}
     if contract_flow.signed_by_us(contract):
         # Наша подпись уже стоит: согласие клиента (или принятая редакция) сразу ставит договор на его подпись.
-        waits = []
         if "client_agreed" in card["actions"]:
-            waits.append("client_agreed")
-        if of(card, "remark"):
-            waits.append("remark_sign")
-        if waits:
-            mark = am.describe_contract_mark("contract_your_signature", contract)
-            out.update({key: mark for key in waits})
+            out["client_agreed"] = am.describe_contract_mark("contract_your_signature", contract)
     elif card.get("signing_state") in ("visas", "on_signature") or (
         card.get("can_request_signing") and our_signature_sends_mark(contract)
     ):

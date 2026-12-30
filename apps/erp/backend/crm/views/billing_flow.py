@@ -38,6 +38,7 @@ _HTTP = {
     "CONTRACT_TRANSITION_NOT_ALLOWED": 409,
     "CONTRACT_VISAS_REQUIRED": 409,
     "CONTRACT_OUR_SIGNATURE_REQUIRED": 409,
+    "CONTRACT_REMARK_OPEN": 409,
     # OBL-1: подписант оригинала и подписи от компании — из реестра полномочий EDS
     "SIGNER_REQUIRED": 400,
     "SIGNED_ON_INVALID": 400,
@@ -411,7 +412,8 @@ class ContractFlowMixin:
             "подписания. Договор становится «Подписан», сделка — выиграна. Визы не блокируют: если не собраны, это "
             "видно в карточке и журнале. Нажавший пишется как «кто внёс». Отказы: `SIGNER_REQUIRED`, "
             "`SIGNER_NOT_AUTHORIZED` (в теле `reason`), `SIGNING_REGISTRY_UNAVAILABLE` (424), `SIGNED_ON_INVALID`, "
-            "`SIGNED_ON_IN_FUTURE`, `SCAN_REQUIRED`, `SCAN_INVALID`, `CONTRACT_TRANSITION_NOT_ALLOWED`."
+            "`SIGNED_ON_IN_FUTURE`, `SCAN_REQUIRED`, `SCAN_INVALID`, `CONTRACT_TRANSITION_NOT_ALLOWED`, "
+            "`CONTRACT_REMARK_OPEN` (замечания клиента ещё не решены)."
         ),
         request={"multipart/form-data": ContractOriginalInSerializer},
         responses={200: ContractFlowSerializer, **_ERRORS},

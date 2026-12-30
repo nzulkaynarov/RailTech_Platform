@@ -137,8 +137,33 @@ def _open_requests(kind: str, doc: Any) -> QuerySet[CommercialSigningRequest]:
     )
 
 
+#: Journal events after which an earlier signing request asks about an edition that is closed.
+_EDITION_CLOSED_EVENTS = ("contract.revised", "contract.remark_accepted")
+
+
 def _returns(contract_id: Any) -> QuerySet:
-    return ActivityLog.objects.filter(entity_type="contract", entity_id=contract_id, event_code="contract.revised")
+    return ActivityLog.objects.filter(
+        entity_type="contract", entity_id=contract_id, event_code__in=_EDITION_CLOSED_EVENTS
+    )
+
+
+def remark_open(contract: Any) -> bool:
+    """The client's remark on the edition is not decided yet: the edition may change, so nothing is signed under it."""
+    return contract.status_code == "PENDING_CLIENT" and contract.remarks.filter(resolution="").exists()
+
+
+def agreed_outside_the_text(contract: Any) -> bool:
+    """The client's remark was accepted and no new edition was made since. Accepting it does not change the contract's
+    text here, so our own file is not what was agreed."""
+    if contract.status_code not in ("PENDING_MANAGER", "ISSUED_EXTERNAL"):
+        return False
+    accepted = contract.remarks.filter(resolution="accepted").order_by("-resolved_at").first()
+    if accepted is None:
+        return False
+    revised = ActivityLog.objects.filter(
+        entity_type="contract", entity_id=contract.pk, event_code="contract.revised", timestamp__gt=accepted.resolved_at
+    )
+    return not revised.exists()
 
 
 def with_returns(contracts: QuerySet) -> QuerySet:
@@ -148,9 +173,10 @@ def with_returns(contracts: QuerySet) -> QuerySet:
 
 
 def returned_to_work(request: CommercialSigningRequest, contract: Any = None) -> bool:
-    """The contract went back to work after this request: its edition is closed, so the request is not open any more.
+    """The contract went back to work, or took the client's edition, after this request: the edition it asks about is
+    closed, so the request is not open any more.
 
-    `revise` closes the request itself; requests of contracts returned before it did so are still `pending`."""
+    Both paths close the request themselves; contracts that did it before that rule may still hold it `pending`."""
     if request.kind != "contract":
         return False
     if hasattr(contract, "returned_at"):
@@ -182,6 +208,13 @@ def _check_can_be_signed(
         raise SigningRequestError("NOT_ISSUED", "Документ ещё не выставлен: на подпись уходит только выставленный.")
     if not doc.number:
         raise SigningRequestError("NO_NUMBER", "У документа нет номера.")
+    if kind == "contract" and remark_open(doc):
+        raise SigningRequestError("CONTRACT_REMARK_OPEN", "Клиент прислал замечания: сначала решите по ним.")
+    if kind == "contract" and agreed_outside_the_text(doc):
+        raise SigningRequestError(
+            "AGREED_EDITION_OUTSIDE",
+            "Принята редакция клиента, а в тексте договора её нет: внесите подписанный оригинал или сделайте новую редакцию.",
+        )
     pending = open_requests.first()
     if pending is not None and pending.fingerprint == fingerprint(kind, doc) and not returned_to_work(pending):
         raise SigningRequestError("ALREADY_REQUESTED", "Документ уже на подписи.")

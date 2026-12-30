@@ -25,6 +25,7 @@ from ..constants import ContractStatusCode as S
 from ..models import ActivityLog, Contract
 from . import contract_flow
 from .documents.contract_sheet import save_issue
+from .signing_outbound import remark_open
 
 EVENT_CODE = "contract.original_recorded"
 TITLE = "Внесён подписанный оригинал договора"
@@ -156,6 +157,7 @@ def actions_for(contract, user) -> list:
     """Что предлагает карточка: «Внести подписанный оригинал» — держателю права `contract.sign`, пока договор не подписан."""
     if (
         contract.status_code in SOURCES
+        and not remark_open(contract)
         and contract_flow.is_staff(user)
         and contract_flow.may(user, PERMISSION)
         and user is not None
@@ -241,6 +243,8 @@ def record_original(
     before = contract_flow._status_code(contract) or ""
     if before not in SOURCES:
         return None, "CONTRACT_TRANSITION_NOT_ALLOWED"
+    if remark_open(contract):
+        return None, "CONTRACT_REMARK_OPEN"
     error = contract_flow._check_scan(scan)
     if error:
         return None, error

@@ -108,6 +108,13 @@ def freeze_sheet(contract) -> None:
     contract.save(update_fields=["sheet_snapshot"])
 
 
+def unsign_sheet(contract) -> None:
+    """Our signature was taken off: the frozen sheet stops naming the person who had signed. The other facts stay."""
+    data = contract.sheet_snapshot
+    if frozen_facts(data):
+        contract.sheet_snapshot = {**data, "ours": _facts_of(contract)["ours"]}
+
+
 def save_issue(contract, fields: list) -> None:
     """THE way a contract leaves the unsigned draft or gets the company's signature: set the status and the signatory
     on the instance, then save through here, so that the facts of the sheet are taken with them.

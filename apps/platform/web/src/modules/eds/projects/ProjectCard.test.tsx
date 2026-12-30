@@ -276,6 +276,33 @@ describe("Проект: карточка", () => {
   });
 
   it.each([
+    ["CONTRACT_REMARK_OPEN", "Сначала решите по замечаниям клиента", "Ждёт нашей подписи."],
+    [
+      "AGREED_EDITION_OUTSIDE",
+      "Принятой редакции клиента в тексте договора нет",
+      "Принята редакция клиента.",
+    ],
+  ])("договор с отказом %s: вместо «На подпись» — что сделать", async (refusal, hint, note) => {
+    signIn("accountant@demo.example");
+    const project = readProjects().find((p) => p.contract);
+    if (!project) throw new Error("no project with a contract in the mocks");
+    const card = toCard(project, true);
+    if (!card.contract) throw new Error("no contract on the card");
+    const contract = {
+      ...card.contract,
+      status: "client_agreed" as const,
+      signing_state: null,
+      can_request_signing: false,
+      signing_refusal: refusal,
+    };
+    server.use(http.get("*/eds/projects/:ref", () => HttpResponse.json({ ...card, contract })));
+    renderAt(PR(project.id));
+    expect(await screen.findByText(hint, { exact: false })).toBeVisible();
+    expect(screen.getByText(note)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "На подпись" })).toBeNull();
+  });
+
+  it.each([
     ["ALREADY_REQUESTED", "Уже на подписи"],
     ["ALREADY_SIGNED", "Уже подписан"],
   ])("счёт с отказом %s: вместо «На подпись» — подсказка", async (refusal, text) => {

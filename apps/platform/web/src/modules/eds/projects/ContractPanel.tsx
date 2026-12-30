@@ -303,9 +303,11 @@ function ContractBody({
   const stateNote =
     stateKey === "projectVisas" && contract.send_blocker && !contract.sent_to_client
       ? null
-      : stateKey === "projectSigned" && contract.signing_signer
-        ? t("contract.state.projectSignedBy", { signer: contract.signing_signer })
-        : t(`contract.state.${stateKey}`);
+      : contract.signing_refusal === "AGREED_EDITION_OUTSIDE"
+        ? t("contract.state.agreedOutside")
+        : stateKey === "projectSigned" && contract.signing_signer
+          ? t("contract.state.projectSignedBy", { signer: contract.signing_signer })
+          : t(`contract.state.${stateKey}`);
   return (
     <div className={`pf-dec-panel pf-dec--${variant}`}>
       <section

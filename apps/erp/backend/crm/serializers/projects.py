@@ -16,7 +16,7 @@ from crm.serializers.client_receives import ProjectClientReceivesSerializer
 CAN_REQUEST_SIGNING_HELP = "Состояние документа позволяет «На подпись» (права — отдельно)"
 SIGNING_REFUSAL_HELP = (
     "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, "
-    "`DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет"
+    "`DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
 )
 CONTRACT_WORDS = ["project", "client_agreed", "issued_at_operator", "signed", "rejected", "cancelled"]
 INVOICE_WORDS = ["to_issue", "issued", "partial", "paid", "overdue", "cancelled"]

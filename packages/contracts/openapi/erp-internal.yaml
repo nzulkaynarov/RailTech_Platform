@@ -13138,7 +13138,8 @@ paths:
         (без неё), строго из реестра полномочий EDS на вид «договор» и сумму договора, и дата подписания. Договор становится
         «Подписан», сделка — выиграна. Визы не блокируют: если не собраны, это видно в карточке и журнале. Нажавший пишется
         как «кто внёс». Отказы: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED` (в теле `reason`), `SIGNING_REGISTRY_UNAVAILABLE`
-        (424), `SIGNED_ON_INVALID`, `SIGNED_ON_IN_FUTURE`, `SCAN_REQUIRED`, `SCAN_INVALID`, `CONTRACT_TRANSITION_NOT_ALLOWED`.'
+        (424), `SIGNED_ON_INVALID`, `SIGNED_ON_IN_FUTURE`, `SCAN_REQUIRED`, `SCAN_INVALID`, `CONTRACT_TRANSITION_NOT_ALLOWED`,
+        `CONTRACT_REMARK_OPEN` (замечания клиента ещё не решены).'
       summary: 'Внести подписанный на бумаге оригинал: скан, подписант из реестра полномочий EDS, дата (OBL-1)'
       parameters:
       - in: path
@@ -27168,7 +27169,7 @@ components:
         signing_refusal:
           type: string
           description: Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`,
-            `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет
+            `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет
         total:
           allOf:
           - $ref: '#/components/schemas/ProjectMoney'
@@ -32024,7 +32025,7 @@ components:
         signing_refusal:
           type: string
           description: Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`,
-            `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет
+            `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет
         template:
           allOf:
           - $ref: '#/components/schemas/ContractTemplateCard'
@@ -40104,7 +40105,7 @@ components:
         signing_refusal:
           type: string
           description: Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`,
-            `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет
+            `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет
       required:
       - balance_due
       - can_send
