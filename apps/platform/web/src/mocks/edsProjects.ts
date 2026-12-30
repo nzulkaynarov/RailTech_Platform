@@ -279,6 +279,24 @@ function signed(
   return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
 }
 
+/** Как ERP: принятая редакция клиента из файла в тексте договора не появляется — нужна новая. */
+function acceptedEdition(
+  c: NonNullable<ProjectState["contract"]>,
+  remark: NonNullable<NonNullable<ProjectState["contract"]>["remark"]>,
+): NonNullable<ProjectState["contract"]> {
+  return {
+    ...c,
+    status: "client_agreed",
+    remark: undefined,
+    remark_awaiting: undefined,
+    client_agreed_at: now(),
+    our_turn: remark.has_file ? "new_edition" : null,
+    agreed_remark: remark.has_file
+      ? { ...remark, awaiting: [], dispute: false, actions: [] }
+      : undefined,
+  };
+}
+
 /** ДП-1: ответ «Согласен» / «Не согласен» и решение директора; все согласны — редакция контрагента принята. */
 function remarkAnswer(
   p: ProjectState,
@@ -304,13 +322,7 @@ function remarkAnswer(
     const awaiting = (c.remark_awaiting ?? []).filter((person) => person.id !== me.id);
     const accepted = awaiting.length === 0 && votes.every((v) => v.agree);
     const contract: typeof c = accepted
-      ? {
-          ...c,
-          status: "client_agreed",
-          remark: undefined,
-          remark_awaiting: undefined,
-          client_agreed_at: now(),
-        }
+      ? acceptedEdition(c, remark)
       : { ...c, remark: { ...remark, votes }, remark_awaiting: awaiting };
     const next = logged(
       { ...p, contract },
@@ -330,14 +342,8 @@ function remarkAnswer(
   }
   const accepted = body.approve === true;
   const contract: typeof c = accepted
-    ? {
-        ...c,
-        status: "client_agreed",
-        remark: undefined,
-        remark_awaiting: undefined,
-        client_agreed_at: now(),
-      }
-    : { ...c, remark: undefined, remark_awaiting: undefined };
+    ? acceptedEdition(c, remark)
+    : { ...c, remark: undefined, remark_awaiting: undefined, our_turn: null };
   const next = logged(
     { ...p, contract },
     accepted ? "contract.remark_accepted" : "contract.remark_countered",
@@ -463,6 +469,7 @@ function clientRemarkRecord(
   const channel = (input.channel ?? "email") as ClientOnBehalfSource["source"];
   const contract: typeof c = {
     ...c,
+    our_turn: "answer_remarks",
     remark: {
       id: 2,
       edition: 1,
@@ -944,7 +951,8 @@ export const edsProjectsHandlers = [
             "Договор нельзя отправить клиенту: сначала нужны визы.",
           );
     }
-    if (!rule.from.includes(stateOf(p))) {
+    const newEdition = body.action === "revise" && Boolean(p.contract.agreed_remark);
+    if (!newEdition && !rule.from.includes(stateOf(p))) {
       return conflict("contract_transition_not_allowed", "Договор сейчас в другом статусе.");
     }
     const c = p.contract;
@@ -956,6 +964,7 @@ export const edsProjectsHandlers = [
           ...c,
           status: rule.to as typeof c.status,
           sent_to_client: sent,
+          ...(body.action === "revise" ? { our_turn: null, agreed_remark: undefined } : {}),
           client_agreed_at:
             body.action === "client_agreed"
               ? now()

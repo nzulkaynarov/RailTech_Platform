@@ -137,6 +137,22 @@ class SigningRequestedEvent(_Tolerant):
     actor: dict[str, Any] = Field(default_factory=dict)
 
 
+class WithdrawnObject(_Tolerant):
+    kind: Literal["quote", "contract", "invoice", "act"]
+    object_id: int
+    number: str
+    version: int
+
+
+class SigningWithdrawnEvent(_Tolerant):
+    """`data` of `uz.railtech.erp.signing.withdrawn.v1`: ERP took back the request for this edition."""
+
+    object: WithdrawnObject
+    requested_at: dt.datetime
+    withdrawn_at: dt.datetime
+    reason: str
+
+
 class DealLost(_Tolerant):
     """`data` события `uz.railtech.erp.deal.lost.v1`: EDS читает только сделку (ЛХ-2: круг КП снимается)."""
 

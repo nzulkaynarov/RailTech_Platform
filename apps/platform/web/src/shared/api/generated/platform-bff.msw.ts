@@ -4690,6 +4690,7 @@ export const getListEdsProjectsResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -4960,6 +4961,7 @@ export const getGetEdsProjectResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -5350,6 +5352,7 @@ export const getGetEdsProjectResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -5728,10 +5731,6 @@ export const getGetEdsProjectResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getGetEdsProjectResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getGetEdsProjectResponseClientReceivesMock() },
       null,
     ]),
@@ -6115,6 +6114,7 @@ export const getCreateEdsProjectContractResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -6508,6 +6508,7 @@ export const getCreateEdsProjectContractResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -6895,10 +6896,6 @@ export const getCreateEdsProjectContractResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getCreateEdsProjectContractResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getCreateEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
@@ -7309,6 +7306,7 @@ export const getActEdsProjectContractResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -7702,6 +7700,7 @@ export const getActEdsProjectContractResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -8089,10 +8088,6 @@ export const getActEdsProjectContractResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getActEdsProjectContractResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getActEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
@@ -8546,6 +8541,7 @@ export const getScanEdsProjectContractResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -8939,6 +8935,7 @@ export const getScanEdsProjectContractResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -9326,10 +9323,6 @@ export const getScanEdsProjectContractResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getScanEdsProjectContractResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getScanEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
@@ -9753,6 +9746,7 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractRefMock =
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -10146,6 +10140,7 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -10533,10 +10528,6 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
       null,
     ]),
@@ -10947,6 +10938,7 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractRefMock = 
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -11340,6 +11332,7 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -11727,10 +11720,6 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
       null,
     ]),
@@ -12141,6 +12130,7 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractRefMoc
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -12534,6 +12524,7 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractMock =
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -12921,10 +12912,6 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
       null,
     ]),
@@ -13335,6 +13322,7 @@ export const getRequestEdsProjectSigningResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -13728,6 +13716,7 @@ export const getRequestEdsProjectSigningResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -14115,10 +14104,6 @@ export const getRequestEdsProjectSigningResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
       null,
     ]),
@@ -14619,6 +14604,7 @@ export const getCreateEdsProjectInvoiceResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -15012,6 +14998,7 @@ export const getCreateEdsProjectInvoiceResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -15399,10 +15386,6 @@ export const getCreateEdsProjectInvoiceResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
       null,
     ]),
@@ -15813,6 +15796,7 @@ export const getCancelEdsProjectInvoiceResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -16206,6 +16190,7 @@ export const getCancelEdsProjectInvoiceResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -16593,10 +16578,6 @@ export const getCancelEdsProjectInvoiceResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
       null,
     ]),
@@ -17004,6 +16985,7 @@ export const getActEdsProjectActResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -17394,6 +17376,7 @@ export const getActEdsProjectActResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -17775,10 +17758,6 @@ export const getActEdsProjectActResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getActEdsProjectActResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getActEdsProjectActResponseClientReceivesMock() },
       null,
     ]),
@@ -18220,6 +18199,7 @@ export const getScanEdsProjectActResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -18613,6 +18593,7 @@ export const getScanEdsProjectActResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -18997,10 +18978,6 @@ export const getScanEdsProjectActResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getScanEdsProjectActResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getScanEdsProjectActResponseClientReceivesMock() },
       null,
     ]),
@@ -19402,6 +19379,7 @@ export const getMarkEdsProjectDeliveryResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -19795,6 +19773,7 @@ export const getMarkEdsProjectDeliveryResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -20182,10 +20161,6 @@ export const getMarkEdsProjectDeliveryResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
       null,
     ]),
@@ -20593,6 +20568,7 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -20986,6 +20962,7 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -21373,10 +21350,6 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
       null,
     ]),
@@ -21787,6 +21760,7 @@ export const getAcceptEdsProjectActResponseProjectContractRefMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
@@ -22180,6 +22154,7 @@ export const getAcceptEdsProjectActResponseProjectContractMock = (
       faker.helpers.arrayElement(["answer_remarks", "new_edition"] as const),
       null,
     ]),
+    our_turn_mine: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     signed_by_us: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     signing_signer: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -22567,10 +22542,6 @@ export const getAcceptEdsProjectActResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
-      { ...getAcceptEdsProjectActResponseClientReceivesMock() },
-      null,
-    ]),
-    remark_sign: faker.helpers.arrayElement([
       { ...getAcceptEdsProjectActResponseClientReceivesMock() },
       null,
     ]),

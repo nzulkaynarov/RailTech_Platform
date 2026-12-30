@@ -14,6 +14,7 @@ from typing import Any, Iterable, Literal, Optional
 
 from django.db import transaction
 from django.db.models import OuterRef, QuerySet, Subquery
+from django.utils import timezone
 from integration.bus import get_bus
 from integration.models import CommercialSigningRequest, CrmUserMapping
 from integration.services.event_builders import build_actor
@@ -27,6 +28,7 @@ from .documents.contract_sheet import freeze_sheet, frozen_facts
 logger = logging.getLogger(__name__)
 
 SIGNING_REQUESTED = "uz.railtech.erp.signing.requested.v1"
+SIGNING_WITHDRAWN = "uz.railtech.erp.signing.withdrawn.v1"
 Kind = Literal["quote", "contract", "invoice", "act"]
 
 
@@ -234,6 +236,27 @@ def _check_can_be_signed(
     if pending is not None and pending.fingerprint == fingerprint(kind, doc) and not returned_to_work(pending):
         raise SigningRequestError("ALREADY_REQUESTED", "Документ уже на подписи.")
     return pending
+
+
+def withdraw_open_requests(contract: Any, *, comment: str, reason: str) -> None:
+    """THE way ERP takes back a signing request of its own accord: the request is closed and EDS is told to close the
+    route of exactly this edition. Runs in the caller's transaction; no open request — no event."""
+    open_now = list(_open_requests("contract", contract).select_for_update())
+    for request in open_now:
+        request.status, request.comment = CommercialSigningRequest.Status.STALE, comment
+        request.save(update_fields=["status", "comment"])
+        data = {
+            "object": {
+                "kind": request.kind,
+                "object_id": int(request.object_id),
+                "number": request.number,
+                "version": edition_of(request.kind, contract, request.fingerprint),
+            },
+            "requested_at": request.created_at.isoformat(),
+            "withdrawn_at": timezone.now().isoformat(),
+            "reason": reason,
+        }
+        get_bus().publish(SIGNING_WITHDRAWN, data, subject=request.number)
 
 
 def signing_refusal(kind: str, doc: Any) -> str:

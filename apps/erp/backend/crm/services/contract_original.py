@@ -192,11 +192,12 @@ def card(contract) -> Optional[dict]:
 
 def _close_open_request(contract) -> None:
     """Подписанный на бумаге оригинал закрывает открытый запрос подписи: поздняя подпись в EDS уже ничего не применит."""
-    from integration.models import CommercialSigningRequest as Request
+    from .signing_outbound import withdraw_open_requests
 
-    Request.objects.filter(kind="contract", object_id=contract.pk, status=Request.Status.PENDING).update(
-        status=Request.Status.STALE,
+    withdraw_open_requests(
+        contract,
         comment="Внесён подписанный на бумаге оригинал: подпись в системе не нужна.",
+        reason="paper_original",
     )
 
 

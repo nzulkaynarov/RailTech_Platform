@@ -104,6 +104,10 @@ class ContractRefSerializer(serializers.Serializer):
         required=False,
         help_text="Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая",
     )
+    our_turn_mine = serializers.BooleanField(
+        required=False,
+        help_text="Список проектов: замечания клиента ждут ответа именно этого сотрудника (те же люди, что в шапке)",
+    )
     signed_by_us = serializers.BooleanField(
         required=False,
         help_text=(

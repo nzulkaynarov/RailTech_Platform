@@ -458,6 +458,7 @@ def _accept(contract, remark, actor) -> None:
         contract,
         cause="Принята редакция клиента",
         comment="Принята редакция клиента: запрос подписи прежней редакции закрыт.",
+        reason="client_edition_accepted",
     )
     if signed:
         unsign_sheet(contract)

@@ -107,6 +107,7 @@ from rt_contracts.events.erp import (
     QuoteViewedV1,
     RequestCreatedV1,
     SigningRequestedV1,
+    SigningWithdrawnV1,
 )
 from rt_contracts.events.identity import UserCreatedV1, UserDeactivatedV1, UserUpdatedV1
 
@@ -175,6 +176,7 @@ TYPES: dict[str, type[BaseModel]] = {
     "uz.railtech.erp.quote.viewed.v1": QuoteViewedV1,
     "uz.railtech.erp.request.created.v1": RequestCreatedV1,
     "uz.railtech.erp.signing.requested.v1": SigningRequestedV1,
+    "uz.railtech.erp.signing.withdrawn.v1": SigningWithdrawnV1,
     "uz.railtech.eds.approval.decided.v1": ApprovalDecidedV1,
     "uz.railtech.eds.approval.decided.v2": ApprovalDecidedV2,
     "uz.railtech.eds.approval.requested.v1": ApprovalRequestedV1,
@@ -308,6 +310,7 @@ __all__ = [
     "SigningDecidedV1",
     "SigningRequestedV1",
     "SigningVisasChangedV1",
+    "SigningWithdrawnV1",
     "UserCreatedV1",
     "UserDeactivatedV1",
     "UserUpdatedV1",

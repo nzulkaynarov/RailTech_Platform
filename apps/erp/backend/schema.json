@@ -52779,6 +52779,10 @@
                             }
                         ]
                     },
+                    "our_turn_mine": {
+                        "type": "boolean",
+                        "description": "Список проектов: замечания клиента ждут ответа именно этого сотрудника (те же люди, что в шапке)"
+                    },
                     "signed_by_us": {
                         "type": "boolean",
                         "description": "КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются, а сервер отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`"
@@ -53357,6 +53361,10 @@
                                 "$ref": "#/components/schemas/NullEnum"
                             }
                         ]
+                    },
+                    "our_turn_mine": {
+                        "type": "boolean",
+                        "description": "Список проектов: замечания клиента ждут ответа именно этого сотрудника (те же люди, что в шапке)"
                     },
                     "signed_by_us": {
                         "type": "boolean",
@@ -72288,15 +72296,6 @@
                         "nullable": true,
                         "description": "«Клиент согласен», когда наша подпись уже стоит: отметка «ждёт вашей подписи»."
                     },
-                    "remark_sign": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/ClientReceives"
-                            }
-                        ],
-                        "nullable": true,
-                        "description": "Принятие редакции клиента при нашей подписи: отметка «ждёт вашей подписи»."
-                    },
                     "request_signing": {
                         "allOf": [
                             {
@@ -72326,7 +72325,6 @@
                     "record_original",
                     "remark_accept",
                     "remark_answer",
-                    "remark_sign",
                     "remark_vote",
                     "renew_by_agreement",
                     "request_signing",

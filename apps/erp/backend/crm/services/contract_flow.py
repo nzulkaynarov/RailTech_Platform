@@ -262,13 +262,13 @@ def send_blocker(contract) -> Optional[dict]:
     return None
 
 
-def drop_company_signature(contract, *, cause: str, comment: str) -> list:
+def drop_company_signature(contract, *, cause: str, comment: str, reason: str) -> list:
     """Our signature does not pass to another edition: the signature, the stamp and the open request go together.
     Returns the fields to save."""
     contract.manager_signed_at = None
     contract.manager_signer = None
     fields = ["manager_signed_at", "manager_signer", *_drop_company_stamp(contract, cause)]
-    _close_open_request(contract, comment)
+    _close_open_request(contract, comment, reason=reason)
     return fields
 
 
@@ -303,16 +303,12 @@ def _drop_company_stamp(contract, cause: str) -> list:
     ]
 
 
-def _close_open_request(
-    contract, comment: str = "Договор возвращён в работу: отправьте его на подпись заново."
-) -> None:
-    """The client declined before our signature: EDS closed its route on that status, so nobody would ever answer the open
-    request and «На подпись» would say `ALREADY_REQUESTED` (SIGN-AGAIN-1)."""
-    from integration.models import CommercialSigningRequest as Request
+def _close_open_request(contract, comment: str, *, reason: str) -> None:
+    """The edition on signature is gone: nobody would ever answer the open request and «На подпись» would say
+    `ALREADY_REQUESTED` (SIGN-AGAIN-1)."""
+    from .signing_outbound import withdraw_open_requests
 
-    Request.objects.filter(kind="contract", object_id=contract.pk, status=Request.Status.PENDING).update(
-        status=Request.Status.STALE, comment=comment
-    )
+    withdraw_open_requests(contract, comment=comment, reason=reason)
 
 
 def is_staff(user) -> bool:
@@ -518,6 +514,7 @@ def apply_transition(
                 contract,
                 cause="Новая редакция договора",
                 comment="Договор возвращён в работу: отправьте его на подпись заново.",
+                reason="new_edition",
             )
         elif action == "withdraw":
             # DOC-CANCEL: QR на PDF, который уже у клиента, не должен подтверждать отменённый договор.

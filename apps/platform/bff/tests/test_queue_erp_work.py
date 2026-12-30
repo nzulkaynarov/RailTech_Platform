@@ -496,13 +496,64 @@ async def test_contract_that_waits_for_our_answer_is_a_row_with_its_own_words(
     web: Web, fb: FeedBackends, status: str, turn: str, title: str
 ) -> None:
     """SIGN-ORDER-2: the client has had their say: the task names our step, not visas or a scan."""
-    ref = contract(status, sent=True, ours=False) | {"our_turn": turn}
+    ref = contract(status, sent=True, ours=False) | {"our_turn": turn, "our_turn_mine": True}
     fb.state["projects"] = {"CONTRACT": [project(104, contract=ref)], "PAYMENT": []}
     await web.login(["ACCOUNTANT"])
 
     items = [i for i in await queue_of(web) if i["kind"] in {"attach_scan", "issue_contract"}]
 
     assert [i["title"] for i in items] == [title]
+
+
+@pytest.mark.parametrize(("role", "mine"), [("DIRECTOR", True), ("ACCOUNTANT", False)])
+async def test_the_answer_to_the_client_is_a_row_of_those_erp_names(
+    web: Web, fb: FeedBackends, role: str, mine: bool
+) -> None:
+    """The people the project header names: a director who may decide gets it, another does not."""
+    ref = contract("project") | {"our_turn": "answer_remarks", "our_turn_mine": mine}
+    fb.state["projects"] = {"CONTRACT": [project(104, contract=ref)], "PAYMENT": []}
+    await web.login([role])
+
+    titles = [i["title"] for i in await queue_of(web) if "ДОГ-2027/106" in i["title"]]
+
+    expected = ["Ответить на замечания клиента по договору ДОГ-2027/106 по ПР-2027-104"]
+    assert titles == (expected if mine else [])
+
+
+@pytest.mark.parametrize("turn", ["answer_remarks", "new_edition"])
+async def test_while_the_move_is_ours_the_signature_is_not_a_row(
+    web: Web, fb: FeedBackends, turn: str
+) -> None:
+    """The route stays open in EDS (visas kept), but its row would ask to sign what is disputed."""
+    ref = contract("project") | {"our_turn": turn, "our_turn_mine": True}
+    fb.state["projects"] = {"CONTRACT": [project(104, contract=ref)], "PAYMENT": []}
+    route = {
+        "id": "80000000-0000-4000-8000-000000000081",
+        "template": "signing",
+        "title": "Договор ДОГ-2027/106",
+        "object": {
+            "kind": "signing",
+            "signing_kind": "contract",
+            "signing_number": "ДОГ-2027/106",
+        },
+        "status": "open",
+        "round": 1,
+        "current_step": {
+            "index": 1,
+            "label": "Виза бухгалтера",
+            "status": "current",
+            "assignee": {"crm_user_id": None, "permission": "approvals.visa_finance"},
+        },
+        "acting_for": None,
+        "created_at": "2027-01-14T04:00:00Z",
+    }
+    fb.state["signing"] = {"items": [route], "next_cursor": None}
+    await web.login(["ACCOUNTANT"])
+
+    about = [i["title"] for i in await queue_of(web) if "ДОГ-2027/106" in i["title"]]
+
+    assert len(about) == 1
+    assert not about[0].startswith("Завизировать")
 
 
 async def test_contract_waiting_for_a_deviation_decision_is_not_the_senders_row(
@@ -657,7 +708,8 @@ async def test_system_director_gets_no_execution_rows_and_erp_is_not_asked(
     assert (
         fb.calls(fb.erp["calc_tasks"]) == 1
     )  # чьё задание, решает ERP (RESP-CALC-HOME); без его зон строки нет
-    assert fb.calls(fb.erp["projects"]) == 0
+    # only the contract step: whether a client's remarks await the director's answer (SIGN-ORDER-2)
+    assert fb.calls(fb.erp["projects"]) == 1
     assert fb.calls(fb.erp["receivables"]) == 0
     counters = (await web.client.get("/api/v1/menu-counters")).json()["items"]
     sections = {(c["module"], c["section"]) for c in counters}
@@ -694,7 +746,8 @@ async def test_a_created_role_with_the_director_approval_sections_gets_only_deci
     assert (
         fb.calls(fb.erp["calc_tasks"]) == 1
     )  # чьё задание, решает ERP (RESP-CALC-HOME); без его зон строки нет
-    assert fb.calls(fb.erp["projects"]) == 0
+    # only the contract step: whether a client's remarks await the director's answer (SIGN-ORDER-2)
+    assert fb.calls(fb.erp["projects"]) == 1
     assert fb.calls(fb.erp["receivables"]) == 0
 
 
@@ -905,12 +958,13 @@ async def test_the_claim_row_reaches_a_closer_who_only_reads_projects(
 
 async def test_a_director_who_leads_the_deal_gets_no_claim_row(web: Web, fb: FeedBackends) -> None:
     """У директора в «Задачах» только решения, в том числе по своей сделке: о претензии ему говорит
-    колокольчик (`sales/tests/test_claim_after_completion.py`), ERP о проектах не спрошен."""
+    колокольчик (`sales/tests/test_claim_after_completion.py`), ERP о претензиях не спрошен."""
     fb.state["projects"] = {"open_claim": [project(111, step="DONE", client_status="done")]}
     await web.login(["DIRECTOR"])
 
     assert not [i for i in await queue_of(web) if i["kind"] == "problem_project"]
-    assert fb.calls(fb.erp["projects"]) == 0
+    asked = [call.request.url.params for call in fb.erp["projects"].calls]
+    assert [dict(p).get("step") for p in asked] == ["CONTRACT"]
 
 
 async def test_free_zone_row_offers_take_only_where_erp_and_the_section_allow(

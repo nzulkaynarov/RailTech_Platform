@@ -32,6 +32,7 @@ from app.bus.erp_snapshots import (
     QuoteReady,
     RequestCreated,
     SigningRequestedEvent,
+    SigningWithdrawnEvent,
 )
 from app.bus.snapshots import AiPolicyChanged, UserDeactivated, UserEnvelope, parse_time
 from app.models import Employee
@@ -70,6 +71,7 @@ MAIL_SENT = "uz.railtech.crm.mail.sent.v1"
 MAIL_FAILED = "uz.railtech.crm.mail.failed.v1"
 AI_POLICY_CHANGED = "uz.railtech.crm.ai_policy.changed.v1"
 SIGNING_REQUESTED = "uz.railtech.erp.signing.requested.v1"
+SIGNING_WITHDRAWN = "uz.railtech.erp.signing.withdrawn.v1"
 PERSON_UPSERTED = "uz.railtech.erp.person.upserted.v1"
 IMPORT_PARSED = "uz.railtech.erp.import.parsed.v1"
 IMPORT_APPLIED = "uz.railtech.erp.import.applied.v1"
@@ -329,6 +331,11 @@ def build_registry(
                 event_id=event.id,
             )
 
+        async def signing_withdrawn(event: Event, session: AsyncSession) -> None:
+            data = SigningWithdrawnEvent.model_validate(event.data)
+            closed = await commercial_signing.withdraw_request(session, data, bus=get_bus())
+            log.info("commercial_signing_withdrawal", number=data.object.number, routes=closed, event_id=event.id)
+
         if storage is not None and mail_reader is not None:
             reader, store = mail_reader, storage
 
@@ -341,4 +348,5 @@ def build_registry(
         registry.add(REQUEST_CREATED, request_created)
         registry.add(QUOTE_READY, quote_ready)
         registry.add(SIGNING_REQUESTED, signing_requested)
+        registry.add(SIGNING_WITHDRAWN, signing_withdrawn)
     return registry

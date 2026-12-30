@@ -203,6 +203,7 @@ class ProjectContractRef(BaseModel):
     signed_by_us: bool = False
     # SIGN-ORDER-2: the client has had their say and the next step is ours
     our_turn: Literal["answer_remarks", "new_edition"] | None = None
+    our_turn_mine: bool | None = None  # project list: the client's remarks await this employee
 
 
 class ProjectInvoiceRef(BaseModel):

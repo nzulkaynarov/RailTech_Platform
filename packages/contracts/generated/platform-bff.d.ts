@@ -14736,6 +14736,8 @@ export interface components {
       signing_state?: ("visas" | "on_signature" | "signed") | null;
       /** @description SIGN-ORDER-2: клиент высказался и ход за нами — замечания без ответа или редакция клиента принята и нужна новая; `null` — нет. Считает ERP */
       our_turn?: ("answer_remarks" | "new_edition") | null;
+      /** @description Список проектов: замечания клиента ждут ответа этого сотрудника (те же люди, что в шапке) */
+      our_turn_mine?: boolean | null;
       /** @description КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP */
       signed_by_us?: boolean;
     };
@@ -14940,6 +14942,8 @@ export interface components {
       signing_state?: ("visas" | "on_signature" | "signed") | null;
       /** @description SIGN-ORDER-2: клиент высказался и ход за нами — замечания без ответа или редакция клиента принята и нужна новая; `null` — нет. Считает ERP */
       our_turn?: ("answer_remarks" | "new_edition") | null;
+      /** @description Список проектов: замечания клиента ждут ответа этого сотрудника (те же люди, что в шапке) */
+      our_turn_mine?: boolean | null;
       /** @description КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP */
       signed_by_us?: boolean;
       /** @description ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при signing_state=signed; иначе пусто. Считает ERP */
@@ -16784,8 +16788,6 @@ export interface components {
       mark_delivery?: components["schemas"]["ClientReceives"] | null;
       /** @description OUT-A2: «Клиент согласен» при нашей подписи — отметка в Кабинете «ждёт вашей подписи» */
       client_agreed?: components["schemas"]["ClientReceives"] | null;
-      /** @description OUT-A2: принятие редакции клиента при нашей подписи — та же отметка */
-      remark_sign?: components["schemas"]["ClientReceives"] | null;
       /** @description OUT-A2: «На подпись» — отметка появится после нашей подписи */
       request_signing?: components["schemas"]["ClientReceives"] | null;
       /** @description OUT-A2: «Внести подписанный оригинал» — отметка «договор подписан» */

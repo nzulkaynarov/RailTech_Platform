@@ -67,7 +67,7 @@ entities:
     tables:
       record: [erp.integration_commercialsigningrequest]
     contracts:
-      events: [erp.signing.requested.v1, eds.signing.decided.v1, eds.signing.visas_changed.v1]
+      events: [erp.signing.requested.v1, erp.signing.withdrawn.v1, eds.signing.decided.v1, eds.signing.visas_changed.v1]
     since: "0.2.0"
 
   - id: WRK-05

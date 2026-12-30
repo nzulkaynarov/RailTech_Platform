@@ -1189,7 +1189,7 @@ describe("Проект: договор — «Ожидает подписания
     expect(screen.queryByText("Только чтение")).toBeNull();
   });
 
-  it("замечания: разбор и сравнение видны, «Не согласен» без слов не уходит; все согласны — «Ожидает подписания»", async () => {
+  it("замечания: разбор и сравнение видны, «Не согласен» без слов не уходит; все согласны — нужна новая редакция", async () => {
     const project = readProjects().find((p) => p.id === 105);
     if (!project?.contract) throw new Error("fixture");
     writeProject({
@@ -1216,8 +1216,13 @@ describe("Проект: договор — «Ожидает подписания
     fireEvent.click(within(block).getByRole("button", { name: "Не согласен" }));
     expect(await within(block).findByText("Напишите, с чем не согласны.")).toBeVisible();
     fireEvent.click(within(block).getByRole("button", { name: "Согласен" }));
-    expect(await within(panel).findByText(/Ждёт нашей подписи\./)).toBeVisible();
-    expect(readProjects().find((p) => p.id === 105)?.contract?.status).toBe("client_agreed");
+    // принят файл клиента: подписывать нечего, пока его правки нет в тексте договора
+    expect(
+      await within(panel).findByRole("button", { name: "Подготовить новую редакцию" }),
+    ).toBeVisible();
+    const contract = readProjects().find((p) => p.id === 105)?.contract;
+    expect(contract?.status).toBe("client_agreed");
+    expect(contract?.our_turn).toBe("new_edition");
   });
 
   it("решающего голоса нет ни у кого: сказано, где его выдать, а не пустое «решает: »", async () => {

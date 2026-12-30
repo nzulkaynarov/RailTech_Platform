@@ -2,6 +2,7 @@
 `uz.railtech.erp.signing.requested.v1` -> `uz.railtech.eds.signing.decided.v1`.
 """
 
+import copy
 from typing import Any
 
 import httpx
@@ -526,10 +527,7 @@ async def test_a_cancelled_invoice_or_act_closes_its_open_signing_route(
     assert withdrawn == 1
 
 
-@pytest.mark.parametrize(
-    ("status", "closes"),
-    [("signed", True), ("cancelled", True), ("project", True), ("client_agreed", False)],
-)
+@pytest.mark.parametrize(("status", "closes"), [("signed", True), ("cancelled", True), ("project", False)])
 async def test_contract_status_closes_signing_only_when_final(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person], status: str, closes: bool
 ) -> None:
@@ -561,7 +559,7 @@ async def _open_versions(container: Container) -> list[str]:
         return [row[0] for row in rows]
 
 
-@pytest.mark.parametrize("status", ["rejected", "cancelled", "project"])
+@pytest.mark.parametrize("status", ["rejected", "cancelled"])
 async def test_a_late_status_leaves_the_route_of_a_newer_edition_open(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person], status: str
 ) -> None:
@@ -727,3 +725,62 @@ def test_a_route_opened_before_the_rename_is_still_named_the_new_way(
     permission: str | None, stored: str, shown: str
 ) -> None:
     assert step_name(ApprovalStep(label=stored, assignee_permission=permission)) == shown
+
+
+def _withdrawal(version: int) -> dict[str, Any]:
+    """The contract's example of `signing.withdrawn`, about the edition of `_edition(staff, version, ...)`."""
+    envelope = copy.deepcopy(example("erp/signing.withdrawn.v1"))
+    envelope["data"]["object"].update(object_id=500, version=version)
+    return envelope
+
+
+async def test_a_withdrawn_request_closes_only_its_own_route(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    await _grant_director(client, staff)
+    await deliver_erp(client, container, _edition(staff, 2, "2026-11-07T10:00:00Z"))
+
+    await deliver_erp(client, container, _withdrawal(1))  # an earlier edition: not this route
+    assert await _open_versions(container) == ["2"]
+
+    withdrawal = _withdrawal(2)
+    await deliver_erp(client, container, withdrawal)
+    await deliver_erp(client, container, withdrawal)
+    assert await _open_ids(client, staff) == []
+    assert await outbox(container, "signing.decided") == []
+    async with container.session_factory() as session:
+        withdrawn = await session.scalar(text("SELECT count(*) FROM journal WHERE action = 'approval.withdrawn'"))
+    assert withdrawn == 1
+
+    await deliver_erp(client, container, _edition(staff, 3, "2026-11-09T10:00:00Z"))
+    await deliver_erp(client, container, withdrawal)
+    assert await _open_versions(container) == ["3"]
+
+
+async def test_a_withdrawal_delivered_before_its_request_opens_nothing(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    await _grant_director(client, staff)
+    await deliver_erp(client, container, _withdrawal(2))
+
+    await deliver_erp(client, container, _edition(staff, 2, "2026-11-07T10:00:00Z"))
+
+    assert await _open_ids(client, staff) == []
+
+
+async def test_the_draft_sent_to_the_client_stays_on_signature(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """ERP publishes `project` with `sent_to_client` when the draft goes out: the signature is still wanted."""
+    await _grant_director(client, staff)
+    await deliver_erp(client, container, _request(staff))
+    sent = _after_request(erp_event("erp/contract.status_changed.v1", erp_contract_id=500, status="project"))
+    sent["data"]["payload"]["sent_to_client"] = True
+    await deliver_erp(client, container, sent)
+
+    [route] = await _open_ids(client, staff)
+    await _pass_visas(client, staff, route)
+    resp = await client.post(
+        f"/api/v1/approvals/{route}/decision", json={"decision": "approve"}, headers=staff["director"].headers
+    )
+    assert resp.status_code == 200, resp.text

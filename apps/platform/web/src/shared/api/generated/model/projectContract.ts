@@ -64,6 +64,8 @@ export interface ProjectContract {
   signing_state?: ProjectContractSigningState;
   /** SIGN-ORDER-2: клиент высказался и ход за нами — замечания без ответа или редакция клиента принята и нужна новая; `null` — нет. Считает ERP */
   our_turn?: ProjectContractOurTurn;
+  /** Список проектов: замечания клиента ждут ответа этого сотрудника (те же люди, что в шапке) */
+  our_turn_mine?: boolean | null;
   /** КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP */
   signed_by_us?: boolean;
   /** ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при signing_state=signed; иначе пусто. Считает ERP */
