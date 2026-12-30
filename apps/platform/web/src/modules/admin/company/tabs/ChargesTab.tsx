@@ -21,7 +21,7 @@ import {
 import { StatusTag } from "../../../../shared/ui/StatusTag";
 import { ConfirmModal, ListTable, QueryGate, TabHeader, ReadOnlyFence, FormSheet } from "../common";
 import { changedFields, codeLabel } from "../diff";
-import { errorFields } from "../errors";
+import { errorFields, unplacedError } from "../errors";
 import { useEditParam } from "../../settings/useEditParam";
 import { UnitLabel } from "../../../../shared/ui/UnitLabel";
 import { unitOf } from "../../../../shared/lib/unit";
@@ -271,9 +271,7 @@ function ChargeModal({
       formId={formId}
       submitLabel={t("save")}
       saving={mutation.isPending}
-      error={
-        mutation.error && errorFields(mutation.error).length === 0 ? mutation.error : undefined
-      }
+      error={unplacedError(mutation.error, EMPTY)}
       onCancel={onClose}
     >
       <Form<Values>

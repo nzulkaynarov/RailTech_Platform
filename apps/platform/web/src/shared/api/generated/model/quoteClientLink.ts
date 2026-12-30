@@ -26,4 +26,6 @@ export interface QuoteClientLink {
   last_opened_at: string | null;
   /** Показать «Отозвать ссылку»: ссылка действует и у сотрудника право отправлять КП (решает ERP) */
   can_revoke: boolean;
+  /** КП ещё можно отправить снова, и отправка даст новую ссылку; нет — отзыв окончателен */
+  new_link_possible: boolean;
 }

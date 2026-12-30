@@ -491,3 +491,22 @@ describe("EDS · a signature belongs to the content the signer saw (SEC-EDS-1)",
     );
   });
 });
+
+describe("EDS · the letter is withdrawn under the signer's open window (WAY-OUT)", () => {
+  it("the window says so, offers only to close and nothing to sign", async () => {
+    seed({ can_sign: true });
+    const card = await openCard("director@demo.example");
+    await pressSign(card);
+    const modal = within(await findModal("Подписание исходящего письма"));
+    server.use(
+      http.post("*/eds/documents/:id/sign", () =>
+        HttpResponse.json({ code: "NOT_FOUND", message: "Документ не найден." }, { status: 404 }),
+      ),
+    );
+    fireEvent.click(modal.getByRole("button", { name: "Подписать письмо" }));
+
+    expect(await modal.findByText(/у вас его больше нет. Ничего не подписано/)).toBeInTheDocument();
+    expect(modal.queryByRole("button", { name: "Подписать письмо" })).toBeNull();
+    expect(modal.getAllByRole("button", { name: "Закрыть" }).length).toBeGreaterThan(0);
+  });
+});

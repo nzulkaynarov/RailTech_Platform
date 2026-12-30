@@ -98,6 +98,7 @@
     "back": "Barça loyihalar",
     "steps": "Ariza yöli",
     "doneNote": "Loyiha bajarildi: dalolatnoma qabul qilingan, barça hisoblar tölangan.",
+    "doneClaimNote": "Loyiha bajarildi: dalolatnoma qabul qilingan, barça hisoblar tölangan. Mijozning oçiq etirozi qoldi — u «Bajarilişi» blokida.",
     "doneRule": "Dalolatnoma qabul qilinib, barça hisoblar tölanganda loyiha «Bajarildi» böladi.",
     "fields": {
       "client": "Mijoz",
@@ -229,6 +230,7 @@
         "accept": "Yetkazildi. Keyingi qadam — mijoz yetkazib berişni qabul qiladi.",
         "waiting": "Kutilmoqda: {{names}}",
         "claim": "Mijoz eʼtiroz bildirdi. Keyingi qadam — daʼvoni yopiş.",
+        "claims": "Mijoz bir neça pozitsiya böyiça etiroz yozgan. Keyingi qadam — har bir etirozni yopiş: har pozitsiyaning özinikisi bor.",
         "client": "mijozning qabul qilişi",
         "ourSide": "daʼvoni yopiş",
         "recordedBy": "Mijoz sözidan qabulni yozadiganlar: {{names}}.",

@@ -16,7 +16,7 @@ export function nameList(people: readonly { name: string }[] | undefined, t: TFu
 /**
  * Что сказать контакту без права «действовать» (WAY-OUT): выход вместо причины.
  * Есть коллега, который входил в кабинет, — называем его; право держат только те, кто ещё не входил, — называем их;
- * не названо никого — право вернёт менеджер (имя и телефон, если сервер их знает). `null` — данных нет (гость по ссылке
+ * не названо никого — право вернёт менеджер (имя и телефон, если сервер их знает), а без менеджера — наша компания. `null` — данных нет (гость по ссылке
  * на документ): нейтральный отказ без имён. `holdersKey` — другая фраза о держателях для страницы и чата.
  */
 export function noRightLines(
@@ -32,7 +32,8 @@ export function noRightLines(
   const manager = whoCan.manager;
   if (manager?.phone) return [t('noRight.nobody'), t('noRight.manager', { name: manager.name, phone: manager.phone })];
   if (manager) return [t('noRight.nobody'), t('noRight.managerName', { name: manager.name })];
-  return [t('noRight.nobody'), t('noRight.managerUnknown')];
+  // no manager to name: nothing is promised on his behalf
+  return [t('noRight.nobody'), t('noRight.contactUs')];
 }
 
 /** Одной строкой, для тоста и текста ошибки диалога. */

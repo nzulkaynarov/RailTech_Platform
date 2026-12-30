@@ -98,6 +98,7 @@
     "back": "All projects",
     "steps": "Request path",
     "doneNote": "The project is completed: the act is accepted and all invoices are paid.",
+    "doneClaimNote": "The project is completed: the act is accepted and all invoices are paid. A client claim is still open — see “Fulfilment”.",
     "doneRule": "The project becomes “Completed” when the act is accepted and all invoices are paid.",
     "fields": {
       "client": "Client",
@@ -229,6 +230,7 @@
         "accept": "Delivered. Next step: the client accepts the delivery.",
         "waiting": "Waiting for: {{names}}",
         "claim": "The client has raised remarks. Next step: close the claim.",
+        "claims": "The client has remarks on several items. The next step is to close each claim: every item has its own.",
         "client": "acceptance by the client",
         "ourSide": "closing the claim",
         "recordedBy": "Acceptance on the client’s behalf is recorded by: {{names}}.",

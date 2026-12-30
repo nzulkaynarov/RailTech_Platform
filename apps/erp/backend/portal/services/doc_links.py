@@ -842,6 +842,25 @@ def resend_possible(kind: str, doc) -> bool:
     return False  # a price request is never sent twice
 
 
+def new_link_possible(kind: str, doc) -> bool:
+    """WAY-OUT: can the recipient still get a new link — now, or after the next step of the document.
+
+    Wider than `resend_possible`: a contract that is a draft again (or rejected and waiting for revision) goes to the
+    client once more, and a returned act is issued again. Both send a new link.
+    """
+    from crm.constants import ActStatusCode, ContractStatusCode
+
+    if kind == "contract":
+        return doc.status_code in (
+            ContractStatusCode.DRAFT,
+            ContractStatusCode.PENDING_CLIENT,
+            ContractStatusCode.REJECTED,
+        )
+    if kind == "act" and doc.status_code == ActStatusCode.DRAFT:
+        return bool(doc.rejection_reason)
+    return resend_possible(kind, doc)
+
+
 def _closed_link_advice(kind: str, doc) -> str:
     """What the sender does about a closed link — only what the screen lets them do."""
     if resend_possible(kind, doc):

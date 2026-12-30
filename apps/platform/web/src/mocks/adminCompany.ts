@@ -982,6 +982,10 @@ export const adminCompanyHandlers = [
     write<EmailTemplateIn>(
       request,
       (body, s) => {
+        // SEC-ERP-1: the keys of the system letters with a sign-in link are taken
+        if (body.key === "portal_magic_link") {
+          return validation(["key"], "email_template_protected");
+        }
         if (
           s.emailTemplates.some((t) => t.key === body.key && t.language === (body.language ?? "ru"))
         ) {

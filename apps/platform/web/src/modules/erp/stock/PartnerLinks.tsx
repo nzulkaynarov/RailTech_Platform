@@ -68,6 +68,7 @@ function PartnerLinkView({
       expiresAt={expiresAt}
       rows={rows}
       canRevoke={data.can_revoke}
+      newLinkPossible={data.new_link_possible}
       onRevoke={onRevoke}
       {...(onResend ? { onResend } : {})}
       {...(number ? { number } : {})}

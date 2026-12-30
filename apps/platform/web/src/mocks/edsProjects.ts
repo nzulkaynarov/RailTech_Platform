@@ -24,6 +24,7 @@ import {
   MOCK_STAFF_ID,
   type ProjectState,
   findProject,
+  newLinkPossible,
   isDone,
   numberOf,
   ownsDocument,
@@ -1215,7 +1216,12 @@ export const edsProjectsHandlers = [
       channels: nobody ? [] : person.channels,
       reaches_nobody: nobody,
       company_id: 1003,
-      unreachable: nobody ? [{ name: "Мадина Тестова", address: "" }] : [],
+      unreachable: nobody
+        ? [{ name: "Мадина Тестова", address: "" }]
+        : localStorage.getItem("rt-pf-mock-act-skipped")
+          ? [{ name: "Мадина Тестова", address: "madina@client.example" }]
+          : [],
+      request_number: localStorage.getItem("rt-pf-mock-act-skipped") ? "ЗВ-2026-120" : null,
       last_sent_on: a?.status === "issued" ? (a.sent_to_client_on ?? null) : null,
       from_name: "Демо Менеджеров",
       signature_executor_id: 41,
@@ -1733,7 +1739,8 @@ export const edsProjectsHandlers = [
     const kind = params["kind"] as MockDocLinkKind;
     const id = Number(params["docId"]);
     if (!p || !ownsDocument(p, kind, id)) return notFound();
-    if (!ok.writer) return HttpResponse.json({ links: [], can_revoke: false });
+    if (!ok.writer)
+      return HttpResponse.json({ links: [], can_revoke: false, new_link_possible: false });
     // OUT-D: ссылка счёта получателю без почты не дошла (флаг сценария)
     if (kind === "invoice" && window.localStorage.getItem("rt-pf-mock-link-failed") === "on") {
       // ссылка при отказе бота действует, как на сервере: её можно отозвать
@@ -1745,12 +1752,14 @@ export const edsProjectsHandlers = [
       return HttpResponse.json({
         links: failed,
         can_revoke: failed.some((l) => l.state === "active"),
+        new_link_possible: newLinkPossible(p, kind, id),
       });
     }
     const links = readDocLinks(kind, id);
     return HttpResponse.json({
       links: withResendDue(links),
       can_revoke: links.some((l) => l.state === "active"),
+      new_link_possible: newLinkPossible(p, kind, id),
     });
   }),
 
@@ -1769,6 +1778,7 @@ export const edsProjectsHandlers = [
     return HttpResponse.json({
       links: withResendDue(revokeDocLinks(kind, id)),
       can_revoke: false,
+      new_link_possible: newLinkPossible(p, kind, id),
     });
   }),
 

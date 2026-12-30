@@ -884,11 +884,13 @@ async def _partner_links(
     Нет права на чтение — пустой список (блок на экране скрыт); на отзыв — 403 как есть."""
     response = await erp._call("erp", method, f"/api/v1/stock/{path}")
     if response.status_code == status.HTTP_403_FORBIDDEN and empty_on_forbidden:
-        return DocumentClientLinks(links=[], can_revoke=False)
+        return DocumentClientLinks(links=[], can_revoke=False, new_link_possible=False)
     if response.status_code >= 400:
         raise stock_error(response)
     raw = RawDocumentClientLinks.model_validate(response.json())
-    return DocumentClientLinks(links=raw.links, can_revoke=raw.can_revoke)
+    return DocumentClientLinks(
+        links=raw.links, can_revoke=raw.can_revoke, new_link_possible=raw.new_link_possible
+    )
 
 
 @router.get(

@@ -267,7 +267,8 @@ class TestQuoteValidity:
     def test_quote_response_leaks_no_internal_fields(self, api_client, deal):
         """Страница видна без входа: себестоимости, маржи, партнёра и токена доступа в ответе нет."""
         quote = self._quote(deal, 1, "qleak12345", valid_until=date(2999, 1, 1))
-        quote.margin_percent = Decimal("37.77")
+        # not a possible «seconds.fraction»: 37.77 once met the time of the document date in the answer
+        quote.margin_percent = Decimal("98.76")
         quote.public_access_token = "secret-token-xyz"
         quote.save(update_fields=["margin_percent", "public_access_token"])
         self._doc("qleak12345")
@@ -278,5 +279,5 @@ class TestQuoteValidity:
             "validity", "valid_until", "superseded_at", "superseded_by_version", "version", "recipient", "total", "currency",
         }  # fmt: skip
         raw = res.content.decode().lower()
-        for secret in ("37.77", "secret-token-xyz", "margin", "cost", "supplier", "partner"):
+        for secret in ("98.76", "secret-token-xyz", "margin", "cost", "supplier", "partner"):
             assert secret not in raw, secret

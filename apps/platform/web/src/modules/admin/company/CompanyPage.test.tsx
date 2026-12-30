@@ -1480,3 +1480,32 @@ describe("Письма: системное письмо со ссылкой вх
     expect(within(editor).queryByRole("textbox")).not.toBeInTheDocument();
   });
 });
+
+describe("Письма: ключ системного письма занят (WAY-OUT)", () => {
+  it("отказ стоит у поля «Ключ» и называет выход", async () => {
+    server.use(
+      http.post("*/admin/company/email-templates", () =>
+        HttpResponse.json(
+          {
+            code: "VALIDATION_FAILED",
+            message: "Проверьте заполнение полей.",
+            details: { fields: ["key"], reason: "email_template_protected" },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    await openTab("templates");
+    fireEvent.click(await screen.findByRole("tab", { name: "Письма" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Создать шаблон письма" }));
+    const editor = await screen.findByRole("region", { name: "Новый шаблон письма" });
+    fireEvent.change(within(editor).getByLabelText("Ключ письма"), {
+      target: { value: "portal_magic_link" },
+    });
+    fireEvent.change(within(editor).getByLabelText("Тема"), { target: { value: "s" } });
+    fireEvent.change(within(editor).getByLabelText("Текст письма"), { target: { value: "t" } });
+    fireEvent.click(within(editor).getByRole("button", { name: "Сохранить" }));
+
+    expect(await within(editor).findByText(/Задайте другой ключ/)).toBeInTheDocument();
+  });
+});

@@ -8309,6 +8309,10 @@ export const getGetEdsProjectContractSendWindowResponseMock = (
   ),
   reaches_nobody: faker.datatype.boolean(),
   company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -17867,6 +17871,10 @@ export const getGetEdsProjectActSendWindowResponseMock = (
   ),
   reaches_nobody: faker.datatype.boolean(),
   company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -22624,6 +22632,7 @@ export const getGetEdsProjectDocumentClientLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -22650,6 +22659,7 @@ export const getRevokeEdsProjectDocumentClientLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -25777,6 +25787,7 @@ export const getGetQuoteApprovalResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -26265,6 +26276,7 @@ export const getDecideQuoteApprovalResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -26759,6 +26771,7 @@ export const getSendQuoteByChannelResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -27250,6 +27263,7 @@ export const getRevokeQuoteClientLinkResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -27747,6 +27761,7 @@ export const getRecordQuoteClientDecisionResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -28247,6 +28262,7 @@ export const getHandOverQuoteToClientResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -30045,6 +30061,10 @@ export const getGetPaymentSendWindowResponseMock = (
   ),
   reaches_nobody: faker.datatype.boolean(),
   company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -57492,6 +57512,7 @@ export const getGetPriceRequestPartnerLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -57518,6 +57539,7 @@ export const getRevokePriceRequestPartnerLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -61130,6 +61152,7 @@ export const getGetSupplierOrderPartnerLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -61156,6 +61179,7 @@ export const getRevokeSupplierOrderPartnerLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 

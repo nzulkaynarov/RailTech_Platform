@@ -13,6 +13,7 @@ import { Dialog } from "./Dialog";
 import { DocumentChanged } from "./DocumentChanged";
 import { ErrorNote } from "./FormParts";
 import { OutboxPeople, OutboxWindow, useReplyToText } from "./Outbox";
+import { OutboxContactFix } from "./OutboxContactFix";
 import { SignatureLine } from "./SignatureLine";
 import { useDocumentSignature } from "./useDocumentSignature";
 import { useSignatureSaving } from "./useSignatureSaving";
@@ -198,7 +199,17 @@ export function DocumentOutbox({
             <OutboxPeople people={data.recipients} />
           )}
           {lost}
-          {addressSkipped ? <p className="pf-hint">{t("outbox.howToAdd")}</p> : null}
+          {addressSkipped ? (
+            <OutboxContactFix
+              key={data.request_number ?? ""}
+              requestNumber={data.request_number}
+              onChanged={() => {
+                // a new contact means new recipients and a new token: the window reads itself again
+                setShown(undefined);
+                void client.resetQueries({ queryKey });
+              }}
+            />
+          ) : null}
         </>
       }
       from={data.from_name || t("outbox.fromCompany")}

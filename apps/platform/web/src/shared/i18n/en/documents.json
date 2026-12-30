@@ -217,6 +217,8 @@
       "dispatchMethodLabel": "Dispatch method",
       "sendImmediately": "Send to the addressee's email immediately after signing",
       "noEmailWarning": "Addressee email is not provided — the letter will not be sent by email.",
+      "gone": "The letter was withdrawn from signing or passed to someone else — you no longer have it. Nothing was signed.",
+      "close": "Close",
       "confirmSign": "Sign letter",
       "cancel": "Cancel",
       "signedBy": "Signed by",

@@ -1302,6 +1302,7 @@
       "scan": "Skan",
       "scanHint": "Ixtiyoriy: PDF yoki 20\u00a0MB gaça rasm"
     },
+    "cardAdd": "Odam qöşiş",
     "companyAccess": {
       "company": "Arizaçiga xat yuborilmaydi: bu kompaniyada öz xodimlari bor, Kabinetga ruxsatni kompaniyaning özi beradi.",
       "card": "Arizaçiga xat yuborilmaydi: bu kompaniyada Kabinetdan ruxsat beradigan odam yöq — odamni bizning xodimimiz kompaniya kartasida qöşadi.",
