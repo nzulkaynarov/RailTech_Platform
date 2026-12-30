@@ -111,5 +111,33 @@ test.describe("SIG-3: подпись переписки", () => {
       await expectNoViolations(page, `выбор в окне «Отправка», ${String(width)}`);
       await shot(page, "outbox-invoice-choice");
     });
+
+    test(`окно «Отправка»: наборы у получателей разные, ${String(width)} px`, async ({ page }) => {
+      await page.addInitScript(() => {
+        window.localStorage.setItem("rt-pf-mock-outbox-two", "on");
+        window.localStorage.setItem(
+          "rt-pf-mock-mail-signature",
+          JSON.stringify({ "madina@client.example": "company" }),
+        );
+      });
+      await open(page, "accountant@demo.example", width);
+      await spaGoto(page, "/eds/payments?show=to_issue");
+      await page.getByRole("link", { name: "Показать счёт СЧ-2026/143 в боковом окне" }).click();
+      await page
+        .getByRole("form", { name: "Выставить счёт" })
+        .getByRole("button", { name: "Выставить счёт" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Выставить и отправить счёт клиенту?" });
+      await expect(dialog.getByRole("button", { name: "Подпись: разные" })).toBeVisible();
+      await expect(dialog.getByText("madina@client.example — Лицо компании")).toBeVisible();
+      await expect(dialog.getByText("azamat@client.example — Прямой контакт")).toBeVisible();
+      // приглашённому идёт уведомление без подписи: в списке наборов его нет
+      await expect(dialog.getByText("igor@client.example —")).toHaveCount(0);
+      await expect(dialog.getByText("в письме")).toHaveCount(0);
+      await dialog.getByText("madina@client.example —").scrollIntoViewIfNeeded();
+      await waitForMotionEnd(page);
+      await expectNoViolations(page, `наборы разные, ${String(width)}`);
+      await shot(page, "outbox-invoice-mixed");
+    });
   }
 });

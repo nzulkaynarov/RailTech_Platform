@@ -29008,6 +29008,17 @@ components:
         channels:
           type: array
           items: {$ref: '#/components/schemas/ClientChannel'}
+    OutboxRecipient:
+      type: object
+      additionalProperties: false
+      required: [name, address, channels, document_letter]
+      properties:
+        name: {type: string}
+        address: {type: string}
+        channels:
+          type: array
+          items: {$ref: '#/components/schemas/ClientChannel'}
+        document_letter: {type: boolean, description: 'SIG-3: этому человеку уходит письмо с документом, то есть с подписью сотрудника'}
     OutboxWindow:
       type: object
       additionalProperties: false
@@ -29019,7 +29030,7 @@ components:
         title: {type: string, description: 'Тема письма — ровно та, что увидит получатель'}
         recipients:
           type: array
-          items: {$ref: '#/components/schemas/ClientReceivesPerson'}
+          items: {$ref: '#/components/schemas/OutboxRecipient'}
         channels:
           type: array
           items: {type: string}
@@ -29091,8 +29102,8 @@ components:
       additionalProperties: false
       required: [kind, id]
       properties:
-        kind: {type: string, enum: [lead, inbound_mail, document]}
-        id: {type: string, minLength: 1, maxLength: 64, pattern: '^[^@]+$', description: 'Номер лида, id письма или номер документа; не адрес'}
+        kind: {type: string, enum: [lead, inbound_mail, outgoing_document]}
+        id: {type: string, minLength: 1, maxLength: 64, pattern: '^[^@]+$', description: 'Номер лида, id письма или ссылка на документ (`contract:15`, `project:ПР-1` для ещё не выпущенного акта); не адрес'}
     SignatureChoiceIn:
       type: object
       additionalProperties: false

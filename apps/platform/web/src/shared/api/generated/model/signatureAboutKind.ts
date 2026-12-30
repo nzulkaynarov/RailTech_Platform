@@ -8,5 +8,5 @@ export type SignatureAboutKind = (typeof SignatureAboutKind)[keyof typeof Signat
 export const SignatureAboutKind = {
   lead: "lead",
   inbound_mail: "inbound_mail",
-  document: "document",
+  outgoing_document: "outgoing_document",
 } as const;

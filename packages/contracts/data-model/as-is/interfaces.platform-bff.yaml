@@ -3601,12 +3601,20 @@ schemas:
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPayment", "getPaymentSendWindow", "issuePayment", "listStockReservations", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
     meta: {"description": "Как получатель узнает: письмо, бот (мессенджер), мессенджер «если клиент подключён» (ERP не знает связи), колокольчик Кабинета", "enum": ["email", "telegram", "telegram_if_connected", "cabinet"], "type": "string"}
   "ClientReceivesPerson":
-    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPayment", "getPaymentSendWindow", "issuePayment", "listStockReservations", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getPayment", "issuePayment", "listStockReservations", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "name": {"required": true, "type": "string"}
       "address": {"description": "Адрес письма; пусто — только Кабинет или бот", "required": true, "type": "string"}
       "channels": {"items": {"ref": "ClientChannel"}, "required": true, "type": "array"}
+  "OutboxRecipient":
+    used_by: {"request": [], "response": ["getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPaymentSendWindow"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "address": {"required": true, "type": "string"}
+      "channels": {"items": {"ref": "ClientChannel"}, "required": true, "type": "array"}
+      "document_letter": {"description": "SIG-3: этому человеку уходит письмо с документом, то есть с подписью сотрудника", "required": true, "type": "boolean"}
   "OutboxWindow":
     used_by: {"request": [], "response": ["getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPaymentSendWindow"]}
     meta: {"additionalProperties": false, "description": "Окно «Отправка» счёта, договора или акта (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит", "type": "object"}
@@ -3614,7 +3622,7 @@ schemas:
       "kind": {"enum": ["invoice", "contract", "act"], "required": true, "type": "string"}
       "number": {"required": false, "type": "string"}
       "title": {"description": "Тема письма — ровно та, что увидит получатель", "required": true, "type": "string"}
-      "recipients": {"items": {"ref": "ClientReceivesPerson"}, "required": true, "type": "array"}
+      "recipients": {"items": {"ref": "OutboxRecipient"}, "required": true, "type": "array"}
       "channels": {"items": {"type": "string"}, "required": true, "type": "array"}
       "reaches_nobody": {"description": "Получателей нет: отправлять некому", "required": true, "type": "boolean"}
       "company_id": {"description": "Компания-контрагент документа (ERP): в её карточке добавляют получателя", "nullable": true, "required": false, "type": "integer"}
@@ -3663,8 +3671,8 @@ schemas:
     used_by: {"request": ["chooseMailSignature"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "kind": {"enum": ["lead", "inbound_mail", "document"], "required": true, "type": "string"}
-      "id": {"description": "Номер лида, id письма или номер документа; не адрес", "max_length": 64, "min_length": 1, "pattern": "^[^@]+$", "required": true, "type": "string"}
+      "kind": {"enum": ["lead", "inbound_mail", "outgoing_document"], "required": true, "type": "string"}
+      "id": {"description": "Номер лида, id письма или ссылка на документ (`contract:15`, `project:ПР-1` для ещё не выпущенного акта); не адрес", "max_length": 64, "min_length": 1, "pattern": "^[^@]+$", "required": true, "type": "string"}
   "SignatureChoiceIn":
     used_by: {"request": ["chooseMailSignature"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}

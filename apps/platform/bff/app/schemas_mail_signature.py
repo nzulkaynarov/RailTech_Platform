@@ -43,7 +43,7 @@ class SignatureRevealIn(BaseModel):
 class SignatureAbout(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["lead", "inbound_mail", "document"]
+    kind: Literal["lead", "inbound_mail", "outgoing_document"]
     id: str = Field(min_length=1, max_length=64, pattern=r"^[^@]+$")
 
 

@@ -8253,6 +8253,7 @@ export const getGetEdsProjectContractSendWindowResponseMock = (
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       address: faker.string.alpha({ length: { min: 10, max: 20 } }),
       channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      document_letter: faker.datatype.boolean(),
     }),
   ),
   channels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
@@ -17659,6 +17660,7 @@ export const getGetEdsProjectActSendWindowResponseMock = (
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       address: faker.string.alpha({ length: { min: 10, max: 20 } }),
       channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      document_letter: faker.datatype.boolean(),
     }),
   ),
   channels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
@@ -29772,6 +29774,7 @@ export const getGetPaymentSendWindowResponseMock = (
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       address: faker.string.alpha({ length: { min: 10, max: 20 } }),
       channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      document_letter: faker.datatype.boolean(),
     }),
   ),
   channels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>

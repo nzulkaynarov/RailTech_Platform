@@ -16651,6 +16651,13 @@ export interface components {
       address: string;
       channels: components["schemas"]["ClientChannel"][];
     };
+    OutboxRecipient: {
+      name: string;
+      address: string;
+      channels: components["schemas"]["ClientChannel"][];
+      /** @description SIG-3: этому человеку уходит письмо с документом, то есть с подписью сотрудника */
+      document_letter: boolean;
+    };
     /** @description Окно «Отправка» счёта, договора или акта (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит */
     OutboxWindow: {
       /** @enum {string} */
@@ -16658,7 +16665,7 @@ export interface components {
       number?: string;
       /** @description Тема письма — ровно та, что увидит получатель */
       title: string;
-      recipients: components["schemas"]["ClientReceivesPerson"][];
+      recipients: components["schemas"]["OutboxRecipient"][];
       channels: string[];
       /** @description Получателей нет: отправлять некому */
       reaches_nobody: boolean;
@@ -16727,8 +16734,8 @@ export interface components {
     };
     SignatureAbout: {
       /** @enum {string} */
-      kind: "lead" | "inbound_mail" | "document";
-      /** @description Номер лида, id письма или номер документа; не адрес */
+      kind: "lead" | "inbound_mail" | "outgoing_document";
+      /** @description Номер лида, id письма или ссылка на документ (`contract:15`, `project:ПР-1` для ещё не выпущенного акта); не адрес */
       id: string;
     };
     SignatureChoiceIn: {

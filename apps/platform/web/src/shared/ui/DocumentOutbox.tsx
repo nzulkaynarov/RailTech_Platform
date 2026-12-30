@@ -23,6 +23,7 @@ import { useSignatureSaving } from "./useSignatureSaving";
  * отправки без него или с устаревшим сервер отклоняет. Нет получателей — «Отправить» недоступна.
  */
 export function DocumentOutbox({
+  reference,
   queryKey,
   load,
   title,
@@ -39,6 +40,11 @@ export function DocumentOutbox({
   onReopen,
   onCancel,
 }: {
+  /**
+   * О каком документе окно — для журнала: `invoice:12`, `contract:3`, `act:7`; акта ещё нет — `project:<проект>`.
+   * Номер не годится: у невыпущенного акта он пустой.
+   */
+  reference: string;
   queryKey: readonly unknown[];
   load: () => Promise<OutboxWindowData>;
   title: (window: OutboxWindowData | undefined) => string;
@@ -87,9 +93,9 @@ export function DocumentOutbox({
   const [data, setShown] = useState<OutboxWindowData>();
   if (data === undefined && query.data !== undefined) setShown(query.data);
   const replyTo = useReplyToText(data?.reply_to ?? [], data?.reply_to_company_mailbox ?? false);
-  // Подпись есть только у письма: адреса тех, кому оно уходит почтой
+  // Подпись есть только у письма с документом: его адресаты названы сервером (остальным уходит уведомление без неё)
   const mailed = (data?.recipients ?? []).flatMap((person) =>
-    person.channels.includes("email") && person.address ? [person.address] : [],
+    person.document_letter && person.address ? [person.address] : [],
   );
   const signature = useDocumentSignature({
     to: mailed,
@@ -203,10 +209,10 @@ export function DocumentOutbox({
             <SignatureLine
               {...signature}
               to={mailed}
-              about={{ kind: "document", id: data.number ?? data.kind }}
+              about={{ kind: "outgoing_document", id: reference }}
               label={false}
             />
-            {signature.preview ? <span>{t("signatureLine.inLetter")}</span> : null}
+            {signature.preview?.selected ? <span>{t("signatureLine.inLetter")}</span> : null}
           </span>
         ) : undefined
       }

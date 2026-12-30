@@ -1080,6 +1080,7 @@ export * from "./offsiteCheckReason";
 export * from "./onBehalfChannel";
 export * from "./onBehalfNote";
 export * from "./onBehalfRecord";
+export * from "./outboxRecipient";
 export * from "./outboxSendIn";
 export * from "./outboxWindow";
 export * from "./outboxWindowKind";

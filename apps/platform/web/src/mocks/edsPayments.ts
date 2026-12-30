@@ -42,6 +42,16 @@ import { orderBy } from "./orderBy";
 /** Счета, отправленные клиенту из окна «Отправка» в этом сеансе мока (для проверки: без подтверждения окна — пусто) */
 export const sentInvoices: number[] = [];
 
+/** Режим «два получателя письма» (наборы могут различаться) и приглашённый, которому идёт только уведомление */
+function extraRecipients(): OutboxWindow["recipients"] {
+  if (window.localStorage.getItem("rt-pf-mock-outbox-two") !== "on") return [];
+  const channels: OutboxWindow["recipients"][number]["channels"] = ["email", "cabinet"];
+  return [
+    { name: "Мадина Тестова", address: "madina@client.example", channels, document_letter: true },
+    { name: "Игорь Тестов", address: "igor@client.example", channels, document_letter: false },
+  ];
+}
+
 function outboxWindowOf(card: { id: number; number: string }): OutboxWindow {
   return {
     kind: "invoice",
@@ -52,7 +62,9 @@ function outboxWindowOf(card: { id: number; number: string }): OutboxWindow {
         name: "Азамат Тестов",
         address: "azamat@client.example",
         channels: ["email", "cabinet"],
+        document_letter: true,
       },
+      ...extraRecipients(),
     ],
     channels: ["email", "cabinet"],
     reaches_nobody: false,

@@ -462,6 +462,7 @@
     "client": "Client",
     "client_contact": "Client contact",
     "document": "Client document",
+    "outgoing_document": "Document to client",
     "kb_document": "Knowledge base document",
     "kb_gap": "Knowledge gap",
     "settings": "Settings",

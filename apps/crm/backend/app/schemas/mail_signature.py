@@ -46,7 +46,7 @@ class SignatureRevealIn(BaseModel):
 class SignatureAbout(BaseModel):
     """What the letter is about, for the journal: never an address."""
 
-    kind: Literal["lead", "inbound_mail", "document"]
+    kind: Literal["lead", "inbound_mail", "outgoing_document"]
     id: str = Field(min_length=1, max_length=64, pattern=r"^[^@]+$")
 
 

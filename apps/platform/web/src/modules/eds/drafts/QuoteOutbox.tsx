@@ -148,10 +148,10 @@ export function QuoteOutbox({
             <SignatureLine
               {...signature}
               to={mailed}
-              about={{ kind: "document", id: quote.number }}
+              about={{ kind: "outgoing_document", id: `quote:${String(quote.id)}` }}
               label={false}
             />
-            {signature.preview ? <span>{tui("signatureLine.inLetter")}</span> : null}
+            {signature.preview?.selected ? <span>{tui("signatureLine.inLetter")}</span> : null}
           </span>
         ) : undefined
       }

@@ -250,7 +250,7 @@ async def test_the_journal_names_what_the_switch_was_about(
         "about": {"kind": "lead", "id": str(lead_id)},
     }
     assert client.put("/api/v1/mail-signature", json=body, headers=me).status_code == 204
-    named_address = {**body, "about": {"kind": "document", "id": "a@rail.uz"}}
+    named_address = {**body, "about": {"kind": "outgoing_document", "id": "a@rail.uz"}}
     assert client.put("/api/v1/mail-signature", json=named_address, headers=me).status_code == 422
     async with sessions() as session:
         entry = await session.scalar(

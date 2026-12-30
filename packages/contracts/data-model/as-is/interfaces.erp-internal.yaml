@@ -4754,6 +4754,7 @@ schemas:
       "name": {"description": "Имя получателя (нет — адрес).", "required": true, "type": "string"}
       "address": {"description": "Адрес письма; пусто — только Кабинет или бот.", "required": true, "type": "string"}
       "channels": {"description": "`email`, `telegram`, `cabinet`.", "items": {"type": "string"}, "required": true, "type": "array"}
+      "document_letter": {"description": "Этому человеку уходит письмо с документом (с подписью сотрудника), а не уведомление Кабинета.", "required": true, "type": "boolean"}
   "OutboxSendInOptionalRequest":
     used_by: {"request": ["crm_acts_reissue_create", "crm_acts_remind_create", "crm_invoices_generate_act_create", "crm_invoices_issue_create"], "response": []}
     meta: {"type": "object"}

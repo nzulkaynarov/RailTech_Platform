@@ -83,6 +83,14 @@ export const mailSignatureHandlers = [
   }),
   http.put("*/api/v1/mail-signature", async ({ request }) => {
     const body = (await request.json()) as SignatureChoiceIn;
+    // как сервер: без ссылки, о чём письмо, или с адресом в ней переключение не принимается
+    const about = body.about?.id ?? "";
+    if (!about || about.length > 64 || about.includes("@")) {
+      return HttpResponse.json(
+        { code: "VALIDATION_ERROR", message: "Проверьте поля запроса.", source: "crm" },
+        { status: 422 },
+      );
+    }
     const saved = chosen();
     for (const address of body.to) saved[address.toLowerCase()] = body.signature_set;
     window.localStorage.setItem(KEY, JSON.stringify(saved));

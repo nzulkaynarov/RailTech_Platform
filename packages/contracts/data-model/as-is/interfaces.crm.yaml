@@ -2904,7 +2904,7 @@ schemas:
     meta: {"description": "What the letter is about, for the journal: never an address.", "type": "object"}
     properties:
       "id": {"max_length": 64, "min_length": 1, "pattern": "^[^@]+$", "required": true, "type": "string"}
-      "kind": {"enum": ["lead", "inbound_mail", "document"], "required": true, "type": "string"}
+      "kind": {"enum": ["lead", "inbound_mail", "outgoing_document"], "required": true, "type": "string"}
   "SignatureChoiceIn":
     used_by: {"request": ["choose_signature"], "response": []}
     meta: {"type": "object"}

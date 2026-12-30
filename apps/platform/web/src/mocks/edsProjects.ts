@@ -802,7 +802,12 @@ export const edsProjectsHandlers = [
       number: p.contract.number,
       title: `Договор № ${p.contract.number} на подпись`,
       recipients: [
-        { name: "Азамат Тестов", address: "azamat@client.example", channels: ["email", "cabinet"] },
+        {
+          name: "Азамат Тестов",
+          address: "azamat@client.example",
+          channels: ["email", "cabinet"],
+          document_letter: true,
+        },
       ],
       channels: ["email", "cabinet"],
       reaches_nobody: false,
@@ -1195,8 +1200,13 @@ export const edsProjectsHandlers = [
     const botOnly = localStorage.getItem("rt-pf-mock-act-telegram") === "on";
     const number = a?.number ?? "";
     const person: OutboxWindow["recipients"][number] = botOnly
-      ? { name: "Азамат Тестов", address: "", channels: ["telegram"] }
-      : { name: "Азамат Тестов", address: "azamat@client.example", channels: ["email", "cabinet"] };
+      ? { name: "Азамат Тестов", address: "", channels: ["telegram"], document_letter: false }
+      : {
+          name: "Азамат Тестов",
+          address: "azamat@client.example",
+          channels: ["email", "cabinet"],
+          document_letter: true,
+        };
     const window: OutboxWindow = {
       kind: "act",
       number,

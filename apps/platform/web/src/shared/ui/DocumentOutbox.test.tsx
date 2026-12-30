@@ -33,6 +33,7 @@ const open = (load: () => Promise<OutboxWindow>, level: "read" | "full" = "full"
   renderUi(
     <AuthContext.Provider value={{ me: me(level), mustChangePassword: false }}>
       <DocumentOutbox
+        reference="act:7"
         queryKey={["way-bill-1", Math.random()]}
         load={load}
         title={() => "Окно"}
@@ -100,6 +101,7 @@ describe("окно «Отправка»: строка «Подпись» (SIG-3)
     name: "Алия Демо",
     address: "aliya@demo.example",
     channels,
+    document_letter: channels.includes("email"),
     sees_in_portal: false,
   });
 
@@ -152,6 +154,13 @@ describe("окно «Отправка»: строка «Подпись» (SIG-3)
       recipients: [
         person(["email"]),
         { ...person(["email"]), name: "Игорь Демо", address: "igor@demo.example" },
+        // приглашённый в кабинет: письмо-уведомление без подписи сотрудника
+        {
+          ...person(["email"]),
+          name: "Пётр Демо",
+          address: "petr@demo.example",
+          document_letter: false,
+        },
       ],
       channels: ["email" as const],
       reaches_nobody: false,
@@ -204,6 +213,7 @@ describe("окно «Отправка»: строка «Подпись» (SIG-3)
     expect(screen.getByText("aliya@demo.example — Лицо компании")).toBeInTheDocument();
     expect(screen.getByText("igor@demo.example — Прямой контакт")).toBeInTheDocument();
     expect(revealed).toEqual([]);
+    expect(screen.queryByText("в письме")).toBeNull();
 
     fireEvent.click(button);
     expect(await screen.findByText("+998 90 000-00-00")).toBeInTheDocument();
@@ -214,6 +224,7 @@ describe("окно «Отправка»: строка «Подпись» (SIG-3)
     await waitFor(() => {
       expect(saved.to).toEqual(["aliya@demo.example", "igor@demo.example"]);
     });
-    expect(saved.about).toEqual({ kind: "document", id: "A-1" });
+    expect(saved.about).toEqual({ kind: "outgoing_document", id: "act:7" });
+    expect(screen.queryByText(/petr@demo\.example —/)).toBeNull();
   }, 20_000);
 });

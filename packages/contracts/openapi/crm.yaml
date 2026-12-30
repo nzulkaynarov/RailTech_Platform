@@ -11071,7 +11071,7 @@ components:
           enum:
           - lead
           - inbound_mail
-          - document
+          - outgoing_document
           title: Kind
           type: string
       required:

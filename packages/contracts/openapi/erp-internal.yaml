@@ -42054,9 +42054,13 @@ components:
           items:
             type: string
           description: '`email`, `telegram`, `cabinet`.'
+        document_letter:
+          type: boolean
+          description: Этому человеку уходит письмо с документом (с подписью сотрудника), а не уведомление Кабинета.
       required:
       - address
       - channels
+      - document_letter
       - name
     OutboxSendInOptionalRequest:
       type: object

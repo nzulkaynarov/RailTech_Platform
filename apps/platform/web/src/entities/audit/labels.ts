@@ -239,6 +239,7 @@ export const AUDIT_ENTITIES = [
   "client_contact",
   "deal",
   "document",
+  "outgoing_document",
   "kb_document",
   "kb_gap",
   "product",

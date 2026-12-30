@@ -132,6 +132,18 @@ def token_for(kind: str, doc, subject: str = "") -> str:
     return _token(doc, description["recipients"], description, kind, subject)
 
 
+def _mark_document_letter(deal, recipients: list[dict]) -> list[dict]:
+    """SIG-3: who gets the signed document letter — the same list `document_letters` mails to. Other people of the
+    window get a Cabinet notice, which carries no employee signature."""
+    from portal.services import doc_links
+
+    mailed = {email for email, _name in doc_links.deal_recipients(deal)}
+    return [
+        {**p, "document_letter": "email" in p["channels"] and (p["address"] or "").strip().lower() in mailed}
+        for p in recipients
+    ]
+
+
 def window(kind: str, doc, subject: str = "") -> dict[str, Any]:
     """Описание окна «Отправка» для счёта, договора или акта (то, что покажет экран)."""
     description = _description(kind, doc)
@@ -143,6 +155,7 @@ def window(kind: str, doc, subject: str = "") -> dict[str, Any]:
                 channels.append(channel)
     from portal.services.doc_link_kinds import spec_of
 
+    recipients = _mark_document_letter(doc.deal, recipients)
     sender = sender_of(doc.deal)
     return {
         "kind": kind,

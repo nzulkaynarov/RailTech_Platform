@@ -7,7 +7,7 @@ import type { SignatureAboutKind } from "./signatureAboutKind";
 export interface SignatureAbout {
   kind: SignatureAboutKind;
   /**
-   * Номер лида, id письма или номер документа; не адрес
+   * Номер лида, id письма или ссылка на документ (`contract:15`, `project:ПР-1` для ещё не выпущенного акта); не адрес
    * @minLength 1
    * @maxLength 64
    * @pattern ^[^@]+$

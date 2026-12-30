@@ -899,6 +899,9 @@ class OutboxRecipientSerializer(serializers.Serializer):
     name = serializers.CharField(help_text="Имя получателя (нет — адрес).")
     address = serializers.CharField(allow_blank=True, help_text="Адрес письма; пусто — только Кабинет или бот.")
     channels = serializers.ListField(child=serializers.CharField(), help_text="`email`, `telegram`, `cabinet`.")
+    document_letter = serializers.BooleanField(
+        help_text="Этому человеку уходит письмо с документом (с подписью сотрудника), а не уведомление Кабинета."
+    )
 
 
 class OutboxUnreachableSerializer(serializers.Serializer):

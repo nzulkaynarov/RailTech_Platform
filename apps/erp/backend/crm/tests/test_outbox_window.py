@@ -144,6 +144,42 @@ def test_invoice_is_sent_only_with_the_confirmed_window(world, contacts, django_
     assert sent_to and sent_to <= shown and {kind for kind, _ in _letters(letter)} == {"invoice"}
 
 
+@pytest.mark.parametrize("kind", ["invoice", "contract", "act"])
+def test_the_window_marks_exactly_who_gets_the_signed_letter(
+    world, contacts, django_capture_on_commit_callbacks, kind
+):
+    """SIG-3: only the document letter carries a signature. A contact invited to the Cabinet is listed
+    too but gets a Cabinet notice without it, so the window must not mark that person."""
+    from parties.models import Contact
+
+    from crm.models import Act
+    from crm.services.document_letters import email_document
+
+    Contact.objects.create(
+        company=world["buyer_co"],
+        name="Invited Colleague",
+        email="colleague@buyer-g3.example",
+        can_act=True,
+        invited_at=timezone.now(),
+    )
+    if kind == "invoice":
+        doc = _invoice(world, "ISSUED")
+    elif kind == "contract":
+        doc = world["contract"]
+    else:
+        doc = Act.objects.create(deal=world["deal"], contract=world["contract"], number="ACT-G3-1")
+    window = outbox.window(kind, doc)
+    listed = {r["address"].lower() for r in window["recipients"] if "email" in r["channels"]}
+    marked = {r["address"].lower() for r in window["recipients"] if r["document_letter"]}
+    with patch("crm.tasks.send_document_link_email") as letter, outbox.permit(kind, doc.pk):
+        with django_capture_on_commit_callbacks(execute=True):
+            email_document(kind, doc)
+    sent_to = {address.lower() for _, address in _letters(letter)}
+    assert marked == sent_to == {"plain@buyer-g3.example"}
+    if kind != "contract":
+        assert "colleague@buyer-g3.example" in listed - marked
+
+
 def test_a_draft_invoice_cannot_be_sent(world, contacts):
     invoice = _invoice(world, "DRAFT")
     token = outbox.window("invoice", invoice)["token"]
