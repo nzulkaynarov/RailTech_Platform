@@ -90,6 +90,7 @@ def test_every_call_lands_in_the_ledger_with_prompt_version(fake_gateway):
         (lambda gw: gw.reply_transport_error(), "error", AI_GATEWAY_UNAVAILABLE),
         (lambda gw: gw.reply_http_error(500), "error", AI_GATEWAY_ERROR),
         (lambda gw: gw.reply_http_error(400, "invalid_request_error"), "error", AI_GATEWAY_ERROR),
+        (lambda gw: gw.reply_http_error(422, "passport_incomplete"), "error", AI_GATEWAY_ERROR),
         (lambda gw: gw.reply_refusal(), "refusal", ""),
         (lambda gw: gw.reply_text("not json at all"), "invalid_json", "AI_BAD_RESPONSE"),
         (lambda gw: gw.reply_text('{"items": [', finish_reason="length"), "invalid_json", "AI_BAD_RESPONSE"),
@@ -104,6 +105,15 @@ def test_failures_are_logged_noops_not_exceptions(fake_gateway, arrange, status,
     assert (result.status, result.error_code, result.data) == (status, code, None)
     assert not result.ok
     assert AICall.objects.get().status == status
+
+
+@pytest.mark.django_db
+def test_a_passport_refusal_is_not_repeated(fake_gateway):
+    """AI-REJECT-1: шлюз в `reject` отвечает 422 — повторы клиента его не касаются, задача получает «не вышло»."""
+    fake_gateway.reply_http_error(422, "passport_incomplete")
+
+    assert call_json(_call(retries=2)).error_code == AI_GATEWAY_ERROR
+    assert fake_gateway.calls == 1
 
 
 @pytest.mark.django_db

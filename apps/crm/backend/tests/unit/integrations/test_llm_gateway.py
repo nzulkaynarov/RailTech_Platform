@@ -14,7 +14,7 @@ from app.integrations.ai_scope import ai_scope, current_trace_id, employee
 from app.integrations.litellm import (
     Embedder,
     GatewayConnectionError,
-    GatewayStatusError,
+    GatewayRefusedError,
     GatewayTimeoutError,
 )
 from app.integrations.llm_usage import FEATURE_BY_PURPOSE, Purpose, lead_scope
@@ -178,11 +178,18 @@ async def test_gateway_refusal_is_not_repeated_and_ends_as_unavailable() -> None
     proxy = Proxy(lambda _path, _body: refusal(422))
     with pytest.raises(LlmUnavailableError):
         await ChatModel(proxy.client(), "dialog-model").complete([])
-    assert [b["model"] for b in proxy.bodies] == ["dialog-model", "fallback-model"]
-    with pytest.raises(GatewayStatusError) as caught:
+    assert [b["model"] for b in proxy.bodies] == ["dialog-model"]  # резерв после отказа не зовём
+    with pytest.raises(GatewayRefusedError) as caught:
         await Embedder(proxy.client()).embed_query("x")
     assert caught.value.status_code == 422
     assert "passport_incomplete" in caught.value.message
+
+
+async def test_a_422_that_is_not_about_the_passport_still_uses_the_fallback() -> None:
+    proxy = Proxy(lambda _path, _body: refusal(422, "unsupported parameter"))
+    with pytest.raises(LlmUnavailableError):
+        await ChatModel(proxy.client(), "dialog-model").complete([])
+    assert [b["model"] for b in proxy.bodies] == ["dialog-model", "fallback-model"]
 
 
 @pytest.mark.parametrize("status", [429, 500, 503])

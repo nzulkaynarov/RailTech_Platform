@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 import pytest
 
-from rt_ai.chat import ChatGateway
+from rt_ai.chat import ChatGateway, Failure
 from rt_ai.client import GatewayConfig
 from rt_ai.passport import Author, Passport, PromptRef, RecordRef
 
@@ -123,3 +123,15 @@ async def test_embeddings_are_masked_and_ordered() -> None:
     assert sent[0]["input"] == ["[passport]", "b"]
     assert "dimensions" not in sent[0]
     assert reply.vectors == [[1.0], [2.0]]
+
+
+@pytest.mark.parametrize(
+    ("status", "message", "refused"),
+    [
+        (422, "Error code: 422 - {'error': {'message': 'passport_incomplete'}}", True),
+        (422, "Error code: 422 - unsupported parameter", False),
+        (400, "Error code: 400 - passport_incomplete", False),
+    ],
+)
+def test_only_the_gateway_passport_refusal_is_final(status: int, message: str, refused: bool) -> None:
+    assert Failure("status", status, message).passport_refused is refused

@@ -26,6 +26,8 @@ from rt_ai.passport import Passport
 EMBEDDINGS_PATH: Final = "/v1/embeddings"
 MAX_RETRY_AFTER_S: Final = 60.0
 MAX_BACKOFF_S: Final = 8.0
+#: Код отказа шлюза по паспорту вызова (`rt_ai_gateway`, HTTP 422).
+PASSPORT_REFUSAL: Final = "passport_incomplete"
 
 ErrorKind = Literal["", "status", "timeout", "connection", "bad_response"]
 
@@ -44,6 +46,11 @@ class Failure:
     kind: ErrorKind = ""
     http_status: int | None = None
     message: str = ""
+
+    @property
+    def passport_refused(self) -> bool:
+        """Отказ по паспорту — ошибка кода вызывающего: окончательный, ни повтор, ни другая модель его не снимут."""
+        return self.http_status == 422 and PASSPORT_REFUSAL in self.message
 
 
 @dataclass
