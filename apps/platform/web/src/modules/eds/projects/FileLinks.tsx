@@ -2,7 +2,7 @@ import { App, Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { FileNotReadyError, downloadFile } from "../../../shared/api/download";
+import { FileNotReadyError, downloadFileWhenReady } from "../../../shared/api/download";
 import { useReasonText } from "./errors";
 
 export interface FileItem {
@@ -14,7 +14,8 @@ export interface FileItem {
 
 /**
  * Файлы документа проекта (наш PDF и скан подписанного) кнопками-ссылками. Файл берётся запросом с cookie сессии
- * (`downloadFile`): PDF ещё готовится (202) — сообщение «повторите через несколько секунд», а не файл-пустышка с JSON.
+ * (`downloadFileWhenReady`): PDF ещё готовится (202) — кнопка ждёт и повторяет сама; не дождалась — сообщение «повторите
+ * через несколько секунд», а не файл-пустышка с JSON.
  */
 export function FileLinks({
   items,
@@ -27,14 +28,14 @@ export function FileLinks({
   const { t } = useTranslation("projects");
   const { message } = App.useApp();
   const describe = useReasonText();
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<readonly string[]>([]);
   const shown = items.filter((item): item is FileItem => item !== null);
   if (shown.length === 0) return null;
 
   const download = async (item: FileItem) => {
-    setBusy(item.url);
+    setBusy((urls) => [...urls, item.url]);
     try {
-      await downloadFile(item.url, item.name);
+      await downloadFileWhenReady(item.url, item.name);
     } catch (error) {
       void message.error(
         error instanceof FileNotReadyError
@@ -42,7 +43,7 @@ export function FileLinks({
           : (errorText?.(error) ?? (await describe(error, false))),
       );
     } finally {
-      setBusy(null);
+      setBusy((urls) => urls.filter((url) => url !== item.url));
     }
   };
   return (
@@ -51,7 +52,7 @@ export function FileLinks({
         <Button
           key={item.url}
           size="small"
-          loading={busy === item.url}
+          loading={busy.includes(item.url)}
           onClick={() => {
             void download(item);
           }}

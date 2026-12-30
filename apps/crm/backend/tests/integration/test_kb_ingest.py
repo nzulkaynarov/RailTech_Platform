@@ -1,15 +1,20 @@
 """Ингест: S3 → конвертер → чанки → embeddings → БД (фейковые внешние сервисы)."""
 
+from types import SimpleNamespace
+
 import pytest
 from docling_core.types.doc import DoclingDocument
 from docling_core.types.doc.labels import DocItemLabel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.integrations.litellm import Embedder, GatewayRefusedError
 from app.models.kb import KbChunk, KbDocument
 from app.services.kb.ingest import KbIngestService, NewKbFile
 from app.services.kb.markdown_convert import MarkdownConverter
+from app.tasks.ingest import ingest_kb_document
 from tests.fakes import FakeEmbedder
+from tests.gateway_proxy import Proxy, refusal
 
 
 class MemoryStorage:
@@ -121,5 +126,30 @@ async def test_legacy_non_markdown_document_fails_clearly(
         await service.ingest(pdf_id)
     async with sessions() as session:
         document = await session.get(KbDocument, pdf_id)
+        assert document is not None
+        assert document.ingest_status == "failed"
+
+
+async def test_a_passport_refusal_fails_the_ingest_without_a_second_attempt(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """AI-REJECT-1: один запрос к шлюзу, и задача очереди его не повторяет."""
+    proxy = Proxy(lambda _path, _body: refusal(422))
+    service = KbIngestService(
+        sessions, MemoryStorage(), FakeConverter(), Embedder(proxy.client()), "kb-sources"
+    )
+    document_id = await service.register_file(
+        NewKbFile(title="X", filename="x.md", content=b"text", language="ru")
+    )
+    with pytest.raises(GatewayRefusedError) as caught:
+        await service.ingest(document_id)
+    assert len(proxy.bodies) == 1
+    strategy = ingest_kb_document.retry_strategy
+    assert strategy is not None
+    first = SimpleNamespace(attempts=0)
+    assert strategy.get_retry_decision(exception=caught.value, job=first) is None  # type: ignore[arg-type]
+    assert strategy.get_retry_decision(exception=RuntimeError(), job=first) is not None  # type: ignore[arg-type]
+    async with sessions() as session:
+        document = await session.get(KbDocument, document_id)
         assert document is not None
         assert document.ingest_status == "failed"

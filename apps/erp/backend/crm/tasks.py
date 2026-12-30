@@ -334,8 +334,13 @@ def render_document_pdf(self, doc_type: str, doc_id: int) -> dict:
     # M1: закрывающий документ печатается на языке ПОЛУЧАТЕЛЯ. Каркас (лейблы таблиц,
     # итоги, подписи, «сумма прописью») переводится; тело шаблона и формулировки остаются
     # языком автора — канон Stripe: системные лейблы локализуются, custom text нет.
-    with translation.override(_document_language(doc_type, doc_id)):
-        _render_pdf_for(doc_type, doc_id)
+    from crm.services.documents.draft import render_ended
+
+    try:
+        with translation.override(_document_language(doc_type, doc_id)):
+            _render_pdf_for(doc_type, doc_id)
+    finally:
+        render_ended(doc_type, doc_id)
     logger.info("Rendered %s PDF for id=%s", doc_type, doc_id)
     return {"doc_type": doc_type, "doc_id": doc_id, "status": "rendered"}
 

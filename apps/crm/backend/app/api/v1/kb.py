@@ -14,7 +14,11 @@ from app.domain.errors import (
     ValidationFailedError,
 )
 from app.integrations.ai_scope import ai_scope, employee
-from app.integrations.litellm import GatewayConnectionError, GatewayError
+from app.integrations.litellm import (
+    GatewayConnectionError,
+    GatewayError,
+    GatewayRefusedError,
+)
 from app.models.kb import KbDocument, KbGap, Product
 from app.schemas.kb_admin import (
     Created,
@@ -139,6 +143,11 @@ async def kb_test_search(
         # Шлюз моделей не отвечает по сети: это сбой сервиса за CRM (502), а не ошибка запроса.
         raise UpstreamUnavailableError(
             "embedding gateway is unreachable", reason=Reason.LITELLM_UNAVAILABLE
+        ) from exc
+    except GatewayRefusedError as exc:
+        # Отказ по паспорту — ошибка кода, не ключ провайдера: «добавьте ключ» увело бы не туда.
+        raise UpstreamUnavailableError(
+            "embedding gateway refused the call", reason=Reason.LITELLM_UNAVAILABLE
         ) from exc
     except GatewayError as exc:
         # Шлюз ответил отказом: чаще всего у `embed-model` нет ключа провайдера. Администратор

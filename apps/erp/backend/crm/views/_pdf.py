@@ -16,9 +16,15 @@ PDF_RETRY_AFTER_SECONDS = 2
 
 def pdf_generating_response(doc_type: str, doc_id: int) -> Response:
     """Enqueue the idempotent off-thread render and tell the caller to poll."""
+    from crm.services.documents.draft import render_ended, render_not_asked_yet
     from crm.tasks import render_document_pdf
 
-    render_document_pdf.delay(doc_type, doc_id)
+    if render_not_asked_yet(doc_type, doc_id):  # the caller polls: one render per wait, not one per poll
+        try:
+            render_document_pdf.delay(doc_type, doc_id)
+        except Exception:
+            render_ended(doc_type, doc_id)
+            raise
     response = Response(
         {"detail": "GENERATING", "retry_after": PDF_RETRY_AFTER_SECONDS},
         status=status.HTTP_202_ACCEPTED,

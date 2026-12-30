@@ -415,12 +415,41 @@ def file_size(document: PortalDocument) -> int:
         return 0
 
 
+def _is_draft_file_of_issued(document: PortalDocument) -> bool:
+    """The document is issued, but its stored file still carries the «ПРОЕКТ» mark: rebuild it, do not hand it out.
+
+    An act the client returned is shown here too, and it is a draft again: a rebuild would give a draft every time, so
+    its stored file is served as it is."""
+    from crm.services.documents import (
+        act_is_draft,
+        contract_is_draft,
+        generated_is_draft,
+        invoice_is_draft,
+        pdf_is_stale,
+    )
+
+    is_draft = {
+        "contract": contract_is_draft,
+        "invoice": invoice_is_draft,
+        "act": act_is_draft,
+        "generated": generated_is_draft,
+    }.get(
+        document.source
+    )  # quotes and waybills have no draft files
+    if is_draft is None or not renders_on_demand(document) or is_draft(document.obj):
+        return False
+    return pdf_is_stale(document.render_type, document.obj.pk, document.file, False)
+
+
 def ready_file_response(document: PortalDocument):
     """Ответ с PDF документа (вложение) или `None`, если файл ещё не отрисован (или потерян в хранилище и будет
     отрисован заново). Тело уходит порциями через `core.file_streaming` (S0-9, T3): объект S3 целиком не читается."""
     if not document.file:
         return None
     from core.file_streaming import attachment_disposition
+
+    if _is_draft_file_of_issued(document):
+        return None
 
     try:
         response = storage_file_response(

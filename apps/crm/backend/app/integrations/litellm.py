@@ -45,6 +45,10 @@ class GatewayStatusError(GatewayError):
     """Шлюз ответил отказом (ключ, квота, бюджет, паспорт)."""
 
 
+class GatewayRefusedError(GatewayStatusError):
+    """Отказ по паспорту вызова окончательный: ни резервная модель, ни повтор задачи не помогут."""
+
+
 class GatewayConnectionError(GatewayError):
     """До шлюза не достучались по сети."""
 
@@ -61,7 +65,10 @@ _ERRORS: Final[dict[str, type[GatewayError]]] = {
 
 
 def gateway_error(failure: Failure) -> GatewayError:
-    return _ERRORS.get(failure.kind, GatewayError)(failure.message, failure.http_status)
+    error = _ERRORS.get(failure.kind, GatewayError)
+    if failure.passport_refused:
+        error = GatewayRefusedError
+    return error(failure.message, failure.http_status)
 
 
 async def ping(client: httpx.AsyncClient, base_url: AnyHttpUrl) -> None:

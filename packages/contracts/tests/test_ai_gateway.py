@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import json
+import re
 import sys
 import types
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -29,6 +32,20 @@ PLANTED = [
     "12345678901234",
     "4111 1111 1111 1111",
 ]
+
+
+def dict_literal(path: Path, name: str) -> dict[str, str]:
+    """Словарь `name` из исходника (ast, без импорта приложения); значение-имя константы — пустая строка."""
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        target = node.target if isinstance(node, ast.AnnAssign) else None
+        if isinstance(node, ast.Assign) and len(node.targets) == 1:
+            target = node.targets[0]
+        if isinstance(target, ast.Name) and target.id == name and isinstance(node.value, ast.Dict):  # type: ignore[union-attr]
+            return {
+                k.value: v.value if isinstance(v, ast.Constant) else ""  # type: ignore[union-attr]
+                for k, v in zip(node.value.keys, node.value.values, strict=True)  # type: ignore[union-attr]
+            }
+    raise AssertionError(f"{name} не найден в {path}")
 
 
 def passport(system: str = "erp", function: str = "intake", **over: Any) -> dict[str, Any]:
@@ -474,3 +491,30 @@ def test_streaming_embeddings_and_reused_ids_use_the_irreversible_mask() -> None
     assert first == "[passport-1]" and again == "[passport]"
     no_id = pre_call(h, {"messages": [{"role": "user", "content": "AB1234567"}], "metadata": {}})
     assert no_id["messages"][0]["content"] == "[passport]"
+
+
+# AI-REJECT-1: шлюз по умолчанию отказывает вызову без паспорта.
+
+
+def test_compose_default_refuses_a_call_without_a_passport(monkeypatch: pytest.MonkeyPatch) -> None:
+    compose = (ROOT / "infra" / "compose" / "base.yml").read_text(encoding="utf-8")
+    default = re.search(r"RT_AI_PASSPORT_MODE: \$\{RT_AI_PASSPORT_MODE:-(\w+)\}", compose)
+    assert default is not None
+    fake_fastapi(monkeypatch)
+    with pytest.raises(Exception) as caught:
+        pre_call(RtAiHandler({"RT_AI_PASSPORT_MODE": default.group(1)}), {"metadata": {}})
+    assert caught.value.status_code == 422  # type: ignore[attr-defined]
+
+
+def test_every_function_the_domains_call_is_in_the_contract() -> None:
+    """Функция вне закрытого перечня — отказ 422 на работающем сервисе. Списки читаются из исходников клиентов."""
+    crm = ROOT / "apps" / "crm" / "backend" / "app" / "integrations" / "llm_usage.py"
+    callers = {
+        "crm": set(dict_literal(crm, "FEATURE_BY_PURPOSE").values()),
+        "erp": set(dict_literal(ROOT / "apps/erp/backend/ai/services/gateway.py", "FEATURE_ALIASES")),
+        "eds": set(dict_literal(ROOT / "apps/eds/app/ai/calls.py", "FUNCTION_ALIASES")),
+    }
+    for system, functions in callers.items():
+        assert functions, system
+        refused = sorted(f for f in functions if passport_problems({"passport": passport(system, f)}))
+        assert not refused, f"{system}: {refused} нет в call-passport.schema.json"

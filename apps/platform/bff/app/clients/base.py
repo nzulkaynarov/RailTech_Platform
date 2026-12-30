@@ -24,6 +24,17 @@ CRM_TIMEOUT_SECONDS = 5.0
 # администратора, а BFF уже не ждал). Как у остальных долгих операций (проба — 30 с).
 SETUP_TIMEOUT_SECONDS = 30.0
 
+# An idle connection is dropped here well before the service drops it: uvicorn closes after 5 s and
+# the httpx default is the same 5 s. With equal times a request could go out on a connection that is
+# being closed and come back as «service unavailable» although the service is fine.
+IDLE_CONNECTION_SECONDS = 2.0
+# The pool sizes are the httpx defaults; `httpx.Limits` without them would lift both ceilings.
+POOL_LIMITS = httpx.Limits(
+    max_connections=100,
+    max_keepalive_connections=20,
+    keepalive_expiry=IDLE_CONNECTION_SECONDS,
+)
+
 Backend = Literal["crm", "erp", "eds"]
 
 
@@ -91,6 +102,7 @@ class BackendClient:
         self.http = httpx.AsyncClient(
             base_url=base_url,
             timeout=httpx.Timeout(timeout),
+            limits=POOL_LIMITS,
             event_hooks={"request": [_forward_request_id]},
             transport=transport,
         )
