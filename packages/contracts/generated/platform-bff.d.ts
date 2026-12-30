@@ -17243,6 +17243,8 @@ export interface components {
       number: string;
       client_name: string;
       deal_number: string | null;
+      /** @description OUT-A2: что уйдёт клиенту с нашей подписью; null — ничего */
+      client_receives?: components["schemas"]["ClientReceives"] | null;
     };
     SigningApprovalPage: {
       items: components["schemas"]["SigningApprovalRow"][];
@@ -23734,6 +23736,14 @@ export interface components {
       /** Format: date */
       nearest_valid_until: string | null;
       docs_count: number;
+      /** @description OUT-A2: последнее письмо партнёру о карточке; виден тому, кто публикует */
+      partner_letter?: {
+        /** Format: date-time */
+        sent_at: string;
+        /** @enum {string} */
+        decision: "published" | "returned";
+        recipients: string[];
+      } | null;
       /** @description OUT-A2: письмо партнёру после «Опубликовать»; null — карточка не ждёт решения по заявке партнёра */
       client_receives?: components["schemas"]["ClientReceives"] | null;
       description: string;
