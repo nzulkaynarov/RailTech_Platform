@@ -69,7 +69,7 @@ describe("Карточка КП: «Открыть PDF» в шапке", () => {
       http.get("*/eds/quotes/:id/pdf", () =>
         HttpResponse.json(
           { detail: "GENERATING", retry_after: 2 },
-          { status: 202, headers: { "Retry-After": "2" } },
+          { status: 202, headers: { "Retry-After": "0.01" } },
         ),
       ),
     );
@@ -78,6 +78,32 @@ describe("Карточка КП: «Открыть PDF» в шапке", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Открыть PDF" }));
     expect(await screen.findByText(/ещё готовится/i)).toBeVisible();
     expect(createUrl).not.toHaveBeenCalled();
+  });
+
+  it("PDF собрался, пока кнопка ждала: одно нажатие, файл сохранён, ошибки нет", async () => {
+    const createUrl = vi.fn(() => "blob:quote");
+    URL.createObjectURL = createUrl;
+    URL.revokeObjectURL = vi.fn();
+    let asked = 0;
+    server.use(
+      http.get("*/eds/quotes/:id/pdf", () => {
+        asked += 1;
+        return asked < 3
+          ? HttpResponse.json(
+              { detail: "GENERATING" },
+              { status: 202, headers: { "Retry-After": "0.01" } },
+            )
+          : new HttpResponse("%PDF", { headers: { "Content-Type": "application/pdf" } });
+      }),
+    );
+    signIn("manager@demo.example");
+    renderAt(QUOTE(113));
+    fireEvent.click(await screen.findByRole("button", { name: "Открыть PDF" }));
+    await waitFor(() => {
+      expect(createUrl).toHaveBeenCalledTimes(1);
+    });
+    expect(asked).toBe(3);
+    expect(screen.queryByText(/ещё готовится/i)).toBeNull();
   });
 });
 

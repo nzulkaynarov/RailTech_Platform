@@ -303,7 +303,10 @@ class PublicDocumentView(APIView):
         return render(request, "public/document_view.html", context)
 
     def _stream_pdf(self, request, document):
-        if not document.pdf_file:
+        from crm.services.documents import generated_is_draft, pdf_is_stale
+
+        file = document.pdf_file
+        if not file or pdf_is_stale("generated", document.pk, file, generated_is_draft(document)):
             from crm.tasks import render_document_pdf
 
             render_document_pdf.delay("generated", document.id)
