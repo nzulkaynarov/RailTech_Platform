@@ -1459,7 +1459,7 @@ class PartnerApplicationPublicCreateSerializer(serializers.Serializer):
 
         code = (value or "").strip().upper()
         if code and not Country.objects.filter(code=code).exists():
-            raise serializers.ValidationError("COUNTRY_UNKNOWN")
+            raise serializers.ValidationError("VALIDATION_ERROR")
         return code
 
     def validate_consent(self, value):
