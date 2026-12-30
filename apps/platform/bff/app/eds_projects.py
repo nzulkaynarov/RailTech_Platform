@@ -920,8 +920,8 @@ class ErpProjects:
                 or (variant == "scan" and card.contract.has_scan)
                 or (
                     variant == "remark"
-                    and card.contract.remark is not None
-                    and card.contract.remark.has_file
+                    and (shown := card.contract.remark or card.contract.agreed_remark) is not None
+                    and shown.has_file
                 )
             )
             tail = tails[variant]

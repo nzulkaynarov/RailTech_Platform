@@ -601,6 +601,7 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         "template": _contract_template_card(contract, user),
         "term": contract_term.term_card(contract, user),
         "remark": _remark_card(contract, user),
+        "agreed_remark": _agreed_remark_card(contract),
         "record_actions": _record_actions(contract, user),
         # OBL-1: «Внести подписанный оригинал» и что уже внесено на бумаге.
         "original_actions": contract_original.actions_for(contract, user),
@@ -678,6 +679,46 @@ def _remark_card(contract, user) -> Optional[dict]:
     # Решающий голос закрывает замечания в любой момент: кто-то может так и не ответить (ДП-1)
     if user is not None and contract_flow.is_staff(user) and contract_flow.may(user, remarks.DECIDE_PERMISSION):
         actions.append("decide")
+    return {
+        **_remark_facts(remark),
+        "votes": _remark_votes(tally),
+        "awaiting": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in remarks.told(waiting)],
+        "deciders": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in remarks.told(deciders)],
+        "dispute": dispute,
+        "actions": actions,
+    }
+
+
+def _agreed_remark_card(contract) -> Optional[dict]:
+    """The accepted client edition a new one is made from: the same card, nothing left to answer."""
+    from . import contract_remarks as remarks
+
+    remark = remarks.agreed_remark(contract)
+    if remark is None:
+        return None
+    return {
+        **_remark_facts(remark),
+        "votes": _remark_votes(remarks.tally(remark)),
+        "awaiting": [],
+        "deciders": [],
+        "dispute": False,
+        "actions": [],
+    }
+
+
+def _remark_votes(tally: dict) -> list:
+    return [
+        {
+            "user": {"id": v.user_id, "name": v.user.get_full_name() or v.user.get_username()},
+            "agree": v.agree,
+            "comment": v.comment,
+            "at": v.created_at,
+        }
+        for v in tally["votes"]
+    ]
+
+
+def _remark_facts(remark) -> dict:
     summary = {
         "changed": [],
         "added": [],
@@ -697,19 +738,6 @@ def _remark_card(contract, user) -> Optional[dict]:
         "has_file": bool(remark.file),
         "summary": summary,
         "items": remark.items or [],
-        "votes": [
-            {
-                "user": {"id": v.user_id, "name": v.user.get_full_name() or v.user.get_username()},
-                "agree": v.agree,
-                "comment": v.comment,
-                "at": v.created_at,
-            }
-            for v in tally["votes"]
-        ],
-        "awaiting": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in remarks.told(waiting)],
-        "deciders": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in remarks.told(deciders)],
-        "dispute": dispute,
-        "actions": actions,
         "on_behalf": on_behalf_source(remark.source, remark.source_person, remark.occurred_on, remark.recorded_by),
     }
 

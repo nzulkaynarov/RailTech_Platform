@@ -423,6 +423,8 @@ class ProjectContract(ProjectContractRef):
     template: ProjectContractTemplate | None = None
     term: ProjectContractTerm | None = None
     remark: ProjectContractRemark | None = None
+    # SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая
+    agreed_remark: ProjectContractRemark | None = None
     # КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента»
     record_actions: list[Literal["record_remark"]] = []
     # OBL-1: `record_original` — «Внести подписанный оригинал»; `paper_original` — что уже внесено

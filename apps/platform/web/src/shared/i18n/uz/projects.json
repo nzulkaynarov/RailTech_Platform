@@ -130,7 +130,8 @@
       "signAfterReissue": "«Imzoga» — dalolatnoma qayta rasmiylaştirilgandan keyin",
       "onSignature": "Imzoda turibdi",
       "remarkOpen": "Avval mijozning mulohazalari böyiça qaror qiling",
-      "agreedOutside": "Mijozning qabul qilingan tahriri şartnoma matnida yöq: imzolangan asl nusxani kiriting yoki «Mijoz şartnomani rad etdi…» va «Loyihaga qaytariş» orqali yangi tahrir tayyorlang",
+      "agreedOutside": "Mijozning qabul qilingan tahriri şartnoma matnida yöq: yangi tahrir tayyorlang yoki imzolangan asl nusxani kiriting.",
+      "agreedOutsideBy": "Yangi tahrirni tayyorlaydi: {{names}}.",
       "alreadySigned": "Imzolangan",
       "invoiceCount": "hisoblar: {{count}}",
       "openContract": "Şartnoma",
@@ -448,6 +449,7 @@
       "mark_issued": "Imzoga qöyiş",
       "attach_scan": "Belgilaş: imzolandi",
       "reject": "Mijoz şartnomani rad etdi…",
+      "prepare_edition": "Yangi tahrir tayyorlaş",
       "revise": "Loyihaga qaytariş",
       "mark_signed": "Belgilaş: imzolandi",
       "withdraw": "Şartnomani bekor qiliş…"
@@ -486,6 +488,7 @@
       "mark_issued": "Belgilandi: şartnoma imzoga qöyildi.",
       "attach_scan": "Şartnoma imzolandi, skan saqlandi.",
       "reject": "Rad etiş yozildi.",
+      "prepare_edition": "Yangi tahrir loyihada.",
       "revise": "Loyiha işga qaytarildi.",
       "sign_ours": "Şartnoma kompaniya nomidan imzolandi.",
       "request_deviation": "Ariza «Huquq» egasiga yuborildi.",
@@ -600,6 +603,7 @@
       }
     },
     "remark": {
+      "agreedTitle": "Mijozning qabul qilingan tahriri",
       "title": "Kontragent izohlari",
       "counterparty": "Kontragent",
       "from": "{{name}} · {{edition}}-tahrir · {{date}}",

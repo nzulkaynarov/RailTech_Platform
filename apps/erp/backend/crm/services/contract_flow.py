@@ -183,6 +183,17 @@ def _remark_open(contract) -> bool:
     return remark_open(contract)
 
 
+def _applies(transition: Transition, code: str, contract) -> bool:
+    """From its source statuses; «revise» also starts a new edition once the client's edition is accepted."""
+    if code in transition.sources:
+        return True
+    if transition.action != "revise":
+        return False
+    from .signing_outbound import agreed_outside_the_text
+
+    return agreed_outside_the_text(contract)
+
+
 def allowed_actions(contract, user) -> list:
     """Действия, доступные сейчас ЭТОМУ пользователю: допустимы из текущего статуса и разрешены его правами.
 
@@ -192,7 +203,7 @@ def allowed_actions(contract, user) -> list:
     actions = [
         t.action
         for t in TRANSITIONS.values()
-        if code in t.sources
+        if _applies(t, code, contract)
         and may(user, t.permission)
         and is_staff(user)
         and t.action not in RETIRED_ACTIONS
@@ -457,7 +468,7 @@ def apply_transition(
     before = _status_code(contract) or ""
     if action == "send_to_client" and before == S.PENDING_CLIENT:
         return _resend(contract, actor, send_token)
-    if before not in transition.sources or (action == "client_agreed" and _remark_open(contract)):
+    if not _applies(transition, before, contract) or (action == "client_agreed" and _remark_open(contract)):
         return None, "CONTRACT_TRANSITION_NOT_ALLOWED"
     if transition.needs_our_signature and not signed_by_us(contract):
         return None, "CONTRACT_OUR_SIGNATURE_REQUIRED"

@@ -23,7 +23,6 @@ import { useApplyCard } from "./useProjectMutations";
 /** Коды отказа ERP, для которых вместо кнопки есть что сказать (`signing_refusal`): что делать или чего ждать. */
 export function signingHintKey(kind: "invoice" | "act" | "contract", refusal: string | undefined) {
   if (refusal === "CONTRACT_REMARK_OPEN") return "card.documents.remarkOpen" as const;
-  if (refusal === "AGREED_EDITION_OUTSIDE") return "card.documents.agreedOutside" as const;
   if (refusal === "ALREADY_REQUESTED") return "card.documents.onSignature" as const;
   // Подпись договора названа его статусом и словом шага; у акта, подписанного только нами, метка остаётся «Выставлен»
   if (refusal === "NOT_ISSUED")

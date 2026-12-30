@@ -434,6 +434,11 @@ class ContractCardSerializer(ContractRefSerializer):
     remark = RemarkCardSerializer(
         allow_null=True, required=False, help_text="ДП-1: замечания контрагента на согласовании; `null` — их нет"
     )
+    agreed_remark = RemarkCardSerializer(
+        allow_null=True,
+        required=False,
+        help_text="SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего",
+    )
     record_actions = serializers.ListField(
         child=serializers.ChoiceField(choices=["record_remark"]),
         required=False,

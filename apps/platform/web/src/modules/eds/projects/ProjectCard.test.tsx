@@ -275,14 +275,7 @@ describe("Проект: карточка", () => {
     ).toBeNull();
   });
 
-  it.each([
-    ["CONTRACT_REMARK_OPEN", "Сначала решите по замечаниям клиента", "Ждёт нашей подписи."],
-    [
-      "AGREED_EDITION_OUTSIDE",
-      "Принятой редакции клиента в тексте договора нет",
-      "Принята редакция клиента.",
-    ],
-  ])("договор с отказом %s: вместо «На подпись» — что сделать", async (refusal, hint, note) => {
+  function renderContract(refusal: string, patch: Record<string, unknown> = {}) {
     signIn("accountant@demo.example");
     const project = readProjects().find((p) => p.contract);
     if (!project) throw new Error("no project with a contract in the mocks");
@@ -294,12 +287,54 @@ describe("Проект: карточка", () => {
       signing_state: null,
       can_request_signing: false,
       signing_refusal: refusal,
+      remark: null,
+      ...patch,
     };
     server.use(http.get("*/eds/projects/:ref", () => HttpResponse.json({ ...card, contract })));
     renderAt(PR(project.id));
-    expect(await screen.findByText(hint, { exact: false })).toBeVisible();
-    expect(screen.getByText(note)).toBeVisible();
+    return card;
+  }
+
+  it("договор с открытым замечанием: вместо «На подпись» — что сделать", async () => {
+    renderContract("CONTRACT_REMARK_OPEN");
+    expect(await screen.findByText("Сначала решите по замечаниям клиента")).toBeVisible();
     expect(screen.queryByRole("button", { name: "На подпись" })).toBeNull();
+  });
+
+  it("принята редакция клиента: главная кнопка — новая редакция, замечание видно", async () => {
+    renderContract("AGREED_EDITION_OUTSIDE", {
+      actions: ["revise", "reject"],
+      agreed_remark: {
+        id: 1,
+        edition: 1,
+        received_at: "2026-10-22T09:00:00Z",
+        author_name: "Каримов А.",
+        comment: "Замените пункт 2.2",
+        file_name: "",
+        has_file: false,
+        summary: { changed: [], added: [], removed: [], total: 0, comparable: false },
+        items: [],
+        votes: [],
+        awaiting: [],
+        deciders: [],
+        dispute: false,
+        actions: [],
+      },
+    });
+    const button = await screen.findByRole("button", { name: "Подготовить новую редакцию" });
+    expect(button).toHaveClass("ant-btn-primary");
+    expect(screen.getByText(/подготовьте новую редакцию или внесите/)).toBeVisible();
+    const remark = screen.getByTestId("contract-agreed-remark");
+    expect(within(remark).getByText("Замените пункт 2.2")).toBeVisible();
+    expect(within(remark).queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "На подпись" })).toBeNull();
+  });
+
+  it("принята редакция клиента, новая не в правах: названо, кто её готовит", async () => {
+    const card = renderContract("AGREED_EDITION_OUTSIDE", { actions: [] });
+    expect(await screen.findByText(/Новую редакцию готовит:/)).toBeVisible();
+    expect(card.who_can.request_signing.length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Подготовить новую редакцию" })).toBeNull();
   });
 
   it.each([

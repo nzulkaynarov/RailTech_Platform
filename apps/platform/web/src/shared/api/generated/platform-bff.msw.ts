@@ -5312,6 +5312,10 @@ export const getGetEdsProjectResponseProjectContractMock = (
       { ...getGetEdsProjectResponseProjectContractRemarkMock() },
       null,
     ]),
+    agreed_remark: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseProjectContractRemarkMock() },
+      null,
+    ]),
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
@@ -6453,6 +6457,10 @@ export const getCreateEdsProjectContractResponseProjectContractMock = (
       null,
     ]),
     remark: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseProjectContractRemarkMock() },
+      null,
+    ]),
+    agreed_remark: faker.helpers.arrayElement([
       { ...getCreateEdsProjectContractResponseProjectContractRemarkMock() },
       null,
     ]),
@@ -7633,6 +7641,10 @@ export const getActEdsProjectContractResponseProjectContractMock = (
       null,
     ]),
     remark: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseProjectContractRemarkMock() },
+      null,
+    ]),
+    agreed_remark: faker.helpers.arrayElement([
       { ...getActEdsProjectContractResponseProjectContractRemarkMock() },
       null,
     ]),
@@ -8859,6 +8871,10 @@ export const getScanEdsProjectContractResponseProjectContractMock = (
       { ...getScanEdsProjectContractResponseProjectContractRemarkMock() },
       null,
     ]),
+    agreed_remark: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseProjectContractRemarkMock() },
+      null,
+    ]),
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
@@ -10052,6 +10068,10 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractMock = (
       { ...getRecordEdsProjectContractOriginalResponseProjectContractRemarkMock() },
       null,
     ]),
+    agreed_remark: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectContractRemarkMock() },
+      null,
+    ]),
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
@@ -11229,6 +11249,10 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractMock = (
       null,
     ]),
     remark: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseProjectContractRemarkMock() },
+      null,
+    ]),
+    agreed_remark: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractRemarksResponseProjectContractRemarkMock() },
       null,
     ]),
@@ -12412,6 +12436,10 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractMock =
       { ...getUploadEdsProjectContractRemarksFileResponseProjectContractRemarkMock() },
       null,
     ]),
+    agreed_remark: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseProjectContractRemarkMock() },
+      null,
+    ]),
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
@@ -13589,6 +13617,10 @@ export const getRequestEdsProjectSigningResponseProjectContractMock = (
       null,
     ]),
     remark: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseProjectContractRemarkMock() },
+      null,
+    ]),
+    agreed_remark: faker.helpers.arrayElement([
       { ...getRequestEdsProjectSigningResponseProjectContractRemarkMock() },
       null,
     ]),
@@ -14862,6 +14894,10 @@ export const getCreateEdsProjectInvoiceResponseProjectContractMock = (
       { ...getCreateEdsProjectInvoiceResponseProjectContractRemarkMock() },
       null,
     ]),
+    agreed_remark: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseProjectContractRemarkMock() },
+      null,
+    ]),
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
@@ -16042,6 +16078,10 @@ export const getCancelEdsProjectInvoiceResponseProjectContractMock = (
       { ...getCancelEdsProjectInvoiceResponseProjectContractRemarkMock() },
       null,
     ]),
+    agreed_remark: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseProjectContractRemarkMock() },
+      null,
+    ]),
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
@@ -17213,6 +17253,10 @@ export const getActEdsProjectActResponseProjectContractMock = (
       null,
     ]),
     remark: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseProjectContractRemarkMock() },
+      null,
+    ]),
+    agreed_remark: faker.helpers.arrayElement([
       { ...getActEdsProjectActResponseProjectContractRemarkMock() },
       null,
     ]),
@@ -18421,6 +18465,10 @@ export const getScanEdsProjectActResponseProjectContractMock = (
       { ...getScanEdsProjectActResponseProjectContractRemarkMock() },
       null,
     ]),
+    agreed_remark: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseProjectContractRemarkMock() },
+      null,
+    ]),
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
@@ -19586,6 +19634,10 @@ export const getMarkEdsProjectDeliveryResponseProjectContractMock = (
       null,
     ]),
     remark: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseProjectContractRemarkMock() },
+      null,
+    ]),
+    agreed_remark: faker.helpers.arrayElement([
       { ...getMarkEdsProjectDeliveryResponseProjectContractRemarkMock() },
       null,
     ]),
@@ -20766,6 +20818,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractMock = (
       { ...getRecordEdsProjectDeliveryClientResponseProjectContractRemarkMock() },
       null,
     ]),
+    agreed_remark: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseProjectContractRemarkMock() },
+      null,
+    ]),
     record_actions: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["record_remark"] as const),
       undefined,
@@ -21943,6 +21999,10 @@ export const getAcceptEdsProjectActResponseProjectContractMock = (
       null,
     ]),
     remark: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseProjectContractRemarkMock() },
+      null,
+    ]),
+    agreed_remark: faker.helpers.arrayElement([
       { ...getAcceptEdsProjectActResponseProjectContractRemarkMock() },
       null,
     ]),

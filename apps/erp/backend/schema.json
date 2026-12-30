@@ -52873,6 +52873,15 @@
                         "nullable": true,
                         "description": "ДП-1: замечания контрагента на согласовании; `null` — их нет"
                     },
+                    "agreed_remark": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RemarkCard"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего"
+                    },
                     "record_actions": {
                         "type": "array",
                         "items": {

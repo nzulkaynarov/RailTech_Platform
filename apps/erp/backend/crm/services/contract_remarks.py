@@ -91,8 +91,28 @@ def open_remark(contract) -> Optional[ContractRemark]:
 
 
 def edition_of(contract) -> int:
-    """Номер нашей редакции для контрагента: первая, плюс по одной на каждый наш встречный ответ."""
-    return 1 + contract.remarks.filter(resolution=ContractRemark.COUNTERED).count()
+    """Номер нашей редакции для контрагента: первая, плюс по одной на каждые решённые замечания — наш встречный ответ или
+    принятую редакцию клиента (после неё договор идёт клиенту только новой редакцией)."""
+    return 1 + contract.remarks.exclude(resolution="").count()
+
+
+def agreed_remark(contract) -> Optional[ContractRemark]:
+    """The accepted remark the new edition is made from: it is the latest one, and the contract has not gone to the
+    client since."""
+    from .signing_outbound import agreed_outside_the_text
+
+    if contract.status_code != S.DRAFT and not agreed_outside_the_text(contract):
+        return None
+    remark = contract.remarks.order_by("-created_at", "-id").first()
+    if remark is None or remark.resolution != ContractRemark.ACCEPTED:
+        return None
+    sent = ActivityLog.objects.filter(
+        entity_type="contract",
+        entity_id=contract.pk,
+        event_code="contract.sent_to_client",
+        timestamp__gt=remark.resolved_at,
+    )
+    return None if sent.exists() else remark
 
 
 def tally(remark) -> dict:
@@ -458,7 +478,7 @@ def _accept(contract, remark, actor) -> None:
             title=f"Договор {contract.number} ожидает подписания",
             message=(
                 "Принята редакция контрагента. Когда обе стороны её подпишут, внесите подписанный оригинал "
-                "в карточке или сделайте новую редакцию."
+                "в карточке или подготовьте новую редакцию."
             ),
             link=_link(contract),
             deal=contract.deal,

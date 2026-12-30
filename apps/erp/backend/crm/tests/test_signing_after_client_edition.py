@@ -10,6 +10,7 @@ from integration.models import CommercialSigningRequest as Request
 from integration.models import CrmUserMapping
 from integration.services.eds_inbound import apply_signing_decided
 from portal.models import PortalDocumentVerification
+from portal.models_notices import PortalNotice
 
 from crm.constants import ContractStatusCode as S
 from crm.models import ActivityLog, Contract
@@ -19,6 +20,7 @@ from crm.services.signing_outbound import SigningRequestError, request_commercia
 from crm.tests.projects_world import api, pw, scan  # noqa: F401
 from crm.tests.test_commercial_signing import SIGNED, _signed, _version_of
 from crm.tests.test_contract_remarks import submit, vote_all, world  # noqa: F401
+from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
 
@@ -187,3 +189,60 @@ def test_our_signature_by_the_route_is_in_the_project_history(world):  # noqa: F
     assert row["number"] == _fresh(world).number
     assert row["actor_name"] == (world.director.get_full_name() or world.director.email)
     assert ActivityLog.objects.filter(event_code="contract.signed_by_us").count() == 1
+
+
+def _new_edition(world, user=None):  # noqa: F811
+    response = api(user or world.accountant).post(
+        f"/api/v1/crm/contracts/{world.contract.pk}/revise/", {}, format="json"
+    )
+    assert response.status_code == 200, response.content
+
+
+def test_a_new_edition_is_prepared_straight_from_the_accepted_one(world):  # noqa: F811
+    _sign_by_route(world)
+    _remark(world, with_file=True)
+    _accept(world, "director")
+    before = _card(world)["contract"]
+    assert "revise" in before["actions"]
+    assert before["agreed_remark"]["comment"] and before["agreed_remark"]["actions"] == []
+    told = Notification.objects.count()
+    bells = PortalNotice.objects.count()
+
+    _new_edition(world)
+
+    contract = _fresh(world)
+    assert contract.status.code == S.DRAFT and contract.client_signed_at is None
+    card = _card(world)["contract"]
+    assert card["agreed_remark"]["has_file"] is True and card["signing_refusal"] == ""
+    codes = [row["code"] for row in card["history"]]
+    assert "contract.revised" in codes and "contract.rejected" not in codes
+    assert (Notification.objects.count(), PortalNotice.objects.count()) == (told, bells)
+    assert api(world.accountant).get(f"/api/v1/crm/contracts/{contract.pk}/download-remark/").status_code == 200
+    assert contract_remarks.edition_of(contract) == 2
+
+
+def test_the_answer_of_the_earlier_route_is_late_for_the_new_edition(world):  # noqa: F811
+    _ask(world)
+    earlier = _version_of("contract", _fresh(world))
+    _remark(world, with_file=False)
+    _accept(world, "director")
+    _new_edition(world)
+    _ask(world)
+    data = _signed("contract", _fresh(world), "EDITION002")
+    assert data["object"]["version"] != earlier
+    data["object"]["version"] = earlier
+
+    assert apply_signing_decided(data).reason == "stale_edition"
+    assert _fresh(world).manager_signed_at is None
+
+
+def test_the_direct_new_edition_needs_an_accepted_one_and_the_right(world):  # noqa: F811
+    url = f"/api/v1/crm/contracts/{world.contract.pk}/revise/"
+    assert api(world.accountant).post(url, {}, format="json").status_code == 409
+    _remark(world, with_file=False)
+    _accept(world, "director")
+
+    _, error = contract_flow.apply_transition(world.contract.pk, "revise", world.stranger)
+
+    assert error == "MEMBER_REQUIRED_FOR_ACTION"
+    assert _fresh(world).status.code == S.PENDING_MANAGER

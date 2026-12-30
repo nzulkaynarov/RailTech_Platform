@@ -130,7 +130,8 @@
       "signAfterReissue": "“For signature” appears once the act is issued again",
       "onSignature": "Already waiting for signature",
       "remarkOpen": "Decide on the client's remarks first",
-      "agreedOutside": "The accepted client edition is not in the contract text: add the signed original, or make a new edition with “Client rejected the contract…” and “Return to draft”",
+      "agreedOutside": "The accepted client edition is not in the contract text: prepare a new edition or add the signed original.",
+      "agreedOutsideBy": "A new edition is prepared by: {{names}}.",
       "alreadySigned": "Already signed",
       "invoiceCount": "invoices: {{count}}",
       "openContract": "Contract",
@@ -448,6 +449,7 @@
       "mark_issued": "Issue for signature",
       "attach_scan": "Mark as signed",
       "reject": "Client rejected the contract…",
+      "prepare_edition": "Prepare a new edition",
       "revise": "Return to draft",
       "mark_signed": "Mark as signed",
       "withdraw": "Cancel the contract…"
@@ -486,6 +488,7 @@
       "mark_issued": "Marked: the contract is issued for signature.",
       "attach_scan": "The contract is signed, the scan is stored.",
       "reject": "Rejection recorded.",
+      "prepare_edition": "The new edition is a draft now.",
       "revise": "Draft returned to work.",
       "sign_ours": "The contract is signed for the company.",
       "request_deviation": "The request went to the Legal holder.",
@@ -600,6 +603,7 @@
       }
     },
     "remark": {
+      "agreedTitle": "The client's accepted edition",
       "title": "Counterparty remarks",
       "counterparty": "Counterparty",
       "from": "{{name}} · edition {{edition}} · {{date}}",

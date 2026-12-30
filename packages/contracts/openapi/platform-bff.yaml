@@ -1,12 +1,16 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.164.0
+  version: 0.165.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.165.0 (SIGN-ORDER-2) — добавление: `ProjectContract.agreed_remark`** (принятая редакция клиента, по которой
+    готовится новая), действие `revise` в `actions` из этого состояния; коды `signing_refusal`
+    `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`.
 
     **0.164.0 (SEC-CRM-4) — добавление: `LeadCard.unconfirmed_company`** (компания, названная самим лидом и не
     подтверждённая) и `LeadCard.messenger_holder` (у кого уже мессенджер лида); `use_lead_telegram` действует и для
@@ -26907,6 +26911,11 @@ components:
             - type: 'null'
         remark:
           description: 'ДП-1: замечания контрагента на согласовании — комментарий, файл, что изменилось, ответы ответственных, что можно этому сотруднику; null — замечаний нет. Считает ERP'
+          oneOf:
+            - $ref: '#/components/schemas/ProjectContractRemark'
+            - type: 'null'
+        agreed_remark:
+          description: 'SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего (`actions` пуст). `null` — такой нет'
           oneOf:
             - $ref: '#/components/schemas/ProjectContractRemark'
             - type: 'null'

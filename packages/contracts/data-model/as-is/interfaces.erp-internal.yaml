@@ -1581,6 +1581,7 @@ schemas:
       "signing_signer": {"description": "ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при `signing_state=signed`; иначе пусто", "required": false, "type": "string"}
       "signing_signed_at": {"description": "ДОГОВОР-ПОДПИСЬ: когда подписала наша сторона (при `signing_state=signed`, любой порядок с согласованием клиента); иначе `null`", "format": "date-time", "nullable": true, "required": false, "type": "string"}
       "remark": {"allOf": [{"ref": "RemarkCard"}], "description": "ДП-1: замечания контрагента на согласовании; `null` — их нет", "nullable": true, "required": false}
+      "agreed_remark": {"allOf": [{"ref": "RemarkCard"}], "description": "SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего", "nullable": true, "required": false}
       "record_actions": {"description": "КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента и есть право `contract.manage`", "items": {"ref": "ContractCardRecordActionsEnum"}, "required": false, "type": "array"}
       "original_actions": {"description": "OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`", "items": {"ref": "OriginalActionsEnum"}, "required": false, "type": "array"}
       "paper_original": {"allOf": [{"ref": "PaperOriginalCard"}], "description": "OBL-1: что внесено на бумаге (подписант, дата, кто внёс, «визы не собирались»); `null` — оригинал не вносили", "nullable": true, "required": false}

@@ -49,6 +49,8 @@ export interface ProjectContract {
   term?: ProjectContractTerm | null;
   /** ДП-1: замечания контрагента на согласовании — комментарий, файл, что изменилось, ответы ответственных, что можно этому сотруднику; null — замечаний нет. Считает ERP */
   remark?: ProjectContractRemark | null;
+  /** SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего (`actions` пуст). `null` — такой нет */
+  agreed_remark?: ProjectContractRemark | null;
   /** КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP */
   record_actions?: ProjectContractRecordActionsItem[];
   /** OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`. Считает ERP */
