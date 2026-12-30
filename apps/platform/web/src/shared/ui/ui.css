@@ -1267,5 +1267,5 @@ h4.pf-ctpl-head {
 }
 /* Its own button and the next step of the contract are two different things: a block's space between them. */
 .pf-ctpl-terms {
-  padding-bottom: var(--rt-space-4, 16px);
+  padding-bottom: var(--rt-space-4);
 }
