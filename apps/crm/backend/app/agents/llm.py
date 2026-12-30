@@ -13,7 +13,7 @@ from typing import Any, Protocol
 import structlog
 from rt_ai.chat import ChatReply
 
-from app.integrations.litellm import Alias, GatewayError, LlmGateway
+from app.integrations.litellm import Alias, GatewayError, GatewayRefusedError, LlmGateway
 from app.integrations.llm_usage import Purpose, UsageEvent, UsageSink
 
 logger = structlog.get_logger(__name__)
@@ -106,6 +106,8 @@ class ChatModel:
                     status=exc.status_code,
                     detail=_provider_message(exc.message),
                 )
+                if isinstance(exc, GatewayRefusedError):
+                    break  # резервная модель получила бы тот же отказ
         raise LlmUnavailableError(self._alias)
 
     async def _call(

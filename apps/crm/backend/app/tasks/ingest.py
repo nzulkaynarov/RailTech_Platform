@@ -1,9 +1,8 @@
 """Задача Procrastinate: ингест документа базы знаний (PLAN Фаза 1)."""
 
-from procrastinate import RetryStrategy
-
 from app.container import get_container
 from app.services.kb.ingest import KbIngestService
+from app.tasks.ai_retry import AiRetryStrategy
 from app.tasks.queue import queue
 
 
@@ -14,7 +13,7 @@ def build_ingest_service() -> KbIngestService:
 @queue.task(
     name="ingest_kb_document",
     queue="ingest",
-    retry=RetryStrategy(max_attempts=3, exponential_wait=10),
+    retry=AiRetryStrategy(max_attempts=3, exponential_wait=10),
 )
 async def ingest_kb_document(document_id: int, force: bool = False) -> int:
     return await build_ingest_service().ingest(document_id, force=force)

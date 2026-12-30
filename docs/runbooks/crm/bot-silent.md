@@ -1,5 +1,5 @@
 # Бот молчит
-Статус: действует · Владелец: лид · Обновлено: 2026-10-22
+Статус: действует · Владелец: лид · Обновлено: 2026-12-30
 
 ## Когда применять
 Клиент пишет боту, ответа нет (или только «передам коллеге»); в CRM новые сообщения
@@ -12,7 +12,7 @@
    (S0-4): статус в «Подключениях» / «Состоянии системы», «Процесс бота не отвечает» = `crm-bot` лежит.
 3. `make logs s=crm-bot` и фильтр по событиям:
    - `bot_disabled` — нет токена или `TELEGRAM_MODE=disabled`;
-   - `llm_call_failed` / `LlmUnavailableError` — модели недоступны (ответ «передам коллеге» — норма деградации); поле `detail` — текст провайдера: «credit balance is too low» / «exceeded your current quota» — кончились кредиты/квота, «x-api-key» — неверный ключ;
+   - `llm_call_failed` / `LlmUnavailableError` — модели недоступны (ответ «передам коллеге» — норма деградации); поле `detail` — текст провайдера: «credit balance is too low» / «exceeded your current quota» — кончились кредиты/квота, «x-api-key» — неверный ключ, `passport_incomplete` — шлюз отклонил вызов без полного паспорта (ошибка кода, не провайдера): [откат режима](../stand.md#журнал-ии-и-подставная-модель-шлюза-adr-0035-ии-1);
    - `tg_rate_limited` — клиент упёрся в лимит `bot.rate_limit_per_minute`;
    - `dialog_tool_failed` — недоступен MCP-сервер.
 4. Режим лида в CRM: `owner_mode = manager/paused` → бот молчит **намеренно**
@@ -20,8 +20,8 @@
 5. prod (webhook): `python scripts/set_webhook.py --info` — `pending_update_count`,
    `last_error_message`.
 6. Канал ⚠️: алерты «LiteLLM», «Модель <алиас>» (кредиты/квота/ключ, проба раз в час) или «Очередь задач» указывают на причину.
-7. Проверить модель без запасного перехода LiteLLM:
-   `curl -s localhost:4000/v1/chat/completions -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' -d '{"model":"dialog-model","max_tokens":1,"disable_fallbacks":true,"messages":[{"role":"user","content":"ping"}]}'`
+7. Проверить модель без запасного перехода LiteLLM: «Настройки · Каналы и подключения · ИИ» → «Проверить» у нужной модели
+   (платный запрос в 1 токен). Кнопка шлёт паспорт вызова; ручной `curl` без паспорта шлюз отклоняет (422).
 
 ## Действие
 1. Лид у менеджера — штатно, ничего не делать.
