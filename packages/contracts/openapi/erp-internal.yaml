@@ -47189,7 +47189,6 @@ components:
           - $ref: '#/components/schemas/ClientReceives'
           nullable: true
           description: 'Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`.'
-          deprecated: true
         request_signing:
           allOf:
           - $ref: '#/components/schemas/ClientReceives'
