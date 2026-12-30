@@ -872,6 +872,8 @@
     "invoice_line_invalid": "Summani tekşiring: u noldan katta bölişi kerak.",
     "contract_remark_not_allowed": "Şartnoma hozir mijozda emas. Sahifani yangilang.",
     "remark_open": "Mijozning oldingi izohlari hali kelişilmoqda.",
+    "contract_remark_open": "Mijoz mulohazalar yubordi: avval ular böyiça qaror qiling.",
+    "agreed_edition_outside": "Mijozning qabul qilingan tahriri şartnoma matnida yöq: imzolangan asl nusxani kiriting yoki yangi tahrir tayyorlang.",
     "term_notice_passed": "Uzaytirişdan voz keçiş muddati çiqdi.",
     "term_already_declined": "Uzaytirişdan allaqaçon voz keçilgan.",
     "term_not_auto_renewing": "Şartnoma özi uzaytirilmaydi: voz keçadigan narsa yöq.",

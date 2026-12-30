@@ -872,6 +872,8 @@
     "invoice_line_invalid": "Check the amount: it must be above zero.",
     "contract_remark_not_allowed": "The contract is not with the client now. Refresh the page.",
     "remark_open": "The client's earlier remarks are still being reviewed.",
+    "contract_remark_open": "The client sent remarks: decide on them first.",
+    "agreed_edition_outside": "The accepted client edition is not in the contract text: add the signed original or make a new edition.",
     "term_notice_passed": "The deadline to decline the renewal has passed.",
     "term_already_declined": "The renewal is already declined.",
     "term_not_auto_renewing": "The contract does not renew by itself: there is nothing to decline.",
