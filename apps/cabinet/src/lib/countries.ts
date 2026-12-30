@@ -17,6 +17,7 @@ export interface CountryInfo {
   isUzbekistan: boolean;
 }
 
+/** Страны с известными форматами номеров; полный список стран — справочник ERP, `GET /countries` (COUNTRY-LIST-1). */
 export const COUNTRIES: readonly CountryInfo[] = [
   {
     code: 'UZ',
@@ -138,14 +139,27 @@ export const COUNTRIES: readonly CountryInfo[] = [
     isUzbekistan: false,
   },
   {
-    code: 'OTHER',
-    name: 'Другая страна',
-    phoneCode: '+',
-    phoneMask: '',
-    phonePlaceholder: '+...',
-    taxLabelKey: 'countryMask.taxIdOther',
-    taxLabelDefault: 'Рег. или налоговый номер',
-    taxPlaceholder: 'Регистрационный или налоговый номер',
+    code: 'IN',
+    name: 'Индия',
+    phoneCode: '+91',
+    phoneMask: '+91 99999 99999',
+    phonePlaceholder: '+91 98765 43210',
+    taxLabelKey: 'countryMask.gstinIn',
+    taxLabelDefault: 'GSTIN (Налоговый номер)',
+    taxPlaceholder: '22AAAAA0000A1Z5',
+    taxRegex: /^[0-9A-Z]{15}$/,
+    isUzbekistan: false,
+  },
+  {
+    code: 'KR',
+    name: 'Республика Корея',
+    phoneCode: '+82',
+    phoneMask: '+82 99 9999 9999',
+    phonePlaceholder: '+82 10 1234 5678',
+    taxLabelKey: 'countryMask.brnKr',
+    taxLabelDefault: 'BRN (Рег. номер)',
+    taxPlaceholder: '1234567890',
+    taxRegex: /^\d{10}$/,
     isUzbekistan: false,
   },
 ];
@@ -158,12 +172,12 @@ export function findCountry(code: string | null | undefined): CountryInfo {
   return COUNTRIES.find((c) => c.code === upper) ?? {
     code: upper,
     name: upper,
-    phoneCode: '+',
+    phoneCode: '',
     phoneMask: '',
     phonePlaceholder: '+...',
     taxLabelKey: 'countryMask.taxIdOther',
     taxLabelDefault: 'Рег. или налоговый номер',
-    taxPlaceholder: 'Регистрационный или налоговый номер',
+    taxPlaceholder: '',
     isUzbekistan: false,
   };
 }
@@ -173,6 +187,10 @@ export function adaptPhoneForCountry(phone: string, prevCountry: CountryInfo, ne
   const trimmed = phone.trim();
   if (!trimmed) {
     return '';
+  }
+  // Код новой или прежней страны неизвестен: введённый номер остаётся как есть
+  if (!nextCountry.phoneCode || !prevCountry.phoneCode) {
+    return trimmed;
   }
   if (trimmed === prevCountry.phoneCode) {
     return nextCountry.phoneCode;

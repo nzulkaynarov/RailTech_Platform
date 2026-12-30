@@ -1428,7 +1428,7 @@ class PartnerApplicationSerializer(serializers.ModelSerializer):
 
 class PartnerApplicationPublicCreateSerializer(serializers.Serializer):
     company_name = serializers.CharField(max_length=255, min_length=1)
-    country = serializers.CharField(max_length=2, allow_blank=True, allow_null=True, required=False, default="UZ")
+    country = serializers.CharField(max_length=2, allow_blank=True, allow_null=True, required=False, default="")
     inn = serializers.CharField(max_length=32, allow_blank=True, allow_null=True, required=False, default="")
     registration_number = serializers.CharField(
         max_length=64, allow_blank=True, allow_null=True, required=False, default=""
@@ -1445,12 +1445,22 @@ class PartnerApplicationPublicCreateSerializer(serializers.Serializer):
     def validate(self, attrs):
         """ИНН длиннее поля компании — 422 сразу (FX-1); у нерезидента без рег. номера он станет рег. номером."""
         inn = (attrs.get("inn") or "").strip()
-        foreign_number = (attrs.get("country") or "UZ").strip().upper() != "UZ" and not (
-            attrs.get("registration_number") or ""
-        ).strip()
+        # `inn` is the number of an Uzbek company: sent alone, it names the country (COUNTRY-LIST-1)
+        if not attrs["country"] and inn and not (attrs.get("registration_number") or "").strip():
+            attrs["country"] = "UZ"
+        foreign_number = attrs.get("country") != "UZ" and not (attrs.get("registration_number") or "").strip()
         if len(inn) > COMPANY_INN_MAX_LENGTH and not foreign_number:
             raise serializers.ValidationError({"inn": "INN_TOO_LONG"})
         return attrs
+
+    def validate_country(self, value):
+        """No country stays no country (COUNTRY-LIST-1): it is never taken for Uzbekistan. An unknown code is refused."""
+        from core.models import Country
+
+        code = (value or "").strip().upper()
+        if code and not Country.objects.filter(code=code).exists():
+            raise serializers.ValidationError("VALIDATION_ERROR")
+        return code
 
     def validate_consent(self, value):
         if not value:

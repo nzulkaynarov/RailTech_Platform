@@ -893,6 +893,8 @@ export const handlers = [
       { code: 'RU', name: 'Россия', phone_code: '+7', phone_mask: '+7 (999) 999-99-99', phone_placeholder: '+7 916 123-45-67', tax_label: 'ИНН', tax_placeholder: '1234567890', is_uzbekistan: false },
       { code: 'CN', name: 'Китай', phone_code: '+86', phone_mask: '+86 999 9999 9999', phone_placeholder: '+86 138 1234 5678', tax_label: 'USCC', tax_placeholder: '91110000000000000X', is_uzbekistan: false },
       { code: 'TR', name: 'Турция', phone_code: '+90', phone_mask: '+90 999 999 99 99', phone_placeholder: '+90 532 123 45 67', tax_label: 'VKN', tax_placeholder: '1234567890', is_uzbekistan: false },
+      { code: 'IN', name: 'Индия', name_uz: 'Hindiston', name_en: 'India', phone_code: '+91', phone_mask: '+91 99999 99999', phone_placeholder: '+91 98765 43210', tax_label: 'GSTIN', tax_placeholder: '22AAAAA0000A1Z5', is_uzbekistan: false },
+      { code: 'IT', name: 'Италия', name_uz: 'Italiya', name_en: 'Italy', phone_code: '', phone_mask: '', phone_placeholder: '+...', tax_label: 'Рег. номер / Tax ID', tax_placeholder: '', is_uzbekistan: false },
     ]);
   }),
   http.post(`${API}/auth/magic`, async ({ request }) => {
