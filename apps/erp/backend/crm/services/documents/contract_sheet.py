@@ -119,12 +119,12 @@ def save_issue(contract, fields: list) -> None:
         stored = type(contract).objects.values("status__code", "manager_signed_at").get(pk=contract.pk)
         unsigned_draft = stored["status__code"] == ContractStatusCode.DRAFT and stored["manager_signed_at"] is None
         on_signature = _signing_requested(contract, ("pending",))
-        if contract.sheet_snapshot is None and on_signature:
-            # asked for before the sheet was frozen (the previous code version): the signer was shown the previous sheet,
-            # and the open request keeps its fingerprint
+        if contract.sheet_snapshot is None and (on_signature or not unsigned_draft):
+            # issued, signed or put on signature by the previous code version (between the migration and the switch, or
+            # after a rollback): the reader was shown the previous sheet, and the request keeps its fingerprint
             contract.sheet_snapshot = dict(LEGACY)
             fields = [*fields, "sheet_snapshot"]
-        elif contract.sheet_snapshot is None or (unsigned_draft and not on_signature):
+        elif unsigned_draft and not on_signature:
             contract.sheet_snapshot = _facts_of(contract)
             fields = [*fields, "sheet_snapshot"]
     contract.save(update_fields=fields)

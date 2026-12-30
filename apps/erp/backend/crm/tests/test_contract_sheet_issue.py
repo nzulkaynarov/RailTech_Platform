@@ -20,9 +20,9 @@ from portal.tests.conftest import PortalAPIClient, make_portal_session
 from core.models import Currency
 from crm.constants import ContractStatusCode as S
 from crm.models import Contract
-from crm.services import contract_flow
+from crm.services import contract_flow, contract_visas
 from crm.services.document_blocks import contract_payment_terms
-from crm.services.documents.contract_sheet import LEGACY, frozen_facts
+from crm.services.documents.contract_sheet import LEGACY, frozen_facts, save_issue
 from crm.services.signing_outbound import request_commercial_signing
 from crm.tests.projects_world import PDF, api, contract_in, eds_registry, pw, scan  # noqa: F401
 from crm.tests.test_contract_sheet import _sheet_texts
@@ -116,10 +116,31 @@ def test_a_refused_request_does_not_bring_back_the_old_terms(pw):  # noqa: F811
     apply_signing_decided(
         {"decision": "rejected", "object": {"kind": "contract", "object_id": contract.pk}, "comment": "нет"}
     )
-    assert _fresh(contract).sheet_snapshot is None
     _change_terms(pw)
+    assert LATER in _text(contract) and FIRST not in _text(contract)  # a draft again: live facts
     _sign_ours(pw.director, contract)
     assert _fresh(contract).sheet_snapshot["payment_terms"] == LATER
+
+
+def test_a_refused_request_still_says_why(pw):  # noqa: F811
+    """The refused edition keeps its fingerprint: the card names the reason instead of asking for the visas again."""
+    contract = _draft(pw)
+    _request_signature(pw, contract)
+    apply_signing_decided(
+        {"decision": "rejected", "object": {"kind": "contract", "object_id": contract.pk}, "comment": "нет графика"}
+    )
+    request = contract_visas._current_request(_fresh(contract))
+    assert request is not None and (request.status, request.comment) == ("rejected", "нет графика")
+
+
+def test_a_contract_issued_by_the_previous_version_keeps_its_sheet(pw):  # noqa: F811
+    """Sent between the migration and the switch of the containers, or after a rollback: no mark was set."""
+    contract = contract_in(pw, S.PENDING_CLIENT)
+    assert contract.sheet_snapshot is None
+    row = _fresh(contract)
+    row.notes = "x"
+    save_issue(row, ["notes"])
+    assert _fresh(contract).sheet_snapshot == LEGACY
 
 
 def test_signed_while_on_signature_keeps_the_facts_and_names_who_signed(pw):  # noqa: F811
@@ -178,7 +199,9 @@ def test_no_transition_leaves_an_issued_contract_without_its_facts(pw, action): 
         )
     assert error is None, error
     if _issued_or_stamped(contract):
-        assert frozen_facts(_fresh(contract).sheet_snapshot), action
+        snapshot = _fresh(contract).sheet_snapshot
+        # what had already been issued without its facts comes from the previous version and keeps the previous sheet
+        assert frozen_facts(snapshot) if source == S.DRAFT and not signed else snapshot == LEGACY, action
     else:
         assert _fresh(contract).sheet_snapshot is None or action == "withdraw"
 

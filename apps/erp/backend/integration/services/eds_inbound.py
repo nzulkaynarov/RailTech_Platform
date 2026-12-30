@@ -228,7 +228,7 @@ _KIND_LABELS = {"quote": "КП", "contract": "договор", "invoice": "сч�
 
 
 def _forget_sheet(kind: str, object_id) -> None:
-    """CONTRACT-SHEET-1: nobody signed what was shown — a draft takes its facts anew at the next issue."""
+    """CONTRACT-SHEET-1: the document changed while on signature — a draft takes its facts anew at the next issue."""
     if kind == "contract":
         from crm.models import Contract
 
@@ -277,7 +277,8 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
             request.comment = data.get("comment") or "Отказ в подписании документа"
             request.save(update_fields=["status", "comment", "decided_at"])
             _notify_author(request, f"Отказ в подписи: {label}", request.comment)
-            _forget_sheet(kind, object_id)
+            # the snapshot stays: with it the edition keeps its fingerprint, and so the refusal's reason and its visas;
+            # the draft prints live facts meanwhile, and the next issue takes them anew (`save_issue`)
             return Outcome(True, "rejected")
 
         doc = _signing_doc(kind, object_id)
