@@ -40,7 +40,8 @@
           "type": [
             "integer",
             "null"
-          ]
+          ],
+          "description": "object.version из запроса erp.signing.requested: у договора, счёта и акта — номер редакции, у КП — её версия"
         }
       },
       "additionalProperties": false
@@ -131,4 +132,3 @@
   },
   "additionalProperties": false
 }
-

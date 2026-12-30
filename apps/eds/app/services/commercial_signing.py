@@ -290,19 +290,26 @@ FINAL_STATUSES: dict[str, frozenset[str]] = {
 }
 
 
+def _asked_at(route: ApprovalRoute) -> dt.datetime:
+    """When ERP asked for this route (ERP clock); routes opened before the snapshot kept it — when they were opened."""
+    asked = (route.signing_snapshot or {}).get("requested_at")
+    return dt.datetime.fromisoformat(asked) if asked else route.created_at
+
+
 async def withdraw_finished(
-    session: AsyncSession, kind: str, erp_id: int, status: str, bus: AsyncBus | None = None
+    session: AsyncSession, kind: str, erp_id: int, status: str, *, moment: dt.datetime, bus: AsyncBus | None = None
 ) -> int:
     """Plan 0.7 (FR-30): the document was signed, accepted or cancelled in ERP — its open «Sign» route closes.
 
-    Otherwise the signer keeps «Ждут вашей подписи» for a document that is already done. Idempotent: a closed route is
-    not touched; returns how many routes were closed.
+    Otherwise the signer keeps «Ждут вашей подписи» for a document that is already done. A status speaks about the
+    edition that existed at its `moment`: a route ERP asked for later stays open. Idempotent: a closed route is not
+    touched; returns how many routes were closed.
     """
     if status not in FINAL_STATUSES.get(kind, frozenset()):
         return 0
     closed = 0
     for route in await _routes_of(session, {"kind": kind, "object_id": erp_id}):
-        if route.status != RouteStatus.OPEN.value:
+        if route.status != RouteStatus.OPEN.value or _asked_at(route) > moment:
             continue
         for step in await approvals.load_steps(session, route.id):
             if step.status in ("current", "pending"):
@@ -323,6 +330,14 @@ async def withdraw_finished(
     return closed
 
 
+def _overtaken(routes: list[ApprovalRoute], asked_at: dt.datetime) -> bool:
+    """Delivery order is not guaranteed (rt-bus §5): a route asked for later than this request already exists.
+
+    Only the stored `requested_at` counts: `created_at` is the time EDS received the request, not when ERP asked."""
+    stored = ((route.signing_snapshot or {}).get("requested_at") for route in routes)
+    return any(value and dt.datetime.fromisoformat(value) > asked_at for value in stored)
+
+
 async def handle_signing_request(
     session: AsyncSession,
     bus: AsyncBus,
@@ -332,6 +347,7 @@ async def handle_signing_request(
 ) -> dict[str, Any]:
     """Запрос подписи от ERP: открыть шаг «Подписать» или сразу отказать, если подписать некому."""
     obj = data.object
+    asked_at = event_time or clock.now()
     snap: dict[str, Any] = {
         "kind": obj.kind,
         "object_id": obj.object_id,
@@ -342,8 +358,12 @@ async def handle_signing_request(
         "title": obj.title,
         "deal_id": obj.deal_id,
         "requested_by": data.requested_by.crm_user_id,
+        "requested_at": asked_at.isoformat(),
     }
     routes = await _routes_of(session, snap)
+    if _overtaken(routes, asked_at):
+        log.info("commercial_signing_overtaken", kind=obj.kind, number=obj.number, version=obj.version)
+        return {"decision": "superseded"}
     same_version = [route for route in routes if (route.signing_snapshot or {}).get("version") == obj.version]
     if any(route.status == RouteStatus.OPEN.value for route in same_version):
         log.info("commercial_signing_duplicate", kind=obj.kind, number=obj.number, version=obj.version)
@@ -358,7 +378,7 @@ async def handle_signing_request(
         if route.status == RouteStatus.OPEN.value:
             await _supersede(session, bus, route, obj.version)
 
-    today = clock.company_date(event_time or clock.now())
+    today = clock.company_date(asked_at)
     amount = _amount(snap)
     resolution = await signing_resolve.resolve(
         session, kind=obj.kind, amount=amount, currency=obj.currency, on_date=today

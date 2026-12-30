@@ -113,7 +113,9 @@ async def on_project_document(event: Event, session: AsyncSession, bus: AsyncBus
     row = await project_documents.apply(session, event.type, data, moment=parse_time(event.time))
     if row is not None:
         # План 0.7 (FR-30): подписанный, принятый или отменённый документ уходит из «Ждут вашей подписи»
-        await commercial_signing.withdraw_finished(session, row.kind, row.erp_id, row.status, bus)
+        await commercial_signing.withdraw_finished(
+            session, row.kind, row.erp_id, row.status, moment=parse_time(event.time), bus=bus
+        )
     log.info(
         "project_document",
         event_type=event.type,

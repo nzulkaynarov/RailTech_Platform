@@ -321,8 +321,11 @@ def _director_signs(contract, code="DOG0000001"):
 
     from integration.services.eds_inbound import apply_signing_decided
 
+    from crm.tests.test_commercial_signing import _version_of
+
+    version = _version_of("contract", contract)
     event = {
-        "object": {"kind": "contract", "object_id": contract.pk, "number": contract.number, "version": None},
+        "object": {"kind": "contract", "object_id": contract.pk, "number": contract.number, "version": version},
         "decision": "signed",
         "signer": {"full_name": "Директор", "position": "Директор"},
         "verification_code": code,
@@ -439,7 +442,7 @@ def test_declined_by_the_client_before_our_signature_can_be_sent_to_signing_agai
     contract.refresh_from_db()
     assert contract_visas.signing_state(contract) is None
     assert signing_refusal("contract", contract) == ""
-    assert _director_signs(contract).reason == "no_pending_request"
+    assert _director_signs(contract).reason == "stale_edition"
 
     closed = CommercialSigningRequest.objects.get()
     request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)

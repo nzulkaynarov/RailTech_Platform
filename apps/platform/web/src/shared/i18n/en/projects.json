@@ -368,7 +368,11 @@
       "remark_voted": "Answer to the counterparty remarks",
       "remark_accepted": "Counterparty's edition accepted",
       "remark_countered": "Reply to the counterparty: our edition",
-      "remark_dispute": "Disagreement on the counterparty remarks"
+      "remark_dispute": "Disagreement on the counterparty remarks",
+      "late_answer": "Answer for an earlier edition was not applied"
+    },
+    "invoice": {
+      "late_answer": "Answer for an earlier edition was not applied"
     },
     "act": {
       "issued": "Act issued",
@@ -377,7 +381,8 @@
       "signed": "Act accepted by the customer",
       "reissued": "Act issued again",
       "cancelled": "Act voided",
-      "marked_accepted": "Act accepted by the client (recorded by staff)"
+      "marked_accepted": "Act accepted by the client (recorded by staff)",
+      "late_answer": "Answer for an earlier edition was not applied"
     },
     "project": {
       "done": "Project completed",

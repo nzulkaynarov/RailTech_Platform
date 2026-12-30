@@ -487,7 +487,7 @@ async def test_accepted_act_closes_its_open_signing_route(
     await deliver_erp(client, container, _request(staff))  # договор 500 — другой документ
     assert len(await _open_ids(client, staff)) == 2
 
-    accepted = erp_event("erp/act.accepted.v1", erp_act_id=520, number="АКТ-2026/001")
+    accepted = _after_request(erp_event("erp/act.accepted.v1", erp_act_id=520, number="АКТ-2026/001"))
     await deliver_erp(client, container, accepted)
     await deliver_erp(client, container, accepted)  # повтор доставки — без второго эффекта
 
@@ -515,7 +515,7 @@ async def test_a_cancelled_invoice_or_act_closes_its_open_signing_route(
     )
     assert len(await _open_ids(client, staff)) == 1
 
-    cancelled = erp_event(f"erp/{kind}.cancelled.v1", **{f"erp_{kind}_id": 530, "number": number})
+    cancelled = _after_request(erp_event(f"erp/{kind}.cancelled.v1", **{f"erp_{kind}_id": 530, "number": number}))
     await deliver_erp(client, container, cancelled)
     await deliver_erp(client, container, cancelled)  # a redelivery has no second effect
 
@@ -532,10 +532,71 @@ async def test_contract_status_closes_signing_only_when_final(
 ) -> None:
     await _grant_director(client, staff)
     await deliver_erp(client, container, _request(staff))
-    await deliver_erp(
-        client, container, erp_event("erp/contract.status_changed.v1", erp_contract_id=500, status=status)
-    )
+    changed = _after_request(erp_event("erp/contract.status_changed.v1", erp_contract_id=500, status=status))
+    await deliver_erp(client, container, changed)
     assert (await _open_ids(client, staff) == []) is closes
+
+
+def _after_request(envelope: dict[str, Any], at: str = "2026-12-01T00:00:00Z") -> dict[str, Any]:
+    """The status happened after the signing request of the example (the examples carry unrelated dates)."""
+    envelope["time"] = at
+    return envelope
+
+
+def _edition(staff: dict[str, Person], version: int, asked_at: str) -> dict[str, Any]:
+    envelope = _request(staff)
+    envelope["data"]["object"]["version"] = version
+    envelope["time"] = asked_at
+    return envelope
+
+
+async def _open_versions(container: Container) -> list[str]:
+    async with container.session_factory() as session:
+        rows = await session.execute(
+            text("SELECT signing_snapshot->>'version' FROM approval_routes WHERE status = 'open'")
+        )
+        return [row[0] for row in rows]
+
+
+@pytest.mark.parametrize("status", ["rejected", "cancelled"])
+async def test_a_late_status_leaves_the_route_of_a_newer_edition_open(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], status: str
+) -> None:
+    """SIGN-ORDER-1: a status speaks about the edition that existed when it happened."""
+    await _grant_director(client, staff)
+    await deliver_erp(client, container, _edition(staff, 1, "2026-11-07T10:00:00Z"))
+    await deliver_erp(client, container, _edition(staff, 2, "2026-11-09T10:00:00Z"))
+
+    def changed(at: str) -> dict[str, Any]:
+        event = erp_event("erp/contract.status_changed.v1", erp_contract_id=500, status=status)
+        return _after_request(event, at)
+
+    late = changed("2026-11-08T10:00:00Z")  # about edition 1, delivered after the request for edition 2
+    await deliver_erp(client, container, late)
+    await deliver_erp(client, container, late)
+    assert await _open_versions(container) == ["2"]
+
+    await deliver_erp(client, container, changed("2026-11-10T10:00:00Z"))
+    assert await _open_versions(container) == []
+
+
+async def test_an_older_request_delivered_after_a_newer_one_changes_nothing(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """SIGN-ORDER-1: delivery order is not guaranteed, the newer edition keeps its route and gets its answer."""
+    await _grant_director(client, staff)
+    await deliver_erp(client, container, _edition(staff, 2, "2026-11-09T10:00:00.000Z"))
+    await deliver_erp(client, container, _edition(staff, 1, "2026-11-07T10:00:00.000Z"))
+    assert await _open_versions(container) == ["2"]
+
+    [route] = await _open_ids(client, staff)
+    await _pass_visas(client, staff, route)
+    resp = await client.post(
+        f"/api/v1/approvals/{route}/decision", json={"decision": "approve"}, headers=staff["director"].headers
+    )
+    assert resp.status_code == 200, resp.text
+    [decided] = await outbox(container, "signing.decided")
+    assert (decided["data"]["decision"], decided["data"]["object"]["version"]) == ("signed", 2)
 
 
 async def _open_titles(client: httpx.AsyncClient, staff: dict[str, Person]) -> list[str]:

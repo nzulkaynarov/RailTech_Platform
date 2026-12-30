@@ -46,7 +46,7 @@
             "integer",
             "null"
           ],
-          "description": "Версия документа (для КП), null — если не версионируется"
+          "description": "Редакция документа: у договора, счёта и акта — номер редакции, у КП — её версия; null — редакция не передана"
         },
         "amount_tiyins": {
           "type": "integer",
@@ -122,4 +122,3 @@
   },
   "additionalProperties": false
 }
-

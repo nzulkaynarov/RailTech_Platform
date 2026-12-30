@@ -25,6 +25,7 @@ from crm.services.document_blocks import contract_payment_terms
 from crm.services.documents.contract_sheet import LEGACY, frozen_facts, save_issue
 from crm.services.signing_outbound import request_commercial_signing
 from crm.tests.projects_world import PDF, api, contract_in, eds_registry, pw, scan  # noqa: F401
+from crm.tests.test_commercial_signing import _version_of
 from crm.tests.test_contract_sheet import _sheet_texts
 from crm.tests.test_contract_templates import generate, make_template, post, rules
 
@@ -55,6 +56,10 @@ def _draft(pw) -> Contract:  # noqa: F811
 
 def _fresh(contract) -> Contract:
     return Contract.objects.get(pk=contract.pk)
+
+
+def _asked(contract) -> dict:
+    return {"kind": "contract", "object_id": contract.pk, "version": _version_of("contract", contract)}
 
 
 def _text(contract) -> str:
@@ -113,9 +118,7 @@ def test_a_refused_request_does_not_bring_back_the_old_terms(pw):  # noqa: F811
     contract = _draft(pw)
     _request_signature(pw, contract)
     assert _fresh(contract).sheet_snapshot["payment_terms"] == FIRST
-    apply_signing_decided(
-        {"decision": "rejected", "object": {"kind": "contract", "object_id": contract.pk}, "comment": "нет"}
-    )
+    apply_signing_decided({"decision": "rejected", "object": _asked(contract), "comment": "нет"})
     _change_terms(pw)
     assert LATER in _text(contract) and FIRST not in _text(contract)  # a draft again: live facts
     _sign_ours(pw.director, contract)
@@ -126,9 +129,7 @@ def test_a_refused_request_still_says_why(pw):  # noqa: F811
     """The refused edition keeps its fingerprint: the card names the reason instead of asking for the visas again."""
     contract = _draft(pw)
     _request_signature(pw, contract)
-    apply_signing_decided(
-        {"decision": "rejected", "object": {"kind": "contract", "object_id": contract.pk}, "comment": "нет графика"}
-    )
+    apply_signing_decided({"decision": "rejected", "object": _asked(contract), "comment": "нет графика"})
     request = contract_visas._current_request(_fresh(contract))
     assert request is not None and (request.status, request.comment) == ("rejected", "нет графика")
 

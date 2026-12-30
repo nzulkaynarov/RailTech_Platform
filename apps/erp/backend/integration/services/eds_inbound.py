@@ -237,17 +237,41 @@ def _forget_sheet(kind: str, object_id) -> None:
         )
 
 
+def _answers_earlier_edition(kind: str, object_id: int, version: Optional[int], doc: Any) -> bool:
+    """No request is open: was this edition asked about by a request that was closed as out of date?"""
+    from integration.models import CommercialSigningRequest as Request
+
+    from crm.services.signing_outbound import edition_of
+
+    closed = Request.objects.filter(kind=kind, object_id=object_id, status=Request.Status.STALE)
+    return any(edition_of(kind, doc, r.fingerprint) == version for r in closed)
+
+
+def _record_late_answer(kind: str, doc: Any, number: str, decision: str, version: Optional[int]) -> None:
+    """The answer changes nothing in the document; the deal journal keeps it for a person to see."""
+    answer = "подпись" if decision == "signed" else "отказ в подписи"
+    calc_tasks.deal_log(
+        doc.deal,
+        "Ответ по прежней редакции не применён",
+        f"{_KIND_LABELS.get(kind, kind)} {number}: {answer} относится к прежней редакции",
+        event_code=f"{kind}.late_answer",  # the project history takes codes by the document prefix
+        event_params={"kind": kind, "object_id": doc.pk, "number": number, "decision": decision, "version": version},
+        level="WARNING",
+    )
+
+
 def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None) -> Outcome:
     """`signing.decided` (SIGN-4, FX-10): итог подписи коммерческого документа в EDS.
 
-    Решение применяется только к открытому запросу и только к той редакции документа, что ушла на подпись. Проекция для
-    публичной проверки появляется после штампа и PDF: без документа её нет.
+    Решение применяется только к открытому запросу и только к той редакции документа, что ушла на подпись
+    (`object.version` — редакция открытого запроса). Проекция для публичной проверки появляется после штампа и PDF: без
+    документа её нет.
     """
     from integration.models import CommercialSigningRequest as Request
     from portal.models import PortalDocumentVerification
 
     from core.tenant import own_company
-    from crm.services.signing_outbound import fingerprint
+    from crm.services.signing_outbound import edition_of, fingerprint, returned_to_work
 
     obj = data.get("object") or {}
     kind = obj.get("kind")
@@ -259,13 +283,24 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
     if decision not in ("signed", "rejected"):
         return Outcome(False, f"unknown_decision: {decision}")
 
+    version = obj.get("version")
     with transaction.atomic():
+        doc = _signing_doc(kind, object_id)  # lock order: the document first, then its request (`signing_outbound`)
         request = (
             Request.objects.select_for_update(of=("self",))
             .select_related("requested_by")
             .filter(kind=kind, object_id=object_id, status=Request.Status.PENDING)
             .first()
         )
+        if request is None:
+            late = doc is not None and _answers_earlier_edition(kind, object_id, version, doc)
+        else:
+            late = version != edition_of(kind, doc, request.fingerprint) or returned_to_work(request)
+        if late and doc is not None:
+            _record_late_answer(kind, doc, str(obj.get("number") or ""), decision, version)
+        if late:
+            logger.warning("eds.signing.decided: ответ по прежней редакции %s #%s", kind, object_id)
+            return Outcome(False, "stale_edition")
         if request is None:
             logger.warning("eds.signing.decided: нет открытого запроса %s #%s", kind, object_id)
             return Outcome(False, "no_pending_request")
@@ -281,7 +316,6 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
             # the draft prints live facts meanwhile, and the next issue takes them anew (`save_issue`)
             return Outcome(True, "rejected")
 
-        doc = _signing_doc(kind, object_id)
         if doc is None:
             request.status, request.decided_at = Request.Status.REJECTED, now
             request.comment = "Документ не найден."
