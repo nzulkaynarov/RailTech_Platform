@@ -8,6 +8,7 @@
 
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
+from typing import Optional
 
 from django.db.models import Count, Exists, Min, OuterRef, Q
 from django.utils import timezone
@@ -409,6 +410,7 @@ def item_detail(product, user) -> dict:
     }
     row["completeness"] = report["percent"]
     row["catalog_price"] = catalog_price(product)
+    row["client_receives"] = _publish_message(product)
     from catalog.review_queue import CODE_REVIEW, queue_info
 
     waiting = getattr(product.status, "code", None) == CODE_REVIEW or bool(
@@ -669,6 +671,23 @@ def set_published(product: Product, publish: bool, actor) -> Product:
         if had_open_review:
             _decided(locked, actor, "published")
     return locked
+
+
+def _publish_message(product: Product) -> Optional[dict]:
+    """OUT-A2: письмо партнёру уйдёт, когда «Опубликовать» закрывает его заявку на проверке (тот же признак, что в
+    `set_publication`)."""
+    from portal.services import auto_messages
+
+    from catalog.models import ProductReview
+    from catalog.review_queue import CODE_REVIEW
+
+    if (
+        not product.source_supplier_id
+        or getattr(product.status, "code", None) != CODE_REVIEW
+        or not ProductReview.objects.filter(product=product, decision=ProductReview.Decision.PENDING).exists()
+    ):
+        return None
+    return auto_messages.describe_partner_card_published(product)
 
 
 def _decided(product: Product, actor, decision: str, *, reason: str = "", issues=()) -> None:

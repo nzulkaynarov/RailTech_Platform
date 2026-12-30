@@ -19,9 +19,10 @@ from portal.tests.conftest import join_own_company
 from sales.models import ContractRemark
 
 from crm.constants import ContractStatusCode as S
+from crm.models import ActivityLog
 from crm.services import contract_flow
 from crm.services.contracts import sign_contract_by_client
-from crm.tests.projects_world import contract_in, pw, scan  # noqa: F401
+from crm.tests.projects_world import api, contract_in, pw, scan  # noqa: F401
 from crm.tests.test_permission_guards import _make_user
 
 pytestmark = pytest.mark.django_db
@@ -188,3 +189,58 @@ def test_your_manager_is_one_person_on_the_home_page_and_in_the_contract_row(pw,
     _owns_the_client(pw, owner)
     row = ContractSerializer(contract, context={"can_act": True}).data
     assert home(pw, contact)["contact"]["name"] == row["handover_contact"]["name"] == "Olim Owner"
+
+
+# ── OUT-A2: «Клиенту уйдёт» до действия, после которого в Кабинете появится отметка, и запись в журнале ──────────────
+
+
+def _receives(pw, user=None):  # noqa: F811
+    response = api(user or pw.accountant).get(f"/api/v1/crm/projects/{pw.deal.id}/")
+    assert response.status_code == 200, response.content
+    return response.json()["client_receives"]
+
+
+def _told(receives_key):
+    return sorted(row["name"] for row in receives_key["recipients"])
+
+
+def _rung(kind):
+    return sorted(n.contact.name for n in PortalNotice.objects.filter(kind=kind))
+
+
+def _journal_titles():
+    return [row.action for row in ActivityLog.objects.filter(event_code="project.client_message_sent").order_by("id")]
+
+
+def test_client_agreement_after_our_signature_is_announced_before_and_journaled_after(pw, contact):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_CLIENT, manager_signed_at=timezone.now())
+    shown = _receives(pw)["client_agreed"]
+    assert shown["code"] == "contract_your_signature" and contact.name in _told(shown)
+    assert all(row["channels"] == ["cabinet"] for row in shown["recipients"]) and not _journal_titles()
+    _client_agreed(pw, contract)
+    assert _rung("contract_your_signature") == _told(shown)
+    [line] = _journal_titles()
+    assert line.startswith(f"Клиенту в Кабинет ушло «{shown['title']}» — ") and contact.name in line
+
+
+def test_no_client_agreement_line_without_our_signature(pw, contact):  # noqa: F811
+    contract_in(pw, S.PENDING_CLIENT)
+    assert _receives(pw)["client_agreed"] is None
+
+
+def test_sending_to_signature_warns_that_the_client_will_be_asked_to_sign(pw, contact):  # noqa: F811
+    contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
+    shown = _receives(pw, pw.director)["request_signing"]
+    assert shown is not None and shown["code"] == "contract_your_signature" and contact.name in _told(shown)
+
+
+def test_recording_the_signed_original_is_announced_before_and_journaled_after(pw, contact):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now(), manager_signed_at=timezone.now())
+    shown = _receives(pw)["record_original"]
+    assert shown["code"] == "contract_signed" and contact.name in _told(shown)
+    assert not PortalNotice.objects.filter(kind="contract_signed").exists()
+    _, error = contract_flow.apply_transition(contract.pk, "attach_scan", pw.accountant, scan=scan())
+    assert error is None, error
+    assert _rung("contract_signed") == _told(shown)
+    [line] = _journal_titles()
+    assert line.startswith(f"Клиенту в Кабинет ушло «{shown['title']}» — ") and contact.name in line

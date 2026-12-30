@@ -6,7 +6,10 @@ import { useTranslation } from "react-i18next";
 import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
-import type { TelegramGroup } from "../../../shared/api/generated/model";
+import type {
+  ClientReceives as ClientReceivesInfo,
+  TelegramGroup,
+} from "../../../shared/api/generated/model";
 import {
   getGetCrmClientTelegramGroupQueryKey,
   getListCrmTelegramGroupsQueryKey,
@@ -17,6 +20,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { useDebounced } from "../../../shared/lib/useDebounced";
 import { useFormat } from "../../../shared/lib/useFormat";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
@@ -39,7 +43,7 @@ function bindError(t: (key: string) => string, error: unknown): string {
   return t("tgGroups.errors.generic");
 }
 
-function ConnectForm() {
+function ConnectForm({ notice }: { notice: ClientReceivesInfo | null | undefined }) {
   const { t } = useTranslation("clients");
   const { message } = App.useApp();
   const queryClient = useQueryClient();
@@ -115,6 +119,7 @@ function ConnectForm() {
           {t("tgGroups.connect")}
         </Button>
       </form>
+      <ClientReceives group info={notice} />
       {bind.isError ? <ErrorNote message={bindError(t, bind.error)} /> : null}
     </Card>
   );
@@ -216,7 +221,7 @@ export function TelegramGroups() {
   }
   return (
     <div className="pf-panel-stack">
-      {editable ? <ConnectForm /> : null}
+      {editable ? <ConnectForm notice={list.data?.client_receives} /> : null}
       <Card>
         <h2 className="pf-bot-part-title">{t("tgGroups.title")}</h2>
         {list.isPending ? (

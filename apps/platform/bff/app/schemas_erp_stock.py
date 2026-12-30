@@ -386,6 +386,8 @@ class SupplierOrderDetail(SupplierOrderRow):
     receipts: list[SupplierOrderReceipt]
     log: list[SupplierOrderLogEntry]
     rights: StockOrderRights
+    # OUT-A2: что увидит партнёр после «Принять товар»
+    client_receives: ClientReceives | None = None
 
 
 class StockPendingReceiptLine(BaseModel):
@@ -1097,8 +1099,10 @@ def _shipping_hints(raw: Mapping[str, Any]) -> list[SupplierOrderReadyToShip]:
 
 
 def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
+    receives = raw.get("client_receives")
     return SupplierOrderDetail(
         **_row_data(raw, prices),
+        client_receives=ClientReceives.model_validate(receives) if receives else None,
         note=raw.get("note") or "",
         partner_note=raw.get("partner_note") or "",
         send_missing=_send_missing(raw.get("send_missing")),

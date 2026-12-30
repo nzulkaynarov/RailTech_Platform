@@ -364,6 +364,22 @@ class TestPublish:
     def publish(self, desk, card, api="supply_api"):
         return desk[api].post(f"{ITEMS}{card.pk}/publish/")
 
+    def test_the_letter_to_the_partner_is_shown_before_publishing_and_journaled_after(
+        self, desk, django_capture_on_commit_callbacks
+    ):
+        card = publishable(desk["cards"]["review"])
+        shown = desk["supply_api"].get(f"{ITEMS}{card.pk}/").json()["client_receives"]
+        assert shown["code"] == "partner_card_published" and card.name in shown["title"]
+        assert [row["channels"] for row in shown["recipients"]] == [["email"]]
+        assert not mail.outbox
+        with django_capture_on_commit_callbacks(execute=True):
+            assert self.publish(desk, card).status_code == 200
+        assert [(m.to[0], m.subject) for m in mail.outbox] == [(shown["recipients"][0]["address"], shown["title"])]
+        assert ActivityLog.objects.filter(
+            event_code="admin.product_review.letter_sent", action__contains=desk["a_contact"].name
+        ).exists()
+        assert desk["supply_api"].get(f"{ITEMS}{card.pk}/").json()["client_receives"] is None
+
     def test_publish_closes_the_review_and_writes_the_journal(self, desk, django_capture_on_commit_callbacks):
         card = publishable(desk["cards"]["review"])
         with django_capture_on_commit_callbacks(execute=True):

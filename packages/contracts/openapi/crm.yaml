@@ -11652,6 +11652,11 @@ components:
           - admin_required
           title: Access
           type: string
+        announcement:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Announcement
         bound_at:
           anyOf:
           - format: date-time

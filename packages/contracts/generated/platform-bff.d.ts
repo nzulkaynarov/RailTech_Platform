@@ -16635,6 +16635,14 @@ export interface components {
       issue_act?: components["schemas"]["ClientReceives"] | null;
       mark_in_transit?: components["schemas"]["ClientReceives"] | null;
       mark_delivery?: components["schemas"]["ClientReceives"] | null;
+      /** @description OUT-A2: «Клиент согласен» при нашей подписи — отметка в Кабинете «ждёт вашей подписи» */
+      client_agreed?: components["schemas"]["ClientReceives"] | null;
+      /** @description OUT-A2: принятие редакции клиента при нашей подписи — та же отметка */
+      remark_sign?: components["schemas"]["ClientReceives"] | null;
+      /** @description OUT-A2: «На подпись» — отметка появится после нашей подписи */
+      request_signing?: components["schemas"]["ClientReceives"] | null;
+      /** @description OUT-A2: «Внести подписанный оригинал» — отметка «договор подписан» */
+      record_original?: components["schemas"]["ClientReceives"] | null;
       change_delivery_term?: components["schemas"]["ClientReceives"] | null;
     };
     PaymentConfirmIn: {
@@ -21935,6 +21943,8 @@ export interface components {
       partner_note: string;
       /** @description СЦ-10 — последний запрос цены из этого черновика; не было — null */
       price_request: components["schemas"]["SupplierOrderPriceRequestState"] | null;
+      /** @description OUT-A2: что увидит партнёр после «Принять товар»; null — ничего */
+      client_receives?: components["schemas"]["ClientReceives"] | null;
       /** @description WAY-3: проекты принятого заказа, товар которых лежит в резерве и ждёт отгрузки; кому идёт задача «Отгрузить товар» */
       ready_to_ship?: components["schemas"]["SupplierOrderReadyToShip"][];
       /** @description СЦ-10 — чего не хватает черновику для отправки партнёру; полный или не черновик — null */
@@ -22888,6 +22898,8 @@ export interface components {
       detected_at: string;
     };
     TelegramGroupList: {
+      /** @description OUT-A2: что уйдёт в группу после «Подключить»; нет ждущих кода групп — null */
+      client_receives?: components["schemas"]["ClientReceives"] | null;
       items: components["schemas"]["TelegramGroup"][];
     };
     TelegramGroupBindIn: {
@@ -23582,6 +23594,8 @@ export interface components {
       /** Format: date */
       nearest_valid_until: string | null;
       docs_count: number;
+      /** @description OUT-A2: письмо партнёру после «Опубликовать»; null — карточка не ждёт решения по заявке партнёра */
+      client_receives?: components["schemas"]["ClientReceives"] | null;
       description: string;
       gost_drawing: string;
       hs_code: string;

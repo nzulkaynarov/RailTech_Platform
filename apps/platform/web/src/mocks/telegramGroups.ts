@@ -145,7 +145,16 @@ const FEED: ThreadMessage[] = [
 export const telegramGroupsHandlers = [
   http.get("*/api/v1/crm/telegram-groups", () => {
     const denied = allowed("read", ["crm.clients"]);
-    return denied ?? HttpResponse.json({ items: groups });
+    const notice = groups.some((g) => g.state === "waiting_code")
+      ? {
+          code: "telegram_group_notice",
+          title: "Сообщения и файлы этой группы сохраняются в карточке клиента RailTech.",
+          attachment_pdf: false,
+          recipients: [],
+          reaches_nobody: false,
+        }
+      : null;
+    return denied ?? HttpResponse.json({ items: groups, client_receives: notice });
   }),
 
   http.post("*/api/v1/crm/telegram-groups/bind", async ({ request }) => {

@@ -28984,6 +28984,26 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ClientReceives'
             - type: 'null'
+        client_agreed:
+          description: 'OUT-A2: «Клиент согласен» при нашей подписи — отметка в Кабинете «ждёт вашей подписи»'
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        remark_sign:
+          description: 'OUT-A2: принятие редакции клиента при нашей подписи — та же отметка'
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        request_signing:
+          description: 'OUT-A2: «На подпись» — отметка появится после нашей подписи'
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
+        record_original:
+          description: 'OUT-A2: «Внести подписанный оригинал» — отметка «договор подписан»'
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
         change_delivery_term:
           oneOf:
             - $ref: '#/components/schemas/ClientReceives'
@@ -36820,6 +36840,11 @@ components:
           oneOf:
             - {$ref: '#/components/schemas/SupplierOrderPriceRequestState'}
             - {type: 'null'}
+        client_receives:
+          description: 'OUT-A2: что увидит партнёр после «Принять товар»; null — ничего'
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
         ready_to_ship:
           type: array
           description: 'WAY-3: проекты принятого заказа, товар которых лежит в резерве и ждёт отгрузки; кому идёт задача «Отгрузить товар»'
@@ -38007,6 +38032,11 @@ components:
       additionalProperties: false
       required: [items]
       properties:
+        client_receives:
+          description: 'OUT-A2: что уйдёт в группу после «Подключить»; нет ждущих кода групп — null'
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
         items:
           type: array
           items: {$ref: '#/components/schemas/TelegramGroup'}
@@ -38803,6 +38833,11 @@ components:
         offers_count: {type: integer, minimum: 0}
         nearest_valid_until: {type: [string, 'null'], format: date}
         docs_count: {type: integer, minimum: 0}
+        client_receives:
+          description: 'OUT-A2: письмо партнёру после «Опубликовать»; null — карточка не ждёт решения по заявке партнёра'
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
         description: {type: string}
         gost_drawing: {type: string}
         hs_code: {type: string}

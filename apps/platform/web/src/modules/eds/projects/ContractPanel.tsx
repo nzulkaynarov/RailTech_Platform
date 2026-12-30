@@ -268,6 +268,9 @@ function ContractBody({
             onPerson={setPerson}
           />
         ) : null}
+        {primary === "client_agreed" ? (
+          <ClientReceives info={card.client_receives.client_agreed} />
+        ) : null}
         {error && !rejecting && !withdrawing ? (
           <p className="pf-field-error" role="alert">
             {error}
@@ -460,11 +463,15 @@ function ContractBody({
       {primaryBlock}
       {/* Следующий шаг формой — отдельным блоком, оригинал и отмена за линией: разная ширина не читается одной стопкой */}
       {primaryBlock !== null ? <Divider className="pf-fp-sep" /> : null}
+      {!requestOpen && contract.can_request_signing !== false ? (
+        <ClientReceives afterSignature info={card.client_receives.request_signing} />
+      ) : null}
       {/* «На подпись» — следующий шаг: стоит перед оригиналом, отмена — последней и отдельно */}
       {/* Можно ли «На подпись», решает сервер; идущий круг подписи назван словом шага (`signing_state`) */}
       <PaperOriginalBlock
         objectId={objectId}
         contract={contract}
+        receives={card.client_receives.record_original}
         before={
           requestOpen ? null : contract.can_request_signing === false ? (
             signingHint ? (
@@ -478,6 +485,7 @@ function ContractBody({
               documentId={contract.id}
               holders={card.who_can.request_signing}
               canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
+              originalReceives={card.client_receives.record_original}
               size="middle"
             />
           )

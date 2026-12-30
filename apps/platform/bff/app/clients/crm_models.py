@@ -2572,6 +2572,7 @@ class TeamMember(BaseModel):
 
 class TelegramGroupOut(BaseModel):
     access: Annotated[Access, Field(title="Access")]
+    announcement: Annotated[str | None, Field(title="Announcement")] = None
     bound_at: Annotated[AwareDatetime | None, Field(title="Bound At")]
     chat_id: Annotated[int, Field(title="Chat Id")]
     chat_type: Annotated[str, Field(title="Chat Type")]

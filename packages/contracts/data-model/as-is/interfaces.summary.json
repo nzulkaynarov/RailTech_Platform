@@ -126,7 +126,7 @@
       "pattern": "(.*_)?(amount|sum|total|price|cost|summa|margin|balance|fee|tax|vat|debt|paid)(_.*)?"
     },
     "comment": {
-      "distinct_names": 28,
+      "distinct_names": 29,
       "names": {
         "answer_note": 5,
         "candidate_notes": 4,
@@ -149,6 +149,7 @@
         "remark": 9,
         "remark_accept": 2,
         "remark_answer": 2,
+        "remark_sign": 2,
         "remark_vote": 2,
         "remarks_by_staff": 3,
         "requires_comment": 5,
@@ -157,7 +158,7 @@
         "review_notes": 2,
         "signed_note": 5
       },
-      "occurrences": 279,
+      "occurrences": 281,
       "pattern": "(.*_)?(comment|comments|note|notes|remark|remarks|memo)(_.*)?"
     },
     "company_ref": {
@@ -525,9 +526,9 @@
     "openapi_schemas": 2834,
     "operations": 1837,
     "operations_with_operation_id": 1837,
-    "properties_all_nested": 15714,
+    "properties_all_nested": 15728,
     "properties_all_nested_events": 808,
-    "properties_with_description": 5435,
+    "properties_with_description": 5448,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
     "properties_with_pattern": 431
@@ -765,8 +766,8 @@
       "openapi": "3.1.0",
       "operations": 286,
       "operations_with_operation_id": 286,
-      "properties_all_nested": 1997,
-      "properties_top_level": 1997,
+      "properties_all_nested": 1998,
+      "properties_top_level": 1998,
       "schemas": 360
     },
     "eds": {
@@ -792,8 +793,8 @@
       "openapi": "3.0.3",
       "operations": 633,
       "operations_with_operation_id": 633,
-      "properties_all_nested": 4632,
-      "properties_top_level": 4632,
+      "properties_all_nested": 4638,
+      "properties_top_level": 4638,
       "schemas": 858
     },
     "erp-portal": {
@@ -810,8 +811,8 @@
       "openapi": "3.1.0",
       "operations": 669,
       "operations_with_operation_id": 669,
-      "properties_all_nested": 5854,
-      "properties_top_level": 5695,
+      "properties_all_nested": 5861,
+      "properties_top_level": 5702,
       "schemas": 1141
     }
   }

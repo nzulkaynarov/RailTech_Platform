@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas_client_receives import ClientReceives
+
 # Состояние считает BFF из `status`, `access` и `code_active` CRM: экран не склеивает их сам.
 GroupState = Literal[
     "waiting_code", "code_expired", "connected", "needs_admin", "disconnected", "removed"
@@ -26,6 +28,8 @@ class TelegramGroup(BaseModel):
 
 class TelegramGroupList(BaseModel):
     items: list[TelegramGroup]
+    # OUT-A2: что уйдёт в группу после «Подключить»; нет ждущих кода групп — `None`
+    client_receives: ClientReceives | None = None
 
 
 class TelegramGroupBindIn(BaseModel):

@@ -10,6 +10,7 @@ from rest_framework import serializers
 from catalog.item_ref import ItemRefSerializer
 from core.person_ref import PersonRefSerializer
 from core.quantity import QuantityField
+from crm.serializers.client_receives import ClientReceivesSerializer
 
 ORDER_STATUSES = ("draft", "sent", "confirmed", "received", "cancelled")
 RECEIPT_STATES = ("none", "partial", "full")
@@ -282,6 +283,9 @@ class OrderDetailSerializer(OrderRowSerializer):
     receipts = OrderReceiptSerializer(many=True)
     log = OrderLogSerializer(many=True)
     rights = OrderRightsSerializer()
+    client_receives = ClientReceivesSerializer(
+        allow_null=True, required=False, help_text="Что увидит партнёр после «Принять товар»; `null` — ничего"
+    )
 
 
 class PendingReceiptLineSerializer(serializers.Serializer):

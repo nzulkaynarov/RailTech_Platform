@@ -382,7 +382,11 @@
     "cabinet": "Account",
     "nobody": "Nothing will reach the client: no recipient.",
     "leadIfChanged": "If the delivery term changes, the client gets: “{{title}}” — {{who}}.",
-    "leadWhenShipped": "Once all goods are shipped, the client gets: “{{title}}” — {{who}}."
+    "leadWhenShipped": "Once all goods are shipped, the client gets: “{{title}}” — {{who}}.",
+    "leadAfterSignature": "After our signature the client gets: “{{title}}” — {{who}}.",
+    "leadPartner": "Partner gets: “{{title}}” — {{who}}.",
+    "nobodyPartner": "Nothing will reach the partner: no recipient.",
+    "leadGroup": "The group gets: “{{title}}” — Messenger."
   },
   "addPerson": {
     "by": "These people can add a counterparty contact: {{names}}.",

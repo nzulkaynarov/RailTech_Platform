@@ -260,8 +260,10 @@ async def bound(
 
 
 async def messages(sessions: async_sessionmaker[AsyncSession]) -> list[Message]:
+    """Переписка людей: уведомление секретаря о привязке (OUT-A2) проверяется отдельно."""
     async with sessions() as session:
-        return list((await session.scalars(select(Message).order_by(Message.id))).all())
+        rows = (await session.scalars(select(Message).order_by(Message.id))).all()
+    return [m for m in rows if m.meta.get("notice") != "telegram_group_notice"]
 
 
 # --- бот становится администратором: запись группы и код ------------------------------------------
@@ -337,6 +339,8 @@ async def test_bind_creates_conversation_pins_notice_and_audits(
 ) -> None:
     client_id = await make_client(sessions)
     code = await pending_code(groups)
+    [pending] = await groups.groups()
+    assert pending.announcement == rules.NOTICE["ru"]  # OUT-A2: что уйдёт, названо до привязки
     view = await groups.bind(principal(), f" {code.lower()} ", client_id, "uz")
     assert (view.status, view.client_id, view.access, view.language) == (
         "bound",
@@ -366,6 +370,11 @@ async def test_bind_creates_conversation_pins_notice_and_audits(
     )
     assert audit.after is not None
     assert audit.after["client_id"] == client_id
+    assert view.announcement is None
+    async with sessions() as session:  # OUT-A2: ушедшее в группу видно в переписке клиента
+        [notice] = (await session.scalars(select(Message))).all()
+    assert (notice.role, notice.text) == ("bot", rules.NOTICE["uz"])
+    assert notice.meta["notice"] == "telegram_group_notice"
 
 
 async def test_notice_texts_are_in_three_languages() -> None:
@@ -476,9 +485,9 @@ async def test_rebinding_to_another_client_leaves_old_history_with_old_client(
     async with sessions() as session:
         rows = (
             await session.execute(
-                select(Conversation.client_id, Message.text).join(
-                    Message, Message.conversation_id == Conversation.id
-                )
+                select(Conversation.client_id, Message.text)
+                .join(Message, Message.conversation_id == Conversation.id)
+                .where(Message.role != "bot")  # уведомление о привязке — в test_bind
             )
         ).all()
     assert sorted((r.client_id, r.text) for r in rows) == sorted(
@@ -891,7 +900,7 @@ async def test_group_anchor_is_not_a_lead_anywhere(
     # Переписка группы читается по lead_id из списка групп — у сотрудника с правом на диалоги.
     [group] = client.get("/api/v1/telegram-groups", headers=auth).json()
     feed = client.get(f"/api/v1/leads/{group['lead_id']}/messages", headers=auth).json()
-    assert [m["text"] for m in feed] == ["вопрос"]
+    assert [m["text"] for m in feed] == [rules.NOTICE["ru"], "вопрос"]
 
 
 async def test_failed_bind_attempts_are_audited(

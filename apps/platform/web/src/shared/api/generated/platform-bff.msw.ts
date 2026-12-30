@@ -5599,6 +5599,22 @@ export const getGetEdsProjectResponseMock = (
       { ...getGetEdsProjectResponseClientReceivesMock() },
       null,
     ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseClientReceivesMock() },
+      null,
+    ]),
     change_delivery_term: faker.helpers.arrayElement([
       { ...getGetEdsProjectResponseClientReceivesMock() },
       null,
@@ -6733,6 +6749,22 @@ export const getCreateEdsProjectContractResponseMock = (
       null,
     ]),
     mark_delivery: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
       { ...getCreateEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
@@ -7897,6 +7929,22 @@ export const getActEdsProjectContractResponseMock = (
       null,
     ]),
     mark_delivery: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
       { ...getActEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
@@ -9101,6 +9149,22 @@ export const getScanEdsProjectContractResponseMock = (
       { ...getScanEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
     change_delivery_term: faker.helpers.arrayElement([
       { ...getScanEdsProjectContractResponseClientReceivesMock() },
       null,
@@ -10278,6 +10342,22 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
       { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
       null,
     ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
+      null,
+    ]),
     change_delivery_term: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
       null,
@@ -11439,6 +11519,22 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
       null,
     ]),
     mark_delivery: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
+      null,
+    ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
       null,
     ]),
@@ -12606,6 +12702,22 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
       { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
       null,
     ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
+      null,
+    ]),
     change_delivery_term: faker.helpers.arrayElement([
       { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
       null,
@@ -13767,6 +13879,22 @@ export const getRequestEdsProjectSigningResponseMock = (
       null,
     ]),
     mark_delivery: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
+      null,
+    ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
       { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
       null,
     ]),
@@ -15001,6 +15129,22 @@ export const getCreateEdsProjectInvoiceResponseMock = (
       { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
       null,
     ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
     change_delivery_term: faker.helpers.arrayElement([
       { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
       null,
@@ -16165,6 +16309,22 @@ export const getCancelEdsProjectInvoiceResponseMock = (
       { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
       null,
     ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
     change_delivery_term: faker.helpers.arrayElement([
       { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
       null,
@@ -17314,6 +17474,22 @@ export const getActEdsProjectActResponseMock = (
       null,
     ]),
     mark_delivery: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
       { ...getActEdsProjectActResponseClientReceivesMock() },
       null,
     ]),
@@ -18503,6 +18679,22 @@ export const getScanEdsProjectActResponseMock = (
       { ...getScanEdsProjectActResponseClientReceivesMock() },
       null,
     ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
     change_delivery_term: faker.helpers.arrayElement([
       { ...getScanEdsProjectActResponseClientReceivesMock() },
       null,
@@ -19655,6 +19847,22 @@ export const getMarkEdsProjectDeliveryResponseMock = (
       null,
     ]),
     mark_delivery: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
+      null,
+    ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
       { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
       null,
     ]),
@@ -20819,6 +21027,22 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
       { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
       null,
     ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
+      null,
+    ]),
     change_delivery_term: faker.helpers.arrayElement([
       { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
       null,
@@ -21980,6 +22204,22 @@ export const getAcceptEdsProjectActResponseMock = (
       null,
     ]),
     mark_delivery: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    client_agreed: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    request_signing: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    record_original: faker.helpers.arrayElement([
       { ...getAcceptEdsProjectActResponseClientReceivesMock() },
       null,
     ]),
@@ -57277,6 +57517,25 @@ export const getCreateSupplierOrderResponseSupplierOrderPriceRequestStateMock = 
   ...overrideResponse,
 });
 
+export const getCreateSupplierOrderResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateSupplierOrderResponseSupplierOrderReservedPartMock = (
   overrideResponse: Partial<SupplierOrderReservedPart> = {},
 ): SupplierOrderReservedPart => ({
@@ -57404,6 +57663,10 @@ export const getCreateSupplierOrderResponseMock = (
   partner_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
   price_request: faker.helpers.arrayElement([
     { ...getCreateSupplierOrderResponseSupplierOrderPriceRequestStateMock() },
+    null,
+  ]),
+  client_receives: faker.helpers.arrayElement([
+    { ...getCreateSupplierOrderResponseClientReceivesMock() },
     null,
   ]),
   ready_to_ship: faker.helpers.arrayElement([
@@ -57665,6 +57928,25 @@ export const getCreateSupplierOrderFromRequestResponseSupplierOrderPriceRequestS
   ...overrideResponse,
 });
 
+export const getCreateSupplierOrderFromRequestResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateSupplierOrderFromRequestResponseSupplierOrderReservedPartMock = (
   overrideResponse: Partial<SupplierOrderReservedPart> = {},
 ): SupplierOrderReservedPart => ({
@@ -57792,6 +58074,10 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
   partner_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
   price_request: faker.helpers.arrayElement([
     { ...getCreateSupplierOrderFromRequestResponseSupplierOrderPriceRequestStateMock() },
+    null,
+  ]),
+  client_receives: faker.helpers.arrayElement([
+    { ...getCreateSupplierOrderFromRequestResponseClientReceivesMock() },
     null,
   ]),
   ready_to_ship: faker.helpers.arrayElement([
@@ -58059,6 +58345,25 @@ export const getGetSupplierOrderResponseSupplierOrderPriceRequestStateMock = (
   ...overrideResponse,
 });
 
+export const getGetSupplierOrderResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getGetSupplierOrderResponseSupplierOrderReservedPartMock = (
   overrideResponse: Partial<SupplierOrderReservedPart> = {},
 ): SupplierOrderReservedPart => ({
@@ -58183,6 +58488,10 @@ export const getGetSupplierOrderResponseMock = (
   partner_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
   price_request: faker.helpers.arrayElement([
     { ...getGetSupplierOrderResponseSupplierOrderPriceRequestStateMock() },
+    null,
+  ]),
+  client_receives: faker.helpers.arrayElement([
+    { ...getGetSupplierOrderResponseClientReceivesMock() },
     null,
   ]),
   ready_to_ship: faker.helpers.arrayElement([
@@ -58441,6 +58750,25 @@ export const getUpdateSupplierOrderResponseSupplierOrderPriceRequestStateMock = 
   ...overrideResponse,
 });
 
+export const getUpdateSupplierOrderResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateSupplierOrderResponseSupplierOrderReservedPartMock = (
   overrideResponse: Partial<SupplierOrderReservedPart> = {},
 ): SupplierOrderReservedPart => ({
@@ -58568,6 +58896,10 @@ export const getUpdateSupplierOrderResponseMock = (
   partner_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
   price_request: faker.helpers.arrayElement([
     { ...getUpdateSupplierOrderResponseSupplierOrderPriceRequestStateMock() },
+    null,
+  ]),
+  client_receives: faker.helpers.arrayElement([
+    { ...getUpdateSupplierOrderResponseClientReceivesMock() },
     null,
   ]),
   ready_to_ship: faker.helpers.arrayElement([
@@ -58829,6 +59161,25 @@ export const getSendSupplierOrderResponseSupplierOrderPriceRequestStateMock = (
   ...overrideResponse,
 });
 
+export const getSendSupplierOrderResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getSendSupplierOrderResponseSupplierOrderReservedPartMock = (
   overrideResponse: Partial<SupplierOrderReservedPart> = {},
 ): SupplierOrderReservedPart => ({
@@ -58956,6 +59307,10 @@ export const getSendSupplierOrderResponseMock = (
   partner_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
   price_request: faker.helpers.arrayElement([
     { ...getSendSupplierOrderResponseSupplierOrderPriceRequestStateMock() },
+    null,
+  ]),
+  client_receives: faker.helpers.arrayElement([
+    { ...getSendSupplierOrderResponseClientReceivesMock() },
     null,
   ]),
   ready_to_ship: faker.helpers.arrayElement([
@@ -59419,6 +59774,25 @@ export const getConfirmSupplierOrderResponseSupplierOrderPriceRequestStateMock =
   ...overrideResponse,
 });
 
+export const getConfirmSupplierOrderResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getConfirmSupplierOrderResponseSupplierOrderReservedPartMock = (
   overrideResponse: Partial<SupplierOrderReservedPart> = {},
 ): SupplierOrderReservedPart => ({
@@ -59546,6 +59920,10 @@ export const getConfirmSupplierOrderResponseMock = (
   partner_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
   price_request: faker.helpers.arrayElement([
     { ...getConfirmSupplierOrderResponseSupplierOrderPriceRequestStateMock() },
+    null,
+  ]),
+  client_receives: faker.helpers.arrayElement([
+    { ...getConfirmSupplierOrderResponseClientReceivesMock() },
     null,
   ]),
   ready_to_ship: faker.helpers.arrayElement([
@@ -59807,6 +60185,25 @@ export const getShipSupplierOrderResponseSupplierOrderPriceRequestStateMock = (
   ...overrideResponse,
 });
 
+export const getShipSupplierOrderResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getShipSupplierOrderResponseSupplierOrderReservedPartMock = (
   overrideResponse: Partial<SupplierOrderReservedPart> = {},
 ): SupplierOrderReservedPart => ({
@@ -59934,6 +60331,10 @@ export const getShipSupplierOrderResponseMock = (
   partner_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
   price_request: faker.helpers.arrayElement([
     { ...getShipSupplierOrderResponseSupplierOrderPriceRequestStateMock() },
+    null,
+  ]),
+  client_receives: faker.helpers.arrayElement([
+    { ...getShipSupplierOrderResponseClientReceivesMock() },
     null,
   ]),
   ready_to_ship: faker.helpers.arrayElement([
@@ -60195,6 +60596,25 @@ export const getCancelSupplierOrderResponseSupplierOrderPriceRequestStateMock = 
   ...overrideResponse,
 });
 
+export const getCancelSupplierOrderResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getCancelSupplierOrderResponseSupplierOrderReservedPartMock = (
   overrideResponse: Partial<SupplierOrderReservedPart> = {},
 ): SupplierOrderReservedPart => ({
@@ -60322,6 +60742,10 @@ export const getCancelSupplierOrderResponseMock = (
   partner_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
   price_request: faker.helpers.arrayElement([
     { ...getCancelSupplierOrderResponseSupplierOrderPriceRequestStateMock() },
+    null,
+  ]),
+  client_receives: faker.helpers.arrayElement([
+    { ...getCancelSupplierOrderResponseClientReceivesMock() },
     null,
   ]),
   ready_to_ship: faker.helpers.arrayElement([
@@ -60635,6 +61059,25 @@ export const getReceiveSupplierOrderResponseSupplierOrderPriceRequestStateMock =
   ...overrideResponse,
 });
 
+export const getReceiveSupplierOrderResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getReceiveSupplierOrderResponseSupplierOrderReservedPartMock = (
   overrideResponse: Partial<SupplierOrderReservedPart> = {},
 ): SupplierOrderReservedPart => ({
@@ -60762,6 +61205,10 @@ export const getReceiveSupplierOrderResponseMock = (
   partner_note: faker.string.alpha({ length: { min: 10, max: 20 } }),
   price_request: faker.helpers.arrayElement([
     { ...getReceiveSupplierOrderResponseSupplierOrderPriceRequestStateMock() },
+    null,
+  ]),
+  client_receives: faker.helpers.arrayElement([
+    { ...getReceiveSupplierOrderResponseClientReceivesMock() },
     null,
   ]),
   ready_to_ship: faker.helpers.arrayElement([
@@ -62349,9 +62796,32 @@ export const getResendCrmClientInvitationResponseMock = (
   ...overrideResponse,
 });
 
+export const getListCrmTelegramGroupsResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getListCrmTelegramGroupsResponseMock = (
   overrideResponse: Partial<Extract<TelegramGroupList, object>> = {},
 ): TelegramGroupList => ({
+  client_receives: faker.helpers.arrayElement([
+    { ...getListCrmTelegramGroupsResponseClientReceivesMock() },
+    null,
+  ]),
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     chat_id: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -62780,6 +63250,25 @@ export const getCreateCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getCreateCatalogItemResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateCatalogItemResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -62849,6 +63338,10 @@ export const getCreateCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getCreateCatalogItemResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -63035,6 +63528,25 @@ export const getGetCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getGetCatalogItemResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCatalogItemResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -63104,6 +63616,10 @@ export const getGetCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getGetCatalogItemResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -63281,6 +63797,25 @@ export const getUpdateCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getUpdateCatalogItemResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateCatalogItemResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -63350,6 +63885,10 @@ export const getUpdateCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getUpdateCatalogItemResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -63536,6 +64075,25 @@ export const getArchiveCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getArchiveCatalogItemResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getArchiveCatalogItemResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -63605,6 +64163,10 @@ export const getArchiveCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getArchiveCatalogItemResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -63791,6 +64353,25 @@ export const getRestoreCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getRestoreCatalogItemResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getRestoreCatalogItemResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -63860,6 +64441,10 @@ export const getRestoreCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getRestoreCatalogItemResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -64118,6 +64703,25 @@ export const getPublishCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getPublishCatalogItemResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getPublishCatalogItemResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -64187,6 +64791,10 @@ export const getPublishCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getPublishCatalogItemResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -64373,6 +64981,25 @@ export const getMergeCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getMergeCatalogItemResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getMergeCatalogItemResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -64442,6 +65069,10 @@ export const getMergeCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getMergeCatalogItemResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -64625,6 +65256,25 @@ export const getUnpublishCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getUnpublishCatalogItemResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getUnpublishCatalogItemResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -64694,6 +65344,10 @@ export const getUnpublishCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getUnpublishCatalogItemResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -64880,6 +65534,25 @@ export const getReturnCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getReturnCatalogItemResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getReturnCatalogItemResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -64949,6 +65622,10 @@ export const getReturnCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getReturnCatalogItemResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -65135,6 +65812,25 @@ export const getAcceptCatalogProposalResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getAcceptCatalogProposalResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getAcceptCatalogProposalResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -65207,6 +65903,10 @@ export const getAcceptCatalogProposalResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getAcceptCatalogProposalResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -65396,6 +66096,25 @@ export const getRejectCatalogProposalResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getRejectCatalogProposalResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getRejectCatalogProposalResponseCatalogMxikMock = (
   overrideResponse: Partial<CatalogMxik> = {},
 ): CatalogMxik => ({
@@ -65468,6 +66187,10 @@ export const getRejectCatalogProposalResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  client_receives: faker.helpers.arrayElement([
+    { ...getRejectCatalogProposalResponseClientReceivesMock() },
+    null,
+  ]),
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   gost_drawing: faker.string.alpha({ length: { min: 10, max: 20 } }),
   hs_code: faker.string.alpha({ length: { min: 10, max: 20 } }),

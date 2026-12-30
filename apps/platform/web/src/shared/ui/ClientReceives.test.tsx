@@ -61,4 +61,28 @@ describe("ClientReceives", () => {
     renderUi(<ClientReceives info={null} />);
     expect(screen.queryByTestId("client-receives")).toBeNull();
   });
+
+  it("отметка после нашей подписи не обещается по этой кнопке", () => {
+    renderUi(<ClientReceives afterSignature info={INFO} />);
+    expect(screen.getByTestId("client-receives")).toHaveTextContent(
+      /^После нашей подписи клиенту уйдёт: /,
+    );
+  });
+
+  it("получатель — партнёр; без получателя так и сказано", () => {
+    const first = renderUi(<ClientReceives partner info={INFO} />);
+    expect(screen.getByTestId("client-receives")).toHaveTextContent(/^Партнёру уйдёт: /);
+    first.unmount();
+    renderUi(<ClientReceives partner info={{ ...INFO, recipients: [], reaches_nobody: true }} />);
+    expect(screen.getByTestId("client-receives")).toHaveTextContent(
+      "Партнёру ничего не уйдёт: нет получателя.",
+    );
+  });
+
+  it("сообщение в группу — без поимённых получателей", () => {
+    renderUi(<ClientReceives group info={{ ...INFO, recipients: [] }} />);
+    expect(screen.getByTestId("client-receives")).toHaveTextContent(
+      "В группу уйдёт: «Изменился срок поставки по проекту П-1» — Мессенджер.",
+    );
+  });
 });

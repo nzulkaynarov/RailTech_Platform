@@ -65,6 +65,7 @@ def notify_decision(product, decision: str, *, reason: str = "", issues=(), acto
     template = PUBLISHED_TEMPLATE if decision == "published" else RETURNED_TEMPLATE
     reply_to = responsible_manager_email(company.pk, actor)
     sent = 0
+    told: list[str] = []
     for contact in recipients(company):
         context = {
             "contact_name": contact.name,
@@ -86,6 +87,29 @@ def notify_decision(product, decision: str, *, reason: str = "", issues=(), acto
                 fail_silently=True,
             )
             sent += 1
+            told.append(contact.name or contact.email)
         except Exception:  # noqa: BLE001 — решение уже принято; письмо не должно его ломать
             logger.exception("Partner decision mail failed: product=%s contact=%s", product.pk, contact.pk)
+    if told:
+        _journal(product, decision, told, actor)
     return sent
+
+
+def _journal(product, decision: str, names: list[str], actor) -> None:
+    """Кому ушло письмо — в журнале рядом с самим решением (OUT-A2): видит тот, кто решал по карточке."""
+    from catalog.desk.audit import record
+
+    about = "о публикации карточки" if decision == "published" else "о возврате карточки"
+    try:
+        record(
+            actor,
+            entity="product_review",
+            instance=product,
+            event="letter_sent",
+            action=f"Партнёру ушло письмо {about} — {', '.join(names)}",
+            before=None,
+            after=None,
+            detail=product.name,
+        )
+    except Exception:  # noqa: BLE001 — письмо уже ушло
+        logger.exception("Partner decision journal failed: product=%s", product.pk)

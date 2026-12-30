@@ -10,6 +10,7 @@ import type {
   PriceRequest,
   SupplierOrderDetail,
 } from "../../../shared/api/generated/model";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import {
   useCancelSupplierOrder,
   useConfirmSupplierOrder,
@@ -787,6 +788,7 @@ export function ReceiveModal({
               }}
             />
           </FormField>
+          <ClientReceives partner info={order.client_receives} />
           <ErrorNote
             message={
               tried && problems[0]

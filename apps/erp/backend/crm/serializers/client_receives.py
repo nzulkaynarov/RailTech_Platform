@@ -36,3 +36,15 @@ class ProjectClientReceivesSerializer(serializers.Serializer):
     mark_in_transit = ClientReceivesSerializer(allow_null=True, help_text="Отметка «В пути».")
     mark_delivery = ClientReceivesSerializer(allow_null=True, help_text="Отметка «Доставлено».")
     change_delivery_term = ClientReceivesSerializer(allow_null=True)
+    client_agreed = ClientReceivesSerializer(
+        allow_null=True, help_text="«Клиент согласен», когда наша подпись уже стоит: отметка «ждёт вашей подписи»."
+    )
+    remark_sign = ClientReceivesSerializer(
+        allow_null=True, help_text="Принятие редакции клиента при нашей подписи: отметка «ждёт вашей подписи»."
+    )
+    request_signing = ClientReceivesSerializer(
+        allow_null=True, help_text="«На подпись»: отметка «ждёт вашей подписи» появится после нашей подписи."
+    )
+    record_original = ClientReceivesSerializer(
+        allow_null=True, help_text="«Внести подписанный оригинал»: отметка «договор подписан»."
+    )

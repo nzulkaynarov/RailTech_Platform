@@ -14,6 +14,7 @@ import type {
   CatalogProposal,
   ListCatalogItemsParams,
 } from "../../../shared/api/generated/model";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import {
   getGetCatalogItemQueryKey,
   getListCatalogItemsQueryKey,
@@ -647,6 +648,9 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                         <ReturnButton card={card} />
                       </div>
                     )}
+                    {card.status !== "ARCHIVED" && card.publish.publishable ? (
+                      <ClientReceives partner info={card.client_receives} />
+                    ) : null}
                     <ArchiveControls card={card} onGone={onClose} />
                   </>
                 ) : null}

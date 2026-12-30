@@ -19,6 +19,7 @@ from typing import Annotated, Any, ClassVar, Literal, Self, get_args
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.feeds.numbers import deal_number
+from app.schemas_client_receives import ClientReceives
 from app.schemas_company import Body, Patch, dec, ident, opt_ident, text
 from app.schemas_dictionaries import LocalizedName
 from app.schemas_item_ref import thumbnail_url
@@ -371,6 +372,8 @@ class ItemDetail(Item):
     catalog_price: CatalogPrice
     can_manage: bool
     used_in: list[ItemUsage]
+    # OUT-A2: письмо партнёру после «Опубликовать» — решение ERP
+    client_receives: ClientReceives | None = None
 
 
 def to_proposal(raw: Mapping[str, Any]) -> Proposal | None:
@@ -529,6 +532,11 @@ def to_item_detail(raw: Mapping[str, Any], *, show_prices: bool) -> ItemDetail:
         ),
         catalog_price=_catalog_price(raw.get("catalog_price")),
         can_manage=bool(raw.get("can_manage")),
+        client_receives=(
+            ClientReceives.model_validate(raw["client_receives"])
+            if raw.get("client_receives")
+            else None
+        ),
         used_in=[
             ItemUsage(
                 kind=u["kind"],

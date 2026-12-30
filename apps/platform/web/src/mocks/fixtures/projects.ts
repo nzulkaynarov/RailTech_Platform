@@ -1487,6 +1487,43 @@ export function receives(
   };
 }
 
+/** OUT-A2: отметка только в Кабинете (как отдаёт ERP для «ждёт вашей подписи» и «подписан»). */
+function cabinetMark(code: string, title: string): ClientReceives {
+  return {
+    code,
+    title,
+    attachment_pdf: false,
+    recipients: [
+      { name: "Азамат Тестов", address: "azamat@client.example", channels: ["cabinet"] },
+    ],
+    reaches_nobody: false,
+  };
+}
+
+/** Какие действия договора ставят отметку в Кабинете клиента (как `_cabinet_marks` ERP). */
+function cabinetMarks(c: MutableContract | null, writer: boolean) {
+  const none = {
+    client_agreed: null,
+    remark_sign: null,
+    request_signing: null,
+    record_original: null,
+  };
+  if (!c) return none;
+  const wait = cabinetMark("contract_your_signature", `Договор ${c.number} ждёт вашей подписи`);
+  const open = writer && !["signed", "cancelled", "rejected"].includes(c.status);
+  // OUT-A2, снимки и тесты: наша подпись уже стоит — согласие клиента сразу ставит договор на его подпись
+  const ours = signedByUs(c) || window.localStorage.getItem("rt-pf-mock-signed-by-us") !== null;
+  const toSign = c.status === "client_agreed" || c.status === "issued_at_operator";
+  return {
+    ...none,
+    client_agreed: ours && contractActions(c, writer).includes("client_agreed") ? wait : null,
+    request_signing: writer && toSign && !ours ? wait : null,
+    record_original: open
+      ? cabinetMark("contract_signed", `Договор ${c.number} подписан обеими сторонами`)
+      : null,
+  };
+}
+
 /** WAY-3, снимки: где находится товар проекта, у которого отгрузки со склада ещё не было. */
 function supplyStage(source: ProjectState): ProjectState {
   let p = source;
@@ -1689,6 +1726,7 @@ export function toCard(
     deputy_visas: c?.mock_deputy_visas ?? [],
     who_can: MOCK_WHO_CAN,
     client_receives: {
+      ...cabinetMarks(c ?? null, writer),
       send_contract:
         c && contractActions(c, writer).includes("send_to_client")
           ? receives("letter.contract", `Договор № ${c.number} на согласование`, true)

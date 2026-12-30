@@ -12,6 +12,9 @@ export function ClientReceives({
   inline = false,
   ifChanged = false,
   whenShipped = false,
+  afterSignature = false,
+  partner = false,
+  group = false,
 }: {
   info: ClientReceivesInfo | null | undefined;
   /** Внутри строки (`DocRow.note`): `span`, а не абзац. */
@@ -20,14 +23,27 @@ export function ClientReceives({
   ifChanged?: boolean;
   /** Отгрузка со склада по частям: сообщение уходит, когда ушёл весь товар. */
   whenShipped?: boolean;
+  /** Отметка появится не по этой кнопке, а когда наш подписант подпишет документ. */
+  afterSignature?: boolean;
+  /** Получатель — партнёр, а не клиент. */
+  partner?: boolean;
+  /** Сообщение в группу мессенджера: людей поимённо нет. */
+  group?: boolean;
 }) {
   const { t } = useTranslation("ui");
   if (!info) return null;
   const Tag = inline ? "span" : "p";
+  if (group) {
+    return (
+      <Tag className="pf-hint" data-testid="client-receives">
+        {t("clientReceives.leadGroup", { title: info.title })}
+      </Tag>
+    );
+  }
   if (info.reaches_nobody) {
     return (
       <Tag className="pf-hint" data-testid="client-receives">
-        {t("clientReceives.nobody")}
+        {t(partner ? "clientReceives.nobodyPartner" : "clientReceives.nobody")}
       </Tag>
     );
   }
@@ -41,16 +57,18 @@ export function ClientReceives({
       return `${person.name} (${channels.join(", ")})`;
     })
     .join("; ");
+  const lead = whenShipped
+    ? "leadWhenShipped"
+    : ifChanged
+      ? "leadIfChanged"
+      : afterSignature
+        ? "leadAfterSignature"
+        : partner
+          ? "leadPartner"
+          : "lead";
   return (
     <Tag className="pf-hint" data-testid="client-receives">
-      {t(
-        whenShipped
-          ? "clientReceives.leadWhenShipped"
-          : ifChanged
-            ? "clientReceives.leadIfChanged"
-            : "clientReceives.lead",
-        { title: info.title, who },
-      )}
+      {t(`clientReceives.${lead}`, { title: info.title, who })}
     </Tag>
   );
 }

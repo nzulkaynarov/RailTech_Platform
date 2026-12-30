@@ -716,6 +716,22 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
       })),
     log: order.log.map((e) => ({ kind: e.kind, at: e.at, by: staffRef(e.by), detail: e.detail })),
     rights: { ...rights(user), prices },
+    client_receives:
+      order.status === "confirmed" && rights(user).manage
+        ? {
+            code: "partner_goods_received",
+            title: `Склад принял поставку по заказу ${order.number}`,
+            attachment_pdf: false,
+            recipients: [
+              {
+                name: "Шерзод Партнёров",
+                address: "partner@supplier.example",
+                channels: ["cabinet"],
+              },
+            ],
+            reaches_nobody: false,
+          }
+        : null,
   };
 }
 

@@ -3597,10 +3597,10 @@ schemas:
       "bank_details_ready": {"description": "«Выставить счёт» пройдёт гейт реквизитов продавца (ERP `seller_bank_details_ready`, D26G-6); у выставленного счёта — всегда `true`", "required": true, "type": "boolean"}
       "client_receives": {"description": "OUT-A2: что клиент получит после «Выставить счёт» — решение ERP до нажатия; `null` — счёт уже выставлен", "nullable": true, "ref": "ClientReceives", "required": false}
   "ClientChannel":
-    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPayment", "getPaymentSendWindow", "issuePayment", "listStockReservations", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
+    used_by: {"request": [], "response": ["acceptCatalogProposal", "acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "archiveCatalogItem", "attachPaymentProof", "cancelEdsProjectInvoice", "cancelSupplierOrder", "confirmPayment", "confirmSupplierOrder", "createCatalogItem", "createEdsProjectContract", "createEdsProjectInvoice", "createSupplierOrder", "createSupplierOrderFromRequest", "getCatalogItem", "getEdsProject", "getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPayment", "getPaymentSendWindow", "getSupplierOrder", "issuePayment", "listCrmTelegramGroups", "listStockReservations", "markEdsProjectDelivery", "mergeCatalogItem", "publishCatalogItem", "receiveSupplierOrder", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "rejectCatalogProposal", "requestEdsProjectSigning", "requestPaymentDoc", "restoreCatalogItem", "returnCatalogItem", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "sendSupplierOrder", "shipSupplierOrder", "unpublishCatalogItem", "updateCatalogItem", "updateSupplierOrder", "uploadEdsProjectContractRemarksFile"]}
     meta: {"description": "Как получатель узнает: письмо, бот (мессенджер), мессенджер «если клиент подключён» (ERP не знает связи), колокольчик Кабинета", "enum": ["email", "telegram", "telegram_if_connected", "cabinet"], "type": "string"}
   "ClientReceivesPerson":
-    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPayment", "getPaymentSendWindow", "issuePayment", "listStockReservations", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
+    used_by: {"request": [], "response": ["acceptCatalogProposal", "acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "archiveCatalogItem", "attachPaymentProof", "cancelEdsProjectInvoice", "cancelSupplierOrder", "confirmPayment", "confirmSupplierOrder", "createCatalogItem", "createEdsProjectContract", "createEdsProjectInvoice", "createSupplierOrder", "createSupplierOrderFromRequest", "getCatalogItem", "getEdsProject", "getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPayment", "getPaymentSendWindow", "getSupplierOrder", "issuePayment", "listCrmTelegramGroups", "listStockReservations", "markEdsProjectDelivery", "mergeCatalogItem", "publishCatalogItem", "receiveSupplierOrder", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "rejectCatalogProposal", "requestEdsProjectSigning", "requestPaymentDoc", "restoreCatalogItem", "returnCatalogItem", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "sendSupplierOrder", "shipSupplierOrder", "unpublishCatalogItem", "updateCatalogItem", "updateSupplierOrder", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "name": {"required": true, "type": "string"}
@@ -3631,7 +3631,7 @@ schemas:
     properties:
       "send_token": {"description": "`token` окна «Отправка»", "max_length": 200, "min_length": 8, "required": true, "type": "string"}
   "ClientReceives":
-    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getPayment", "issuePayment", "listStockReservations", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
+    used_by: {"request": [], "response": ["acceptCatalogProposal", "acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "archiveCatalogItem", "attachPaymentProof", "cancelEdsProjectInvoice", "cancelSupplierOrder", "confirmPayment", "confirmSupplierOrder", "createCatalogItem", "createEdsProjectContract", "createEdsProjectInvoice", "createSupplierOrder", "createSupplierOrderFromRequest", "getCatalogItem", "getEdsProject", "getPayment", "getSupplierOrder", "issuePayment", "listCrmTelegramGroups", "listStockReservations", "markEdsProjectDelivery", "mergeCatalogItem", "publishCatalogItem", "receiveSupplierOrder", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "rejectCatalogProposal", "requestEdsProjectSigning", "requestPaymentDoc", "restoreCatalogItem", "returnCatalogItem", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "sendSupplierOrder", "shipSupplierOrder", "unpublishCatalogItem", "updateCatalogItem", "updateSupplierOrder", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "code": {"description": "Вид сообщения в реестре автосообщений ERP", "required": true, "type": "string"}
@@ -3653,6 +3653,10 @@ schemas:
       "issue_act": {"nullable": true, "ref": "ClientReceives", "required": false}
       "mark_in_transit": {"nullable": true, "ref": "ClientReceives", "required": false}
       "mark_delivery": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "client_agreed": {"description": "OUT-A2: «Клиент согласен» при нашей подписи — отметка в Кабинете «ждёт вашей подписи»", "nullable": true, "ref": "ClientReceives", "required": false}
+      "remark_sign": {"description": "OUT-A2: принятие редакции клиента при нашей подписи — та же отметка", "nullable": true, "ref": "ClientReceives", "required": false}
+      "request_signing": {"description": "OUT-A2: «На подпись» — отметка появится после нашей подписи", "nullable": true, "ref": "ClientReceives", "required": false}
+      "record_original": {"description": "OUT-A2: «Внести подписанный оригинал» — отметка «договор подписан»", "nullable": true, "ref": "ClientReceives", "required": false}
       "change_delivery_term": {"nullable": true, "ref": "ClientReceives", "required": false}
   "PaymentConfirmIn":
     used_by: {"request": ["confirmPayment"], "response": []}
@@ -7811,6 +7815,7 @@ schemas:
       "note": {"description": "Внутреннее примечание снабжения: партнёру не уходит", "required": true, "type": "string"}
       "partner_note": {"description": "Комментарий партнёру: уходит в письме с заказом и в кабинет партнёра", "required": true, "type": "string"}
       "price_request": {"description": "СЦ-10 — последний запрос цены из этого черновика; не было — null", "nullable": true, "ref": "SupplierOrderPriceRequestState", "required": true}
+      "client_receives": {"description": "OUT-A2: что увидит партнёр после «Принять товар»; null — ничего", "nullable": true, "ref": "ClientReceives", "required": false}
       "ready_to_ship": {"description": "WAY-3: проекты принятого заказа, товар которых лежит в резерве и ждёт отгрузки; кому идёт задача «Отгрузить товар»", "items": {"ref": "SupplierOrderReadyToShip"}, "required": false, "type": "array"}
       "send_missing": {"description": "СЦ-10 — чего не хватает черновику для отправки партнёру; полный или не черновик — null", "nullable": true, "ref": "SupplierOrderSendMissing", "required": true}
       "sent_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
@@ -8447,6 +8452,7 @@ schemas:
     used_by: {"request": [], "response": ["listCrmTelegramGroups"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
+      "client_receives": {"description": "OUT-A2: что уйдёт в группу после «Подключить»; нет ждущих кода групп — null", "nullable": true, "ref": "ClientReceives", "required": false}
       "items": {"items": {"ref": "TelegramGroup"}, "required": true, "type": "array"}
   "TelegramGroupBindIn":
     used_by: {"request": ["bindCrmTelegramGroup"], "response": []}
@@ -8990,6 +8996,7 @@ schemas:
       "offers_count": {"minimum": 0, "required": true, "type": "integer"}
       "nearest_valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}
       "docs_count": {"minimum": 0, "required": true, "type": "integer"}
+      "client_receives": {"description": "OUT-A2: письмо партнёру после «Опубликовать»; null — карточка не ждёт решения по заявке партнёра", "nullable": true, "ref": "ClientReceives", "required": false}
       "description": {"required": true, "type": "string"}
       "gost_drawing": {"required": true, "type": "string"}
       "hs_code": {"required": true, "type": "string"}

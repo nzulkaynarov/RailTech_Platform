@@ -540,6 +540,31 @@ async def test_item_card_passes_both_completeness_groups(
     }
 
 
+async def test_item_card_passes_what_the_partner_gets_on_publishing(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    """OUT-A2: письмо партнёру названо до «Опубликовать»; старый ERP без поля — null."""
+    await web.login(["SUPPLY"])
+    told = {
+        "code": "partner_card_published",
+        "title": "Карточка опубликована",
+        "attachment_pdf": False,
+        "recipients": [
+            {"name": "Демо Партнёр", "address": "p@vendor.example", "channels": ["email"]}
+        ],
+        "reaches_nobody": False,
+    }
+    route = mock(be).get(f"{API}/catalog/items/4/")
+    route.mock(return_value=httpx.Response(200, json={**ITEM_DETAIL, "client_receives": told}))
+
+    response = await web.client.get("/api/v1/erp/catalog/items/4")
+
+    check(response, "/erp/catalog/items/{id}", "get")
+    assert response.json()["client_receives"] == told
+    route.mock(return_value=httpx.Response(200, json=ITEM_DETAIL))
+    assert (await web.client.get("/api/v1/erp/catalog/items/4")).json()["client_receives"] is None
+
+
 async def test_item_card_without_sale_list_from_older_erp_is_empty(web: Web, be: Any) -> None:
     await web.login(["SUPPLY"])
     older = {**ITEM_DETAIL, "publish": {"publishable": True, "missing": []}}

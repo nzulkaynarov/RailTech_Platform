@@ -1181,24 +1181,29 @@ def receive(user, order_id: int, lines: list[ReceiptInput], *, supplier_doc: str
         _reserve_for_project(line, item.quantity, user)
         received[line.unit] = received.get(line.unit, Decimal("0")) + item.quantity
     amounts = ", ".join(format_qty(quantity, unit) for unit, quantity in received.items())
-    _log(
-        order,
-        OrderLogKind.RECEIPT,
-        user,
-        amounts + (f" · накладная {receipt.supplier_doc}" if receipt.supplier_doc else ""),
-    )
+    note_text = amounts + (f" · накладная {receipt.supplier_doc}" if receipt.supplier_doc else "")
+    # До записи журнала: в строке приёмки видно, кому из партнёра ушла отметка в Кабинете (OUT-A2).
+    told = _tell_partner_of_receipt(receipt)
+    _log(order, OrderLogKind.RECEIPT, user, note_text + (f" · в Кабинет партнёра: {told}" if told else ""))
     if all(line.received_quantity >= line.quantity for line in order_lines.values()):
         order.status = OrderStatus.RECEIVED
         order.received_at = timezone.now()
         order.save(update_fields=["status", "received_at", "updated_at"])
         _log(order, OrderLogKind.RECEIVED, user)
+    return order
+
+
+def _tell_partner_of_receipt(receipt) -> str:
+    """Колокольчик партнёру о приёмке; имена тех, кто его получил, — для журнала заказа."""
     try:
         from portal.services import notice_sources
 
-        notice_sources.partner_goods_received(receipt)
+        with transaction.atomic():  # сбой уведомления не отменяет приёмку
+            rows = notice_sources.partner_goods_received(receipt)
+        return ", ".join(row.contact.name or row.contact.email for row in rows)
     except Exception:
         logger.exception("Не удалось отправить уведомление о приёмке %s", receipt.pk)
-    return order
+        return ""
 
 
 # ── чтение ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1558,18 +1563,30 @@ def order_rights(user) -> dict:
     }
 
 
+def _detail(user, order: SupplierOrder) -> dict:
+    from portal.services import auto_messages
+
+    rights = order_rights(user)
+    can_receive = rights["manage"] and order.status == OrderStatus.CONFIRMED
+    return {
+        **present_order(order, user, detail=True),
+        "rights": rights,
+        # OUT-A2: что увидит партнёр после «Принять товар» — тем же выбором получателей, что отправка.
+        "client_receives": auto_messages.describe_partner_goods_received(order) if can_receive else None,
+    }
+
+
 def get_order(user, order_id: int) -> dict:
     require_staff(user)
     order = _list_queryset().filter(pk=order_id).first()
     if order is None:
         raise StockError("ORDER_NOT_FOUND", 404)
-    return {**present_order(order, user, detail=True), "rights": order_rights(user)}
+    return _detail(user, order)
 
 
 def present_detail(user, order: SupplierOrder) -> dict:
     """Карточка заказа после действия (перечитана с предзагрузкой строк)."""
-    order = _list_queryset().get(pk=order.pk)
-    return {**present_order(order, user, detail=True), "rights": order_rights(user)}
+    return _detail(user, _list_queryset().get(pk=order.pk))
 
 
 # ── просрочка ──────────────────────────────────────────────────────────────────────────────────────────────────────

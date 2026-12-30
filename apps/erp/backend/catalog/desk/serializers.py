@@ -11,6 +11,7 @@ from catalog.constants import PriceVisibility
 from catalog.desk.items import ALL_KINDS
 from catalog.models import Brigade, ProductFieldProposal, SupplierOffer
 from catalog.models.reviews import ISSUE_FIELDS, MAX_ISSUE_COMMENT, MAX_ISSUES
+from crm.serializers.client_receives import ClientReceivesSerializer
 
 
 class Money(serializers.Serializer):
@@ -311,6 +312,11 @@ class DeskItemDetail(DeskItemRow):
     proposals = DeskProposal(many=True, help_text="Изменения от поставщиков на одобрении.")
     publish = DeskPublishState()
     catalog_price = DeskCatalogPrice(help_text="Что покажет каталог клиенту.")
+    client_receives = ClientReceivesSerializer(
+        allow_null=True,
+        required=False,
+        help_text="Письмо партнёру после «Опубликовать»; `null` — карточка не ждёт решения по заявке партнёра.",
+    )
     can_manage = serializers.BooleanField(
         help_text="Может ли пользователь распоряжаться этой карточкой (`catalog.manage` у владельца): «В архив» и «Удалить» — только при true."
     )
