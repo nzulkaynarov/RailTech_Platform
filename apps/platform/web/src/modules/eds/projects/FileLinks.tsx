@@ -2,7 +2,7 @@ import { App, Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { FileNotReadyError, downloadFile } from "../../../shared/api/download";
+import { FileNotReadyError, downloadFileWhenReady } from "../../../shared/api/download";
 import { useReasonText } from "./errors";
 
 export interface FileItem {
@@ -14,7 +14,8 @@ export interface FileItem {
 
 /**
  * Файлы документа проекта (наш PDF и скан подписанного) кнопками-ссылками. Файл берётся запросом с cookie сессии
- * (`downloadFile`): PDF ещё готовится (202) — сообщение «повторите через несколько секунд», а не файл-пустышка с JSON.
+ * (`downloadFileWhenReady`): PDF ещё готовится (202) — кнопка ждёт и повторяет сама; не дождалась — сообщение «повторите
+ * через несколько секунд», а не файл-пустышка с JSON.
  */
 export function FileLinks({
   items,
@@ -34,7 +35,7 @@ export function FileLinks({
   const download = async (item: FileItem) => {
     setBusy(item.url);
     try {
-      await downloadFile(item.url, item.name);
+      await downloadFileWhenReady(item.url, item.name);
     } catch (error) {
       void message.error(
         error instanceof FileNotReadyError

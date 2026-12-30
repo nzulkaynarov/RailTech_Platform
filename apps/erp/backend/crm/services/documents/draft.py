@@ -7,11 +7,12 @@
 
 Кэш PDF в `pdf_file` (рендер идёт в фоне и хранится; имя файла хранилище задаёт само): в каком виде построен файл, рендер
 запоминает в кэше Django (`remember_pdf_state`), а скачивание не отдаёт «проект без знака» и «знак на выпущенном» —
-перерисовывает (`pdf_is_stale`). Файл проекта помнится недолго (`_DRAFT_TTL`): проект печатает живые данные.
+перерисовывает (`pdf_is_stale`). Файл проекта отдаётся недолго (`_DRAFT_FRESH_SECONDS`): проект печатает живые данные.
 """
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from crm.constants import ActStatusCode, ContractStatusCode, GeneratedDocumentStatusCode, InvoiceStatusCode
@@ -56,18 +57,44 @@ _STATE_TTL = 30 * 24 * 3600
 #: A draft prints live data (requisites, terms, the client's city) on the current form, so its file is served for a short
 #: while only — long enough for the caller that waited for the render — and is rebuilt on the next opening. Otherwise a
 #: draft kept the previous sheet for a month after a release or a change of the data it prints.
-_DRAFT_TTL = 120
+_DRAFT_FRESH_SECONDS = 120
+
+
+def _now() -> float:
+    return time.time()
+
+
+#: A caller that waits for a file asks again every couple of seconds; one render per document is enough for that wait.
+_RENDER_ASKED_SECONDS = 10
 
 
 def _state_key(doc_type: str, pk: int) -> str:
     return f"pdf-draft-state:{doc_type}:{pk}"
 
 
-def remember_pdf_state(doc_type: str, pk: int, is_draft: bool) -> None:
-    """Рендер записал PDF проекта (`draft`) или выпущенного (`final`) — запомнить для `pdf_is_stale`."""
+def _asked_key(doc_type: str, pk: int) -> str:
+    return f"pdf-render-asked:{doc_type}:{pk}"
+
+
+def render_not_asked_yet(doc_type: str, pk: int) -> bool:
+    """True once per wait: the caller polls with `Retry-After`, the render task is put in the queue one time.
+
+    The mark goes away when the render stores its file (`remember_pdf_state`) or by itself in a few seconds, so a
+    render that was lost is asked for again."""
     from django.core.cache import cache
 
-    cache.set(_state_key(doc_type, pk), "draft" if is_draft else "final", _DRAFT_TTL if is_draft else _STATE_TTL)
+    return bool(cache.add(_asked_key(doc_type, pk), 1, _RENDER_ASKED_SECONDS))
+
+
+def remember_pdf_state(doc_type: str, pk: int, is_draft: bool) -> None:
+    """Рендер записал PDF проекта (`draft:<когда>`) или выпущенного (`final`) — запомнить для `pdf_is_stale`.
+
+    The record of a draft is kept as long as the record of an issued file: it is what stops a file with the «ПРОЕКТ»
+    mark from being served once the document is issued. Only its freshness is short."""
+    from django.core.cache import cache
+
+    cache.set(_state_key(doc_type, pk), f"draft:{int(_now())}" if is_draft else "final", _STATE_TTL)
+    cache.delete(_asked_key(doc_type, pk))
 
 
 def pdf_is_stale(doc_type: str, pk: int, pdf_file, is_draft: bool) -> bool:
@@ -75,10 +102,19 @@ def pdf_is_stale(doc_type: str, pk: int, pdf_file, is_draft: bool) -> bool:
 
     Проект без записи о рендере со знаком (построен до SIGN-1, до отката в черновик или запись потеряна) — устарел;
     знак проекта на уже выпущенном (выпуск ещё не перерисован) — тоже. Выпущенный без записи — как прежде, отдаётся.
+    Проект, построенный давно (`_DRAFT_FRESH_SECONDS`), — устарел: он печатает живые данные.
     """
     if not pdf_file:
         return False
     from django.core.cache import cache
 
     state = cache.get(_state_key(doc_type, pk))
-    return (state == "draft") != bool(is_draft) if state is not None else bool(is_draft)
+    if state is None:
+        return bool(is_draft)
+    built_as_draft = str(state).startswith("draft")
+    if not is_draft:
+        return built_as_draft
+    if not built_as_draft:
+        return True
+    built_at = str(state).partition(":")[2]  # a record written before the build time was kept has none: an aged draft
+    return not built_at.isdigit() or _now() - int(built_at) > _DRAFT_FRESH_SECONDS

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "./errors";
-import { FileNotReadyError, downloadFile, filenameFrom } from "./download";
+import { FileNotReadyError, downloadFile, downloadFileWhenReady, filenameFrom } from "./download";
 
 describe("filenameFrom", () => {
   it("обычное имя и запись RFC 5987 (так отдаёт EDS)", () => {
@@ -72,5 +72,59 @@ describe("downloadFile", () => {
       ),
     );
     await expect(downloadFile("/x", "x.pdf")).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("downloadFileWhenReady", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const building = () =>
+    new Response('{"detail":"GENERATING"}', { status: 202, headers: { "Retry-After": "2" } });
+
+  it("файл готовится — ждёт Retry-After и повторяет сама, файл сохраняется один раз", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(building())
+      .mockResolvedValueOnce(building())
+      .mockResolvedValueOnce(
+        new Response("%PDF", {
+          status: 200,
+          headers: { "Content-Disposition": 'attachment; filename="contract.pdf"' },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:x", revokeObjectURL: () => {} });
+    const waits: number[] = [];
+    const name = await downloadFileWhenReady("/api/v1/x", "x.pdf", (ms) => {
+      waits.push(ms);
+      return Promise.resolve();
+    });
+    expect(name).toBe("contract.pdf");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(waits).toEqual([2000, 2000]);
+  });
+
+  it("не дождалась — FileNotReadyError вызывающему, без бесконечного опроса; другая ошибка не повторяется", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(building()));
+    vi.stubGlobal("fetch", fetchMock);
+    const failure = await downloadFileWhenReady("/api/v1/x", "x.pdf", () =>
+      Promise.resolve(),
+    ).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(FileNotReadyError);
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+
+    const refused = vi.fn(() =>
+      Promise.resolve(
+        new Response('{"code":"NOT_FOUND","message":"нет","source":"erp"}', { status: 404 }),
+      ),
+    );
+    vi.stubGlobal("fetch", refused);
+    await expect(
+      downloadFileWhenReady("/api/v1/x", "x.pdf", () => Promise.resolve()),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(refused).toHaveBeenCalledTimes(1);
   });
 });

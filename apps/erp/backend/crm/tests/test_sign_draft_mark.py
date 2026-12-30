@@ -8,6 +8,7 @@
 Self-contained lookup seeding (CI runs --nomigrations).
 """
 
+import time
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -307,18 +308,24 @@ def test_stale_rule():
     assert not pdf_is_stale("contract", 2, None, True)  # файла нет — это «нет PDF», не устаревший
 
 
-def test_a_draft_file_is_not_kept_for_long(monkeypatch):
-    """CONTRACT-SHEET-2: a draft prints live data on the current form — its file is rebuilt on the next opening, while
-    an issued file is kept as before."""
+def _age_the_draft_record(monkeypatch, seconds: int = 3600) -> None:
     from crm.services.documents import draft
 
-    assert draft._DRAFT_TTL <= 300 < draft._STATE_TTL
+    monkeypatch.setattr(draft, "_now", lambda: time.time() + seconds)
+
+
+def test_a_draft_built_long_ago_is_stale_and_its_mark_still_guards_the_issue(monkeypatch):
+    """CONTRACT-SHEET-2: a draft prints live data — an old file of it is rebuilt; the record of the mark itself stays."""
     file = object()
-    monkeypatch.setattr(draft, "_DRAFT_TTL", 0)  # the short memory has run out
     remember_pdf_state("contract", 3, True)
-    assert pdf_is_stale("contract", 3, file, True)
-    remember_pdf_state("contract", 3, False)
-    assert not pdf_is_stale("contract", 3, file, False)
+    assert not pdf_is_stale("contract", 3, file, True)
+    _age_the_draft_record(monkeypatch)
+    assert pdf_is_stale("contract", 3, file, True), "an old draft file is rebuilt"
+    assert pdf_is_stale("contract", 3, file, False), "issued meanwhile: the file with the mark is never served"
+    remember_pdf_state("contract", 4, False)
+    assert not pdf_is_stale("contract", 4, file, False), "an issued file is kept as before"
+    cache.set("pdf-draft-state:contract:5", "draft", 60)  # written before the build time was kept
+    assert pdf_is_stale("contract", 5, file, True) and pdf_is_stale("contract", 5, file, False)
 
 
 @pytest.fixture
@@ -353,6 +360,45 @@ def test_download_does_not_serve_a_draft_pdf_without_the_mark(world, api, kind, 
     doc.save(update_fields=["status"])
     with patch(RENDER_DELAY) as delay:
         assert api.get(url).status_code == 202
+    delay.assert_called_once_with(kind, doc.pk)
+
+
+def _body(response) -> bytes:
+    return b"".join(response.streaming_content) if getattr(response, "streaming", False) else response.content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("kind", "route"), [("contract", "contracts"), ("invoice", "invoices"), ("act", "acts")])
+def test_an_old_draft_file_is_rebuilt_on_opening_and_never_served_as_issued(world, api, monkeypatch, kind, route):
+    """CONTRACT-SHEET-2: the file of a draft is served right after its render and rebuilt later; once the document is
+    issued, the same old file is not served at all, however old its record is."""
+    make, draft_status, issued_status, renderer, _ = CASES[kind]
+    doc = make(world, draft_status)
+    url = f"/api/v1/crm/{route}/{doc.pk}/download-pdf/"
+    doc.pdf_file.save("draft.pdf", ContentFile(b"%PDF-1.4 the previous sheet"), save=True)
+    remember_pdf_state(kind, doc.pk, True)
+    with patch(RENDER_DELAY) as delay:
+        assert _body(api.get(url)) == b"%PDF-1.4 the previous sheet"
+    delay.assert_not_called()
+
+    _age_the_draft_record(monkeypatch)
+    with patch(RENDER_DELAY) as delay:
+        assert api.get(url).status_code == 202
+    delay.assert_called_once_with(kind, doc.pk)
+
+    _age_the_draft_record(monkeypatch, 0)
+    _render(renderer(), doc)  # what the queued task does
+    with patch(RENDER_DELAY) as delay:
+        rebuilt = api.get(url)
+    assert rebuilt.status_code == 200 and _body(rebuilt) == b"%PDF-1.7 stub"
+    delay.assert_not_called()
+
+    _age_the_draft_record(monkeypatch)
+    status_model = {"contract": ContractStatus, "invoice": InvoiceStatus, "act": ActStatus}[kind]
+    doc.status = status_model.objects.get(code=issued_status)
+    doc.save(update_fields=["status"])
+    with patch(RENDER_DELAY) as delay:
+        assert api.get(url).status_code == 202, "issued: the draft file is not served"
     delay.assert_called_once_with(kind, doc.pk)
 
 
