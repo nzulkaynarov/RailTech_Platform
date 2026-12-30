@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
-import { chooseLanguage } from '@/i18n';
+import i18n, { chooseLanguage } from '@/i18n';
 import { setMockPartnerApplication, setMockSession } from '@/mocks/handlers';
 import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
@@ -178,6 +178,18 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       await user.click(document.querySelector('button[type=submit]')!);
       await waitFor(() => expect(body.current).toMatchObject({ country: code, registration_number: '22AAAAA0000A1Z5' }));
       await chooseLanguage('ru');
+    });
+
+    it('английский браузер без выбора языка: страны и язык писем — английские', async () => {
+      window.localStorage.removeItem('cabinet.language');
+      await i18n.changeLanguage('en-IN');
+      const user = userEvent.setup();
+      renderApp('/become-partner');
+      const language = await screen.findByRole('group', { name: 'Communication language' });
+      expect(within(language).getByRole('button', { name: 'English', pressed: true })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /Country/ }));
+      expect(await screen.findByRole('option', { name: 'India (+91)' })).toBeInTheDocument();
+      await i18n.changeLanguage('ru');
     });
 
     it('справочник не загрузился: сказано об этом, есть повтор', async () => {

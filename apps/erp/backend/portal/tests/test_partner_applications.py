@@ -338,3 +338,15 @@ def test_countries_are_public_complete_and_named_in_three_languages(anon_portal_
     assert len(rows) >= 249
     assert (rows["IN"]["name"], rows["IN"]["name_uz"], rows["IN"]["name_en"]) == ("Индия", "Hindiston", "India")
     assert rows["IN"]["phone_code"] == "+91"
+
+
+@pytest.mark.parametrize(
+    "language, printed", [("ru", "Страна: Индия"), ("en", "Country: India"), ("uz", "Davlat: Hindiston")]
+)
+def test_contract_prints_the_country_in_its_own_language(language, printed):
+    from portal.services.partner_contract import _WORDS, _requisites_block
+
+    from core.models import Country
+
+    app = PartnerApplication(company_name="Example Engineers", country=Country.objects.get(code="IN"))
+    assert printed in _requisites_block(app, {}, _WORDS[language], language)

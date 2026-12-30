@@ -7,6 +7,7 @@ import { getPortalCountries } from '@/api/portal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { localeFor } from '@/i18n/locales';
 import { COUNTRIES, findCountry } from '@/lib/countries';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +24,8 @@ interface Option {
  */
 export function CountryPicker({ id, value, onChange }: { id: string; value: string; onChange: (code: string) => void }) {
   const { t, i18n } = useTranslation();
+  // `en-IN` браузера — тоже английский: сравнивается язык интерфейса, а не код браузера
+  const language = localeFor(i18n.resolvedLanguage ?? i18n.language).code;
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -38,7 +41,7 @@ export function CountryPicker({ id, value, onChange }: { id: string; value: stri
       return place < 0 ? COUNTRIES.length : place;
     };
     const labelled = rows.map((row) => {
-      const own = i18n.language === 'en' ? row.name_en : i18n.language === 'uz' ? row.name_uz : row.name;
+      const own = language === 'en' ? row.name_en : language === 'uz' ? row.name_uz : row.name;
       const { phoneCode } = findCountry(row.code);
       return {
         code: row.code,
@@ -47,8 +50,8 @@ export function CountryPicker({ id, value, onChange }: { id: string; value: stri
       };
     });
     // Частые страны — первыми, остальные — по алфавиту языка посетителя
-    return labelled.sort((a, b) => known(a.code) - known(b.code) || a.label.localeCompare(b.label, i18n.language));
-  }, [countries.data, i18n.language]);
+    return labelled.sort((a, b) => known(a.code) - known(b.code) || a.label.localeCompare(b.label, language));
+  }, [countries.data, language]);
 
   const wanted = query.trim().toLowerCase();
   const shown = wanted ? options.filter((option) => option.search.includes(wanted)) : options;

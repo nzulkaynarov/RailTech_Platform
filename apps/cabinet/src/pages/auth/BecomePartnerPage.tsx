@@ -14,7 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { LOCALES } from '@/i18n/locales';
+import { LOCALES, localeFor } from '@/i18n/locales';
 import { DEFAULT_COUNTRY, adaptPhoneForCountry, findCountry, type CountryInfo } from '@/lib/countries';
 import { AuthLayout } from './AuthLayout';
 
@@ -43,7 +43,7 @@ export function BecomePartnerPage() {
   const id = useId();
   const [searchParams] = useSearchParams();
   const initialEmail = searchParams.get('email') ?? '';
-  const defaultLang = (LOCALES.find((l) => l.code === i18n.language)?.code ?? 'ru') as Schemas['Language'];
+  const defaultLang = localeFor(i18n.resolvedLanguage ?? i18n.language).code as Schemas['Language'];
 
   const [selectedCountry, setSelectedCountry] = useState<CountryInfo>(DEFAULT_COUNTRY);
   const [values, setValues] = useState<FormValues>({
