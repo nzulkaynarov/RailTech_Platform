@@ -112,6 +112,9 @@ class QuoteChannelAvailabilitySerializer(serializers.Serializer):
     from_name = serializers.CharField(
         allow_blank=True, help_text="Исполнитель заявки — от чьего имени уходит КП; пусто — подпишет компания (OUTBOX)"
     )
+    signature_executor_id = serializers.IntegerField(
+        allow_null=True, help_text="CRM id того, кто подпишет письмо КП; null — подпишет компания (SIG-3)"
+    )
     language = serializers.CharField(help_text="Язык письма получателю: ru, uz, en (OUTBOX)")
     contact_email = serializers.CharField(
         allow_blank=True,

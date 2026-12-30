@@ -79,6 +79,7 @@ import { feedHandlers } from "./feedHandlers";
 import { profileHandlers } from "./profileHandlers";
 import { setupHandlers } from "./setupHandlers";
 import { inboundMailHandlers } from "./inboundMail";
+import { mailSignatureHandlers } from "./mailSignature";
 import { mailTypesHandlers } from "./mailTypes";
 import { ticketsHandlers } from "./ticketsHandlers";
 import {
@@ -287,6 +288,7 @@ export const handlers = [
   ...callNoteHandlers,
   ...ticketsHandlers,
   ...mailTypesHandlers, // MAIL-TYPES: правила отправителя
+  ...mailSignatureHandlers, // SIG-3: строка «Подпись»
   ...inboundMailHandlers, // W18A-P2: входящая почта общего ящика и приём в «Подключениях»
   ...companyArticlesHandlers,
   ...legalHandlers,

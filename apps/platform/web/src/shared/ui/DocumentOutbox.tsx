@@ -14,6 +14,9 @@ import { DocumentChanged } from "./DocumentChanged";
 import { ErrorNote } from "./FormParts";
 import { OutboxPeople, OutboxWindow, useReplyToText } from "./Outbox";
 import { OutboxContactFix } from "./OutboxContactFix";
+import { SignatureLine } from "./SignatureLine";
+import { useDocumentSignature } from "./useDocumentSignature";
+import { useSignatureSaving } from "./useSignatureSaving";
 
 /**
  * Окно «Отправка» для документа (счёт, договор, акт): описание — решение сервера (`OutboxWindow`: люди контрагента с адресом и
@@ -21,6 +24,7 @@ import { OutboxContactFix } from "./OutboxContactFix";
  * отправки без него или с устаревшим сервер отклоняет. Нет получателей — «Отправить» недоступна.
  */
 export function DocumentOutbox({
+  reference,
   queryKey,
   load,
   title,
@@ -37,6 +41,11 @@ export function DocumentOutbox({
   onReopen,
   onCancel,
 }: {
+  /**
+   * О каком документе окно — для журнала: `invoice:12`, `contract:3`, `act:7`; акта ещё нет — `project:<проект>`.
+   * Номер не годится: у невыпущенного акта он пустой.
+   */
+  reference: string;
   queryKey: readonly unknown[];
   load: () => Promise<OutboxWindowData>;
   title: (window: OutboxWindowData | undefined) => string;
@@ -85,6 +94,16 @@ export function DocumentOutbox({
   const [data, setShown] = useState<OutboxWindowData>();
   if (data === undefined && query.data !== undefined) setShown(query.data);
   const replyTo = useReplyToText(data?.reply_to ?? [], data?.reply_to_company_mailbox ?? false);
+  // Подпись есть только у письма с документом: его адресаты названы сервером (остальным уходит уведомление без неё)
+  const mailed = (data?.recipients ?? []).flatMap((person) =>
+    person.document_letter && person.address ? [person.address] : [],
+  );
+  const signature = useDocumentSignature({
+    to: mailed,
+    language: data?.language ?? "ru",
+    executorId: data?.signature_executor_id,
+  });
+  const signatureSaving = useSignatureSaving();
   if (gone || stale) {
     return (
       <DocumentChanged
@@ -151,7 +170,7 @@ export function DocumentOutbox({
           ? (issueOnlyLabel ?? t("outbox.issueOnly"))
           : (okLabel ?? t("outbox.send"))
       }
-      okDisabled={data.reaches_nobody && !onIssueOnly}
+      okDisabled={(data.reaches_nobody && !onIssueOnly) || signatureSaving}
       loading={loading}
       error={error}
       onOk={() => {
@@ -195,6 +214,19 @@ export function DocumentOutbox({
       }
       from={data.from_name || t("outbox.fromCompany")}
       replyTo={letter ? replyTo : undefined}
+      signature={
+        !data.reaches_nobody && mailed.length > 0 ? (
+          <span className="pf-sigline">
+            <SignatureLine
+              {...signature}
+              to={mailed}
+              about={{ kind: "outgoing_document", id: reference }}
+              label={false}
+            />
+            {signature.preview?.selected ? <span>{t("signatureLine.inLetter")}</span> : null}
+          </span>
+        ) : undefined
+      }
       language={t(`outbox.languages.${data.language}`, data.language)}
       file={letter ? pdf : undefined}
       note={

@@ -118,14 +118,14 @@ async def test_letter_is_signed_from_the_base_and_without_the_letterhead_by_name
     settings = SettingsService(sessions)
     async with sessions() as session:
         before = await sign_letter(
-            session, settings, account.id, LetterFacts(), "short", "ru", "Текст", None
+            session, settings, account.id, LetterFacts(), "short", "ru", "Текст", None, to=None
         )
     assert before[0].startswith("Текст\n\n-- \nsigner")  # no letterhead yet: the name is enough
 
     await deliver(harness, snapshot(company_name="ООО «Ромашка»", brand_name="ООО «Ромашка»"), T1)
     async with sessions() as session:
         text, html = await sign_letter(
-            session, settings, account.id, LetterFacts(), "full", "en", "Hi", "<p>Hi</p>"
+            session, settings, account.id, LetterFacts(), "full", "en", "Hi", "<p>Hi</p>", to=None
         )
     assert "ООО «Ромашка»" in text
     assert "T: +998 71 200-00-00" in text

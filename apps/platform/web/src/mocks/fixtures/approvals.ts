@@ -211,6 +211,7 @@ function channelsOf(
   return {
     contact_name: noRecipient || archived ? null : "Алия Демо",
     from_name: "Демо Менеджеров",
+    signature_executor_id: 41,
     language: "ru",
     contact_email: noRecipient || archived ? null : "aliya@demo-trade.example",
     reply_to: ["manager@demo.example"],

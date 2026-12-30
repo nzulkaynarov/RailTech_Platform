@@ -658,6 +658,11 @@ def _channels(erp_quote: dict[str, Any] | None, mail_ready: bool | None) -> Quot
         contact_id=found.get("contact_id") if isinstance(found.get("contact_id"), int) else None,
         contact_archived=found.get("contact_archived") is True,
         from_name=_text(found.get("from_name")),
+        signature_executor_id=(
+            found["signature_executor_id"]
+            if isinstance(found.get("signature_executor_id"), int)
+            else None
+        ),
         language=_text(found.get("language")),
         contact_email=_text(found.get("contact_email")),
         reply_to=[str(a) for a in found.get("reply_to") or [] if isinstance(a, str) and a],

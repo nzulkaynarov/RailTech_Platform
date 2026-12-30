@@ -86,6 +86,7 @@ export function SendInvoiceWindow({
   });
   return (
     <DocumentOutbox
+      reference={`invoice:${String(invoiceId)}`}
       queryKey={getGetPaymentSendWindowQueryKey(invoiceId)}
       load={() => getPaymentSendWindow(invoiceId)}
       title={(window) => tui("outbox.title.invoice", { number: window?.number ?? number })}

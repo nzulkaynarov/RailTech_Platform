@@ -137,6 +137,10 @@ describe("Окно «Отправить клиенту?»", () => {
     expect(
       within(dialog).getByText("Telegram-бот: чаты компании, Кабинет, Почта"),
     ).toBeInTheDocument();
+    // SIG-3: письмо — одна из «Как», значит названа подпись, которой оно уйдёт
+    expect(
+      await within(dialog).findByRole("button", { name: "Подпись: Прямой контакт" }),
+    ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Открыть PDF" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Отмена" })).toBeInTheDocument();
     expect(calls.decision).toEqual([]);

@@ -1614,6 +1614,84 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/mail-signature": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Подпись письма с документом (окно «Отправка», SIG-3)
+     * @description CRM `GET /mail-signature`: какой набор подписи получит письмо («Лицо компании» или «Прямой контакт»: запомненный для этих адресов, иначе по правилу) и строки обоих наборов — тем же сборщиком, что и само письмо. Подписывает `executor_id` (из окна `signature_executor_id`); не задан — компания без имени.
+     */
+    get: operations["getDocumentSignature"];
+    /**
+     * Переключить подпись переписки (SIG-3)
+     * @description CRM `PUT /mail-signature`: набор запоминается за адресами получателей и уходит со следующими письмами им, в том числе с письмом с документом, которое CRM подписывает при приёме.
+     */
+    put: operations["chooseMailSignature"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/mail-signature/reveal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Открыть выбор подписи письма с документом (SIG-3)
+     * @description CRM `POST /mail-signature/reveal`: обе подписи целиком. Телефон и почта другого сотрудника отдаются только здесь и только с записью журнала `contact.reveal`; своя подпись и подпись компании записи не требуют.
+     */
+    post: operations["revealDocumentSignature"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/crm/messages/{lead}/signature": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Подпись ответа лиду письмом (SIG-3) */
+    get: operations["getCrmLeadSignature"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/inbound-mail/{id}/signature": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Подпись ответа на входящее письмо (SIG-3) */
+    get: operations["getInboundMailSignature"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/mail/sent": {
     parameters: {
       query?: never;
@@ -16046,6 +16124,8 @@ export interface components {
       contact_archived?: boolean;
       /** @description OUTBOX. Исполнитель заявки — от чьего имени уходит КП; нет — подпишет компания */
       from_name?: string | null;
+      /** @description SIG-3. CRM id того, кто подпишет письмо КП; нет — компания без имени */
+      signature_executor_id?: number | null;
       /** @description OUTBOX. Язык письма получателю: ru, uz, en */
       language?: string | null;
       /** @description OUTBOX. Адрес получателя письма — строка «Кому» окна «Отправка», как у счёта и договора */
@@ -16573,6 +16653,13 @@ export interface components {
       address: string;
       channels: components["schemas"]["ClientChannel"][];
     };
+    OutboxRecipient: {
+      name: string;
+      address: string;
+      channels: components["schemas"]["ClientChannel"][];
+      /** @description SIG-3: этому человеку уходит письмо с документом, то есть с подписью сотрудника */
+      document_letter: boolean;
+    };
     /** @description Окно «Отправка» счёта, договора или акта (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит */
     OutboxWindow: {
       /** @enum {string} */
@@ -16580,7 +16667,7 @@ export interface components {
       number?: string;
       /** @description Тема письма — ровно та, что увидит получатель */
       title: string;
-      recipients: components["schemas"]["ClientReceivesPerson"][];
+      recipients: components["schemas"]["OutboxRecipient"][];
       channels: string[];
       /** @description Получателей нет: отправлять некому */
       reaches_nobody: boolean;
@@ -16602,6 +16689,8 @@ export interface components {
       last_sent_on?: string | null;
       /** @description Исполнитель сделки; пусто — подпишет компания */
       from_name: string;
+      /** @description SIG-3. CRM id того, кто подпишет письмо; нет — компания без имени */
+      signature_executor_id?: number | null;
       /** @description Почта исполнителя сделки; нет — только ящик компании */
       reply_to: string[];
       /** @description Ответы получает ещё и входящий ящик компании */
@@ -16611,6 +16700,52 @@ export interface components {
       attachment_pdf: boolean;
       /** @description Подпись показанного; возвращается в запросе отправки */
       token: string;
+    };
+    /**
+     * @description `company` — «Лицо компании», `direct` — «Прямой контакт»
+     * @enum {string}
+     */
+    SignatureSet: "company" | "direct";
+    SignatureOption: {
+      signature_set: components["schemas"]["SignatureSet"];
+      /** @description Первая строка подписи (имя); пусто — строки имени нет */
+      name: string;
+      /** @description Остальные строки, как в тексте письма */
+      lines: string[];
+      /** @description Строки несут телефон или почту другого сотрудника и не отданы: их открывает выбор */
+      hidden: boolean;
+    };
+    SignatureRecipient: {
+      address: string;
+      selected: components["schemas"]["SignatureSet"];
+    };
+    SignaturePreview: {
+      /** @description С чем уйдёт письмо; null — у получателей наборы разные */
+      selected: components["schemas"]["SignatureSet"] | null;
+      by_rule: components["schemas"]["SignatureSet"];
+      /** @description Набор письма каждому адресу */
+      by_address: components["schemas"]["SignatureRecipient"][];
+      options: components["schemas"]["SignatureOption"][];
+    };
+    SignatureRevealIn: {
+      to: string[];
+      /**
+       * @default ru
+       * @enum {string}
+       */
+      language: "ru" | "uz" | "en";
+      executor_id?: number | null;
+    };
+    SignatureAbout: {
+      /** @enum {string} */
+      kind: "lead" | "inbound_mail" | "outgoing_document";
+      /** @description Номер лида, id письма или ссылка на документ (`contract:15`, `project:ПР-1` для ещё не выпущенного акта); не адрес */
+      id: string;
+    };
+    SignatureChoiceIn: {
+      to: string[];
+      signature_set: components["schemas"]["SignatureSet"];
+      about: components["schemas"]["SignatureAbout"];
     };
     OutboxSendIn: {
       /** @description `token` окна «Отправка» */
@@ -20323,6 +20458,11 @@ export interface components {
        * @default false
        */
       awaiting: boolean;
+      /**
+       * @description SIG-3. Набор, показанный под «Отправить»; не задан — запомненный или правило
+       * @enum {string|null}
+       */
+      signature_set?: "company" | "direct" | null;
     };
     InboundMailTakeIn: {
       /**
@@ -28178,6 +28318,149 @@ export interface operations {
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
+    };
+  };
+  getDocumentSignature: {
+    parameters: {
+      query: {
+        to: string[];
+        language?: string;
+        executor_id?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Подпись */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SignaturePreview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  chooseMailSignature: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignatureChoiceIn"];
+      };
+    };
+    responses: {
+      /** @description Запомнено */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  revealDocumentSignature: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignatureRevealIn"];
+      };
+    };
+    responses: {
+      /** @description Подпись */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SignaturePreview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getCrmLeadSignature: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lead: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Подпись */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SignaturePreview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getInboundMailSignature: {
+    parameters: {
+      query?: {
+        /** @description Адресат ответа; не задан — `reply_to` карточки */
+        to?: string;
+      };
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Подпись */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SignaturePreview"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["BackendUnavailable"];
     };
   };
   listSentMail: {

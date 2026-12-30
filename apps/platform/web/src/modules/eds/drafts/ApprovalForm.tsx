@@ -297,6 +297,7 @@ export function ApprovalForm({
         ) : null}
       </div>
       <QuoteOutbox
+        key={quote.id}
         quote={quote}
         channels={chosen}
         open={sendOpen}

@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { InboundMailReplyBody } from "./inboundMailReplyBody";
+import type { InboundMailReplyInSignatureSet } from "./inboundMailReplyInSignatureSet";
 
 export interface InboundMailReplyIn {
   /**
@@ -23,4 +24,9 @@ export interface InboundMailReplyIn {
   reply_all?: boolean;
   /** «Ждём ответа»: письмо остаётся «в работе» */
   awaiting?: boolean;
+  /**
+   * SIG-3. Набор, показанный под «Отправить»; не задан — запомненный или правило
+   * @nullable
+   */
+  signature_set?: InboundMailReplyInSignatureSet;
 }

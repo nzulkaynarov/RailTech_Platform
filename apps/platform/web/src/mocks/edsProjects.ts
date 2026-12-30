@@ -803,13 +803,19 @@ export const edsProjectsHandlers = [
       number: p.contract.number,
       title: `Договор № ${p.contract.number} на подпись`,
       recipients: [
-        { name: "Азамат Тестов", address: "azamat@client.example", channels: ["email", "cabinet"] },
+        {
+          name: "Азамат Тестов",
+          address: "azamat@client.example",
+          channels: ["email", "cabinet"],
+          document_letter: true,
+        },
       ],
       channels: ["email", "cabinet"],
       reaches_nobody: false,
       company_id: 1003,
       unreachable: [],
       from_name: "Демо Менеджеров",
+      signature_executor_id: 41,
       reply_to: ["manager@demo.example"],
       reply_to_company_mailbox: true,
       language: "ru",
@@ -1195,8 +1201,13 @@ export const edsProjectsHandlers = [
     const botOnly = localStorage.getItem("rt-pf-mock-act-telegram") === "on";
     const number = a?.number ?? "";
     const person: OutboxWindow["recipients"][number] = botOnly
-      ? { name: "Азамат Тестов", address: "", channels: ["telegram"] }
-      : { name: "Азамат Тестов", address: "azamat@client.example", channels: ["email", "cabinet"] };
+      ? { name: "Азамат Тестов", address: "", channels: ["telegram"], document_letter: false }
+      : {
+          name: "Азамат Тестов",
+          address: "azamat@client.example",
+          channels: ["email", "cabinet"],
+          document_letter: true,
+        };
     const window: OutboxWindow = {
       kind: "act",
       number,
@@ -1213,6 +1224,7 @@ export const edsProjectsHandlers = [
       request_number: localStorage.getItem("rt-pf-mock-act-skipped") ? "ЗВ-2026-120" : null,
       last_sent_on: a?.status === "issued" ? (a.sent_to_client_on ?? null) : null,
       from_name: "Демо Менеджеров",
+      signature_executor_id: 41,
       reply_to: ["manager@demo.example"],
       reply_to_company_mailbox: true,
       language: "ru",

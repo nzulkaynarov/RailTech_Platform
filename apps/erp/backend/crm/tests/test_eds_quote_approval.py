@@ -846,6 +846,8 @@ def test_quote_api_gives_channel_availability_by_the_clients_real_contact(world)
     contact = _contact(world, telegram=700200, email="")
     quote = _submitted(world)
 
+    from crm.services.request_executor import signature_request
+
     body = _api(world["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
 
     assert body["channel_availability"] == {
@@ -855,6 +857,8 @@ def test_quote_api_gives_channel_availability_by_the_clients_real_contact(world)
         "contact_archived": False,
         # OUTBOX: те же строки окна «Отправка», что у счёта и договора
         "from_name": body["channel_availability"]["from_name"],
+        # SIG-3: кто подпишет письмо — тот же, кого ERP назовёт CRM при отправке
+        "signature_executor_id": signature_request(world["deal"])["executor_id"],
         "language": "ru",
         "contact_email": "",
         "reply_to": body["channel_availability"]["reply_to"],

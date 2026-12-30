@@ -83,7 +83,7 @@ function Content({ mail, own, reload }: { mail: InboundMail; own: boolean; reloa
             {mail.too_large ? <Alert type="info" showIcon message={t("mail.tooLarge")} /> : null}
             <Thread mail={mail} />
           </Card>
-          {held || (own && !mine) ? null : <Reply mail={mail} reload={reload} />}
+          {held || (own && !mine) ? null : <Reply key={mail.id} mail={mail} reload={reload} />}
           {mail.journal.length > 0 ? (
             <Card size="small">
               <Journal mail={mail} />

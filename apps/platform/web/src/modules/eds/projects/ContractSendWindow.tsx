@@ -90,6 +90,7 @@ export function ContractSendWindow({
   });
   return (
     <DocumentOutbox
+      reference={`contract:${String(contract.id)}`}
       queryKey={getGetEdsProjectContractSendWindowQueryKey(ref)}
       load={() => getEdsProjectContractSendWindow(ref)}
       title={(window) =>

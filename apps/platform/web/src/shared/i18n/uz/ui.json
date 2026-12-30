@@ -458,5 +458,22 @@
     "portalOnly": "{{name}} — faqat özi Kabinetga kirsa köradi",
     "portalOnlyAddress": "{{name}} · {{address}} — unga xat yuborilmaydi; faqat özi Kabinetga kirsa köradi",
     "sentBefore": "Oxirgi marta {{date}} yuborilgan. Qayta yuborilsinmi?"
+  },
+  "signatureLine": {
+    "mixed": "har xil",
+    "opening": "Oçilmoqda…",
+    "hidden": "Qatorlarni körsatib bölmadi. Tanlovni yopib, qayta oçing.",
+    "label": "Imzo",
+    "byRule": "odatiy",
+    "remembered": "Tanlov şu yozişma uçun eslab qolinadi",
+    "settings": "Imzoni sozlaş",
+    "empty": "Imzosiz",
+    "inLetter": "xatda",
+    "failed": "Imzo almaşmadi. Qayta tanlang.",
+    "unavailable": "Imzo yuborişda qöyiladi",
+    "sets": {
+      "company": "Kompaniya yuzi",
+      "direct": "Töğridan-töğri aloqa"
+    }
   }
 }

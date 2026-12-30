@@ -7,6 +7,9 @@ import { Link } from "react-router";
 import type { QuoteApprovalCard, QuoteSendChannel } from "../../../shared/api/generated/model";
 import { partnerPath } from "../../crm/common/params";
 import { OutboxPeople, OutboxWindow, useReplyToText } from "../../../shared/ui/Outbox";
+import { SignatureLine } from "../../../shared/ui/SignatureLine";
+import { useDocumentSignature } from "../../../shared/ui/useDocumentSignature";
+import { useSignatureSaving } from "../../../shared/ui/useSignatureSaving";
 import { RequestContactPicker } from "../../erp/calc/RequestContact";
 import { QuotePdfLink } from "./QuotePdfLink";
 
@@ -118,6 +121,15 @@ export function QuoteOutbox({
     <OutboxPeople people={[{ name: info.contact_name ?? "", address: info.contact_email }]} />
   );
   const replyTo = useReplyToText(info?.reply_to ?? [], info?.reply_to_company_mailbox ?? false);
+  // Подпись — только когда КП уходит письмом и есть кому
+  const mailed = channels.includes("email") && info?.contact_email ? [info.contact_email] : [];
+  const signature = useDocumentSignature({
+    to: mailed,
+    language: info?.language ?? "ru",
+    executorId: info?.signature_executor_id,
+    enabled: open,
+  });
+  const signatureSaving = useSignatureSaving();
   const language = info?.language ? tui(`outbox.languages.${info.language}`, info.language) : null;
   return (
     <OutboxWindow
@@ -125,11 +137,24 @@ export function QuoteOutbox({
       title={t("card.sendDialog.titleVersion", { number: quote.number, version: quote.version })}
       okLabel={t("card.sendDialog.ok")}
       loading={loading}
-      okDisabled={noRecipient || documentsError !== null}
+      okDisabled={noRecipient || documentsError !== null || signatureSaving}
       recipient={recipient}
       channel={names.join(", ")}
       from={info ? (info.from_name ?? tui("outbox.fromCompany")) : undefined}
       replyTo={info ? replyTo : undefined}
+      signature={
+        mailed.length > 0 ? (
+          <span className="pf-sigline">
+            <SignatureLine
+              {...signature}
+              to={mailed}
+              about={{ kind: "outgoing_document", id: `quote:${quote.id}` }}
+              label={false}
+            />
+            {signature.preview?.selected ? <span>{tui("signatureLine.inLetter")}</span> : null}
+          </span>
+        ) : undefined
+      }
       language={language}
       file={<QuotePdfLink quoteId={quote.id} number={quote.number} />}
       extraRows={

@@ -10,7 +10,7 @@ from app.api.v1.me import Settled
 from app.domain.errors import NotFoundError
 from app.domain.staff_positions import display as display_position
 from app.schemas.auth import PositionNames
-from app.security import audit
+from app.services.staff_contacts import record_reveal
 
 router = APIRouter(prefix="/api/v1/staff", tags=["staff"])
 team_router = APIRouter(prefix="/api/v1/team", tags=["staff"])
@@ -75,14 +75,7 @@ async def reveal_staff_contacts(
     if not view.is_active:
         raise NotFoundError("user not found")
     async with container.session_factory() as session, session.begin():
-        await audit.record(
-            session,
-            who.actor,
-            "contact.reveal",
-            "staff",
-            view.id,
-            after={"name": view.full_name},
-        )
+        await record_reveal(session, who.actor, view.id, view.full_name)
     return StaffContacts(
         id=view.id, phone=(view.phone or "").strip() or None, email=view.email.strip() or None
     )
