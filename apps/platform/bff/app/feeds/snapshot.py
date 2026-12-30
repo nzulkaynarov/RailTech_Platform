@@ -503,13 +503,17 @@ async def load_snapshot(
                 snap.invoice_counts = {k: int(counts[k]) for k in ("proofs", "to_issue")}
 
     async def load_project_work() -> None:
-        if not (work and wants_project_work(view)):
+        # Also for whoever only signs or decides: ERP says where the move is ours and who answers
+        if not (work and (wants_project_work(view) or wants_projects(view))):
             return
 
         async def step(name: str) -> list[dict[str, Any]]:
             params = {"step": name, "limit": PROJECTS_PAGE_SIZE}
             return rows(await feed.get("erp", PROJECTS_PATH, params, ttl=SNAPSHOT_TTL_SECONDS))
 
+        if not wants_project_work(view):
+            snap.projects_contract = await step("CONTRACT")
+            return
         snap.projects_contract, snap.projects_payment = await asyncio.gather(
             step("CONTRACT"), step("PAYMENT")
         )

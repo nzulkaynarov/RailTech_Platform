@@ -630,6 +630,12 @@ channels:
     messages:
       uz.railtech.erp.signing.requested.v1:
         $ref: '#/components/messages/uz.railtech.erp.signing.requested.v1'
+  uz.railtech.erp.signing.withdrawn.v1:
+    address: uz.railtech.erp.signing.withdrawn.v1
+    title: ERP отозвала запрос подписи коммерческого документа
+    messages:
+      uz.railtech.erp.signing.withdrawn.v1:
+        $ref: '#/components/messages/uz.railtech.erp.signing.withdrawn.v1'
 operations:
   publish.uz.railtech.crm.client.created.v1:
     action: send
@@ -1502,6 +1508,15 @@ operations:
       $ref: '#/channels/uz.railtech.erp.signing.requested.v1'
     messages:
       - $ref: '#/channels/uz.railtech.erp.signing.requested.v1/messages/uz.railtech.erp.signing.requested.v1'
+    bindings:
+      $ref: '#/components/operationBindings/delivery'
+  publish.uz.railtech.erp.signing.withdrawn.v1:
+    action: send
+    summary: rt://erp публикует uz.railtech.erp.signing.withdrawn.v1
+    channel:
+      $ref: '#/channels/uz.railtech.erp.signing.withdrawn.v1'
+    messages:
+      - $ref: '#/channels/uz.railtech.erp.signing.withdrawn.v1/messages/uz.railtech.erp.signing.withdrawn.v1'
     bindings:
       $ref: '#/components/operationBindings/delivery'
 components:
@@ -3976,3 +3991,28 @@ components:
                   const: rt://contracts/events/erp/signing.requested/v1
                 data:
                   $ref: './erp/signing.requested.v1.json'
+    uz.railtech.erp.signing.withdrawn.v1:
+      name: uz.railtech.erp.signing.withdrawn.v1
+      title: ERP отозвала запрос подписи коммерческого документа
+      contentType: application/cloudevents+json
+      correlationId:
+        location: '$message.payload#/correlationid'
+      headers:
+        $ref: '#/components/schemas/DeliveryHeaders'
+      bindings:
+        $ref: '#/components/messageBindings/delivery'
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          allOf:
+            - $ref: './envelope.v1.json'
+            - type: object
+              properties:
+                source:
+                  const: rt://erp
+                type:
+                  const: uz.railtech.erp.signing.withdrawn.v1
+                dataschema:
+                  const: rt://contracts/events/erp/signing.withdrawn/v1
+                data:
+                  $ref: './erp/signing.withdrawn.v1.json'

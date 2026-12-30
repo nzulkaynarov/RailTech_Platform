@@ -45,6 +45,7 @@ function contractButton(card: ProjectCard): ContractButton | null {
   if (!contract) return card.can_create_contract ? "create" : null;
   if (contract.remark) return contract.remark.actions.length > 0 ? "remark" : null;
   const may = (action: (typeof contract.actions)[number]) => contract.actions.includes(action);
+  if (contract.signing_refusal === "AGREED_EDITION_OUTSIDE" && may("revise")) return "status";
   // a stalled signature of this viewer keeps the status step plain
   if (!card.awaiting?.signing_approval_id) {
     // sending is the next step of the deal: it goes before «sign for the company» when both are offered

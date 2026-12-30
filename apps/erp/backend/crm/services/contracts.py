@@ -520,6 +520,7 @@ def sign_contract_by_client(
     from django.utils import timezone
 
     from ..models import Contract
+    from .signing_outbound import remark_open
 
     contract = Contract.objects.select_for_update().select_related("deal").get(pk=contract_id)
     if portal_contact is not None:
@@ -533,7 +534,7 @@ def sign_contract_by_client(
         allowed_statuses = {ContractStatusCode.DRAFT, ContractStatusCode.PENDING_CLIENT}
     if contract.status_code not in allowed_statuses:
         return None, "CONTRACT_CLIENT_SIGN_NOT_ALLOWED"
-    if portal_contact is not None and contract.remarks.filter(resolution="").exists():
+    if portal_contact is not None and remark_open(contract):
         return None, "CONTRACT_CLIENT_SIGN_NOT_ALLOWED"  # ДП-1: замечания на согласовании — принять редакцию нельзя
     from integration.services import document_events
 

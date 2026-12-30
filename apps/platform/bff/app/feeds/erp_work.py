@@ -328,6 +328,34 @@ def _contract_step(row: RawRow) -> tuple[QueueItemKind, str, str] | None:
             ),
             tr("КП принято клиентом", "Mijoz TTni qabul qildi", "the client accepted the quote"),
         )
+    if contract.our_turn == "answer_remarks":
+        return (
+            "issue_contract",
+            tr(
+                f"Ответить на замечания клиента по договору {contract.number} по",
+                f"{contract.number} şartnoma böyiça mijoz izohlariga javob beriş:",
+                f"Answer the client's remarks on contract {contract.number} —",
+            ),
+            tr(
+                "замечания клиента ждут нашего ответа",
+                "mijoz izohlari javobimizni kutmoqda",
+                "the client's remarks await our answer",
+            ),
+        )
+    if contract.our_turn == "new_edition":
+        return (
+            "issue_contract",
+            tr(
+                f"Подготовить новую редакцию договора {contract.number} по",
+                f"{contract.number} şartnomaning yangi tahririni tayyorlaş:",
+                f"Prepare a new edition of contract {contract.number} —",
+            ),
+            tr(
+                "правка клиента принята, в тексте договора её нет",
+                "mijoz tahriri qabul qilingan, şartnoma matnida u yöq",
+                "the client's change is accepted and not in the text yet",
+            ),
+        )
     if contract.status == "project" and not contract.sent_to_client:
         # Х-1 и ДОК-10: шаг по факту единой проверки ERP (`send_blocker_code`), не по статусу.
         code = contract.send_blocker_code
@@ -488,6 +516,15 @@ def _contracts_on_my_step(snap: Snapshot, view: View) -> set[str]:
     return _contract_numbers(snap.signing)
 
 
+def held_contract_numbers(snap: Snapshot) -> set[str]:
+    """Contracts where the move is ours (the client spoke): no signature or visa is offered."""
+    return {
+        contract.number
+        for row in _rows(snap.projects_contract)
+        if (contract := row.documents.contract) is not None and contract.our_turn
+    }
+
+
 def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> list[Work]:
     """Договор (сформировать, отправить, выставить в ЭДО, скан, доработать), акт к выпуску
     и открытая претензия: строка открывает карточку проекта."""
@@ -508,12 +545,24 @@ def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> 
         if row.step != "CONTRACT":
             continue
         step = _contract_step(row)
-        if step is None or not wants_work(view, step[0]):
+        if step is None:
+            continue
+        contract = row.documents.contract
+        our_turn = contract.our_turn if contract is not None else None
+        # SIGN-ORDER-2: answering the client is a decision: ERP's list of people rules, not the role
+        if contract is not None and our_turn == "answer_remarks":
+            if not contract.our_turn_mine:
+                continue
+        elif not wants_work(view, step[0]):
             continue
         kind, action, why = step
         project = project_number(row)
-        contract = row.documents.contract
-        if contract is not None and contract.status == "project" and contract.number in mine:
+        if (
+            contract is not None
+            and contract.status == "project"
+            and contract.number in mine
+            and not our_turn
+        ):
             continue
         # my visa is in: the rest is somebody else's move
         if (
@@ -530,7 +579,7 @@ def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> 
         )
         item = QueueItem(
             id=f"project:{row.deal_id}:contract",
-            role_id=role_of(kind),
+            role_id=role_of(kind) or str(view.roles[0].id),
             kind=kind,
             title=f"{action} {project}",
             subtitle=join(client, short(row.title, 70) or None, why),

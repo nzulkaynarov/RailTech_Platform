@@ -45,7 +45,7 @@ ASYNCAPI = yaml.safe_load((EVENTS / "asyncapi.yaml").read_text(encoding="utf-8")
 def test_types_present() -> None:
     domains = {t.domain for t in TYPES}
     assert {"erp", "crm", "identity", "eds"} <= domains
-    assert len([t for t in TYPES if t.domain == "erp"]) == 44
+    assert len([t for t in TYPES if t.domain == "erp"]) == 45
     # + import.parsed (ИМП-1б), import.applied (ИМП-1б-2), import.cancelled (IMP-UNDO),
     # contract.status_changed (D2-5), mail.requested (W18A-P1),
     # letterhead.updated (W18A-P4), FX-4, CHAT-1,
@@ -179,7 +179,7 @@ ERP_EVENTS_CHAT = {"cabinet.message_posted"}
 ERP_EVENTS_PART_CRM = {"partner.client_requested", "partner.client_rejected"}
 
 #: SIGN-4 (ADR-0024): запрос подписания официального коммерческого документа (КП, договор, счёт, акт).
-ERP_EVENTS_SIGN = {"signing.requested"}
+ERP_EVENTS_SIGN = {"signing.requested", "signing.withdrawn"}
 
 #: СУЩ-2.7 (ADR-0028 п. 6): реквизиты компании-контрагента — владелец ERP, CRM держит проекцию у клиента.
 ERP_EVENTS_ENTITIES = {"company.updated", "company.client_role_removed"}
@@ -503,6 +503,7 @@ def test_crm_gets_every_erp_event_except_those_for_eds() -> None:
         "uz.railtech.erp.quote.ready_for_approval.v1",
         "uz.railtech.erp.contract.status_changed.v1",
         "uz.railtech.erp.signing.requested.v1",
+        "uz.railtech.erp.signing.withdrawn.v1",
         "uz.railtech.erp.import.parsed.v1",
         "uz.railtech.erp.import.applied.v1",
         "uz.railtech.erp.import.cancelled.v1",
@@ -541,6 +542,8 @@ def test_eds_subscription_c1() -> None:
         "uz.railtech.erp.deal.lost.v1",
         # SIGN-4: запрос на подписание коммерческого документа ERP (КП, договор, счёт, акт).
         "uz.railtech.erp.signing.requested.v1",
+        # SIGN-ORDER-2: ERP сняла запрос — закрыть его маршрут.
+        "uz.railtech.erp.signing.withdrawn.v1",
         # OBL-1 (PTY-16): снимок человека ERP — проекция для реестра полномочий подписи.
         "uz.railtech.erp.person.upserted.v1",
         # ИМП-1б: итог чтения файла импорта — состояние и проекция типа в реестре импортов.

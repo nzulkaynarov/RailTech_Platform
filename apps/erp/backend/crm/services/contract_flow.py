@@ -177,6 +177,23 @@ def contract_sent_to_client(contract) -> bool:
     return _status_code(contract) != S.DRAFT
 
 
+def _remark_open(contract) -> bool:
+    from .signing_outbound import remark_open
+
+    return remark_open(contract)
+
+
+def _applies(transition: Transition, code: str, contract) -> bool:
+    """From its source statuses; «revise» also starts a new edition once the client's edition is accepted."""
+    if code in transition.sources:
+        return True
+    if transition.action != "revise":
+        return False
+    from .signing_outbound import agreed_outside_the_text
+
+    return agreed_outside_the_text(contract)
+
+
 def allowed_actions(contract, user) -> list:
     """Действия, доступные сейчас ЭТОМУ пользователю: допустимы из текущего статуса и разрешены его правами.
 
@@ -186,7 +203,7 @@ def allowed_actions(contract, user) -> list:
     actions = [
         t.action
         for t in TRANSITIONS.values()
-        if code in t.sources
+        if _applies(t, code, contract)
         and may(user, t.permission)
         and is_staff(user)
         and t.action not in RETIRED_ACTIONS
@@ -195,6 +212,8 @@ def allowed_actions(contract, user) -> list:
     # Х-1 и ДОК-10: «Отправить клиенту» не предлагается, пока отправка ответит 409 (причина — `send_blocker`).
     if "send_to_client" in actions and send_blocker(contract) is not None:
         actions.remove("send_to_client")
+    if "client_agreed" in actions and _remark_open(contract):
+        actions.remove("client_agreed")
     return actions
 
 
@@ -243,7 +262,17 @@ def send_blocker(contract) -> Optional[dict]:
     return None
 
 
-def _drop_company_stamp(contract) -> list:
+def drop_company_signature(contract, *, cause: str, comment: str, reason: str) -> list:
+    """Our signature does not pass to another edition: the signature, the stamp and the open request go together.
+    Returns the fields to save."""
+    contract.manager_signed_at = None
+    contract.manager_signer = None
+    fields = ["manager_signed_at", "manager_signer", *_drop_company_stamp(contract, cause)]
+    _close_open_request(contract, comment, reason=reason)
+    return fields
+
+
+def _drop_company_stamp(contract, cause: str) -> list:
     """Х-1: «Доработать» — новая редакция, подписи компании на ней не остаётся.
 
     Иначе договор, подписанный директором до отправки и отклонённый клиентом, не проходит маршрут заново: «На подпись»
@@ -254,9 +283,9 @@ def _drop_company_stamp(contract) -> list:
     from integration.models import CommercialSigningRequest as Request
 
     if contract.verification_code:
-        revoke_verification(contract.verification_code, "Новая редакция договора")
+        revoke_verification(contract.verification_code, cause)
     Request.objects.filter(kind="contract", object_id=contract.pk, status=Request.Status.SIGNED).update(
-        status=Request.Status.STALE, comment="Новая редакция договора: подпись прежней не переносится."
+        status=Request.Status.STALE, comment=f"{cause}: подпись прежней редакции не переносится."
     )
     contract.verification_code = ""
     contract.signatory_name = ""
@@ -274,14 +303,12 @@ def _drop_company_stamp(contract) -> list:
     ]
 
 
-def _close_open_request(contract) -> None:
-    """The client declined before our signature: EDS closed its route on that status, so nobody would ever answer the open
-    request and «На подпись» would say `ALREADY_REQUESTED` (SIGN-AGAIN-1)."""
-    from integration.models import CommercialSigningRequest as Request
+def _close_open_request(contract, comment: str, *, reason: str) -> None:
+    """The edition on signature is gone: nobody would ever answer the open request and «На подпись» would say
+    `ALREADY_REQUESTED` (SIGN-AGAIN-1)."""
+    from .signing_outbound import withdraw_open_requests
 
-    Request.objects.filter(kind="contract", object_id=contract.pk, status=Request.Status.PENDING).update(
-        status=Request.Status.STALE, comment="Договор возвращён в работу: отправьте его на подпись заново."
-    )
+    withdraw_open_requests(contract, comment=comment, reason=reason)
 
 
 def is_staff(user) -> bool:
@@ -437,7 +464,7 @@ def apply_transition(
     before = _status_code(contract) or ""
     if action == "send_to_client" and before == S.PENDING_CLIENT:
         return _resend(contract, actor, send_token)
-    if before not in transition.sources:
+    if not _applies(transition, before, contract) or (action == "client_agreed" and _remark_open(contract)):
         return None, "CONTRACT_TRANSITION_NOT_ALLOWED"
     if transition.needs_our_signature and not signed_by_us(contract):
         return None, "CONTRACT_OUR_SIGNATURE_REQUIRED"
@@ -482,11 +509,13 @@ def apply_transition(
             fields.append("sheet_snapshot")
             contract.client_signed_at = None
             contract.client_signer = None
-            contract.manager_signed_at = None
-            contract.manager_signer = None
-            fields += ["client_signed_at", "client_signer", "manager_signed_at", "manager_signer"]
-            fields += _drop_company_stamp(contract)
-            _close_open_request(contract)
+            fields += ["client_signed_at", "client_signer"]
+            fields += drop_company_signature(
+                contract,
+                cause="Новая редакция договора",
+                comment="Договор возвращён в работу: отправьте его на подпись заново.",
+                reason="new_edition",
+            )
         elif action == "withdraw":
             # DOC-CANCEL: QR на PDF, который уже у клиента, не должен подтверждать отменённый договор.
             revoke_verification(contract.verification_code, "Договор отменён")

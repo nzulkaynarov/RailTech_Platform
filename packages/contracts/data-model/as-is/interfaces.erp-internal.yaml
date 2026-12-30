@@ -70,7 +70,7 @@ schemas:
       "has_scan": {"description": "Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете", "required": true, "type": "boolean"}
       "sent_to_client": {"description": "Акт передан клиенту через окно «Отправка»", "required": true, "type": "boolean"}
       "can_request_signing": {"description": "Состояние документа позволяет «На подпись» (права — отдельно)", "required": false, "type": "boolean"}
-      "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет", "required": false, "type": "string"}
+      "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет", "required": false, "type": "string"}
       "total": {"allOf": [{"ref": "ProjectMoney"}], "nullable": true, "required": true}
       "issued_at": {"format": "date", "nullable": true, "required": true, "type": "string"}
       "signed_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
@@ -1563,9 +1563,11 @@ schemas:
       "sent_to_client": {"description": "Проект ушёл клиенту на согласование и виден ему в портале", "required": true, "type": "boolean"}
       "send_blocker_code": {"description": "Х-1: пока проект не ушёл клиенту — код причины, по которой его нельзя отправить (визы маршрута подписи); `null` — ничего не мешает (визы Х-1 и правила шаблона ДОК-10 — одна проверка). Открытое множество кодов: см. `send_blocker.code`. Слова и роли — `send_blocker` карточки", "nullable": true, "required": false, "type": "string"}
       "signing_state": {"description": "ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — `visas` (визы маршрута ещё собираются), `on_signature` (визы собраны, ждём подписи уполномоченного), `signed` (подписал), `null` — запроса нет (черновик); «На подпись» повторно не предлагают", "nullable": true, "oneOf": [{"ref": "SigningStateEnum"}, {"ref": "NullEnum"}], "required": false}
+      "our_turn": {"description": "Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая", "nullable": true, "oneOf": [{"ref": "OurTurnEnum"}, {"ref": "NullEnum"}], "required": false}
+      "our_turn_mine": {"description": "Список проектов: замечания клиента ждут ответа именно этого сотрудника (те же люди, что в шапке)", "required": false, "type": "boolean"}
       "signed_by_us": {"description": "КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются, а сервер отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`", "required": false, "type": "boolean"}
       "can_request_signing": {"description": "Состояние документа позволяет «На подпись» (права — отдельно)", "required": false, "type": "boolean"}
-      "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет", "required": false, "type": "string"}
+      "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет", "required": false, "type": "string"}
       "template": {"allOf": [{"ref": "ContractTemplateCard"}], "nullable": true, "required": true}
       "term": {"allOf": [{"ref": "ContractTermCard"}], "description": "Срок: только у подписанного договора", "nullable": true, "required": false}
       "total": {"allOf": [{"ref": "ProjectMoney"}], "nullable": true, "required": true}
@@ -1581,6 +1583,7 @@ schemas:
       "signing_signer": {"description": "ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при `signing_state=signed`; иначе пусто", "required": false, "type": "string"}
       "signing_signed_at": {"description": "ДОГОВОР-ПОДПИСЬ: когда подписала наша сторона (при `signing_state=signed`, любой порядок с согласованием клиента); иначе `null`", "format": "date-time", "nullable": true, "required": false, "type": "string"}
       "remark": {"allOf": [{"ref": "RemarkCard"}], "description": "ДП-1: замечания контрагента на согласовании; `null` — их нет", "nullable": true, "required": false}
+      "agreed_remark": {"allOf": [{"ref": "RemarkCard"}], "description": "SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего", "nullable": true, "required": false}
       "record_actions": {"description": "КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента и есть право `contract.manage`", "items": {"ref": "ContractCardRecordActionsEnum"}, "required": false, "type": "array"}
       "original_actions": {"description": "OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`", "items": {"ref": "OriginalActionsEnum"}, "required": false, "type": "array"}
       "paper_original": {"allOf": [{"ref": "PaperOriginalCard"}], "description": "OBL-1: что внесено на бумаге (подписант, дата, кто внёс, «визы не собирались»); `null` — оригинал не вносили", "nullable": true, "required": false}
@@ -1687,6 +1690,8 @@ schemas:
       "sent_to_client": {"description": "Проект ушёл клиенту на согласование и виден ему в портале", "required": true, "type": "boolean"}
       "send_blocker_code": {"description": "Х-1: пока проект не ушёл клиенту — код причины, по которой его нельзя отправить (визы маршрута подписи); `null` — ничего не мешает (визы Х-1 и правила шаблона ДОК-10 — одна проверка). Открытое множество кодов: см. `send_blocker.code`. Слова и роли — `send_blocker` карточки", "nullable": true, "required": false, "type": "string"}
       "signing_state": {"description": "ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — `visas` (визы маршрута ещё собираются), `on_signature` (визы собраны, ждём подписи уполномоченного), `signed` (подписал), `null` — запроса нет (черновик); «На подпись» повторно не предлагают", "nullable": true, "oneOf": [{"ref": "SigningStateEnum"}, {"ref": "NullEnum"}], "required": false}
+      "our_turn": {"description": "Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая", "nullable": true, "oneOf": [{"ref": "OurTurnEnum"}, {"ref": "NullEnum"}], "required": false}
+      "our_turn_mine": {"description": "Список проектов: замечания клиента ждут ответа именно этого сотрудника (те же люди, что в шапке)", "required": false, "type": "boolean"}
       "signed_by_us": {"description": "КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются, а сервер отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`", "required": false, "type": "boolean"}
   "ContractRemarkDecideInRequest":
     used_by: {"request": ["crm_contracts_remark_decide_create"], "response": []}
@@ -4126,7 +4131,7 @@ schemas:
       "actions": {"description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`", "items": {"ref": "DocumentCancelActionEnum"}, "required": false, "type": "array"}
       "can_send": {"description": "Выставленный счёт этот сотрудник может отправить клиенту (право `finance.invoice`)", "required": true, "type": "boolean"}
       "can_request_signing": {"description": "Состояние документа позволяет «На подпись» (права — отдельно)", "required": false, "type": "boolean"}
-      "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет", "required": false, "type": "string"}
+      "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет", "required": false, "type": "string"}
   "InvoiceItem":
     used_by: {"request": [], "response": ["crm_invoices_cancel_create", "crm_invoices_create_manual_create", "crm_invoices_download_pdf_retrieve", "crm_invoices_generate_act_create", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_list", "crm_invoices_partial_update", "crm_invoices_request_signing_create", "crm_invoices_retrieve", "crm_invoices_send_create", "crm_invoices_signing_status_retrieve", "crm_invoices_update"]}
     meta: {"type": "object"}
@@ -4762,6 +4767,9 @@ schemas:
   "OriginalActionsEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
     meta: {"description": "* `record_original` - record_original", "enum": ["record_original"], "type": "string"}
+  "OurTurnEnum":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
+    meta: {"description": "* `answer_remarks` - answer_remarks", "enum": ["answer_remarks", "new_edition"], "type": "string"}
   "OutboxRecipient":
     used_by: {"request": [], "response": ["crm_acts_send_window_retrieve", "crm_contracts_send_window_retrieve", "crm_invoices_act_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
     meta: {"type": "object"}
@@ -6219,7 +6227,7 @@ schemas:
       "mark_delivery": {"allOf": [{"ref": "ClientReceives"}], "description": "Отметка «Доставлено».", "nullable": true, "required": true}
       "change_delivery_term": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
       "client_agreed": {"allOf": [{"ref": "ClientReceives"}], "description": "«Клиент согласен», когда наша подпись уже стоит: отметка «ждёт вашей подписи».", "nullable": true, "required": true}
-      "remark_sign": {"allOf": [{"ref": "ClientReceives"}], "description": "Принятие редакции клиента при нашей подписи: отметка «ждёт вашей подписи».", "nullable": true, "required": true}
+      "remark_sign": {"allOf": [{"ref": "ClientReceives"}], "description": "Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`.", "nullable": true, "required": true}
       "request_signing": {"allOf": [{"ref": "ClientReceives"}], "description": "«На подпись»: отметка «ждёт вашей подписи» появится после нашей подписи.", "nullable": true, "required": true}
       "record_original": {"allOf": [{"ref": "ClientReceives"}], "description": "«Внести подписанный оригинал»: отметка «договор подписан».", "nullable": true, "required": true}
   "ProjectContractStatusEnum":

@@ -21,7 +21,7 @@ from typing import Any
 from urllib.parse import quote
 
 from app.feeds.bot_reasons import bot_reason
-from app.feeds.erp_work import calc_rows, invoice_rows, project_rows
+from app.feeds.erp_work import calc_rows, held_contract_numbers, invoice_rows, project_rows
 from app.feeds.feed import Feed
 from app.feeds.lang import SIGNING_NOUN, signing_title, tr
 from app.feeds.models import (
@@ -804,6 +804,7 @@ def signing_rows(snap: Snapshot, user_id: int, now: datetime, view: View) -> lis
         return []
     out: list[Row] = []
     seen: set[str] = set()
+    held = held_contract_numbers(snap)
     for route in snap.signing or []:
         # SIGN-DEPUTY-1: while I am covered, my visa row is the deputy's (EDS says so)
         if route.get("handed_to_deputy") is True and _acting(route) is None:
@@ -818,6 +819,8 @@ def signing_rows(snap: Snapshot, user_id: int, now: datetime, view: View) -> lis
         kind = _text(obj.get("signing_kind"))
         step = _dict(route.get("current_step"))
         permission = _text(_dict(step.get("assignee")).get("permission"))
+        if kind == "contract" and number in held:
+            continue
         if (
             not isinstance(route_id, str)
             or route_id in seen

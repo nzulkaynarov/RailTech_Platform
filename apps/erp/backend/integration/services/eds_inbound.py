@@ -260,6 +260,42 @@ def _record_late_answer(kind: str, doc: Any, number: str, decision: str, version
     )
 
 
+def _hold_for_remark(request: Any, doc: Any, label: str, now: Any) -> None:
+    """A signature arrived while the client's remark is undecided: it is not applied, and the request is closed so that
+    the document can be sent again once the remark is decided."""
+    request.status, request.decided_at = request.Status.STALE, now
+    request.comment = "Открыты замечания клиента: подпись не применена. После решения отправьте на подпись заново."
+    request.save(update_fields=["status", "comment", "decided_at"])
+    calc_tasks.deal_log(
+        doc.deal,
+        "Подпись не применена: открыты замечания клиента",
+        f"договор {doc.number}: сначала решите по замечаниям",
+        event_code="contract.signature_held",
+        event_params={"object_id": doc.pk, "number": doc.number},
+        level="WARNING",
+    )
+    _notify_author(request, f"Подпись не применена: {label}", request.comment)
+
+
+def _log_our_signature(doc: Any, signer: dict[str, Any], name: str, position: str) -> None:
+    """The project history shows our signature whichever way it came (`contract_templates.sign_by_company`)."""
+    from accounts.models import CustomUser
+    from crm.models import ActivityLog
+
+    crm_user_id = signer.get("crm_user_id")
+    ActivityLog.objects.create(
+        action="Договор подписан от компании",
+        detail=f"Договор {doc.number} / сделка #{doc.deal_id}",
+        event_code="contract.signed_by_us",
+        event_params={"number": doc.number, "deal_id": doc.deal_id, "signer_name": name, "signer_position": position},
+        entity_type="contract",
+        entity_id=doc.pk,
+        deal=doc.deal,
+        company_id=doc.deal.company_id,
+        user=CustomUser.objects.filter(crm_user_mapping__crm_user_id=crm_user_id).first() if crm_user_id else None,
+    )
+
+
 def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None) -> Outcome:
     """`signing.decided` (SIGN-4, FX-10): итог подписи коммерческого документа в EDS.
 
@@ -271,7 +307,7 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
     from portal.models import PortalDocumentVerification
 
     from core.tenant import own_company
-    from crm.services.signing_outbound import edition_of, fingerprint, returned_to_work
+    from crm.services.signing_outbound import edition_of, fingerprint, remark_open, returned_to_work
 
     obj = data.get("object") or {}
     kind = obj.get("kind")
@@ -321,6 +357,9 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
             request.comment = "Документ не найден."
             request.save(update_fields=["status", "comment", "decided_at"])
             return Outcome(False, f"{kind}_not_found")
+        if kind == "contract" and remark_open(doc):
+            _hold_for_remark(request, doc, label, now)
+            return Outcome(True, "remark_open")
         if fingerprint(kind, doc) != request.fingerprint:
             request.status, request.decided_at = Request.Status.STALE, now
             request.comment = "Документ изменён после отправки на подпись. Отправьте его заново."
@@ -354,6 +393,7 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
             doc.manager_signed_at = signed_at
             fields.append("manager_signed_at")
             save_issue(doc, fields)
+            _log_our_signature(doc, signer, signer_name, signer_position)
         else:
             doc.save(update_fields=fields)
         _render_signed_pdf(kind, doc)

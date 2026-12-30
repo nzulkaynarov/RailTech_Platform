@@ -40,7 +40,8 @@ class ProjectClientReceivesSerializer(serializers.Serializer):
         allow_null=True, help_text="«Клиент согласен», когда наша подпись уже стоит: отметка «ждёт вашей подписи»."
     )
     remark_sign = ClientReceivesSerializer(
-        allow_null=True, help_text="Принятие редакции клиента при нашей подписи: отметка «ждёт вашей подписи»."
+        allow_null=True,
+        help_text="Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`.",
     )
     request_signing = ClientReceivesSerializer(
         allow_null=True, help_text="«На подпись»: отметка «ждёт вашей подписи» появится после нашей подписи."

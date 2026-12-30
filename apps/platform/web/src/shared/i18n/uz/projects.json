@@ -52,7 +52,9 @@
     "awaiting_payment": "Tölov kutilmoqda",
     "fulfilling": "Bajarilmoqda",
     "awaiting_acceptance": "Dalolatnomani qabul qiliş kutilmoqda",
-    "done": "Bajarildi"
+    "done": "Bajarildi",
+    "answer_remarks": "Mijoz izohlari: javob bizdan",
+    "new_edition": "Şartnomaning yangi tahriri kerak"
   },
   "status": {
     "quote": {
@@ -129,6 +131,9 @@
       "signAfterIssue": "«Imzoga» — hisob «Moliya»da rasmiylaştirilgandan keyin",
       "signAfterReissue": "«Imzoga» — dalolatnoma qayta rasmiylaştirilgandan keyin",
       "onSignature": "Imzoda turibdi",
+      "remarkOpen": "Avval mijozning izohlari böyiça qaror qiling",
+      "agreedOutside": "Mijozning qabul qilingan tahriri şartnoma matnida yöq: yangi tahrir tayyorlang yoki imzolangan asl nusxani kiriting.",
+      "agreedOutsideBy": "Yangi tahrirni tayyorlaydi: {{names}}.",
       "alreadySigned": "Imzolangan",
       "invoiceCount": "hisoblar: {{count}}",
       "openContract": "Şartnoma",
@@ -334,7 +339,9 @@
         "deviation": "Kutilmoqda: «Huquq» egasining çetlaniş böyiça qarori",
         "send_to_client": "Kutilmoqda: şartnomani mijozga yuboriş",
         "client": "Kutilmoqda: mijozning roziligi",
-        "mark_signed": "Kutilmoqda: mijoz imzolagan skan"
+        "mark_signed": "Kutilmoqda: mijoz imzolagan skan",
+        "answer_remarks": "Kutilmoqda: mijoz izohlariga javobimiz",
+        "new_edition": "Kutilmoqda: şartnomaning yangi tahriri"
       },
       "withWho": "{{what}} — {{names}}",
       "signBy": "Imzo kutilmoqda: {{names}}",
@@ -362,6 +369,8 @@
       "signed": "Şartnoma imzolandi",
       "signed_client": "Mijoz şartnomani kelişdi",
       "signed_manager": "Şartnomani kompaniya imzoladi",
+      "signed_by_us": "Şartnomani kompaniya imzoladi",
+      "signature_held": "Imzo qöllanmadi: mijozning izohlari oçiq",
       "cancelled": "Şartnoma bekor qilindi",
       "marked_signed": "Şartnoma imzolangan deb belgilandi",
       "remark_received": "Kontragent izohlari olindi",
@@ -427,6 +436,7 @@
       "atClientSigned": "Biz imzoladik. Mijoz kelişuvi kutilmoqda.",
       "agreedSignedOurs": "Tahrirni mijoz kelişdi, bizning imzomiz bor. Mijoz imzosi kutilmoqda: imzolangaç, mijoz imzolagan skanni kiriting.",
       "atClientUnreached": "Mijozga yuborilmadi: e-mail yöq.",
+      "agreedOutside": "Mijozning tahriri qabul qilindi.",
       "client_agreed": "Bizning imzomiz kutilmoqda.",
       "issued_at_operator": "Bizning imzomiz kutilmoqda.",
       "signed": "Şartnoma imzolangan.",
@@ -443,6 +453,7 @@
       "mark_issued": "Imzoga qöyiş",
       "attach_scan": "Belgilaş: imzolandi",
       "reject": "Mijoz şartnomani rad etdi…",
+      "prepare_edition": "Yangi tahrir tayyorlaş",
       "revise": "Loyihaga qaytariş",
       "mark_signed": "Belgilaş: imzolandi",
       "withdraw": "Şartnomani bekor qiliş…"
@@ -481,6 +492,7 @@
       "mark_issued": "Belgilandi: şartnoma imzoga qöyildi.",
       "attach_scan": "Şartnoma imzolandi, skan saqlandi.",
       "reject": "Rad etiş yozildi.",
+      "prepare_edition": "Yangi tahrir loyihada.",
       "revise": "Loyiha işga qaytarildi.",
       "sign_ours": "Şartnoma kompaniya nomidan imzolandi.",
       "request_deviation": "Ariza «Huquq» egasiga yuborildi.",
@@ -595,6 +607,7 @@
       }
     },
     "remark": {
+      "agreedTitle": "Mijozning qabul qilingan tahriri",
       "title": "Kontragent izohlari",
       "counterparty": "Kontragent",
       "from": "{{name}} · {{edition}}-tahrir · {{date}}",
@@ -867,6 +880,8 @@
     "invoice_line_invalid": "Summani tekşiring: u noldan katta bölişi kerak.",
     "contract_remark_not_allowed": "Şartnoma hozir mijozda emas. Sahifani yangilang.",
     "remark_open": "Mijozning oldingi izohlari hali kelişilmoqda.",
+    "contract_remark_open": "Mijoz izohlar yubordi: avval ular böyiça qaror qiling.",
+    "agreed_edition_outside": "Mijozning qabul qilingan tahriri şartnoma matnida yöq: imzolangan asl nusxani kiriting yoki yangi tahrir tayyorlang.",
     "term_notice_passed": "Uzaytirişdan voz keçiş muddati çiqdi.",
     "term_already_declined": "Uzaytirişdan allaqaçon voz keçilgan.",
     "term_not_auto_renewing": "Şartnoma özi uzaytirilmaydi: voz keçadigan narsa yöq.",

@@ -16,7 +16,7 @@ from crm.serializers.client_receives import ProjectClientReceivesSerializer
 CAN_REQUEST_SIGNING_HELP = "Состояние документа позволяет «На подпись» (права — отдельно)"
 SIGNING_REFUSAL_HELP = (
     "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, "
-    "`DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет"
+    "`DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
 )
 CONTRACT_WORDS = ["project", "client_agreed", "issued_at_operator", "signed", "rejected", "cancelled"]
 INVOICE_WORDS = ["to_issue", "issued", "partial", "paid", "overdue", "cancelled"]
@@ -97,6 +97,16 @@ class ContractRefSerializer(serializers.Serializer):
             "маршрута ещё собираются), `on_signature` (визы собраны, ждём подписи уполномоченного), `signed` (подписал), "
             "`null` — запроса нет (черновик); «На подпись» повторно не предлагают"
         ),
+    )
+    our_turn = serializers.ChoiceField(
+        choices=["answer_remarks", "new_edition"],
+        allow_null=True,
+        required=False,
+        help_text="Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая",
+    )
+    our_turn_mine = serializers.BooleanField(
+        required=False,
+        help_text="Список проектов: замечания клиента ждут ответа именно этого сотрудника (те же люди, что в шапке)",
     )
     signed_by_us = serializers.BooleanField(
         required=False,
@@ -433,6 +443,11 @@ class ContractCardSerializer(ContractRefSerializer):
     )
     remark = RemarkCardSerializer(
         allow_null=True, required=False, help_text="ДП-1: замечания контрагента на согласовании; `null` — их нет"
+    )
+    agreed_remark = RemarkCardSerializer(
+        allow_null=True,
+        required=False,
+        help_text="SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего",
     )
     record_actions = serializers.ListField(
         child=serializers.ChoiceField(choices=["record_remark"]),

@@ -91,8 +91,28 @@ def open_remark(contract) -> Optional[ContractRemark]:
 
 
 def edition_of(contract) -> int:
-    """Номер нашей редакции для контрагента: первая, плюс по одной на каждый наш встречный ответ."""
-    return 1 + contract.remarks.filter(resolution=ContractRemark.COUNTERED).count()
+    """Номер нашей редакции для контрагента: первая, плюс по одной на каждые решённые замечания — наш встречный ответ или
+    принятую редакцию клиента (после неё договор идёт клиенту только новой редакцией)."""
+    return 1 + contract.remarks.exclude(resolution="").count()
+
+
+def agreed_remark(contract) -> Optional[ContractRemark]:
+    """The accepted remark the new edition is made from: it is the latest one, and the contract has not gone to the
+    client since."""
+    from .signing_outbound import agreed_outside_the_text
+
+    if contract.status_code != S.DRAFT and not agreed_outside_the_text(contract):
+        return None
+    remark = contract.remarks.order_by("-created_at", "-id").first()
+    if remark is None or remark.resolution != ContractRemark.ACCEPTED:
+        return None
+    sent = ActivityLog.objects.filter(
+        entity_type="contract",
+        entity_id=contract.pk,
+        event_code="contract.sent_to_client",
+        timestamp__gt=remark.resolved_at,
+    )
+    return None if sent.exists() else remark
 
 
 def tally(remark) -> dict:
@@ -420,9 +440,10 @@ def _accept(contract, remark, actor) -> None:
     """Принята редакция контрагента: договор «Согласован» (у нас «Ожидает подписания»), клиент видит «выставим на подпись»."""
     from notifications.services import notify_user
 
+    from ..tasks import render_document_pdf
     from . import contract_flow
     from .contracts import _contract_seller_recipient
-    from .documents.contract_sheet import save_issue
+    from .documents.contract_sheet import save_issue, unsign_sheet
 
     now = timezone.now()
     remark.resolution = ContractRemark.ACCEPTED
@@ -431,7 +452,19 @@ def _accept(contract, remark, actor) -> None:
     remark.save(update_fields=["resolution", "resolved_at", "resolved_by"])
     contract.status = contract_flow._status_row(S.PENDING_MANAGER)
     contract.client_signed_at = now
-    save_issue(contract, ["status", "client_signed_at", "updated_at"])
+    fields = ["status", "client_signed_at", "updated_at"]
+    signed = contract_flow.signed_by_us(contract)
+    fields += contract_flow.drop_company_signature(
+        contract,
+        cause="Принята редакция клиента",
+        comment="Принята редакция клиента: запрос подписи прежней редакции закрыт.",
+        reason="client_edition_accepted",
+    )
+    if signed:
+        unsign_sheet(contract)
+        fields.append("sheet_snapshot")
+        transaction.on_commit(lambda: render_document_pdf.delay("contract", contract.pk))
+    save_issue(contract, fields)
     _journal(contract, actor, "contract.remark_accepted", "Принята редакция контрагента", file=bool(remark.file))
     from portal.services import notice_sources
 
@@ -444,7 +477,10 @@ def _accept(contract, remark, actor) -> None:
         notify_user(
             user=recipient,
             title=f"Договор {contract.number} ожидает подписания",
-            message="Принята редакция контрагента. Когда договор будет подписан, отметьте это в карточке.",
+            message=(
+                "Принята редакция контрагента. Когда обе стороны её подпишут, внесите подписанный оригинал "
+                "в карточке или подготовьте новую редакцию."
+            ),
             link=_link(contract),
             deal=contract.deal,
             type_code="INFO",

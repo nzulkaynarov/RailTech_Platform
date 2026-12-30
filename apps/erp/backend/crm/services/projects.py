@@ -356,6 +356,7 @@ def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: 
     qs = _apply_sql_filters(project_queryset(), filters, user)[:SCAN_LIMIT]
     rows = []
     may_close = ClaimClosers(user)
+    answerers = None
     for deal in qs:
         item = project_row(deal)
         if filters.step and item["step"] != filters.step:
@@ -365,6 +366,12 @@ def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: 
         # CLAIM-LATE-2: an open claim is a task only of a person who can close it
         if filters.open_claim and not may_close(deal):
             continue
+        contract = item["documents"]["contract"]
+        if contract and contract["our_turn"] == "answer_remarks":
+            # the same people the project header names for this step
+            if answerers is None:
+                answerers = {p["id"] for p in _people(_STEP_PERMISSION["answer_remarks"])}
+            contract["our_turn_mine"] = user.pk in answerers
         rows.append(item)
     rows = sort_rows(rows, ordering)
     return rows[offset : offset + limit], len(rows)
@@ -406,6 +413,7 @@ def _contract_ref(contract, *, with_signing: bool = False) -> Optional[dict]:
         ),
         # КОНТРАКТ-РОЛИ: наша подпись стоит — только после неё «Отметить: подписан» и скан имеют смысл
         "signed_by_us": contract_flow.signed_by_us(contract),
+        "our_turn": signing_outbound.our_turn(contract),
     }
 
 
@@ -601,6 +609,7 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         "template": _contract_template_card(contract, user),
         "term": contract_term.term_card(contract, user),
         "remark": _remark_card(contract, user),
+        "agreed_remark": _agreed_remark_card(contract),
         "record_actions": _record_actions(contract, user),
         # OBL-1: «Внести подписанный оригинал» и что уже внесено на бумаге.
         "original_actions": contract_original.actions_for(contract, user),
@@ -678,6 +687,46 @@ def _remark_card(contract, user) -> Optional[dict]:
     # Решающий голос закрывает замечания в любой момент: кто-то может так и не ответить (ДП-1)
     if user is not None and contract_flow.is_staff(user) and contract_flow.may(user, remarks.DECIDE_PERMISSION):
         actions.append("decide")
+    return {
+        **_remark_facts(remark),
+        "votes": _remark_votes(tally),
+        "awaiting": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in remarks.told(waiting)],
+        "deciders": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in remarks.told(deciders)],
+        "dispute": dispute,
+        "actions": actions,
+    }
+
+
+def _agreed_remark_card(contract) -> Optional[dict]:
+    """The accepted client edition a new one is made from: the same card, nothing left to answer."""
+    from . import contract_remarks as remarks
+
+    remark = remarks.agreed_remark(contract)
+    if remark is None:
+        return None
+    return {
+        **_remark_facts(remark),
+        "votes": _remark_votes(remarks.tally(remark)),
+        "awaiting": [],
+        "deciders": [],
+        "dispute": False,
+        "actions": [],
+    }
+
+
+def _remark_votes(tally: dict) -> list:
+    return [
+        {
+            "user": {"id": v.user_id, "name": v.user.get_full_name() or v.user.get_username()},
+            "agree": v.agree,
+            "comment": v.comment,
+            "at": v.created_at,
+        }
+        for v in tally["votes"]
+    ]
+
+
+def _remark_facts(remark) -> dict:
     summary = {
         "changed": [],
         "added": [],
@@ -697,19 +746,6 @@ def _remark_card(contract, user) -> Optional[dict]:
         "has_file": bool(remark.file),
         "summary": summary,
         "items": remark.items or [],
-        "votes": [
-            {
-                "user": {"id": v.user_id, "name": v.user.get_full_name() or v.user.get_username()},
-                "agree": v.agree,
-                "comment": v.comment,
-                "at": v.created_at,
-            }
-            for v in tally["votes"]
-        ],
-        "awaiting": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in remarks.told(waiting)],
-        "deciders": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in remarks.told(deciders)],
-        "dispute": dispute,
-        "actions": actions,
         "on_behalf": on_behalf_source(remark.source, remark.source_person, remark.occurred_on, remark.recorded_by),
     }
 
@@ -1057,9 +1093,13 @@ def awaiting_step(contract) -> Optional[str]:
     """Чего ждёт сделка по договору (одно слово шага, из фактов договора): `request_signing` (отправить на визы),
     `visas`, `sign` (подпись уполномоченного, реестр полномочий EDS), `sign_ours` (наша подпись до отправки по правилу
     компании), `deviation` (решение «Права» по отступлению), `send_to_client`, `client` (согласие клиента),
+    `answer_remarks` (замечания клиента открыты), `new_edition` (редакция клиента принята, нужна новая),
     `mark_signed` (наша подпись есть, отметить подпись клиента); `None` — договор подписан, закрыт или не создан."""
     if contract is None:
         return None
+    turn = signing_outbound.our_turn(contract)
+    if turn is not None:
+        return turn
     code = contract.status_code
     if code == ContractStatusCode.DRAFT:
         return _draft_step(contract)
@@ -1076,6 +1116,8 @@ def awaiting_step(contract) -> Optional[str]:
 _STEP_PERMISSION = {
     "request_signing": "contract.manage",
     "send_to_client": "contract.manage",
+    "answer_remarks": "contract.sign",  # contract_remarks.DECIDE_PERMISSION
+    "new_edition": "contract.manage",
     "mark_signed": "contract.sign",
     "sign_ours": "contract.sign",
     "deviation": "contract.approve_template",
@@ -1207,14 +1249,8 @@ def _cabinet_marks(contract, card: dict, of) -> dict:
     out: dict = {}
     if contract_flow.signed_by_us(contract):
         # Наша подпись уже стоит: согласие клиента (или принятая редакция) сразу ставит договор на его подпись.
-        waits = []
         if "client_agreed" in card["actions"]:
-            waits.append("client_agreed")
-        if of(card, "remark"):
-            waits.append("remark_sign")
-        if waits:
-            mark = am.describe_contract_mark("contract_your_signature", contract)
-            out.update({key: mark for key in waits})
+            out["client_agreed"] = am.describe_contract_mark("contract_your_signature", contract)
     elif card.get("signing_state") in ("visas", "on_signature") or (
         card.get("can_request_signing") and our_signature_sends_mark(contract)
     ):

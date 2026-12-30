@@ -52,7 +52,9 @@
     "awaiting_payment": "Awaiting payment",
     "fulfilling": "In progress",
     "awaiting_acceptance": "Awaiting acceptance of the act",
-    "done": "Completed"
+    "done": "Completed",
+    "answer_remarks": "Client remarks: we are to answer",
+    "new_edition": "A new contract edition is needed"
   },
   "status": {
     "quote": {
@@ -129,6 +131,9 @@
       "signAfterIssue": "“For signature” appears once the invoice is issued in Finance",
       "signAfterReissue": "“For signature” appears once the act is issued again",
       "onSignature": "Already waiting for signature",
+      "remarkOpen": "Decide on the client's remarks first",
+      "agreedOutside": "The accepted client edition is not in the contract text: prepare a new edition or add the signed original.",
+      "agreedOutsideBy": "A new edition is prepared by: {{names}}.",
       "alreadySigned": "Already signed",
       "invoiceCount": "invoices: {{count}}",
       "openContract": "Contract",
@@ -334,7 +339,9 @@
         "deviation": "Waiting: the decision on the deviation",
         "send_to_client": "Waiting: send the contract to the client",
         "client": "Waiting: the client's agreement",
-        "mark_signed": "Waiting: the scan signed by the client"
+        "mark_signed": "Waiting: the scan signed by the client",
+        "answer_remarks": "Waiting: our answer to the client's remarks",
+        "new_edition": "Waiting: a new contract edition"
       },
       "withWho": "{{what}} — {{names}}",
       "signBy": "Waiting for the signature: {{names}}",
@@ -362,6 +369,8 @@
       "signed": "Contract signed",
       "signed_client": "Client agreed to the contract",
       "signed_manager": "Contract signed by the company",
+      "signed_by_us": "Contract signed by the company",
+      "signature_held": "Signature not applied: the client's remarks are open",
       "cancelled": "Contract cancelled",
       "marked_signed": "Contract marked as signed",
       "remark_received": "Counterparty remarks received",
@@ -427,6 +436,7 @@
       "atClientSigned": "Signed by us. Awaiting the client's agreement.",
       "agreedSignedOurs": "The client agreed the wording and our signature is already in. Awaiting the client's signature: enter the scan signed by the client.",
       "atClientUnreached": "Not sent to the client: no e-mail.",
+      "agreedOutside": "The client's edition is accepted.",
       "client_agreed": "Awaiting our signature.",
       "issued_at_operator": "Awaiting our signature.",
       "signed": "The contract is signed.",
@@ -443,6 +453,7 @@
       "mark_issued": "Issue for signature",
       "attach_scan": "Mark as signed",
       "reject": "Client rejected the contract…",
+      "prepare_edition": "Prepare a new edition",
       "revise": "Return to draft",
       "mark_signed": "Mark as signed",
       "withdraw": "Cancel the contract…"
@@ -481,6 +492,7 @@
       "mark_issued": "Marked: the contract is issued for signature.",
       "attach_scan": "The contract is signed, the scan is stored.",
       "reject": "Rejection recorded.",
+      "prepare_edition": "The new edition is a draft now.",
       "revise": "Draft returned to work.",
       "sign_ours": "The contract is signed for the company.",
       "request_deviation": "The request went to the Legal holder.",
@@ -595,6 +607,7 @@
       }
     },
     "remark": {
+      "agreedTitle": "The client's accepted edition",
       "title": "Counterparty remarks",
       "counterparty": "Counterparty",
       "from": "{{name}} · edition {{edition}} · {{date}}",
@@ -867,6 +880,8 @@
     "invoice_line_invalid": "Check the amount: it must be above zero.",
     "contract_remark_not_allowed": "The contract is not with the client now. Refresh the page.",
     "remark_open": "The client's earlier remarks are still being reviewed.",
+    "contract_remark_open": "The client sent remarks: decide on them first.",
+    "agreed_edition_outside": "The accepted client edition is not in the contract text: add the signed original or make a new edition.",
     "term_notice_passed": "The deadline to decline the renewal has passed.",
     "term_already_declined": "The renewal is already declined.",
     "term_not_auto_renewing": "The contract does not renew by itself: there is nothing to decline.",

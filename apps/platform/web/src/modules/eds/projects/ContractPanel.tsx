@@ -60,6 +60,8 @@ function primaryOf(
       return pick("send_to_client"); // ДОК-10: ERP не отдаёт действие, пока договору по шаблону что-то мешает
     case "client_agreed":
     case "issued_at_operator":
+      // SIGN-ORDER-2: принята редакция клиента — прежний текст не подписывают, выход — новая редакция
+      if (contract.signing_refusal === "AGREED_EDITION_OUTSIDE") return pick("revise");
       return null; // «Ожидает подписания»: подпись вносит одно окно — «Внести подписанный оригинал» (OBL-PAPER-FIX)
     case "rejected":
       return pick("revise");
@@ -166,6 +168,7 @@ function ContractBody({
   onSend: () => void;
 }) {
   const { t } = useTranslation("projects");
+  const { t: tc } = useTranslation("capabilities");
   const isMain = useIsMain();
   const failedText = useFailedText();
   const { date } = useFormat();
@@ -209,6 +212,9 @@ function ContractBody({
 
   const allowed = contract.actions;
   const primary = primaryOf(card, allowed);
+  const agreedOutside = contract.signing_refusal === "AGREED_EDITION_OUTSIDE";
+  // тот же переход `revise`, что после отказа клиента, но здесь он называется по смыслу
+  const primaryWord = primary === "revise" && agreedOutside ? "prepare_edition" : primary;
   const may = (action: ProjectContractActionsItem) => allowed.includes(action);
   const send = (
     action: Action,
@@ -231,7 +237,7 @@ function ContractBody({
       { ref, data: { action, ...extra } },
       {
         onSuccess: (next) => {
-          done(next, action);
+          done(next, action === "revise" && agreedOutside ? "prepare_edition" : action);
         },
       },
     );
@@ -242,7 +248,7 @@ function ContractBody({
       <form
         key={primary}
         className="pf-fp-form pf-fp-column"
-        aria-label={t(`contract.action.${primary}`)}
+        aria-label={t(`contract.action.${primaryWord ?? primary}`)}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -286,7 +292,7 @@ function ContractBody({
             loading={pending === primary && !rejecting && !withdrawing}
             disabled={busy}
           >
-            {t(`contract.action.${primary}`)}
+            {t(`contract.action.${primaryWord ?? primary}`)}
           </Button>
         </ActionRow>
       </form>
@@ -303,9 +309,11 @@ function ContractBody({
   const stateNote =
     stateKey === "projectVisas" && contract.send_blocker && !contract.sent_to_client
       ? null
-      : stateKey === "projectSigned" && contract.signing_signer
-        ? t("contract.state.projectSignedBy", { signer: contract.signing_signer })
-        : t(`contract.state.${stateKey}`);
+      : contract.signing_refusal === "AGREED_EDITION_OUTSIDE"
+        ? t("contract.state.agreedOutside")
+        : stateKey === "projectSigned" && contract.signing_signer
+          ? t("contract.state.projectSignedBy", { signer: contract.signing_signer })
+          : t(`contract.state.${stateKey}`);
   return (
     <div className={`pf-dec-panel pf-dec--${variant}`}>
       <section
@@ -452,6 +460,30 @@ function ContractBody({
           }
         />
       ) : null}
+      {contract.agreed_remark ? (
+        <RemarkBlock
+          agreed
+          remark={contract.agreed_remark}
+          receives={card.client_receives}
+          busy={busy}
+          pending={pending}
+          error={null}
+          send={() => undefined}
+          fileHref={
+            contract.agreed_remark.has_file ? (
+              <FileLinks
+                items={[
+                  {
+                    url: fileUrl(objectId, "contract", contract.id, "remark"),
+                    label: t("contract.files.remark", { name: contract.agreed_remark.file_name }),
+                    name: contract.agreed_remark.file_name || `${contract.number}-remark`,
+                  },
+                ]}
+              />
+            ) : null
+          }
+        />
+      ) : null}
       {/* КЛИЕНТ-ЗАМЕЧАНИЯ: клиент без Кабинета сообщил замечания — их записывает сотрудник со слов */}
       {contract.record_actions?.includes("record_remark") ? (
         <ClientRecordToggle
@@ -461,6 +493,15 @@ function ContractBody({
             done(next, "record_remark");
           }}
         />
+      ) : null}
+      {/* SIGN-ORDER-2: что делать с принятой редакцией; кому новая редакция недоступна — кто её готовит */}
+      {agreedOutside ? (
+        <span className="pf-hint">
+          {t("card.documents.agreedOutside")}
+          {may("revise") || card.who_can.request_signing.length === 0
+            ? null
+            : ` ${t("card.documents.agreedOutsideBy", { names: holderNames(tc, card.who_can.request_signing) })}`}
+        </span>
       ) : null}
       {primaryBlock}
       {/* Следующий шаг формой — отдельным блоком, оригинал и отмена за линией: разная ширина не читается одной стопкой */}

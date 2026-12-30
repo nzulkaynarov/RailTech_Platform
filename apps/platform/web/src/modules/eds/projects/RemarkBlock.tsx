@@ -59,6 +59,7 @@ export function RemarkBlock({
   error,
   send,
   receives,
+  agreed = false,
 }: {
   remark: ProjectContractRemark;
   fileHref: ReactNode;
@@ -68,6 +69,8 @@ export function RemarkBlock({
   send: Send;
   /** Что уйдёт клиенту — у той кнопки, которая это отправляет */
   receives: ProjectCard["client_receives"];
+  /** Принятая редакция клиента, по которой готовится новая: читать, отвечать нечего */
+  agreed?: boolean;
 }) {
   const { t } = useTranslation("projects");
   const { me } = useAuth();
@@ -91,11 +94,11 @@ export function RemarkBlock({
   return (
     <section
       className="pf-dec-brief"
-      aria-label={t("contract.remark.title")}
-      data-testid="contract-remark"
+      aria-label={t(agreed ? "contract.remark.agreedTitle" : "contract.remark.title")}
+      data-testid={agreed ? "contract-agreed-remark" : "contract-remark"}
     >
       <h3 className="pf-ctpl-head" style={{ margin: 0 }}>
-        {t("contract.remark.title")}
+        {t(agreed ? "contract.remark.agreedTitle" : "contract.remark.title")}
       </h3>
       <p className="pf-hint" style={{ margin: 0 }}>
         {t("contract.remark.from", {
@@ -191,164 +194,167 @@ export function RemarkBlock({
         />
       ) : null}
 
-      <h4 className="pf-ctpl-head" style={{ margin: 0 }}>
-        {t("contract.remark.votes.title", { done, total })}
-      </h4>
-      <ul style={{ margin: 0, paddingInlineStart: 18 }}>
-        {remark.votes.map((vote) => (
-          <li key={vote.user.id}>
-            <strong>{vote.user.name}</strong>{" "}
-            {vote.agree ? t("contract.remark.votes.agree") : t("contract.remark.votes.disagree")}
-            {vote.comment ? ` — ${vote.comment}` : ""}
-          </li>
-        ))}
-        {remark.awaiting.map((person) => (
-          <li key={person.id} className="pf-hint">
-            {person.name} — {t("contract.remark.votes.waiting")}
-          </li>
-        ))}
-      </ul>
-
-      {may("vote") ? (
-        <div className="pf-fp-form">
-          <FormField
-            id={ids.vote}
-            label={t("contract.remark.vote.label")}
-            hint={t("contract.remark.vote.hint")}
-          >
-            <Input.TextArea
-              id={ids.vote}
-              rows={2}
-              maxLength={4000}
-              value={voteText}
-              aria-describedby={`${ids.vote}-hint`}
-              onChange={(event) => {
-                setVoteText(event.target.value);
-              }}
-            />
-          </FormField>
-          {touched && !voteText.trim() ? (
-            <p className="pf-field-error" role="alert">
-              {t("contract.remark.vote.needWords")}
-            </p>
-          ) : null}
-          {may("decide") ? null : <ClientReceives info={receives.remark_vote} />}
-          {may("decide") || !receives.remark_vote ? null : (
-            <ClientReceives info={receives.remark_sign} />
-          )}
-          <ActionRow long>
-            <Button
-              // whoever may also decide has the stronger step below
-              type={isMain("contract:remark") && !may("decide") ? "primary" : "default"}
-              loading={pending === "remark_vote"}
-              disabled={busy}
-              onClick={() => {
-                send("remark_vote", { approve: true, text: voteText.trim() });
-              }}
-            >
-              {t("contract.remark.votes.agree")}
-            </Button>
-            <Button
-              danger
-              disabled={busy}
-              onClick={() => {
-                setTouched(true);
-                if (voteText.trim()) send("remark_vote", { approve: false, text: voteText.trim() });
-              }}
-            >
-              {t("contract.remark.votes.disagree")}
-            </Button>
-          </ActionRow>
-        </div>
-      ) : null}
-
-      {
+      {agreed ? null : (
         <>
-          {remark.deciders.length > 0 ? (
-            <p className="pf-hint" style={{ margin: 0 }} data-testid="remark-deciders">
-              {t("contract.remark.decide.who", {
-                names: holderNames(t, remark.deciders),
-              })}
-            </p>
-          ) : (
-            <div className="pf-hint" role="status" data-testid="remark-no-decider">
-              <p style={{ margin: 0 }}>{t("contract.remark.decide.nobody")}</p>
-              {canOpenOrg ? (
-                <LinkButton size="small" to="/admin/org">
-                  {t("contract.remark.decide.nobodyLink")}
-                </LinkButton>
-              ) : null}
-            </div>
-          )}
-          {may("decide") ? (
+          <h4 className="pf-ctpl-head" style={{ margin: 0 }}>
+            {t("contract.remark.votes.title", { done, total })}
+          </h4>
+          <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+            {remark.votes.map((vote) => (
+              <li key={vote.user.id}>
+                <strong>{vote.user.name}</strong>{" "}
+                {vote.agree
+                  ? t("contract.remark.votes.agree")
+                  : t("contract.remark.votes.disagree")}
+                {vote.comment ? ` — ${vote.comment}` : ""}
+              </li>
+            ))}
+            {remark.awaiting.map((person) => (
+              <li key={person.id} className="pf-hint">
+                {person.name} — {t("contract.remark.votes.waiting")}
+              </li>
+            ))}
+          </ul>
+
+          {may("vote") ? (
             <div className="pf-fp-form">
-              <ClientReceives info={receives.remark_accept} />
-              <ClientReceives info={receives.remark_sign} />
+              <FormField
+                id={ids.vote}
+                label={t("contract.remark.vote.label")}
+                hint={t("contract.remark.vote.hint")}
+              >
+                <Input.TextArea
+                  id={ids.vote}
+                  rows={2}
+                  maxLength={4000}
+                  value={voteText}
+                  aria-describedby={`${ids.vote}-hint`}
+                  onChange={(event) => {
+                    setVoteText(event.target.value);
+                  }}
+                />
+              </FormField>
+              {touched && !voteText.trim() ? (
+                <p className="pf-field-error" role="alert">
+                  {t("contract.remark.vote.needWords")}
+                </p>
+              ) : null}
+              {may("decide") ? null : <ClientReceives info={receives.remark_vote} />}
               <ActionRow long>
                 <Button
-                  type={
-                    // the counter-offer takes over once its text can be sent
-                    isMain("contract:remark") && !(mode === "counter" && counter.trim())
-                      ? "primary"
-                      : "default"
-                  }
+                  // whoever may also decide has the stronger step below
+                  type={isMain("contract:remark") && !may("decide") ? "primary" : "default"}
+                  loading={pending === "remark_vote"}
                   disabled={busy}
-                  loading={pending === "remark_decide" && mode !== "counter"}
                   onClick={() => {
-                    send("remark_decide", { approve: true });
+                    send("remark_vote", { approve: true, text: voteText.trim() });
                   }}
                 >
-                  {t("contract.remark.decide.accept")}
+                  {t("contract.remark.votes.agree")}
                 </Button>
                 <Button
+                  danger
                   disabled={busy}
                   onClick={() => {
-                    setMode(mode === "counter" ? null : "counter");
+                    setTouched(true);
+                    if (voteText.trim())
+                      send("remark_vote", { approve: false, text: voteText.trim() });
                   }}
                 >
-                  {t("contract.remark.decide.counter")}
+                  {t("contract.remark.votes.disagree")}
                 </Button>
               </ActionRow>
-              {mode === "counter" ? (
-                <>
-                  <FormField
-                    id={ids.counter}
-                    label={t("contract.remark.decide.counterLabel")}
-                    hint={t("contract.remark.decide.counterHint")}
-                  >
-                    <Input.TextArea
-                      id={ids.counter}
-                      rows={3}
-                      maxLength={4000}
-                      value={counter}
-                      aria-describedby={`${ids.counter}-hint`}
-                      onChange={(event) => {
-                        setCounter(event.target.value);
-                      }}
-                    />
-                  </FormField>
-                  <ClientReceives info={receives.remark_answer} />
-                  <ActionRow>
-                    <Button
-                      type={isMain("contract:remark") && counter.trim() ? "primary" : "default"}
-                      disabled={busy || !counter.trim()}
-                      loading={pending === "remark_decide"}
-                      onClick={() => {
-                        send("remark_decide", { approve: false, text: counter.trim() });
-                      }}
-                    >
-                      {t("contract.remark.decide.send")}
-                    </Button>
-                  </ActionRow>
-                </>
-              ) : null}
             </div>
           ) : null}
+
+          {
+            <>
+              {remark.deciders.length > 0 ? (
+                <p className="pf-hint" style={{ margin: 0 }} data-testid="remark-deciders">
+                  {t("contract.remark.decide.who", {
+                    names: holderNames(t, remark.deciders),
+                  })}
+                </p>
+              ) : (
+                <div className="pf-hint" role="status" data-testid="remark-no-decider">
+                  <p style={{ margin: 0 }}>{t("contract.remark.decide.nobody")}</p>
+                  {canOpenOrg ? (
+                    <LinkButton size="small" to="/admin/org">
+                      {t("contract.remark.decide.nobodyLink")}
+                    </LinkButton>
+                  ) : null}
+                </div>
+              )}
+              {may("decide") ? (
+                <div className="pf-fp-form">
+                  <ClientReceives info={receives.remark_accept} />
+                  <ActionRow long>
+                    <Button
+                      type={
+                        // the counter-offer takes over once its text can be sent
+                        isMain("contract:remark") && !(mode === "counter" && counter.trim())
+                          ? "primary"
+                          : "default"
+                      }
+                      disabled={busy}
+                      loading={pending === "remark_decide" && mode !== "counter"}
+                      onClick={() => {
+                        send("remark_decide", { approve: true });
+                      }}
+                    >
+                      {t("contract.remark.decide.accept")}
+                    </Button>
+                    <Button
+                      disabled={busy}
+                      onClick={() => {
+                        setMode(mode === "counter" ? null : "counter");
+                      }}
+                    >
+                      {t("contract.remark.decide.counter")}
+                    </Button>
+                  </ActionRow>
+                  {mode === "counter" ? (
+                    <>
+                      <FormField
+                        id={ids.counter}
+                        label={t("contract.remark.decide.counterLabel")}
+                        hint={t("contract.remark.decide.counterHint")}
+                      >
+                        <Input.TextArea
+                          id={ids.counter}
+                          rows={3}
+                          maxLength={4000}
+                          value={counter}
+                          aria-describedby={`${ids.counter}-hint`}
+                          onChange={(event) => {
+                            setCounter(event.target.value);
+                          }}
+                        />
+                      </FormField>
+                      <ClientReceives info={receives.remark_answer} />
+                      <ActionRow>
+                        <Button
+                          type={isMain("contract:remark") && counter.trim() ? "primary" : "default"}
+                          disabled={busy || !counter.trim()}
+                          loading={pending === "remark_decide"}
+                          onClick={() => {
+                            send("remark_decide", { approve: false, text: counter.trim() });
+                          }}
+                        >
+                          {t("contract.remark.decide.send")}
+                        </Button>
+                      </ActionRow>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          }
+          <p className="pf-hint" style={{ margin: 0 }}>
+            {t("contract.remark.next")}
+          </p>
         </>
-      }
-      <p className="pf-hint" style={{ margin: 0 }}>
-        {t("contract.remark.next")}
-      </p>
+      )}
       <ErrorNote message={error} />
     </section>
   );

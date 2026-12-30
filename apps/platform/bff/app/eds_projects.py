@@ -86,6 +86,11 @@ _ERP_REASONS: dict[str, str] = {
     "ALREADY_REQUESTED": "Документ уже на подписи.",
     "ALREADY_SIGNED": "Документ уже подписан. Исправление — новый документ.",
     "DOCUMENT_CLOSED": "Документ отменён — подписывать нечего.",
+    "CONTRACT_REMARK_OPEN": "Клиент прислал замечания: сначала решите по ним.",
+    "AGREED_EDITION_OUTSIDE": (
+        "Принята редакция клиента, а в тексте договора её нет: "
+        "внесите подписанный оригинал или сделайте новую редакцию."
+    ),
     "NO_CRM_USER": "Учётная запись ещё не связана с профилем сотрудника.",
     "ACT_AWAITING_REISSUE": "Акт возвращён заказчиком: выпустите его заново.",
     "ACT_INVALID_INVOICE_STATUS": "Акт можно выпустить по выставленному счёту.",
@@ -432,7 +437,8 @@ class ErpProjects:
                     for raw in body.get("visas", [])
                     if raw["permission"] in _VISA_OF
                 ]
-            if waiting is None or not (asked or route_open):
+            # SIGN-ORDER-2: while the move is ours nothing is offered for signature
+            if waiting is None or not (asked or route_open) or contract.our_turn:
                 return
             people = [person(raw) for raw in body["people"]]
             step = body["step"]
@@ -915,8 +921,8 @@ class ErpProjects:
                 or (variant == "scan" and card.contract.has_scan)
                 or (
                     variant == "remark"
-                    and card.contract.remark is not None
-                    and card.contract.remark.has_file
+                    and (shown := card.contract.remark or card.contract.agreed_remark) is not None
+                    and shown.has_file
                 )
             )
             tail = tails[variant]

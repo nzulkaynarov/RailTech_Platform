@@ -2362,7 +2362,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "block": {"description": "SIGN-DEPUTY-2: ждём подпись, а она стоит из-за замещения; `null` — не стоит", "nullable": true, "ref": "SigningBlock", "required": false}
-      "waits_for": {"enum": ["request_signing", "visas", "sign", "sign_ours", "deviation", "send_to_client", "client", "mark_signed"], "required": true, "type": "string"}
+      "waits_for": {"enum": ["request_signing", "visas", "sign", "sign_ours", "deviation", "send_to_client", "client", "mark_signed", "answer_remarks", "new_edition"], "required": true, "type": "string"}
       "who": {"description": "Кто может сделать шаг (по праву роли); у виз и подписи — люди открытого маршрута EDS; пусто у клиента и когда EDS не ответил", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
       "signing_approval_id": {"description": "SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи); `null` — шаг не его", "nullable": true, "required": false, "type": "string"}
       "signing_step": {"description": "SIGN-NEXT-1: чего ждёт открытый маршрут подписи по словам EDS — `visa` или `sign`; `null` — маршрута нет", "enum": ["visa", "sign", null], "nullable": true, "required": false, "type": "string"}
@@ -2404,6 +2404,8 @@ schemas:
       "sent_to_client": {"description": "Проект ушёл клиенту на согласование редакции и виден ему в кабинете", "required": true, "type": "boolean"}
       "send_blocker_code": {"description": "Х-1: пока проект не ушёл клиенту — код причины, по которой его нельзя отправить (визы не собраны); null — ничего не мешает. Считает ERP", "nullable": true, "ref": "ProjectContractSendBlockerCode", "required": false}
       "signing_state": {"description": "ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP", "enum": ["visas", "on_signature", "signed"], "nullable": true, "required": false, "type": "string"}
+      "our_turn": {"description": "SIGN-ORDER-2: клиент высказался и ход за нами — замечания без ответа или редакция клиента принята и нужна новая; `null` — нет. Считает ERP", "enum": ["answer_remarks", "new_edition"], "nullable": true, "required": false, "type": "string"}
+      "our_turn_mine": {"description": "Список проектов: замечания клиента ждут ответа этого сотрудника (те же люди, что в шапке)", "nullable": true, "required": false, "type": "boolean"}
       "signed_by_us": {"description": "КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP", "required": false, "type": "boolean"}
   "ProjectInvoiceRef":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "listEdsProjects", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
@@ -2517,11 +2519,14 @@ schemas:
       "template": {"description": "ДОК-10: договор собран из утверждённого шаблона — название и редакция, отступление, путь по фактам; null — договор прежним путём", "nullable": true, "ref": "ProjectContractTemplate", "required": false}
       "term": {"description": "ДС-1: срок подписанного договора (считает ERP при подписании); null — договор ещё не подписан или подписан до введения срока", "nullable": true, "ref": "ProjectContractTerm", "required": false}
       "remark": {"description": "ДП-1: замечания контрагента на согласовании — комментарий, файл, что изменилось, ответы ответственных, что можно этому сотруднику; null — замечаний нет. Считает ERP", "nullable": true, "ref": "ProjectContractRemark", "required": false}
+      "agreed_remark": {"description": "SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего (`actions` пуст). `null` — такой нет", "nullable": true, "ref": "ProjectContractRemark", "required": false}
       "record_actions": {"description": "КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP", "items": {"enum": ["record_remark"], "type": "string"}, "required": false, "type": "array"}
       "original_actions": {"description": "OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`. Считает ERP", "items": {"enum": ["record_original"], "type": "string"}, "required": false, "type": "array"}
       "paper_original": {"description": "OBL-1: что внесено на бумаге; null — оригинал не вносили", "nullable": true, "ref": "ProjectPaperOriginal", "required": false}
       "send_blocker": {"description": "Х-1: пока проект договора не ушёл клиенту — что мешает его отправить (визы маршрута подписи не собраны); null — ничего, действие send_to_client в actions. Считает ERP", "nullable": true, "ref": "ProjectContractSendBlocker", "required": false}
       "signing_state": {"description": "ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP", "enum": ["visas", "on_signature", "signed"], "nullable": true, "required": false, "type": "string"}
+      "our_turn": {"description": "SIGN-ORDER-2: клиент высказался и ход за нами — замечания без ответа или редакция клиента принята и нужна новая; `null` — нет. Считает ERP", "enum": ["answer_remarks", "new_edition"], "nullable": true, "required": false, "type": "string"}
+      "our_turn_mine": {"description": "Список проектов: замечания клиента ждут ответа этого сотрудника (те же люди, что в шапке)", "nullable": true, "required": false, "type": "boolean"}
       "signed_by_us": {"description": "КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP", "required": false, "type": "boolean"}
       "signing_signer": {"description": "ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при signing_state=signed; иначе пусто. Считает ERP", "required": false, "type": "string"}
       "signing_signed_at": {"description": "ДОГОВОР-ПОДПИСЬ: когда подписала наша сторона (при signing_state=signed, при любом порядке с согласованием клиента); иначе null. Считает ERP", "format": "date-time", "nullable": true, "required": false, "type": "string"}
@@ -3711,7 +3716,7 @@ schemas:
       "mark_in_transit": {"nullable": true, "ref": "ClientReceives", "required": false}
       "mark_delivery": {"nullable": true, "ref": "ClientReceives", "required": false}
       "client_agreed": {"description": "OUT-A2: «Клиент согласен» при нашей подписи — отметка в Кабинете «ждёт вашей подписи»", "nullable": true, "ref": "ClientReceives", "required": false}
-      "remark_sign": {"description": "OUT-A2: принятие редакции клиента при нашей подписи — та же отметка", "nullable": true, "ref": "ClientReceives", "required": false}
+      "remark_sign": {"deprecated": true, "description": "Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`", "nullable": true, "ref": "ClientReceives", "required": false}
       "request_signing": {"description": "OUT-A2: «На подпись» — отметка появится после нашей подписи", "nullable": true, "ref": "ClientReceives", "required": false}
       "record_original": {"description": "OUT-A2: «Внести подписанный оригинал» — отметка «договор подписан»", "nullable": true, "ref": "ClientReceives", "required": false}
       "change_delivery_term": {"nullable": true, "ref": "ClientReceives", "required": false}

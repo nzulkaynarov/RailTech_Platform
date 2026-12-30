@@ -81,6 +81,7 @@ def test_the_35_types_of_the_erp_are_the_files_of_the_contract():
         "letterhead.updated",
         "cabinet.message_posted",
         "signing.requested",
+        "signing.withdrawn",
         "import.parsed",
         "import.applied",
         "import.cancelled",

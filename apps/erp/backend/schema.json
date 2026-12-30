@@ -24798,7 +24798,7 @@
         "/api/v1/crm/contracts/{id}/record-original/": {
             "post": {
                 "operationId": "crm_contracts_record_original_create",
-                "description": "Скан с обеими подписями, подписант от нашей стороны — `signer_crm_user_id` (с учётной записью) или `signer_person_id` (без неё), строго из реестра полномочий EDS на вид «договор» и сумму договора, и дата подписания. Договор становится «Подписан», сделка — выиграна. Визы не блокируют: если не собраны, это видно в карточке и журнале. Нажавший пишется как «кто внёс». Отказы: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED` (в теле `reason`), `SIGNING_REGISTRY_UNAVAILABLE` (424), `SIGNED_ON_INVALID`, `SIGNED_ON_IN_FUTURE`, `SCAN_REQUIRED`, `SCAN_INVALID`, `CONTRACT_TRANSITION_NOT_ALLOWED`.",
+                "description": "Скан с обеими подписями, подписант от нашей стороны — `signer_crm_user_id` (с учётной записью) или `signer_person_id` (без неё), строго из реестра полномочий EDS на вид «договор» и сумму договора, и дата подписания. Договор становится «Подписан», сделка — выиграна. Визы не блокируют: если не собраны, это видно в карточке и журнале. Нажавший пишется как «кто внёс». Отказы: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED` (в теле `reason`), `SIGNING_REGISTRY_UNAVAILABLE` (424), `SIGNED_ON_INVALID`, `SIGNED_ON_IN_FUTURE`, `SCAN_REQUIRED`, `SCAN_INVALID`, `CONTRACT_TRANSITION_NOT_ALLOWED`, `CONTRACT_REMARK_OPEN` (замечания клиента ещё не решены).",
                 "summary": "Внести подписанный на бумаге оригинал: скан, подписант из реестра полномочий EDS, дата (OBL-1)",
                 "parameters": [
                     {
@@ -46500,7 +46500,7 @@
                     },
                     "signing_refusal": {
                         "type": "string",
-                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет"
+                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
                     },
                     "total": {
                         "allOf": [
@@ -52767,6 +52767,22 @@
                             }
                         ]
                     },
+                    "our_turn": {
+                        "nullable": true,
+                        "description": "Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая\n\n* `answer_remarks` - answer_remarks\n* `new_edition` - new_edition",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/OurTurnEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "our_turn_mine": {
+                        "type": "boolean",
+                        "description": "Список проектов: замечания клиента ждут ответа именно этого сотрудника (те же люди, что в шапке)"
+                    },
                     "signed_by_us": {
                         "type": "boolean",
                         "description": "КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются, а сервер отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`"
@@ -52777,7 +52793,7 @@
                     },
                     "signing_refusal": {
                         "type": "string",
-                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет"
+                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
                     },
                     "template": {
                         "allOf": [
@@ -52872,6 +52888,15 @@
                         ],
                         "nullable": true,
                         "description": "ДП-1: замечания контрагента на согласовании; `null` — их нет"
+                    },
+                    "agreed_remark": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RemarkCard"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего"
                     },
                     "record_actions": {
                         "type": "array",
@@ -53324,6 +53349,22 @@
                                 "$ref": "#/components/schemas/NullEnum"
                             }
                         ]
+                    },
+                    "our_turn": {
+                        "nullable": true,
+                        "description": "Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая\n\n* `answer_remarks` - answer_remarks\n* `new_edition` - new_edition",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/OurTurnEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "our_turn_mine": {
+                        "type": "boolean",
+                        "description": "Список проектов: замечания клиента ждут ответа именно этого сотрудника (те же люди, что в шапке)"
                     },
                     "signed_by_us": {
                         "type": "boolean",
@@ -63111,7 +63152,7 @@
                     },
                     "signing_refusal": {
                         "type": "string",
-                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет"
+                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
                     }
                 },
                 "required": [
@@ -65733,6 +65774,14 @@
                 ],
                 "type": "string",
                 "description": "* `record_original` - record_original"
+            },
+            "OurTurnEnum": {
+                "enum": [
+                    "answer_remarks",
+                    "new_edition"
+                ],
+                "type": "string",
+                "description": "* `answer_remarks` - answer_remarks\n* `new_edition` - new_edition"
             },
             "OutboxRecipient": {
                 "type": "object",
@@ -72254,7 +72303,7 @@
                             }
                         ],
                         "nullable": true,
-                        "description": "Принятие редакции клиента при нашей подписи: отметка «ждёт вашей подписи»."
+                        "description": "Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`."
                     },
                     "request_signing": {
                         "allOf": [

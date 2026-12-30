@@ -4,6 +4,7 @@
  */
 import type { ProjectContractActionsItem } from "./projectContractActionsItem";
 import type { ProjectContractOriginalActionsItem } from "./projectContractOriginalActionsItem";
+import type { ProjectContractOurTurn } from "./projectContractOurTurn";
 import type { ProjectContractRecordActionsItem } from "./projectContractRecordActionsItem";
 import type { ProjectContractRemark } from "./projectContractRemark";
 import type { ProjectContractSendBlocker } from "./projectContractSendBlocker";
@@ -49,6 +50,8 @@ export interface ProjectContract {
   term?: ProjectContractTerm | null;
   /** ДП-1: замечания контрагента на согласовании — комментарий, файл, что изменилось, ответы ответственных, что можно этому сотруднику; null — замечаний нет. Считает ERP */
   remark?: ProjectContractRemark | null;
+  /** SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего (`actions` пуст). `null` — такой нет */
+  agreed_remark?: ProjectContractRemark | null;
   /** КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP */
   record_actions?: ProjectContractRecordActionsItem[];
   /** OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`. Считает ERP */
@@ -59,6 +62,10 @@ export interface ProjectContract {
   send_blocker?: ProjectContractSendBlocker | null;
   /** ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
   signing_state?: ProjectContractSigningState;
+  /** SIGN-ORDER-2: клиент высказался и ход за нами — замечания без ответа или редакция клиента принята и нужна новая; `null` — нет. Считает ERP */
+  our_turn?: ProjectContractOurTurn;
+  /** Список проектов: замечания клиента ждут ответа этого сотрудника (те же люди, что в шапке) */
+  our_turn_mine?: boolean | null;
   /** КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP */
   signed_by_us?: boolean;
   /** ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при signing_state=signed; иначе пусто. Считает ERP */

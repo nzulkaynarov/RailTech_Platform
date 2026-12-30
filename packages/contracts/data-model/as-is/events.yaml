@@ -1488,6 +1488,20 @@ events:
       "requested_by": {"additionalProperties": false, "properties": {"crm_user_id": {"required": true, "type": "integer"}, "name": {"required": true, "type": "string"}, "position": {"required": false, "type": "string"}}, "required": true, "type": "object"}
       "requested_signer": {"additionalProperties": false, "nullable": true, "properties": {"crm_user_id": {"required": false, "type": "integer"}, "name": {"required": false, "type": "string"}, "position": {"required": false, "type": "string"}}, "required": false, "type": "object"}
       "actor": {"ref": "Actor", "ref_file": "_defs.v1.json", "required": true}
+  "uz.railtech.erp.signing.withdrawn.v1":
+    action: "withdrawn"
+    domain: "erp"
+    entity: "signing"
+    publisher: "erp"
+    source: "rt://erp"
+    subscribers: ["eds", "platform-bff"]
+    version: 1
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.erp.signing.withdrawn.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP сняла открытый запрос подписи по своей инициативе (принята редакция контрагента, договор вернули в работу, одобрены новые условия, внесён подписанный на бумаге оригинал): EDS закрывает маршрут «Подписать» только этого запроса. Запрос называет пара «объект и version» из signing.requested; подписанный маршрут не трогается. Подписчики v1: eds.", "type": "object"}
+    properties:
+      "object": {"additionalProperties": false, "properties": {"kind": {"description": "Вид коммерческого документа", "enum": ["quote", "contract", "invoice", "act"], "required": true, "type": "string"}, "number": {"description": "Номер документа", "max_length": 64, "min_length": 1, "required": true, "type": "string"}, "object_id": {"description": "Идентификатор сущности в ERP", "required": true, "type": "integer"}, "version": {"description": "Редакция отозванного запроса — та же, что в его signing.requested", "required": true, "type": "integer"}}, "required": true, "type": "object"}
+      "requested_at": {"description": "Когда ERP создала отозванный запрос", "format": "date-time", "required": true, "type": "string"}
+      "withdrawn_at": {"description": "Когда запрос снят", "format": "date-time", "required": true, "type": "string"}
+      "reason": {"description": "Открытый набор кодов: client_edition_accepted, new_edition, extra_terms_approved, paper_original", "max_length": 64, "pattern": "^[a-z_]+$", "required": true, "type": "string"}
   "uz.railtech.eds.approval.decided.v1":
     action: "decided"
     domain: "eds"

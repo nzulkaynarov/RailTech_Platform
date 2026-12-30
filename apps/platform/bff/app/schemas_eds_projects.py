@@ -201,6 +201,9 @@ class ProjectContractRef(BaseModel):
     signing_state: Literal["visas", "on_signature", "signed"] | None = None
     # КОНТРАКТ-РОЛИ: наша подпись стоит; до неё «Отметить подписанным» не предлагается (ERP: 409).
     signed_by_us: bool = False
+    # SIGN-ORDER-2: the client has had their say and the next step is ours
+    our_turn: Literal["answer_remarks", "new_edition"] | None = None
+    our_turn_mine: bool | None = None  # project list: the client's remarks await this employee
 
 
 class ProjectInvoiceRef(BaseModel):
@@ -423,6 +426,8 @@ class ProjectContract(ProjectContractRef):
     template: ProjectContractTemplate | None = None
     term: ProjectContractTerm | None = None
     remark: ProjectContractRemark | None = None
+    # SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая
+    agreed_remark: ProjectContractRemark | None = None
     # КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента»
     record_actions: list[Literal["record_remark"]] = []
     # OBL-1: `record_original` — «Внести подписанный оригинал»; `paper_original` — что уже внесено
@@ -581,6 +586,8 @@ AwaitingStep = Literal[
     "send_to_client",
     "client",
     "mark_signed",
+    "answer_remarks",
+    "new_edition",
 ]
 
 

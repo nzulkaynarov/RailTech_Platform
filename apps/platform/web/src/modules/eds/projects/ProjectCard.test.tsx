@@ -275,6 +275,68 @@ describe("Проект: карточка", () => {
     ).toBeNull();
   });
 
+  function renderContract(refusal: string, patch: Record<string, unknown> = {}) {
+    signIn("accountant@demo.example");
+    const project = readProjects().find((p) => p.contract);
+    if (!project) throw new Error("no project with a contract in the mocks");
+    const card = toCard(project, true);
+    if (!card.contract) throw new Error("no contract on the card");
+    const contract = {
+      ...card.contract,
+      status: "client_agreed" as const,
+      signing_state: null,
+      can_request_signing: false,
+      signing_refusal: refusal,
+      remark: null,
+      ...patch,
+    };
+    server.use(http.get("*/eds/projects/:ref", () => HttpResponse.json({ ...card, contract })));
+    renderAt(PR(project.id));
+    return card;
+  }
+
+  it("договор с открытым замечанием: вместо «На подпись» — что сделать", async () => {
+    renderContract("CONTRACT_REMARK_OPEN");
+    expect(await screen.findByText("Сначала решите по замечаниям клиента")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "На подпись" })).toBeNull();
+  });
+
+  it("принята редакция клиента: главная кнопка — новая редакция, замечание видно", async () => {
+    renderContract("AGREED_EDITION_OUTSIDE", {
+      actions: ["revise", "reject"],
+      agreed_remark: {
+        id: 1,
+        edition: 1,
+        received_at: "2026-10-22T09:00:00Z",
+        author_name: "Каримов А.",
+        comment: "Замените пункт 2.2",
+        file_name: "",
+        has_file: false,
+        summary: { changed: [], added: [], removed: [], total: 0, comparable: false },
+        items: [],
+        votes: [],
+        awaiting: [],
+        deciders: [],
+        dispute: false,
+        actions: [],
+      },
+    });
+    const button = await screen.findByRole("button", { name: "Подготовить новую редакцию" });
+    expect(button).toHaveClass("ant-btn-primary");
+    expect(screen.getByText(/подготовьте новую редакцию или внесите/)).toBeVisible();
+    const remark = screen.getByTestId("contract-agreed-remark");
+    expect(within(remark).getByText("Замените пункт 2.2")).toBeVisible();
+    expect(within(remark).queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "На подпись" })).toBeNull();
+  });
+
+  it("принята редакция клиента, новая не в правах: названо, кто её готовит", async () => {
+    const card = renderContract("AGREED_EDITION_OUTSIDE", { actions: [] });
+    expect(await screen.findByText(/Новую редакцию готовит:/)).toBeVisible();
+    expect(card.who_can.request_signing.length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Подготовить новую редакцию" })).toBeNull();
+  });
+
   it.each([
     ["ALREADY_REQUESTED", "Уже на подписи"],
     ["ALREADY_SIGNED", "Уже подписан"],
@@ -1127,7 +1189,7 @@ describe("Проект: договор — «Ожидает подписания
     expect(screen.queryByText("Только чтение")).toBeNull();
   });
 
-  it("замечания: разбор и сравнение видны, «Не согласен» без слов не уходит; все согласны — «Ожидает подписания»", async () => {
+  it("замечания: разбор и сравнение видны, «Не согласен» без слов не уходит; все согласны — нужна новая редакция", async () => {
     const project = readProjects().find((p) => p.id === 105);
     if (!project?.contract) throw new Error("fixture");
     writeProject({
@@ -1154,8 +1216,13 @@ describe("Проект: договор — «Ожидает подписания
     fireEvent.click(within(block).getByRole("button", { name: "Не согласен" }));
     expect(await within(block).findByText("Напишите, с чем не согласны.")).toBeVisible();
     fireEvent.click(within(block).getByRole("button", { name: "Согласен" }));
-    expect(await within(panel).findByText(/Ждёт нашей подписи\./)).toBeVisible();
-    expect(readProjects().find((p) => p.id === 105)?.contract?.status).toBe("client_agreed");
+    // принят файл клиента: подписывать нечего, пока его правки нет в тексте договора
+    expect(
+      await within(panel).findByRole("button", { name: "Подготовить новую редакцию" }),
+    ).toBeVisible();
+    const contract = readProjects().find((p) => p.id === 105)?.contract;
+    expect(contract?.status).toBe("client_agreed");
+    expect(contract?.our_turn).toBe("new_edition");
   });
 
   it("решающего голоса нет ни у кого: сказано, где его выдать, а не пустое «решает: »", async () => {
