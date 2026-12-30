@@ -5,10 +5,10 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import type { QuoteApprovalCard, QuoteSendChannel } from "../../../shared/api/generated/model";
-import { useGetDocumentSignature } from "../../../shared/api/generated/platform-bff";
 import { partnerPath } from "../../crm/common/params";
 import { OutboxPeople, OutboxWindow, useReplyToText } from "../../../shared/ui/Outbox";
 import { SignatureLine } from "../../../shared/ui/SignatureLine";
+import { useDocumentSignature } from "../../../shared/ui/useDocumentSignature";
 import { useSignatureSaving } from "../../../shared/ui/useSignatureSaving";
 import { RequestContactPicker } from "../../erp/calc/RequestContact";
 import { QuotePdfLink } from "./QuotePdfLink";
@@ -123,14 +123,12 @@ export function QuoteOutbox({
   const replyTo = useReplyToText(info?.reply_to ?? [], info?.reply_to_company_mailbox ?? false);
   // Подпись — только когда КП уходит письмом и есть кому
   const mailed = channels.includes("email") && info?.contact_email ? [info.contact_email] : [];
-  const signature = useGetDocumentSignature(
-    {
-      to: mailed,
-      language: info?.language ?? "ru",
-      ...(info?.signature_executor_id != null ? { executor_id: info.signature_executor_id } : {}),
-    },
-    { query: { enabled: open && mailed.length > 0 } },
-  );
+  const signature = useDocumentSignature({
+    to: mailed,
+    language: info?.language ?? "ru",
+    executorId: info?.signature_executor_id,
+    enabled: open,
+  });
   const signatureSaving = useSignatureSaving();
   const language = info?.language ? tui(`outbox.languages.${info.language}`, info.language) : null;
   return (
@@ -148,12 +146,12 @@ export function QuoteOutbox({
         mailed.length > 0 ? (
           <span className="pf-sigline">
             <SignatureLine
-              preview={signature.data}
-              failed={signature.isError}
+              {...signature}
               to={mailed}
+              about={{ kind: "document", id: quote.number }}
               label={false}
             />
-            {signature.data ? <span>{tui("signatureLine.inLetter")}</span> : null}
+            {signature.preview ? <span>{tui("signatureLine.inLetter")}</span> : null}
           </span>
         ) : undefined
       }

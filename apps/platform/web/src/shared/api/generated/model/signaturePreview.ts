@@ -3,10 +3,14 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { SignatureOption } from "./signatureOption";
+import type { SignatureRecipient } from "./signatureRecipient";
 import type { SignatureSet } from "./signatureSet";
 
 export interface SignaturePreview {
-  selected: SignatureSet;
+  /** С чем уйдёт письмо; null — у получателей наборы разные */
+  selected: SignatureSet | null;
   by_rule: SignatureSet;
+  /** Набор письма каждому адресу */
+  by_address: SignatureRecipient[];
   options: SignatureOption[];
 }

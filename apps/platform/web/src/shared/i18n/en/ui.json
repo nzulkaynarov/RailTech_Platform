@@ -449,6 +449,9 @@
     "sentBefore": "Last sent on {{date}}. Send again?"
   },
   "signatureLine": {
+    "mixed": "differs",
+    "opening": "Opening…",
+    "hidden": "The lines could not be shown. Close the choice and open it again.",
     "label": "Signature",
     "byRule": "default",
     "remembered": "The choice is remembered for this correspondence",

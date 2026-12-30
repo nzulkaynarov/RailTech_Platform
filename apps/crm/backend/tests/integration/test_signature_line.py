@@ -27,7 +27,7 @@ OWN = "E: sig-line@railtech.uz"
 
 
 def hashed(address: str) -> str:
-    return sha256(address.encode()).hexdigest()
+    return choices.key_of(address)
 
 
 async def stored(sessions: async_sessionmaker[AsyncSession]) -> dict[str, str]:
@@ -50,7 +50,8 @@ def choose(
     sig_set: str,
     *to: str,
 ) -> int:
-    body = {"to": list(to), "signature_set": sig_set}
+    about = {"kind": "lead", "id": "1"}
+    body = {"to": list(to), "signature_set": sig_set, "about": about}
     return client.put("/api/v1/mail-signature", json=body, headers=me).status_code
 
 
@@ -162,12 +163,104 @@ async def test_the_document_letter_preview_is_signed_by_the_executor_or_the_comp
     assert all(o["name"] == "" for o in bare["options"])
     assert OWN not in "\n".join(lines_of(bare, "direct"))
 
-    # several recipients: the latest choice made for any of them
+    # several recipients: one letter each, so the set of each address is named
     assert choose(client, me, "direct", "one@demo.example") == 204
     assert choose(client, me, "company", "two@demo.example") == 204
-    assert document("one@demo.example", "two@demo.example")["selected"] == "company"
+    mixed = document("one@demo.example", "two@demo.example")
+    assert mixed["selected"] is None
+    assert {r["address"]: r["selected"] for r in mixed["by_address"]} == {
+        "one@demo.example": "direct",
+        "two@demo.example": "company",
+    }
     assert choose(client, me, "direct", "one@demo.example", "two@demo.example") == 204
     assert document("two@demo.example", "new@demo.example")["selected"] == "direct"
+
+
+async def test_contacts_of_another_employee_come_only_with_a_journal_record(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+) -> None:
+    _, me, _ = await sig_lead(client, sessions, live_settings, "sig-line")
+    async with sessions() as session:
+        owner = await session.scalar(select(User.id).where(User.email == "sig-line@railtech.uz"))
+    from tests.integration.crm_helpers import login, make_user
+
+    _, password = await make_user(sessions, "sig-line-other@railtech.uz", ["viewer"])
+    other = login(client, "sig-line-other@railtech.uz", password)
+    params = {"to": ["buyer@demo.example"], "executor_id": owner}
+    body = {"to": ["buyer@demo.example"], "executor_id": owner}
+
+    async def journal() -> list[AuditLog]:
+        async with sessions() as session:
+            found = select(AuditLog).where(AuditLog.action == "contact.reveal")
+            return list((await session.scalars(found)).all())
+
+    closed = client.get("/api/v1/mail-signature", params=params, headers=other)
+    assert closed.status_code == 200, closed.text
+    assert (closed.json()["selected"], closed.json()["by_rule"]) == ("direct", "direct")
+    direct = next(o for o in closed.json()["options"] if o["signature_set"] == "direct")
+    assert (direct["hidden"], direct["lines"]) == (True, [])
+    assert "sig-line@railtech.uz" not in closed.text
+    company = next(o for o in closed.json()["options"] if o["signature_set"] == "company")
+    assert company["hidden"] is False
+    assert MAILBOX in "\n".join(company["lines"])
+    assert await journal() == []
+
+    opened = client.post("/api/v1/mail-signature/reveal", json=body, headers=other)
+    assert opened.status_code == 200, opened.text
+    assert OWN in "\n".join(lines_of(opened.json(), "direct"))
+    (entry,) = await journal()
+    assert (entry.entity_type, entry.entity_id) == ("staff", str(owner))
+
+    # one's own signature and the company signature need no record
+    mine = client.get("/api/v1/mail-signature", params=params, headers=me).json()
+    assert OWN in "\n".join(lines_of(mine, "direct"))
+    assert client.post("/api/v1/mail-signature/reveal", json=body, headers=me).status_code == 200
+    nobody = {"to": ["buyer@demo.example"]}
+    assert (
+        client.post("/api/v1/mail-signature/reveal", json=nobody, headers=other).status_code == 200
+    )
+    assert len(await journal()) == 1
+
+
+@pytest.mark.parametrize(
+    "address", ["x" * 100_000, "not an address", "a@b", "x" * 250 + "@demo.example"]
+)
+async def test_only_an_address_is_remembered(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    address: str,
+) -> None:
+    _, me, _ = await sig_lead(client, sessions, live_settings, "sig-line")
+    assert choose(client, me, "direct", address) == 422
+    assert await stored(sessions) == {}
+
+
+async def test_the_journal_names_what_the_switch_was_about(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+) -> None:
+    lead_id, me, _ = await sig_lead(client, sessions, live_settings, "sig-line")
+    body = {
+        "to": ["a@rail.uz"],
+        "signature_set": "direct",
+        "about": {"kind": "lead", "id": str(lead_id)},
+    }
+    assert client.put("/api/v1/mail-signature", json=body, headers=me).status_code == 204
+    named_address = {**body, "about": {"kind": "document", "id": "a@rail.uz"}}
+    assert client.put("/api/v1/mail-signature", json=named_address, headers=me).status_code == 422
+    async with sessions() as session:
+        entry = await session.scalar(
+            select(AuditLog).where(AuditLog.action == "mail_signature.choose")
+        )
+    assert entry is not None
+    assert (entry.entity_type, entry.entity_id) == ("lead", str(lead_id))
+    # the key is keyed: a plain hash of a guessed address finds nothing
+    assert sha256(b"a@rail.uz").hexdigest() not in await stored(sessions)
+    assert list(await stored(sessions)) == [choices.key_of("a@rail.uz")]
 
 
 async def test_an_unknown_set_is_refused_and_a_stranger_reads_nothing(

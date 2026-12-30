@@ -3300,8 +3300,17 @@ export const getListTemplateCatalogResponseMock = (
 export const getGetDocumentSignatureResponseMock = (
   overrideResponse: Partial<Extract<SignaturePreview, object>> = {},
 ): SignaturePreview => ({
-  selected: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  selected: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(SignatureSet)),
+    null,
+  ]),
   by_rule: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  by_address: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      selected: faker.helpers.arrayElement(Object.values(SignatureSet)),
+    }),
+  ),
   options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       signature_set: faker.helpers.arrayElement(Object.values(SignatureSet)),
@@ -3309,6 +3318,34 @@ export const getGetDocumentSignatureResponseMock = (
       lines: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => faker.string.alpha({ length: { min: 10, max: 20 } }),
       ),
+      hidden: faker.datatype.boolean(),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getRevealDocumentSignatureResponseMock = (
+  overrideResponse: Partial<Extract<SignaturePreview, object>> = {},
+): SignaturePreview => ({
+  selected: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(SignatureSet)),
+    null,
+  ]),
+  by_rule: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  by_address: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      selected: faker.helpers.arrayElement(Object.values(SignatureSet)),
+    }),
+  ),
+  options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      signature_set: faker.helpers.arrayElement(Object.values(SignatureSet)),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      lines: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      hidden: faker.datatype.boolean(),
     }),
   ),
   ...overrideResponse,
@@ -3317,8 +3354,17 @@ export const getGetDocumentSignatureResponseMock = (
 export const getGetCrmLeadSignatureResponseMock = (
   overrideResponse: Partial<Extract<SignaturePreview, object>> = {},
 ): SignaturePreview => ({
-  selected: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  selected: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(SignatureSet)),
+    null,
+  ]),
   by_rule: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  by_address: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      selected: faker.helpers.arrayElement(Object.values(SignatureSet)),
+    }),
+  ),
   options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       signature_set: faker.helpers.arrayElement(Object.values(SignatureSet)),
@@ -3326,6 +3372,7 @@ export const getGetCrmLeadSignatureResponseMock = (
       lines: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => faker.string.alpha({ length: { min: 10, max: 20 } }),
       ),
+      hidden: faker.datatype.boolean(),
     }),
   ),
   ...overrideResponse,
@@ -3334,8 +3381,17 @@ export const getGetCrmLeadSignatureResponseMock = (
 export const getGetInboundMailSignatureResponseMock = (
   overrideResponse: Partial<Extract<SignaturePreview, object>> = {},
 ): SignaturePreview => ({
-  selected: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  selected: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(SignatureSet)),
+    null,
+  ]),
   by_rule: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  by_address: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      selected: faker.helpers.arrayElement(Object.values(SignatureSet)),
+    }),
+  ),
   options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       signature_set: faker.helpers.arrayElement(Object.values(SignatureSet)),
@@ -3343,6 +3399,7 @@ export const getGetInboundMailSignatureResponseMock = (
       lines: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => faker.string.alpha({ length: { min: 10, max: 20 } }),
       ),
+      hidden: faker.datatype.boolean(),
     }),
   ),
   ...overrideResponse,
@@ -75736,6 +75793,30 @@ export const getChooseMailSignatureMockHandler = (
   );
 };
 
+export const getRevealDocumentSignatureMockHandler = (
+  overrideResponse?:
+    | SignaturePreview
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<SignaturePreview> | SignaturePreview),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/mail-signature/reveal",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRevealDocumentSignatureResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetCrmLeadSignatureMockHandler = (
   overrideResponse?:
     | SignaturePreview
@@ -89271,6 +89352,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getListTemplateCatalogMockHandler(),
   getGetDocumentSignatureMockHandler(),
   getChooseMailSignatureMockHandler(),
+  getRevealDocumentSignatureMockHandler(),
   getGetCrmLeadSignatureMockHandler(),
   getGetInboundMailSignatureMockHandler(),
   getListSentMailMockHandler(),

@@ -608,6 +608,7 @@ import type {
   SetupState,
   SignatureChoiceIn,
   SignaturePreview,
+  SignatureRevealIn,
   SigningApprovalPage,
   SigningAuthorityDetail,
   SigningAuthorityIn,
@@ -11456,6 +11457,128 @@ export const useChooseMailSignature = <
   TContext
 > => {
   return useMutation(getChooseMailSignatureMutationOptions(options), queryClient);
+};
+
+export const getRevealDocumentSignatureUrl = () => {
+  return `/api/v1/mail-signature/reveal`;
+};
+
+/**
+ * CRM `POST /mail-signature/reveal`: обе подписи целиком. Телефон и почта другого сотрудника отдаются только здесь и только с записью журнала `contact.reveal`; своя подпись и подпись компании записи не требуют.
+ * @summary Открыть выбор подписи письма с документом (SIG-3)
+ */
+export const revealDocumentSignature = async (
+  signatureRevealIn: SignatureRevealIn,
+  options?: Parameters<typeof http>[1],
+): Promise<SignaturePreview> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<SignaturePreview>(getRevealDocumentSignatureUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(signatureRevealIn),
+  });
+};
+
+export const getRevealDocumentSignatureMutationKey = () => ["revealDocumentSignature"] as const;
+
+export const getRevealDocumentSignatureMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revealDocumentSignature>>,
+    TError,
+    RevealDocumentSignatureMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof revealDocumentSignature>>,
+  TError,
+  RevealDocumentSignatureMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRevealDocumentSignatureMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof revealDocumentSignature>>,
+    RevealDocumentSignatureMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return revealDocumentSignature(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RevealDocumentSignatureMutationResult = NonNullable<
+  Awaited<ReturnType<typeof revealDocumentSignature>>
+>;
+export type RevealDocumentSignatureMutationBody = SignatureRevealIn;
+export type RevealDocumentSignatureMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+export type RevealDocumentSignatureMutationVariables = { data: SignatureRevealIn };
+
+/**
+ * @summary Открыть выбор подписи письма с документом (SIG-3)
+ */
+export const useRevealDocumentSignature = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof revealDocumentSignature>>,
+      TError,
+      RevealDocumentSignatureMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof revealDocumentSignature>>,
+  TError,
+  RevealDocumentSignatureMutationVariables,
+  TContext
+> => {
+  return useMutation(getRevealDocumentSignatureMutationOptions(options), queryClient);
 };
 
 export const getGetCrmLeadSignatureUrl = (lead: string) => {

@@ -449,6 +449,9 @@
     "sentBefore": "Oxirgi marta {{date}} yuborilgan. Qayta yuborilsinmi?"
   },
   "signatureLine": {
+    "mixed": "har xil",
+    "opening": "Oçilmoqda…",
+    "hidden": "Qatorlarni körsatib bölmadi. Tanlovni yopib, qayta oçing.",
     "label": "Imzo",
     "byRule": "odatiy",
     "remembered": "Tanlov şu yozişma uçun eslab qolinadi",

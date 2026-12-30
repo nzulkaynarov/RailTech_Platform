@@ -4,6 +4,7 @@ import type {
   SignatureChoiceIn,
   SignatureOption,
   SignaturePreview,
+  SignatureRevealIn,
   SignatureSet,
 } from "../shared/api/generated/model";
 import { readMessages } from "./fixtures/messages";
@@ -19,11 +20,13 @@ const OPTIONS: SignatureOption[] = [
     signature_set: "company",
     name: "Тимур Исмаилов",
     lines: ["Менеджер · RailTech", "+998 71 200-00-00 · sales@railtech.example"],
+    hidden: false,
   },
   {
     signature_set: "direct",
     name: "Тимур Исмаилов",
     lines: ["Менеджер · RailTech", "+998 90 000-00-00 · timur@railtech.example"],
+    hidden: false,
   },
 ];
 
@@ -35,15 +38,29 @@ function chosen(): Record<string, SignatureSet> {
   }
 }
 
-function preview(to: readonly string[], byRule: SignatureSet): HttpResponse<SignaturePreview> {
+function preview(
+  to: readonly string[],
+  byRule: SignatureSet,
+  options: SignatureOption[] = OPTIONS,
+): HttpResponse<SignaturePreview> {
   const saved = chosen();
-  const remembered = to.map((address) => saved[address.toLowerCase()]).find(Boolean);
+  const byAddress = to.map((address) => ({
+    address: address.toLowerCase(),
+    selected: saved[address.toLowerCase()] ?? byRule,
+  }));
+  const sets = new Set(byAddress.map((recipient) => recipient.selected));
   return HttpResponse.json({
-    selected: remembered ?? byRule,
+    selected: sets.size > 1 ? null : ([...sets][0] ?? byRule),
     by_rule: byRule,
-    options: OPTIONS,
+    by_address: byAddress,
+    options,
   });
 }
+
+/** Окно «Отправка»: прямой контакт исполнителя — чужой, его строки открывает только выбор. */
+const CLOSED: SignatureOption[] = OPTIONS.map((option) =>
+  option.signature_set === "direct" ? { ...option, lines: [], hidden: true } : option,
+);
 
 export const mailSignatureHandlers = [
   // Ответ лиду: выбор ищется по почте лида, как в CRM
@@ -56,9 +73,14 @@ export const mailSignatureHandlers = [
     const to = new URL(request.url).searchParams.get("to");
     return preview(to ? [to] : [], "direct");
   }),
-  http.get("*/api/v1/mail-signature", ({ request }) =>
-    preview(new URL(request.url).searchParams.getAll("to"), "direct"),
-  ),
+  http.get("*/api/v1/mail-signature", ({ request }) => {
+    const asked = new URL(request.url).searchParams;
+    return preview(asked.getAll("to"), "direct", asked.has("executor_id") ? CLOSED : OPTIONS);
+  }),
+  http.post("*/api/v1/mail-signature/reveal", async ({ request }) => {
+    const body = (await request.json()) as SignatureRevealIn;
+    return preview(body.to, "direct");
+  }),
   http.put("*/api/v1/mail-signature", async ({ request }) => {
     const body = (await request.json()) as SignatureChoiceIn;
     const saved = chosen();

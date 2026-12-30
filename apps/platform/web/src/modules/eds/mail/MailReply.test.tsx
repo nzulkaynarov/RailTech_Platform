@@ -123,4 +123,42 @@ describe("Ответ на письмо: строка «Подпись» (SIG-3)"
       expect(sent.signature_set).toBe("company");
     });
   });
+
+  it("подпись не перечиталась после переключения — ответ уходит без названного набора", async () => {
+    window.localStorage.removeItem("rt-pf-mock-mail-signature");
+    let sent: Record<string, unknown> | null = null;
+    server.use(
+      http.post("*/inbound-mail/:id/reply", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(MAIL);
+      }),
+    );
+    render(
+      <AppProviders>
+        <AuthContext.Provider value={{ me: STAFF, mustChangePassword: false }}>
+          <Reply mail={MAIL} reload={() => undefined} />
+        </AuthContext.Provider>
+      </AppProviders>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Подпись: Прямой контакт" }));
+    // переключили, а перечитать подпись не вышло: прежний набор из памяти экрана серверу не называется
+    server.use(
+      http.get("*/inbound-mail/:id/signature", () =>
+        HttpResponse.json({ code: "X", message: "x", source: "bff" }, { status: 500 }),
+      ),
+    );
+    fireEvent.click(screen.getByRole("radio", { name: /Лицо компании/ }));
+    expect(
+      await screen.findByText("Подпись подставится при отправке", undefined, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Ответ|Текст/), { target: { value: "Подтверждаем" } });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Отправить ответ" })).toBeEnabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Отправить ответ" }));
+    await waitFor(() => {
+      expect(sent).not.toBeNull();
+    });
+    expect(sent).not.toHaveProperty("signature_set");
+  }, 20_000);
 });

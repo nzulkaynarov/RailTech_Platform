@@ -29,7 +29,7 @@ import {
   toBody,
 } from "../../../shared/ui/BodyEditor/bodyModel";
 import { SignatureLine } from "../../../shared/ui/SignatureLine";
-import { useSignatureSaving } from "../../../shared/ui/useSignatureSaving";
+import { signatureToSend, useSignatureSaving } from "../../../shared/ui/useSignatureSaving";
 import { LetterAssist } from "../../eds/new/LetterAssist";
 import { useRefreshMessages } from "./actions";
 import { type SendFailure, actionError, sendFailure } from "./labels";
@@ -213,7 +213,7 @@ export function Composer({ card, draft }: { card: ConversationCard; draft?: Draf
           cc: copy,
           via,
           // Уходит та подпись, что названа в строке под «Отправить»
-          ...(signature.data ? { signature_set: signature.data.selected } : {}),
+          ...signatureToSend(signature),
         },
       });
     else if (mode === "note") note.mutate({ lead: card.lead, data: { text: text.trim() } });
@@ -384,6 +384,7 @@ export function Composer({ card, draft }: { card: ConversationCard; draft?: Draf
               preview={signature.data}
               failed={signature.isError}
               to={card.contacts.email ? [card.contacts.email] : []}
+              about={{ kind: "lead", id: card.lead }}
               disabled={!card.contacts.email}
             />
           ) : null}

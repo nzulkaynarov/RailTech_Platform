@@ -333,4 +333,35 @@ describe("Строка «Подпись» под «Отправить» (SIG-3)"
     show(cardOf("L-2050"));
     expect(screen.queryByText("Подпись:")).toBeNull();
   });
+
+  it("подпись не перечиталась после переключения — письмо уходит без названного набора", async () => {
+    let sent: Record<string, unknown> | null = null;
+    server.use(
+      http.post("*/crm/messages/:lead/reply", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ id: 505 });
+      }),
+    );
+    show({ ...cardOf("L-2081"), reply_cc: [] });
+    fireEvent.click(await screen.findByRole("button", { name: "Подпись: Лицо компании" }));
+    // переключили, а перечитать подпись не вышло: прежний набор из памяти экрана серверу не называется
+    server.use(
+      http.get("*/crm/messages/:lead/signature", () =>
+        HttpResponse.json({ code: "X", message: "x", source: "bff" }, { status: 500 }),
+      ),
+    );
+    fireEvent.click(screen.getByRole("radio", { name: /Прямой контакт/ }));
+    expect(
+      await screen.findByText("Подпись подставится при отправке", undefined, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("body-editor"), { target: { value: "Ответ" } });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Отправить" })).toBeEnabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Отправить" }));
+    await waitFor(() => {
+      expect(sent).not.toBeNull();
+    });
+    expect(sent).not.toHaveProperty("signature_set");
+  }, 20_000);
 });

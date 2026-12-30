@@ -10,4 +10,6 @@ export interface SignatureOption {
   name: string;
   /** Остальные строки, как в тексте письма */
   lines: string[];
+  /** Строки несут телефон или почту другого сотрудника и не отданы: их открывает выбор */
+  hidden: boolean;
 }

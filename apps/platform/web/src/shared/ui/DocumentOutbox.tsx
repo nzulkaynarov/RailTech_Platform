@@ -8,13 +8,13 @@ import { isDocumentChanged } from "../api/documentChanged";
 import { ApiError } from "../api/errors";
 import type { OutboxWindow as OutboxWindowData } from "../api/generated/model";
 import { useFormat } from "../lib/useFormat";
-import { useGetDocumentSignature } from "../api/generated/platform-bff";
 import { AddPersonLink } from "./AddPersonLink";
 import { Dialog } from "./Dialog";
 import { DocumentChanged } from "./DocumentChanged";
 import { ErrorNote } from "./FormParts";
 import { OutboxPeople, OutboxWindow, useReplyToText } from "./Outbox";
 import { SignatureLine } from "./SignatureLine";
+import { useDocumentSignature } from "./useDocumentSignature";
 import { useSignatureSaving } from "./useSignatureSaving";
 
 /**
@@ -91,14 +91,11 @@ export function DocumentOutbox({
   const mailed = (data?.recipients ?? []).flatMap((person) =>
     person.channels.includes("email") && person.address ? [person.address] : [],
   );
-  const signature = useGetDocumentSignature(
-    {
-      to: mailed,
-      language: data?.language ?? "ru",
-      ...(data?.signature_executor_id != null ? { executor_id: data.signature_executor_id } : {}),
-    },
-    { query: { enabled: mailed.length > 0 } },
-  );
+  const signature = useDocumentSignature({
+    to: mailed,
+    language: data?.language ?? "ru",
+    executorId: data?.signature_executor_id,
+  });
   const signatureSaving = useSignatureSaving();
   if (gone || stale) {
     return (
@@ -204,12 +201,12 @@ export function DocumentOutbox({
         !data.reaches_nobody && mailed.length > 0 ? (
           <span className="pf-sigline">
             <SignatureLine
-              preview={signature.data}
-              failed={signature.isError}
+              {...signature}
               to={mailed}
+              about={{ kind: "document", id: data.number ?? data.kind }}
               label={false}
             />
-            {signature.data ? <span>{t("signatureLine.inLetter")}</span> : null}
+            {signature.preview ? <span>{t("signatureLine.inLetter")}</span> : null}
           </span>
         ) : undefined
       }

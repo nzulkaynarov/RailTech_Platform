@@ -17,7 +17,11 @@ from app.clients.crm_proxy import CrmProxy
 from app.deps import Authed, require_any_section
 from app.errors import PlatformError
 from app.feeds.numbers import lead_id_of
-from app.schemas_mail_signature import SignatureChoiceIn, SignaturePreview
+from app.schemas_mail_signature import (
+    SignatureChoiceIn,
+    SignaturePreview,
+    SignatureRevealIn,
+)
 
 router = APIRouter(tags=["mail"])
 
@@ -70,9 +74,30 @@ async def document_signature(
     )
 
 
+@router.post(
+    "/mail-signature/reveal",
+    response_model=SignaturePreview,
+    operation_id="revealDocumentSignature",
+)
+async def reveal_signature(body: SignatureRevealIn, authed: Staff) -> SignaturePreview:
+    """Открытый выбор: строки с телефоном и почтой другого сотрудника; журнал пишет CRM."""
+    return _preview(
+        await CrmProxy(authed.call).request(
+            "POST", f"{API}/mail-signature/reveal", json=body.model_dump()
+        )
+    )
+
+
 @router.put("/mail-signature", status_code=204, operation_id="chooseMailSignature")
 async def choose_signature(body: SignatureChoiceIn, authed: Staff) -> Response:
-    await CrmProxy(authed.call).request(
-        "PUT", f"{API}/mail-signature", json=body.model_dump(), expected=204
-    )
+    sent = body.model_dump()
+    if body.about.kind == "lead":
+        # Платформа называет лид номером «L-2041», CRM — своим числом
+        found = lead_id_of(body.about.id)
+        if found is None:
+            raise PlatformError(
+                "NOT_FOUND", "Лид не найден.", status_code=status.HTTP_404_NOT_FOUND
+            )
+        sent["about"]["id"] = str(found)
+    await CrmProxy(authed.call).request("PUT", f"{API}/mail-signature", json=sent, expected=204)
     return Response(status_code=204)

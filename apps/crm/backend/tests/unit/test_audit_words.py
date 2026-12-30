@@ -30,6 +30,7 @@ BUILT = {
 # Objects whose type is a parameter of a route or of a service: the values its annotation allows.
 TYPED = {
     "body.kind": {"erp_contact", "lead"},
+    "body.about.kind": {"lead", "inbound_mail", "document"},
     "kind": {"lead", "client", "deal", "mail"},
 }
 

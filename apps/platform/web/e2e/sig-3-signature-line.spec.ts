@@ -14,6 +14,20 @@ async function shot(page: Page, name: string): Promise<void> {
 
 const line = (page: Page, set: string) => page.getByRole("button", { name: `Подпись: ${set}` });
 
+/** На телефоне выбор стоит с равными полями слева и справа (на широком — у кнопки, в пределах экрана). */
+async function expectChooserInPlace(page: Page, width: number): Promise<void> {
+  await waitForMotionEnd(page);
+  const box = await page.locator(".pf-sigline-overlay").boundingBox();
+  if (!box) throw new Error("выбор подписи не открыт");
+  const right = width - box.x - box.width;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(right).toBeGreaterThanOrEqual(0);
+  if (width === 390) {
+    expect(box.x).toBeGreaterThanOrEqual(8);
+    expect(Math.abs(box.x - right)).toBeLessThanOrEqual(1);
+  }
+}
+
 async function open(page: Page, email: string, width: number): Promise<void> {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
   await loginAndWait(page, email);
@@ -36,6 +50,7 @@ test.describe("SIG-3: подпись переписки", () => {
       await line(page, "Лицо компании").click();
       await expect(page.getByRole("radio", { name: /Лицо компании/ })).toBeChecked();
       await expect(page.getByText("по умолчанию")).toBeVisible();
+      await expectChooserInPlace(page, width);
       await expectNoViolations(page, `выбор подписи, ${String(width)}`);
       await shot(page, "lead-reply-choice");
 
@@ -70,6 +85,31 @@ test.describe("SIG-3: подпись переписки", () => {
       await expect(dialog.getByText("в письме")).toBeVisible();
       await expectNoViolations(page, `окно «Отправка», ${String(width)}`);
       await shot(page, "outbox-quote-line");
+    });
+
+    test(`окно «Отправка» счёта: выбор внутри окна, чужие контакты по открытию, ${String(width)} px`, async ({
+      page,
+    }) => {
+      await open(page, "accountant@demo.example", width);
+      let reveals = 0;
+      page.on("request", (request) => {
+        if (request.url().endsWith("/mail-signature/reveal")) reveals += 1;
+      });
+      await spaGoto(page, "/eds/payments?show=to_issue");
+      await page.getByRole("link", { name: "Показать счёт СЧ-2026/143 в боковом окне" }).click();
+      await page
+        .getByRole("form", { name: "Выставить счёт" })
+        .getByRole("button", { name: "Выставить счёт" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Выставить и отправить счёт клиенту?" });
+      await expect(dialog.getByRole("button", { name: "Подпись: Прямой контакт" })).toBeVisible();
+      expect(reveals).toBe(0);
+      await dialog.getByRole("button", { name: "Подпись: Прямой контакт" }).click();
+      await expect(page.getByText("timur@railtech.example", { exact: false })).toBeVisible();
+      expect(reveals).toBe(1);
+      await expectChooserInPlace(page, width);
+      await expectNoViolations(page, `выбор в окне «Отправка», ${String(width)}`);
+      await shot(page, "outbox-invoice-choice");
     });
   }
 });

@@ -15,9 +15,10 @@ CRM = f"{CRM_URL}/api/v1"
 PREVIEW: dict[str, Any] = {
     "selected": "direct",
     "by_rule": "company",
+    "by_address": [{"address": "buyer@example.com", "selected": "direct"}],
     "options": [
-        {"signature_set": "company", "name": "Demo Person", "lines": ["Manager"]},
-        {"signature_set": "direct", "name": "Demo Person", "lines": ["+998 90 000 00 00"]},
+        {"signature_set": "company", "name": "Demo Person", "lines": ["Manager"], "hidden": False},
+        {"signature_set": "direct", "name": "Demo Person", "lines": [], "hidden": True},
     ],
 }
 
@@ -78,7 +79,11 @@ async def test_the_switch_is_handed_to_crm_and_needs_the_csrf_header(
 ) -> None:
     saved = be.router.put(f"{CRM}/mail-signature").mock(return_value=httpx.Response(204))
     await web.login(["MANAGER"])
-    body = {"to": ["buyer@example.com"], "signature_set": "company"}
+    body = {
+        "to": ["buyer@example.com"],
+        "signature_set": "company",
+        "about": {"kind": "lead", "id": "L-2041"},
+    }
 
     refused = await web.client.put("/api/v1/mail-signature", json=body)
     response = await web.client.put(
@@ -88,4 +93,30 @@ async def test_the_switch_is_handed_to_crm_and_needs_the_csrf_header(
     assert refused.status_code == 403
     assert response.status_code == 204, response.text
     assert saved.call_count == 1
-    assert json.loads(saved.calls[0].request.content) == body
+    assert json.loads(saved.calls[0].request.content) == {
+        **body,
+        "about": {"kind": "lead", "id": "2041"},
+    }
+
+
+async def test_the_opened_chooser_is_passed_to_crm_which_journals_it(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    opened = be.router.post(f"{CRM}/mail-signature/reveal").mock(
+        return_value=httpx.Response(200, json=PREVIEW)
+    )
+    await web.login(["ACCOUNTANT"])
+    body = {"to": ["buyer@example.com"], "language": "en", "executor_id": 41}
+
+    refused = await web.client.post("/api/v1/mail-signature/reveal", json=body)
+    response = check(
+        await web.client.post(
+            "/api/v1/mail-signature/reveal", json=body, headers={CSRF_HEADER: web.csrf}
+        ),
+        "/mail-signature/reveal",
+        "post",
+    )
+
+    assert refused.status_code == 403
+    assert response.json() == PREVIEW
+    assert json.loads(opened.calls[0].request.content) == body

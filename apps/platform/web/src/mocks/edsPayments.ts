@@ -59,6 +59,7 @@ function outboxWindowOf(card: { id: number; number: string }): OutboxWindow {
     company_id: 1003,
     unreachable: [],
     from_name: ACCOUNTANT_NAME,
+    signature_executor_id: 41,
     reply_to: ["manager@demo.example"],
     reply_to_company_mailbox: true,
     language: "ru",

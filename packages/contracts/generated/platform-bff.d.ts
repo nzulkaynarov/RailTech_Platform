@@ -1638,6 +1638,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/mail-signature/reveal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Открыть выбор подписи письма с документом (SIG-3)
+     * @description CRM `POST /mail-signature/reveal`: обе подписи целиком. Телефон и почта другого сотрудника отдаются только здесь и только с записью журнала `contact.reveal`; своя подпись и подпись компании записи не требуют.
+     */
+    post: operations["revealDocumentSignature"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/messages/{lead}/signature": {
     parameters: {
       query?: never;
@@ -16681,15 +16701,40 @@ export interface components {
       name: string;
       /** @description Остальные строки, как в тексте письма */
       lines: string[];
+      /** @description Строки несут телефон или почту другого сотрудника и не отданы: их открывает выбор */
+      hidden: boolean;
+    };
+    SignatureRecipient: {
+      address: string;
+      selected: components["schemas"]["SignatureSet"];
     };
     SignaturePreview: {
-      selected: components["schemas"]["SignatureSet"];
+      /** @description С чем уйдёт письмо; null — у получателей наборы разные */
+      selected: components["schemas"]["SignatureSet"] | null;
       by_rule: components["schemas"]["SignatureSet"];
+      /** @description Набор письма каждому адресу */
+      by_address: components["schemas"]["SignatureRecipient"][];
       options: components["schemas"]["SignatureOption"][];
+    };
+    SignatureRevealIn: {
+      to: string[];
+      /**
+       * @default ru
+       * @enum {string}
+       */
+      language: "ru" | "uz" | "en";
+      executor_id?: number | null;
+    };
+    SignatureAbout: {
+      /** @enum {string} */
+      kind: "lead" | "inbound_mail" | "document";
+      /** @description Номер лида, id письма или номер документа; не адрес */
+      id: string;
     };
     SignatureChoiceIn: {
       to: string[];
       signature_set: components["schemas"]["SignatureSet"];
+      about: components["schemas"]["SignatureAbout"];
     };
     OutboxSendIn: {
       /** @description `token` окна «Отправка» */
@@ -28312,6 +28357,37 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  revealDocumentSignature: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignatureRevealIn"];
+      };
+    };
+    responses: {
+      /** @description Подпись */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SignaturePreview"];
+        };
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];

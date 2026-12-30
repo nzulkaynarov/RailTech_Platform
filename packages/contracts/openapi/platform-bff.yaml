@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.165.0
+  version: 0.164.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -3252,6 +3252,35 @@ paths:
       responses:
         '204':
           description: Запомнено
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /mail-signature/reveal:
+    post:
+      tags: [mail]
+      operationId: revealDocumentSignature
+      summary: 'Открыть выбор подписи письма с документом (SIG-3)'
+      description: >-
+        CRM `POST /mail-signature/reveal`: обе подписи целиком. Телефон и почта другого сотрудника отдаются только здесь и
+        только с записью журнала `contact.reveal`; своя подпись и подпись компании записи не требуют.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SignatureRevealIn'}
+      responses:
+        '200':
+          description: Подпись
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignaturePreview'}
         '401':
           $ref: '#/components/responses/SessionExpired'
         '403':
@@ -29025,26 +29054,53 @@ components:
     SignatureOption:
       type: object
       additionalProperties: false
-      required: [signature_set, name, lines]
+      required: [signature_set, name, lines, hidden]
       properties:
         signature_set: {$ref: '#/components/schemas/SignatureSet'}
         name: {type: string, description: 'Первая строка подписи (имя); пусто — строки имени нет'}
         lines: {type: array, items: {type: string}, description: 'Остальные строки, как в тексте письма'}
+        hidden: {type: boolean, description: 'Строки несут телефон или почту другого сотрудника и не отданы: их открывает выбор'}
+    SignatureRecipient:
+      type: object
+      additionalProperties: false
+      required: [address, selected]
+      properties:
+        address: {type: string}
+        selected: {$ref: '#/components/schemas/SignatureSet'}
     SignaturePreview:
       type: object
       additionalProperties: false
-      required: [selected, by_rule, options]
+      required: [selected, by_rule, by_address, options]
       properties:
-        selected: {$ref: '#/components/schemas/SignatureSet'}
+        selected:
+          oneOf: [{$ref: '#/components/schemas/SignatureSet'}, {type: 'null'}]
+          description: 'С чем уйдёт письмо; null — у получателей наборы разные'
         by_rule: {$ref: '#/components/schemas/SignatureSet'}
+        by_address: {type: array, items: {$ref: '#/components/schemas/SignatureRecipient'}, description: 'Набор письма каждому адресу'}
         options: {type: array, items: {$ref: '#/components/schemas/SignatureOption'}}
+    SignatureRevealIn:
+      type: object
+      additionalProperties: false
+      required: [to]
+      properties:
+        to: {type: array, minItems: 1, maxItems: 20, items: {type: string, maxLength: 254}}
+        language: {type: string, enum: [ru, uz, en], default: ru}
+        executor_id: {type: [integer, 'null'], minimum: 1}
+    SignatureAbout:
+      type: object
+      additionalProperties: false
+      required: [kind, id]
+      properties:
+        kind: {type: string, enum: [lead, inbound_mail, document]}
+        id: {type: string, minLength: 1, maxLength: 64, pattern: '^[^@]+$', description: 'Номер лида, id письма или номер документа; не адрес'}
     SignatureChoiceIn:
       type: object
       additionalProperties: false
-      required: [to, signature_set]
+      required: [to, signature_set, about]
       properties:
-        to: {type: array, minItems: 1, maxItems: 20, items: {type: string}}
+        to: {type: array, minItems: 1, maxItems: 20, items: {type: string, maxLength: 254}}
         signature_set: {$ref: '#/components/schemas/SignatureSet'}
+        about: {$ref: '#/components/schemas/SignatureAbout'}
     OutboxSendIn:
       type: object
       additionalProperties: false

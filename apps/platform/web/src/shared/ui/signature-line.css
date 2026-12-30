@@ -74,6 +74,29 @@
   font-weight: 700;
   color: var(--rt-color-text-default);
 }
+/* Наборы разные у получателей: кому какой */
+.pf-sigline-each {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+/* Телефон: выбор стоит по середине с равными полями, а не прижат к краю под кнопкой */
+@media (max-width: 43.75rem) {
+  .pf-sigline-overlay.ant-popover {
+    left: 1rem !important;
+    right: 1rem !important;
+    width: auto !important;
+  }
+  .pf-sigline-overlay .ant-popover-arrow {
+    display: none;
+  }
+  .pf-sigline-overlay .pf-sigline-pop {
+    width: auto;
+  }
+}
 .pf-sigline-foot {
   display: flex;
   flex-wrap: wrap;

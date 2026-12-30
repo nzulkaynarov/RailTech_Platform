@@ -171,13 +171,25 @@ class SetPreview:
     name: str
     #: the other lines of the block, as the plain part of the letter prints them
     lines: list[str]
+    #: the lines carry another person's phone or e-mail and were not asked for
+    hidden: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class RecipientSet:
+    address: str
+    selected: SigSet
 
 
 @dataclass(frozen=True, slots=True)
 class Preview:
-    selected: SigSet
+    #: the set of every letter; None - the recipients get different ones
+    selected: SigSet | None
     by_rule: SigSet
+    by_address: list[RecipientSet]
     options: list[SetPreview]
+    #: the name of the person whose contacts this answer discloses: journal it
+    disclosed: str | None = None
 
 
 async def preview(
@@ -189,9 +201,14 @@ async def preview(
     to: Iterable[str | None],
     *,
     active_only: bool = False,
+    viewer_id: int | None = None,
+    reveal: bool = False,
 ) -> Preview:
-    """What the letter will carry: every set built by the builder of the letter itself, the one the
-    letter gets (`selected`) and the one the rule alone would give (`by_rule`)."""
+    """What the letter will carry: every set built by the builder of the letter itself, the set of
+    the letter to each address (one letter per recipient) and the one the rule alone would give.
+
+    A set that prints the phone or the e-mail of a signer other than `viewer_id` comes without its
+    lines unless `reveal` is asked for (then `disclosed` names whose contacts went out)."""
     staff = (
         await _staff(session, signer_id, lang, active_only=active_only)
         if signer_id is not None
@@ -199,18 +216,32 @@ async def preview(
     ) or Staff()
     cfg = await settings.get()
     blank = company_letterhead.blank_for(await company_letterhead.current(session), lang)
+    others = viewer_id is not None and signer_id != viewer_id
     options = []
+    disclosed = None
     for sig_set in SETS:
         rows = cfg.mail_signature.rows_of(sig_set)
         block = signature(sig_set, lang, staff, blank, cfg.company.cabinet_url, rows)
         name = staff.name.strip() if "name" in rows else ""
         lines = [line for line in block.text.split("\n") if line and line != "-- "]
-        options.append(SetPreview(sig_set, name, lines[1:] if name else lines))
-    return Preview(
-        selected=await choose_set(session, settings, facts, to),
-        by_rule=pick_set(facts, cfg.mail_signature.rule_map()),
-        options=options,
-    )
+        lines = lines[1:] if name else lines
+        personal = others and bool(
+            ("staff_phone" in rows and staff.phone) or ("staff_email" in rows and staff.email)
+        )
+        if personal and not reveal:
+            options.append(SetPreview(sig_set, name, [], hidden=True))
+            continue
+        if personal:
+            disclosed = staff.name
+        options.append(SetPreview(sig_set, name, lines))
+    by_address = [
+        RecipientSet(address, await choose_set(session, settings, facts, [address]))
+        for address in choices.addresses(to)
+    ]
+    by_rule = pick_set(facts, cfg.mail_signature.rule_map())
+    sets = {found.selected for found in by_address} or {by_rule}
+    selected = sets.pop() if len(sets) == 1 else None
+    return Preview(selected, by_rule, by_address, options, disclosed)
 
 
 async def lead_preview(

@@ -6,7 +6,12 @@ import { Link } from "react-router";
 
 import { canEdit } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
-import type { SignaturePreview, SignatureSet } from "../api/generated/model";
+import type {
+  SignatureAbout,
+  SignatureOption,
+  SignaturePreview,
+  SignatureSet,
+} from "../api/generated/model";
 import { useChooseMailSignature } from "../api/generated/platform-bff";
 import { ErrorNote } from "./FormParts";
 import { ChevronDownIcon } from "./lucide";
@@ -22,6 +27,10 @@ export function SignatureLine({
   preview,
   failed = false,
   to,
+  about,
+  revealed,
+  revealFailed = false,
+  onOpen,
   disabled = false,
   label = true,
 }: {
@@ -29,6 +38,12 @@ export function SignatureLine({
   /** Подпись не прочиталась: письмо всё равно подпишет сервер */
   failed?: boolean;
   to: readonly string[];
+  /** О чём письмо — для журнала переключения */
+  about: SignatureAbout;
+  /** Строки обоих наборов после показа чужих контактов (`onOpen`) */
+  revealed?: SignatureOption[] | undefined;
+  revealFailed?: boolean;
+  onOpen?: () => void;
   disabled?: boolean;
   /** Слово «Подпись:» перед переключателем (в окне «Отправка» его даёт сама строка) */
   label?: boolean;
@@ -48,13 +63,15 @@ export function SignatureLine({
   });
   if (failed) return <span className="pf-hint">{t("signatureLine.unavailable")}</span>;
   if (!preview) return null;
-  const shown: SignatureSet = choose.isPending
+  // null — у получателей наборы разные: ни один не назван за всех
+  const shown: SignatureSet | null = choose.isPending
     ? choose.variables.data.signature_set
     : preview.selected;
   const name = (set: SignatureSet) => t(`signatureLine.sets.${set}`);
+  const current = shown ? name(shown) : t("signatureLine.mixed");
   const pick = (set: SignatureSet) => {
     setOpen(false);
-    if (set !== shown) choose.mutate({ data: { to: [...to], signature_set: set } });
+    if (set !== shown) choose.mutate({ data: { to: [...to], signature_set: set, about } });
   };
   const content = (
     <div className="pf-sigline-pop">
@@ -63,7 +80,7 @@ export function SignatureLine({
         aria-label={t("signatureLine.label")}
         value={shown}
       >
-        {preview.options.map((option) => (
+        {(revealed ?? preview.options).map((option) => (
           <Radio
             key={option.signature_set}
             value={option.signature_set}
@@ -83,7 +100,9 @@ export function SignatureLine({
               {option.lines.map((line) => (
                 <span key={line}>{line}</span>
               ))}
-              {!option.name && option.lines.length === 0 ? (
+              {option.hidden ? (
+                <span>{t(revealFailed ? "signatureLine.hidden" : "signatureLine.opening")}</span>
+              ) : !option.name && option.lines.length === 0 ? (
                 <span>{t("signatureLine.empty")}</span>
               ) : null}
             </span>
@@ -106,23 +125,36 @@ export function SignatureLine({
       <Popover
         trigger="click"
         open={open && !disabled}
-        onOpenChange={setOpen}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (next) onOpen?.();
+        }}
         content={content}
         placement="top"
+        rootClassName="pf-sigline-overlay"
       >
         <Button
           size="small"
           disabled={disabled}
           loading={choose.isPending}
           aria-haspopup="dialog"
-          aria-label={`${t("signatureLine.label")}: ${name(shown)}`}
+          aria-label={`${t("signatureLine.label")}: ${current}`}
           icon={<ChevronDownIcon aria-hidden />}
           iconPosition="end"
         >
-          {name(shown)}
+          {current}
         </Button>
       </Popover>
       {choose.isError ? <ErrorNote message={t("signatureLine.failed")} /> : null}
+      {shown === null ? (
+        <ul className="pf-sigline-each">
+          {preview.by_address.map((recipient) => (
+            <li key={recipient.address}>
+              {recipient.address} — {name(recipient.selected)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </span>
   );
 }

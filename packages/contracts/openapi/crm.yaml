@@ -11058,8 +11058,31 @@ components:
       - needs_setup
       title: SetupState
       type: object
+    SignatureAbout:
+      description: 'What the letter is about, for the journal: never an address.'
+      properties:
+        id:
+          maxLength: 64
+          minLength: 1
+          pattern: ^[^@]+$
+          title: Id
+          type: string
+        kind:
+          enum:
+          - lead
+          - inbound_mail
+          - document
+          title: Kind
+          type: string
+      required:
+      - kind
+      - id
+      title: SignatureAbout
+      type: object
     SignatureChoiceIn:
       properties:
+        about:
+          $ref: '#/components/schemas/SignatureAbout'
         signature_set:
           enum:
           - company
@@ -11069,6 +11092,8 @@ components:
         to:
           description: Адреса получателей письма
           items:
+            maxLength: 254
+            pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
             type: string
           maxItems: 20
           minItems: 1
@@ -11077,10 +11102,16 @@ components:
       required:
       - to
       - signature_set
+      - about
       title: SignatureChoiceIn
       type: object
     SignatureOption:
       properties:
+        hidden:
+          default: false
+          description: 'Строки несут телефон или почту другого сотрудника: открываются выбором'
+          title: Hidden
+          type: boolean
         lines:
           description: Остальные строки подписи, как в тексте письма
           items:
@@ -11105,6 +11136,12 @@ components:
       type: object
     SignaturePreview:
       properties:
+        by_address:
+          description: Набор письма каждому адресу
+          items:
+            $ref: '#/components/schemas/SignatureRecipient'
+          title: By Address
+          type: array
         by_rule:
           description: Набор по правилу «кому какой набор»
           enum:
@@ -11118,17 +11155,64 @@ components:
           title: Options
           type: array
         selected:
-          description: Набор, с которым уйдёт письмо сейчас
+          anyOf:
+          - enum:
+            - company
+            - direct
+            type: string
+          - type: 'null'
+          description: Набор, с которым уйдёт письмо; null — у получателей наборы разные
+          title: Selected
+      required:
+      - selected
+      - by_rule
+      - by_address
+      - options
+      title: SignaturePreview
+      type: object
+    SignatureRecipient:
+      properties:
+        address:
+          title: Address
+          type: string
+        selected:
           enum:
           - company
           - direct
           title: Selected
           type: string
       required:
+      - address
       - selected
-      - by_rule
-      - options
-      title: SignaturePreview
+      title: SignatureRecipient
+      type: object
+    SignatureRevealIn:
+      properties:
+        executor_id:
+          anyOf:
+          - minimum: 1.0
+            type: integer
+          - type: 'null'
+          title: Executor Id
+        language:
+          default: ru
+          enum:
+          - ru
+          - uz
+          - en
+          title: Language
+          type: string
+        to:
+          items:
+            maxLength: 254
+            type: string
+          maxItems: 20
+          minItems: 1
+          title: To
+          type: array
+      required:
+      - to
+      title: SignatureRevealIn
       type: object
     SlaStat:
       description: Передачи периода, забранные до `sla_due_at`; ещё не истёкшие открытые не считаются.
@@ -19562,9 +19646,9 @@ paths:
       - mail-types
   /api/v1/mail-signature:
     get:
-      description: 'Подпись письма с документом (окно «Отправка»): подписывает исполнитель `executor_id`
+      description: 'Подпись письма с документом (окно «Отправка»): набор каждому адресу. Строки с телефоном и
 
-        (нет — компания без имени), как при приёме письма от ERP.'
+        почтой другого сотрудника не отдаются — их открывает `POST /mail-signature/reveal`.'
       operationId: get_document_signature
       parameters:
       - in: query
@@ -19572,6 +19656,7 @@ paths:
         required: true
         schema:
           items:
+            maxLength: 254
             type: string
           maxItems: 20
           minItems: 1
@@ -19633,6 +19718,36 @@ paths:
       security:
       - HTTPBearer: []
       summary: Choose Signature
+      tags:
+      - mail-signature
+  /api/v1/mail-signature/reveal:
+    post:
+      description: 'Выбор открыт: обе подписи целиком. Чужие телефон и почта — только с записью журнала
+
+        `contact.reveal` в той же транзакции (решение 10.11).'
+      operationId: reveal_document_signature
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignatureRevealIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignaturePreview'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Reveal Document Signature
       tags:
       - mail-signature
   /api/v1/mail/sent:

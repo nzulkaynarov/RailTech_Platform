@@ -20,7 +20,7 @@ import {
   toBody,
 } from "../../../shared/ui/BodyEditor/bodyModel";
 import { SignatureLine } from "../../../shared/ui/SignatureLine";
-import { useSignatureSaving } from "../../../shared/ui/useSignatureSaving";
+import { signatureToSend, useSignatureSaving } from "../../../shared/ui/useSignatureSaving";
 import { LetterAssist } from "../new/LetterAssist";
 import { inWorkByOther, useRefreshMail } from "./mailModel";
 
@@ -74,7 +74,7 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
         to,
         reply_all: all,
         awaiting,
-        ...(signature.data ? { signature_set: signature.data.selected } : {}),
+        ...signatureToSend(signature),
       });
       setDoc(emptyDoc());
       setRevision((n) => n + 1);
@@ -168,7 +168,12 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
             </Button>
           </ActionRow>
           <div className="pf-sigline-under">
-            <SignatureLine preview={signature.data} failed={signature.isError} to={[to]} />
+            <SignatureLine
+              preview={signature.data}
+              failed={signature.isError}
+              to={[to]}
+              about={{ kind: "inbound_mail", id: String(mail.id) }}
+            />
           </div>
         </div>
         {error ? <Alert type="error" showIcon role="alert" message={error} /> : null}
