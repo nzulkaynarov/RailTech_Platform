@@ -437,7 +437,8 @@ class ErpProjects:
                     for raw in body.get("visas", [])
                     if raw["permission"] in _VISA_OF
                 ]
-            if waiting is None or not (asked or route_open):
+            # SIGN-ORDER-2: while the move is ours nothing is offered for signature
+            if waiting is None or not (asked or route_open) or contract.our_turn:
                 return
             people = [person(raw) for raw in body["people"]]
             step = body["step"]

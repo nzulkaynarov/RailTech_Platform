@@ -1,0 +1,23 @@
+{
+  "specversion": "1.0",
+  "id": "5c0f2b9a-7d14-4f8e-a3c2-1b6d9e40a7f3",
+  "source": "rt://erp",
+  "type": "uz.railtech.erp.signing.withdrawn.v1",
+  "time": "2026-11-08T09:30:00Z",
+  "subject": "ДОГ-2026/00142",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/erp/signing.withdrawn/v1",
+  "tenant": "railtech",
+  "correlationid": "0a9b8c7d-6e5f-4a3b-2c1d-0e9f8a7b6c5d",
+  "data": {
+    "object": {
+      "kind": "contract",
+      "object_id": 142,
+      "number": "ДОГ-2026/00142",
+      "version": 2
+    },
+    "requested_at": "2026-11-07T10:00:00Z",
+    "withdrawn_at": "2026-11-08T09:30:00Z",
+    "reason": "new_edition"
+  }
+}

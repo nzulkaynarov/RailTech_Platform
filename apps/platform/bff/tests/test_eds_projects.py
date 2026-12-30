@@ -1834,6 +1834,25 @@ async def test_the_card_offers_the_signer_the_signing_window(web: Web, erp: Proj
     assert awaiting["signing_approval_id"] is None
 
 
+@pytest.mark.parametrize("turn", ["answer_remarks", "new_edition"])
+async def test_while_the_move_is_ours_the_card_offers_no_signing_window(
+    web: Web, erp: ProjectsFake, turn: str
+) -> None:
+    """SIGN-ORDER-2: the route is open in EDS, but nothing under discussion is offered to sign."""
+    await _as(web, "DIRECTOR")
+    erp.cards[DEAL] = card(awaiting={"waits_for": turn, "who": [{"id": 9, "name": "Holder"}]})
+    erp.cards[DEAL]["contract"] |= {"our_turn": turn, "signing_state": "on_signature"}
+    route = web.be.router.get(url__regex=r".*/api/v1/signing/waiting.*")
+    EdsFake(web.be)  # the EDS token exchange
+    people = [{"crm_user_id": 5, "full_name": "Person"}]
+    route.respond(200, json={"step": "sign", "people": people, "approval_id": "a-1"})
+
+    awaiting = (await web.client.get(f"{BASE}/{NUMBER}")).json()["awaiting"]
+
+    assert awaiting["signing_approval_id"] is None
+    assert [p["name"] for p in awaiting["who"]] == ["Holder"]
+
+
 async def test_the_card_names_the_deputy_and_who_put_a_visa_for_whom(
     web: Web, erp: ProjectsFake, check: ContractChecker
 ) -> None:

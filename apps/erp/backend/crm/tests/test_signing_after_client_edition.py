@@ -3,16 +3,20 @@
 The remark, the decision on it and the answers of the signing route go through the real services.
 """
 
+import json
+import os
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from django.db import connection
+from django.db import connection, transaction
 from django.test.utils import CaptureQueriesContext
 from integration.models import CommercialSigningRequest as Request
 from integration.models import CrmUserMapping
 from integration.services.eds_inbound import apply_signing_decided
 from portal.models import PortalDocumentVerification
 from portal.models_notices import PortalNotice
+from rt_bus.django.models import Outbox
 
 from crm.constants import ContractStatusCode as S
 from crm.models import ActivityLog, Contract
@@ -20,7 +24,7 @@ from crm.services import contract_flow, contract_remarks, signing_outbound
 from crm.services.documents.contract_sheet import freeze_sheet
 from crm.services.projects import project_queryset
 from crm.services.signing_outbound import SigningRequestError, request_commercial_signing, signing_refusal
-from crm.tests.projects_world import api, pw, scan  # noqa: F401
+from crm.tests.projects_world import api, eds_registry, pw, scan  # noqa: F401
 from crm.tests.test_commercial_signing import SIGNED, _signed, _version_of
 from crm.tests.test_contract_remarks import submit, vote_all, world  # noqa: F401
 from notifications.models import Notification
@@ -289,6 +293,19 @@ def _row(world) -> dict:  # noqa: F811
     return row
 
 
+def test_the_list_says_whose_answer_the_remarks_await_as_the_header_does(world):  # noqa: F811
+    _remark(world, with_file=False)
+    with patch("crm.services.deal_notifications.permission_holder_user_ids", return_value=[world.director.pk]):
+        header = {person["id"] for person in _card(world)["awaiting"]["who"]}
+        mine = {}
+        for user in (world.director, world.accountant):
+            rows = api(user).get("/api/v1/crm/projects/").json()["results"]
+            [row] = [r for r in rows if r["deal_id"] == world.contract.deal_id]
+            mine[user.pk] = row["documents"]["contract"]["our_turn_mine"]
+    assert header == {world.director.pk}
+    assert mine == {world.director.pk: True, world.accountant.pk: False}
+
+
 @pytest.mark.parametrize(("accepted", "turn"), [(False, "answer_remarks"), (True, "new_edition")])
 def test_the_list_and_the_header_say_that_the_next_step_is_ours(world, accepted, turn):  # noqa: F811
     _remark(world, with_file=False)
@@ -336,3 +353,78 @@ def test_the_accepted_edition_stays_history_when_the_sent_one_comes_back_to_work
         assert error is None, error
 
     assert _card(world)["contract"]["agreed_remark"] is None
+
+
+def _withdrawals() -> list:
+    rows = Outbox.objects.filter(type="uz.railtech.erp.signing.withdrawn.v1").order_by("created_at", "id")
+    return [row.envelope["data"] for row in rows]
+
+
+def _asked_version() -> int:
+    row = Outbox.objects.filter(type="uz.railtech.erp.signing.requested.v1").order_by("created_at", "id").last()
+    return row.envelope["data"]["object"]["version"]
+
+
+@pytest.mark.parametrize("way", ["client_edition_accepted", "new_edition", "paper_original"])
+def test_a_request_erp_takes_back_is_named_to_eds(world, eds_registry, way):  # noqa: F811
+    eds_registry.add_user(world.director.pk, "Борис Пример")
+    _ask(world)
+    asked = _asked_version()
+
+    if way == "client_edition_accepted":
+        _remark(world, with_file=False)
+        _accept(world, "director")
+    elif way == "new_edition":
+        for action, extra in (("reject", {"reason": "Нужны правки"}), ("revise", {})):
+            _, error = contract_flow.apply_transition(world.contract.pk, action, world.accountant, **extra)
+            assert error is None, error
+    else:
+        response = api(world.director).post(
+            f"/api/v1/crm/contracts/{world.contract.pk}/record-original/",
+            {"file": scan(), "signed_on": "2026-01-15", "signer_crm_user_id": world.director.pk},
+            format="multipart",
+        )
+        assert response.status_code == 200, response.content
+
+    [data] = _withdrawals()
+    assert data["reason"] == way
+    contract = _fresh(world)
+    assert data["object"] == {
+        "kind": "contract",
+        "object_id": contract.pk,
+        "number": contract.number,
+        "version": asked,
+    }
+    assert data["requested_at"] <= data["withdrawn_at"]
+    example = Path(os.environ["RT_BUS_CONTRACTS_DIR"]) / "erp" / "examples" / "signing.withdrawn.v1.json"
+    published = json.loads(example.read_text(encoding="utf-8"))["data"]
+    assert set(data) == set(published) and set(data["object"]) == set(published["object"])
+
+
+def test_nothing_is_taken_back_without_an_open_request_or_when_the_change_is_rolled_back(world):  # noqa: F811
+    _remark(world, with_file=False)
+    _accept(world, "director")
+    assert _withdrawals() == []
+
+    _new_edition(world)
+    _ask(world)
+    with pytest.raises(RuntimeError), transaction.atomic():
+        contract_flow._close_open_request(_fresh(world), "x", reason="new_edition")
+        raise RuntimeError
+    assert _withdrawals() == [] and Request.objects.filter(status="pending").count() == 1
+
+
+def test_sending_the_draft_to_the_client_takes_nothing_back_and_it_is_still_signed(world):  # noqa: F811
+    Contract.objects.filter(pk=world.contract.pk).update(status=contract_flow._status_row(S.DRAFT))
+    _ask(world)
+    with (
+        patch("crm.services.contract_flow.send_blocker", return_value=None),
+        patch("crm.services.outbox.confirmed", return_value=None),
+    ):
+        _, error = contract_flow.apply_transition(world.contract.pk, "send_to_client", world.accountant)
+    assert error is None, error
+
+    assert _withdrawals() == [] and Request.objects.get().status == "pending"
+    CrmUserMapping.objects.filter(user=world.director).update(crm_user_id=SIGNED["signer"]["crm_user_id"])
+    assert _answer(world).reason == "contract_signed"
+    assert _fresh(world).manager_signed_at is not None

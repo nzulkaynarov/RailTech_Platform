@@ -32025,6 +32025,9 @@ components:
           oneOf:
           - $ref: '#/components/schemas/OurTurnEnum'
           - $ref: '#/components/schemas/NullEnum'
+        our_turn_mine:
+          type: boolean
+          description: 'Список проектов: замечания клиента ждут ответа именно этого сотрудника (те же люди, что в шапке)'
         signed_by_us:
           type: boolean
           description: 'КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются,
@@ -32538,6 +32541,9 @@ components:
           oneOf:
           - $ref: '#/components/schemas/OurTurnEnum'
           - $ref: '#/components/schemas/NullEnum'
+        our_turn_mine:
+          type: boolean
+          description: 'Список проектов: замечания клиента ждут ответа именно этого сотрудника (те же люди, что в шапке)'
         signed_by_us:
           type: boolean
           description: 'КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются,
@@ -47182,7 +47188,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/ClientReceives'
           nullable: true
-          description: 'Принятие редакции клиента при нашей подписи: отметка «ждёт вашей подписи».'
+          description: 'Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`.'
+          deprecated: true
         request_signing:
           allOf:
           - $ref: '#/components/schemas/ClientReceives'

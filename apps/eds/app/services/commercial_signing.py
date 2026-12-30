@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
-from app.bus.erp_snapshots import SigningRequestedEvent
+from app.bus.erp_snapshots import SigningRequestedEvent, SigningWithdrawnEvent
 from app.config import get_settings
 from app.errors import conflict
 from app.models import ApprovalRoute, ApprovalStep, Employee, JournalEntry
@@ -284,9 +284,7 @@ async def _supersede(session: AsyncSession, bus: AsyncBus, route: ApprovalRoute,
 
 #: Final ERP statuses of a project document (`project_documents.source_of`): nobody signs it any more (FR-30).
 FINAL_STATUSES: dict[str, frozenset[str]] = {
-    # `project`: the contract went back to work (ERP publishes it at creation and at «revise» only, and at creation
-    # there is no route yet) — the edition that was asked about is closed
-    "contract": frozenset({"signed", "rejected", "cancelled", "project"}),
+    "contract": frozenset({"signed", "rejected", "cancelled"}),
     "invoice": frozenset({"cancelled"}),  # a paid invoice may still be signed
     "act": frozenset({"signed", "cancelled"}),
 }
@@ -313,27 +311,76 @@ async def withdraw_finished(
     for route in await _routes_of(session, {"kind": kind, "object_id": erp_id}):
         if route.status != RouteStatus.OPEN.value or _asked_at(route) > moment:
             continue
-        for step in await approvals.load_steps(session, route.id):
-            if step.status in ("current", "pending"):
-                step.status = "skipped"
-        route.status, route.current_step, route.closed_at = RouteStatus.RETURNED.value, None, clock.now()
-        await task_notices.route_closed(session, bus, route)
-        await journal.record(
-            session,
-            "approval.withdrawn",
-            by=None,
-            approval_id=route.id,
-            comment=(
-                f"{_TITLES.get(kind, kind)} вернули в работу в ERP — подпись прежней редакции не нужна"
-                if status == "project"
-                else f"{_TITLES.get(kind, kind)} уже в статусе «{status}» в ERP — подпись не нужна"
-            ),
-            version=route.round,
-        )
+        comment = f"{_TITLES.get(kind, kind)} уже в статусе «{status}» в ERP — подпись не нужна"
+        await _withdraw(session, bus, route, comment)
         closed += 1
     if closed:
         log.info("commercial_signing_withdrawn", kind=kind, erp_id=erp_id, status=status, routes=closed)
     return closed
+
+
+async def _withdraw(session: AsyncSession, bus: AsyncBus | None, route: ApprovalRoute, comment: str) -> None:
+    """Close an open route that nobody has to decide any more: the steps, the task notice and the journal."""
+    for step in await approvals.load_steps(session, route.id):
+        if step.status in ("current", "pending"):
+            step.status = "skipped"
+    route.status, route.current_step, route.closed_at = RouteStatus.RETURNED.value, None, clock.now()
+    await task_notices.route_closed(session, bus, route)
+    await journal.record(
+        session, "approval.withdrawn", by=None, approval_id=route.id, comment=comment, version=route.round
+    )
+
+
+#: A withdrawal that came before its request (delivery order is not guaranteed, rt-bus §5) is remembered here.
+_WITHDRAWN_EARLY = "signing.withdrawn_early"
+
+
+def _request_key(kind: str, erp_id: int) -> str:
+    return f"{kind}:{erp_id}"
+
+
+async def withdraw_request(session: AsyncSession, data: SigningWithdrawnEvent, *, bus: AsyncBus | None = None) -> int:
+    """ERP took back its request: only the route of that edition closes. A newer edition has another version, a signed
+    route is not touched, a redelivery finds nothing open. Returns how many routes were closed."""
+    obj = data.object
+    routes = [
+        route
+        for route in await _routes_of(session, {"kind": obj.kind, "object_id": obj.object_id})
+        if (route.signing_snapshot or {}).get("version") == obj.version
+    ]
+    if not routes:
+        await journal.record(
+            session,
+            _WITHDRAWN_EARLY,
+            by=None,
+            comment=_request_key(obj.kind, obj.object_id),
+            version=obj.version,
+        )
+        return 0
+    closed = 0
+    for route in routes:
+        if route.status == RouteStatus.OPEN.value:
+            title = _TITLES.get(obj.kind, obj.kind)
+            await _withdraw(session, bus, route, f"{title}: запрос подписи отозван в ERP — подпись не нужна")
+            closed += 1
+    if closed:
+        log.info("commercial_signing_withdrawn", kind=obj.kind, erp_id=obj.object_id, reason=data.reason)
+    return closed
+
+
+async def _withdrawn_before(session: AsyncSession, kind: str, erp_id: int, version: int | None) -> bool:
+    if version is None:
+        return False
+    found = await session.execute(
+        select(JournalEntry.id)
+        .where(
+            JournalEntry.action == _WITHDRAWN_EARLY,
+            JournalEntry.version == version,
+            JournalEntry.comment == _request_key(kind, erp_id),
+        )
+        .limit(1)
+    )
+    return found.scalar_one_or_none() is not None
 
 
 def _overtaken(routes: list[ApprovalRoute], asked_at: dt.datetime) -> bool:
@@ -370,6 +417,9 @@ async def handle_signing_request(
     if _overtaken(routes, asked_at):
         log.info("commercial_signing_overtaken", kind=obj.kind, number=obj.number, version=obj.version)
         return {"decision": "superseded"}
+    if await _withdrawn_before(session, obj.kind, obj.object_id, obj.version):
+        log.info("commercial_signing_withdrawn_before", kind=obj.kind, number=obj.number, version=obj.version)
+        return {"decision": "withdrawn"}
     same_version = [route for route in routes if (route.signing_snapshot or {}).get("version") == obj.version]
     if any(route.status == RouteStatus.OPEN.value for route in same_version):
         log.info("commercial_signing_duplicate", kind=obj.kind, number=obj.number, version=obj.version)

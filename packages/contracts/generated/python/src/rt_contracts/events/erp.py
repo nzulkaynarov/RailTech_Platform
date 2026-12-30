@@ -1609,6 +1609,28 @@ class Object(BaseModel):
     """
 
 
+class Object1(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    kind: Kind5
+    """
+    Вид коммерческого документа
+    """
+    object_id: int
+    """
+    Идентификатор сущности в ERP
+    """
+    number: Annotated[str, Field(max_length=64, min_length=1)]
+    """
+    Номер документа
+    """
+    version: int
+    """
+    Редакция отозванного запроса — та же, что в его signing.requested
+    """
+
+
 class PartnerClientRejectedV1(BaseModel):
     """
     Тип uz.railtech.erp.partner.client_rejected.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP не приняла ответ CRM uz.railtech.crm.partner.client_resolved.v1 со status = linked: клиент CRM crm_client_id в ERP уже сопоставлен другой компании (other_erp_company_id), либо эта компания уже сопоставлена другому клиенту CRM, а ERP ничего не перепривязывает; либо сотрудник бэк-офиса отклонил непроверенное сопоставление, созданное передачей клиента по совпадению ИНН. CRM снимает со своего клиента erp_company_id, записывает это в журнал аудита и уведомляет ответственного; сотрудник исправляет ИНН или рег. номер и приглашает партнёра ещё раз. Только идентификаторы.
@@ -2301,6 +2323,29 @@ class SigningRequestedV1(BaseModel):
     requested_by: RequestedBy
     requested_signer: RequestedSigner | None = None
     actor: Actor
+
+
+class SigningWithdrawnV1(BaseModel):
+    """
+    Тип uz.railtech.erp.signing.withdrawn.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP сняла открытый запрос подписи по своей инициативе (принята редакция контрагента, договор вернули в работу, одобрены новые условия, внесён подписанный на бумаге оригинал): EDS закрывает маршрут «Подписать» только этого запроса. Запрос называет пара «объект и version» из signing.requested; подписанный маршрут не трогается. Подписчики v1: eds.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    object: Object1
+    requested_at: AwareDatetime
+    """
+    Когда ERP создала отозванный запрос
+    """
+    withdrawn_at: AwareDatetime
+    """
+    Когда запрос снят
+    """
+    reason: Annotated[str, Field(max_length=64, pattern="^[a-z_]+$")]
+    """
+    Открытый набор кодов: client_edition_accepted, new_edition, extra_terms_approved, paper_original
+    """
 
 
 class Source(StrEnum):

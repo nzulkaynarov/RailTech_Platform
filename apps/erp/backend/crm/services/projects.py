@@ -356,6 +356,7 @@ def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: 
     qs = _apply_sql_filters(project_queryset(), filters, user)[:SCAN_LIMIT]
     rows = []
     may_close = ClaimClosers(user)
+    answerers = None
     for deal in qs:
         item = project_row(deal)
         if filters.step and item["step"] != filters.step:
@@ -365,6 +366,12 @@ def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: 
         # CLAIM-LATE-2: an open claim is a task only of a person who can close it
         if filters.open_claim and not may_close(deal):
             continue
+        contract = item["documents"]["contract"]
+        if contract and contract["our_turn"] == "answer_remarks":
+            # the same people the project header names for this step
+            if answerers is None:
+                answerers = {p["id"] for p in _people(_STEP_PERMISSION["answer_remarks"])}
+            contract["our_turn_mine"] = user.pk in answerers
         rows.append(item)
     rows = sort_rows(rows, ordering)
     return rows[offset : offset + limit], len(rows)

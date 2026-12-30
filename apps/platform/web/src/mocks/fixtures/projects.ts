@@ -63,6 +63,10 @@ interface MutableContract {
   client_agreed_at: string | null;
   signed_at: string | null;
   has_scan: boolean;
+  /** SIGN-ORDER-2: клиент высказался и ход за нами (как `our_turn` ERP); нет поля — нет. */
+  our_turn?: "answer_remarks" | "new_edition" | null;
+  /** SIGN-ORDER-2: принятая редакция клиента, которой нет в тексте договора. */
+  agreed_remark?: ProjectContract["agreed_remark"];
   /** OBL-1: что внесено на бумаге (подписант, кто внёс); нет поля — оригинал не вносили */
   paper?: NonNullable<ProjectContract["paper_original"]>;
   /** ДОК-10: договор собран из утверждённого шаблона; шаги пути и «что мешает» считает `templateOf` из фактов */
@@ -415,6 +419,7 @@ function seed(): ProjectState[] {
         client_agreed_at: null,
         signed_at: null,
         has_scan: false,
+        our_turn: "answer_remarks",
         remark: {
           id: 1,
           edition: 1,
@@ -575,6 +580,7 @@ function seed(): ProjectState[] {
         client_agreed_at: null,
         signed_at: null,
         has_scan: false,
+        our_turn: "answer_remarks",
         remark: {
           id: 2,
           edition: 1,
@@ -1283,6 +1289,8 @@ export function contractActions(c: MutableContract, writer: boolean): ProjectCon
       return sendBlockerOf(c) ? ["withdraw"] : ["send_to_client", "withdraw"];
     case "client_agreed":
     case "issued_at_operator":
+      // SIGN-ORDER-2: принятой редакции клиента нет в тексте — сначала новая редакция
+      if (c.agreed_remark) return ["reject", "revise", "withdraw"];
       // «Ожидает подписания»: скан или заметка (ДП-1) — только когда наша подпись уже стоит (КОНТРАКТ-РОЛИ)
       return signedByUs(c)
         ? ["reject", "attach_scan", "mark_signed", "withdraw"]
@@ -1440,6 +1448,8 @@ export function toRow(p: ProjectState): ProjectRow {
             signing_state: c.sent_to_client && c.status === "project" ? null : signingStateOf(c),
             signed_by_us: signedByUs(c),
             send_blocker_code: sendBlockerOf(c)?.code ?? null,
+            our_turn: c.our_turn ?? null,
+            our_turn_mine: c.our_turn === "answer_remarks",
           }
         : null,
       invoice: last
@@ -1512,7 +1522,6 @@ function cabinetMark(code: string, title: string): ClientReceives {
 function cabinetMarks(c: MutableContract | null, writer: boolean) {
   const none = {
     client_agreed: null,
-    remark_sign: null,
     request_signing: null,
     record_original: null,
   };
@@ -1705,12 +1714,16 @@ export function toCard(
           signed_at: c.signed_at,
           has_pdf: true,
           has_scan: c.has_scan,
+          our_turn: c.our_turn ?? null,
+          agreed_remark: c.agreed_remark ?? null,
           ...signing(
-            c.status === "cancelled"
-              ? "DOCUMENT_CLOSED"
-              : c.status === "signed" || c.status === "rejected"
-                ? "ALREADY_SIGNED"
-                : "",
+            c.agreed_remark
+              ? "AGREED_EDITION_OUTSIDE"
+              : c.status === "cancelled"
+                ? "DOCUMENT_CLOSED"
+                : c.status === "signed" || c.status === "rejected"
+                  ? "ALREADY_SIGNED"
+                  : "",
           ),
           actions: contractActions(c, writer),
           template: templateOf(c, writer, approver),

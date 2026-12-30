@@ -149,6 +149,8 @@ subscribers:
       - uz.railtech.erp.deal.lost.v1
       # SIGN-4 (ADR-0024 п. 7): запрос на подпись коммерческого документа по реестру SigningAuthority.
       - uz.railtech.erp.signing.requested.v1
+      # SIGN-ORDER-2: ERP сняла запрос подписи — маршрут этого запроса закрывается.
+      - uz.railtech.erp.signing.withdrawn.v1
       # OBL-1 (PTY-16): снимок человека ERP — проекция для реестра полномочий подписи (человек без учётной записи).
       # Первая выдача снимков была до подписки EDS: на проде — `manage.py publish_person_snapshots` (повтор безопасен).
       - uz.railtech.erp.person.upserted.v1

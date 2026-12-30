@@ -340,8 +340,8 @@
         "send_to_client": "Waiting: send the contract to the client",
         "client": "Waiting: the client's agreement",
         "mark_signed": "Waiting: the scan signed by the client",
-        "answer_remarks": "Waiting for: our answer to the client's remarks",
-        "new_edition": "Waiting for: a new contract edition"
+        "answer_remarks": "Waiting: our answer to the client's remarks",
+        "new_edition": "Waiting: a new contract edition"
       },
       "withWho": "{{what}} — {{names}}",
       "signBy": "Waiting for the signature: {{names}}",

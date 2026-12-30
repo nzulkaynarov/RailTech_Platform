@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/erp/signing.withdrawn.v1.json",
+  "title": "ERP отозвала запрос подписи коммерческого документа",
+  "description": "Тип uz.railtech.erp.signing.withdrawn.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP сняла открытый запрос подписи по своей инициативе (принята редакция контрагента, договор вернули в работу, одобрены новые условия, внесён подписанный на бумаге оригинал): EDS закрывает маршрут «Подписать» только этого запроса. Запрос называет пара «объект и version» из signing.requested; подписанный маршрут не трогается. Подписчики v1: eds.",
+  "type": "object",
+  "required": [
+    "object",
+    "requested_at",
+    "withdrawn_at",
+    "reason"
+  ],
+  "properties": {
+    "object": {
+      "type": "object",
+      "required": [
+        "kind",
+        "object_id",
+        "number",
+        "version"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "quote",
+            "contract",
+            "invoice",
+            "act"
+          ],
+          "description": "Вид коммерческого документа"
+        },
+        "object_id": {
+          "type": "integer",
+          "description": "Идентификатор сущности в ERP"
+        },
+        "number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Номер документа"
+        },
+        "version": {
+          "type": "integer",
+          "description": "Редакция отозванного запроса — та же, что в его signing.requested"
+        }
+      },
+      "additionalProperties": false
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Когда ERP создала отозванный запрос"
+    },
+    "withdrawn_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Когда запрос снят"
+    },
+    "reason": {
+      "type": "string",
+      "pattern": "^[a-z_]+$",
+      "maxLength": 64,
+      "description": "Открытый набор кодов: client_edition_accepted, new_edition, extra_terms_approved, paper_original"
+    }
+  },
+  "additionalProperties": false
+}
