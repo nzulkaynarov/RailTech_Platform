@@ -41,10 +41,18 @@ SIGNED = {
 }
 
 
+def _version_of(kind, doc):
+    """The edition EDS answers about: the one of the latest request (`signing_outbound.edition_of`)."""
+    from crm.services.signing_outbound import edition_of
+
+    request = Request.objects.filter(kind=kind, object_id=doc.pk).order_by("-created_at", "-id").first()
+    return edition_of(kind, doc, request.fingerprint) if request else None
+
+
 def _signed(kind, doc, code):
     return {
         **SIGNED,
-        "object": {"kind": kind, "object_id": doc.pk, "number": doc.number, "version": None},
+        "object": {"kind": kind, "object_id": doc.pk, "number": doc.number, "version": _version_of(kind, doc)},
         "verification_code": code,
     }
 
@@ -217,7 +225,12 @@ def test_rejection_is_recorded_and_the_author_is_told(lookups, deal, seller_comp
 
     outcome = apply_signing_decided(
         {
-            "object": {"kind": "contract", "object_id": contract.pk, "number": contract.number, "version": None},
+            "object": {
+                "kind": "contract",
+                "object_id": contract.pk,
+                "number": contract.number,
+                "version": _version_of("contract", contract),
+            },
             "decision": "rejected",
             "comment": "Сумма превышает лимит",
             "actor": {"type": "system"},

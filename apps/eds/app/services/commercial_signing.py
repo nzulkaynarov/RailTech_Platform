@@ -290,19 +290,26 @@ FINAL_STATUSES: dict[str, frozenset[str]] = {
 }
 
 
+def _asked_at(route: ApprovalRoute) -> dt.datetime:
+    """When ERP asked for this route (ERP clock); routes opened before the snapshot kept it — when they were opened."""
+    asked = (route.signing_snapshot or {}).get("requested_at")
+    return dt.datetime.fromisoformat(asked) if asked else route.created_at
+
+
 async def withdraw_finished(
-    session: AsyncSession, kind: str, erp_id: int, status: str, bus: AsyncBus | None = None
+    session: AsyncSession, kind: str, erp_id: int, status: str, *, moment: dt.datetime, bus: AsyncBus | None = None
 ) -> int:
     """Plan 0.7 (FR-30): the document was signed, accepted or cancelled in ERP — its open «Sign» route closes.
 
-    Otherwise the signer keeps «Ждут вашей подписи» for a document that is already done. Idempotent: a closed route is
-    not touched; returns how many routes were closed.
+    Otherwise the signer keeps «Ждут вашей подписи» for a document that is already done. A status speaks about the
+    edition that existed at its `moment`: a route ERP asked for later stays open. Idempotent: a closed route is not
+    touched; returns how many routes were closed.
     """
     if status not in FINAL_STATUSES.get(kind, frozenset()):
         return 0
     closed = 0
     for route in await _routes_of(session, {"kind": kind, "object_id": erp_id}):
-        if route.status != RouteStatus.OPEN.value:
+        if route.status != RouteStatus.OPEN.value or _asked_at(route) > moment:
             continue
         for step in await approvals.load_steps(session, route.id):
             if step.status in ("current", "pending"):
@@ -342,6 +349,7 @@ async def handle_signing_request(
         "title": obj.title,
         "deal_id": obj.deal_id,
         "requested_by": data.requested_by.crm_user_id,
+        "requested_at": (event_time or clock.now()).isoformat(),
     }
     routes = await _routes_of(session, snap)
     same_version = [route for route in routes if (route.signing_snapshot or {}).get("version") == obj.version]

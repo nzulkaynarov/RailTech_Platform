@@ -21,6 +21,7 @@ from integration.services.event_builders import build_actor
 from accounts.models import CustomUser
 from core.currency import BASE_CURRENCY
 
+from ..models import ActivityLog
 from .documents.contract_sheet import freeze_sheet, frozen_facts
 
 logger = logging.getLogger(__name__)
@@ -102,8 +103,10 @@ def fingerprint(kind: str, doc: Any, *, closed: Optional[set[str]] = None) -> st
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _version(kind: str, doc: Any, print_: str) -> int:
-    """Версия для EDS: у КП — своя, у остальных — от отпечатка (та же редакция — та же версия, другая — новая)."""
+def edition_of(kind: str, doc: Any, print_: str) -> int:
+    """Версия для EDS: у КП — своя, у остальных — от отпечатка (та же редакция — та же версия, другая — новая).
+
+    The answer of a signing route carries it back: it tells which request the answer was asked for."""
     if kind == "quote" and getattr(doc, "version", None) is not None:
         return int(doc.version)
     return int(print_[:7], 16)
@@ -134,6 +137,26 @@ def _open_requests(kind: str, doc: Any) -> QuerySet[CommercialSigningRequest]:
     )
 
 
+def returned_to_work(request: CommercialSigningRequest) -> bool:
+    """The contract went back to work after this request: its edition is closed, so the request is not open any more.
+
+    `revise` closes the request itself; requests of contracts returned before it did so are still `pending`."""
+    if request.kind != "contract":
+        return False
+    return ActivityLog.objects.filter(
+        entity_type="contract",
+        entity_id=request.object_id,
+        event_code="contract.revised",
+        timestamp__gt=request.created_at,
+    ).exists()
+
+
+def _lock_document(doc: Any) -> None:
+    """Lock order of signing: the document first, then its requests. Every path that takes both follows it."""
+    type(doc).objects.select_for_update().filter(pk=doc.pk).values_list("pk", flat=True).first()
+    doc.refresh_from_db()  # the row may have changed while we waited for the lock
+
+
 def _check_can_be_signed(
     kind: str, doc: Any, open_requests: QuerySet[CommercialSigningRequest]
 ) -> Optional[CommercialSigningRequest]:
@@ -153,7 +176,7 @@ def _check_can_be_signed(
     if not doc.number:
         raise SigningRequestError("NO_NUMBER", "У документа нет номера.")
     pending = open_requests.first()
-    if pending is not None and pending.fingerprint == fingerprint(kind, doc):
+    if pending is not None and pending.fingerprint == fingerprint(kind, doc) and not returned_to_work(pending):
         raise SigningRequestError("ALREADY_REQUESTED", "Документ уже на подписи.")
     return pending
 
@@ -173,14 +196,15 @@ def request_commercial_signing(
     *, kind: Kind, doc: Any, user: CustomUser, requested_signer: Optional[CustomUser] = None
 ) -> CommercialSigningRequest:
     """Запрос подписи из рабочего экрана: строка запроса и событие в одной транзакции."""
+    _lock_document(doc)
     pending = _check_can_be_signed(kind, doc, _open_requests(kind, doc).select_for_update())
     if kind == "contract" and doc.status_code == "DRAFT" and doc.manager_signed_at is None:
         freeze_sheet(doc)  # the signer is shown these facts, and the signed file prints them
-    print_ = fingerprint(kind, doc)
     if pending is not None:
         pending.status = CommercialSigningRequest.Status.STALE
         pending.comment = "Документ изменён, отправлен на подпись заново."
         pending.save(update_fields=["status", "comment"])
+    print_ = fingerprint(kind, doc)  # after the old request is closed: an unchanged contract goes out as a new edition
 
     requested_by = _person(user, "Сотрудник")
     data = {
@@ -188,7 +212,7 @@ def request_commercial_signing(
             "kind": kind,
             "object_id": int(doc.pk),
             "number": str(doc.number),
-            "version": _version(kind, doc, print_),
+            "version": edition_of(kind, doc, print_),
             "amount_tiyins": int(_amount(doc) * 100),
             "currency": _currency(kind, doc),
             "title": f"{kind.upper()} {doc.number}",
