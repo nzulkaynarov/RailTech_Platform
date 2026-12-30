@@ -1568,6 +1568,8 @@ schemas:
       "can_request_signing": {"description": "Состояние документа позволяет «На подпись» (права — отдельно)", "required": false, "type": "boolean"}
       "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет", "required": false, "type": "string"}
       "template": {"allOf": [{"ref": "ContractTemplateCard"}], "nullable": true, "required": true}
+      "extra_terms": {"allOf": [{"ref": "ContractExtraTerms"}], "nullable": true, "required": false}
+      "returned": {"description": "Проект вернули в работу после отправки клиенту; новой редакции он ещё не получал", "required": false, "type": "boolean"}
       "term": {"allOf": [{"ref": "ContractTermCard"}], "description": "Срок: только у подписанного договора", "nullable": true, "required": false}
       "total": {"allOf": [{"ref": "ProjectMoney"}], "nullable": true, "required": true}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
@@ -1616,6 +1618,20 @@ schemas:
   "ContractExpiredActionEnum":
     used_by: {"request": ["accounts_companies_settings_partial_update"], "response": ["accounts_companies_settings_partial_update", "accounts_companies_settings_retrieve"]}
     meta: {"description": "* `block` - Не создавать новые КП и сделки", "enum": ["block", "warn"], "type": "string"}
+  "ContractExtraTerms":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
+    meta: {"description": "CONTRACT-TERMS-1: дополнительные условия редакции: у договора без шаблона — с кнопками, по шаблону — только факты.", "type": "object"}
+    properties:
+      "deviation": {"ref": "DeviationEnum", "required": true}
+      "text": {"description": "Последний запрошенный текст", "required": true, "type": "string"}
+      "current": {"description": "Действующие условия договора: с них начинается новый запрос", "required": true, "type": "string"}
+      "allowed": {"description": "Настройка компании разрешает дополнительные условия", "required": true, "type": "boolean"}
+      "needed": {"description": "Редакция клиента принята, а условия с тех пор не запрашивали", "required": true, "type": "boolean"}
+      "deciders": {"description": "Кто решает, пока запрос ждёт решения", "items": {"ref": "Person"}, "required": true, "type": "array"}
+      "actions": {"description": "Только у договора без шаблона; по шаблону — `template.actions`", "items": {"ref": "ContractExtraTermsActionsEnum"}, "required": true, "type": "array"}
+  "ContractExtraTermsActionsEnum":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
+    meta: {"description": "* `request_deviation` - request_deviation", "enum": ["request_deviation", "decide_deviation"], "type": "string"}
   "ContractFlow":
     used_by: {"request": [], "response": ["crm_contracts_attach_scan_create", "crm_contracts_client_agreed_create", "crm_contracts_decide_deviation_create", "crm_contracts_decline_renewal_create", "crm_contracts_generate_from_quote_create", "crm_contracts_mark_issued_create", "crm_contracts_mark_signed_create", "crm_contracts_record_client_decline_create", "crm_contracts_record_client_restore_create", "crm_contracts_record_original_create", "crm_contracts_record_remark_create", "crm_contracts_reject_create", "crm_contracts_remark_decide_create", "crm_contracts_remark_vote_create", "crm_contracts_renew_create", "crm_contracts_request_deviation_create", "crm_contracts_restore_renewal_create", "crm_contracts_revise_create", "crm_contracts_send_new_edition_create", "crm_contracts_send_to_client_create", "crm_contracts_sign_ours_create", "crm_contracts_withdraw_create"]}
     meta: {"description": "Ответ действий по договору (D2-5): тот же договор, но имена подписантов честно могут быть пустыми — подпись", "type": "object"}

@@ -378,7 +378,11 @@
       "remark_accepted": "Counterparty's edition accepted",
       "remark_countered": "Reply to the counterparty: our edition",
       "remark_dispute": "Disagreement on the counterparty remarks",
-      "late_answer": "Answer for an earlier edition was not applied"
+      "late_answer": "Answer for an earlier edition was not applied",
+      "signature_held_terms": "Signature not applied: the additional conditions await a decision",
+      "extra_terms_requested": "Additional contract conditions requested",
+      "extra_terms_approved": "Additional conditions approved",
+      "extra_terms_rejected": "Additional conditions declined"
     },
     "invoice": {
       "late_answer": "Answer for an earlier edition was not applied"

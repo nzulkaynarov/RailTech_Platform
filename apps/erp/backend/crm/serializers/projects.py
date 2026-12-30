@@ -400,7 +400,7 @@ class PaperOriginalCardSerializer(serializers.Serializer):
 class ContractExtraTermsSerializer(serializers.Serializer):
     """CONTRACT-TERMS-1: дополнительные условия редакции: у договора без шаблона — с кнопками, по шаблону — только факты."""
 
-    state = serializers.ChoiceField(choices=["none", "requested", "approved", "rejected"])
+    deviation = serializers.ChoiceField(choices=["none", "requested", "approved", "rejected"])
     text = serializers.CharField(allow_blank=True, help_text="Последний запрошенный текст")
     current = serializers.CharField(
         allow_blank=True, help_text="Действующие условия договора: с них начинается новый запрос"

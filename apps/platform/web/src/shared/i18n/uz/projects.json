@@ -378,7 +378,11 @@
       "remark_accepted": "Kontragent tahriri qabul qilindi",
       "remark_countered": "Kontragentga javob: bizning tahrir",
       "remark_dispute": "Kontragent izohlari böyiça kelişmovçilik",
-      "late_answer": "Oldingi tahrir böyiça javob qöllanmadi"
+      "late_answer": "Oldingi tahrir böyiça javob qöllanmadi",
+      "signature_held_terms": "Imzo qöllanmadi: qöşimça şartlar qaror kutmoqda",
+      "extra_terms_requested": "Şartnomaga qöşimça şartlar söraldi",
+      "extra_terms_approved": "Qöşimça şartlar tasdiqlandi",
+      "extra_terms_rejected": "Qöşimça şartlar rad etildi"
     },
     "invoice": {
       "late_answer": "Oldingi tahrir böyiça javob qöllanmadi"
@@ -879,7 +883,7 @@
     "payload": "Fayl 20\u00a0MB dan katta.",
     "unknown": "Bajarilmadi. Qayta urinib köring.",
     "failed": "Bajarilmadi: {{reason}}",
-    "contract_deviation_pending": "Qöşimça şartlar qaror kutmoqda: şartnoma hozircha yuborilmaydi.",
+    "contract_deviation_pending": "Qöşimça şartlar qaror kutmoqda: şartnoma hozirça yuborilmaydi.",
     "contract_needs_our_signature": "Avval şartnomani kompaniya nomidan imzolang.",
     "contract_already_sent": "Şartnoma mijozga ketgan. Sahifani yangilang.",
     "contract_deviations_disabled": "Kompaniyada şartnomalarga qöşimça şartlar öçirilgan.",

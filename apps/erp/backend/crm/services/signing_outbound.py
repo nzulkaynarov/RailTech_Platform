@@ -225,6 +225,8 @@ def _check_can_be_signed(
         raise SigningRequestError("NO_NUMBER", "У документа нет номера.")
     if kind == "contract" and remark_open(doc):
         raise SigningRequestError("CONTRACT_REMARK_OPEN", "Клиент прислал замечания: сначала решите по ним.")
+    from .contract_templates import pending_words, terms_pending
+
     if kind == "contract" and terms_pending(doc):
         raise SigningRequestError("CONTRACT_DEVIATION_PENDING", pending_words(doc))
     if kind == "contract" and agreed_outside_the_text(doc):

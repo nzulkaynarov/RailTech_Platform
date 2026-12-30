@@ -116,16 +116,18 @@ export function ExtraTermsBlock({
 }) {
   const { t } = useTranslation("projects");
   const isMain = useIsMain();
-  const actions = terms.actions ?? [];
-  const shown = templated ? "none" : terms.state;
+  const actions = terms.actions;
+  const shown = templated ? "none" : terms.deviation;
   const facts = shown !== "none" || actions.length > 0 || (!templated && terms.current !== "");
   if (!facts && !terms.needed) return null;
 
   return (
-    <section className="pf-ctpl" aria-label={t("contract.terms.title")}>
+    <section className="pf-ctpl pf-ctpl-terms" aria-label={t("contract.terms.title")}>
       {templated ? null : <h4 className="pf-ctpl-head">{t("contract.terms.title")}</h4>}
       {terms.needed ? (
-        <p className="pf-hint">{t(terms.allowed ? "contract.terms.needed" : "contract.terms.off")}</p>
+        <p className="pf-hint">
+          {t(terms.allowed ? "contract.terms.needed" : "contract.terms.off")}
+        </p>
       ) : null}
       {templated ? null : (
         <>
@@ -138,7 +140,7 @@ export function ExtraTermsBlock({
               {terms.current}
             </p>
           ) : null}
-          {terms.state === "requested" ? (
+          {terms.deviation === "requested" ? (
             <>
               <p className="pf-ctpl-text">
                 <b>{t("contract.terms.requestedText")}: </b>
@@ -146,15 +148,15 @@ export function ExtraTermsBlock({
               </p>
               <p className="pf-hint">
                 {t("contract.terms.requested", {
-                  names: (terms.deciders ?? []).map((person) => person.name).join(", "),
+                  names: terms.deciders.map((person) => person.name).join(", "),
                 })}
               </p>
             </>
           ) : null}
-          {terms.state === "approved" ? (
+          {terms.deviation === "approved" ? (
             <p className="pf-hint">{t("contract.terms.approved")}</p>
           ) : null}
-          {terms.state === "rejected" ? (
+          {terms.deviation === "rejected" ? (
             <p className="pf-hint">{t("contract.terms.rejected")}</p>
           ) : null}
           {actions.includes("decide_deviation") ? (

@@ -909,6 +909,9 @@ def contract_pdf(
     seller, profile, items = sheet.seller, sheet.profile, sheet.items
     if sheet.body and not contract.frozen_template_body:
         body_html = sheet.body
+    from crm.services.document_blocks import with_terms_place
+
+    body_html = with_terms_place(contract, body_html)
     ccy = totals.get("ccy") or "UZS"
     quote = contract.quote if contract.quote_id else None
     selections = getattr(contract, "wording_selections", None)

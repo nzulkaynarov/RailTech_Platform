@@ -788,10 +788,7 @@ def _terms_actions(contract, user) -> list:
 
 def _returned(contract) -> bool:
     """A draft the client has already had: it came back to work, so «not sent yet» would be untrue."""
-    return (
-        contract.status_code == ContractStatusCode.DRAFT
-        and signing_outbound._returns(contract.pk).exists()
-    )
+    return contract.status_code == ContractStatusCode.DRAFT and signing_outbound._returns(contract.pk).exists()
 
 
 def _extra_terms_card(contract, user) -> Optional[dict]:
@@ -811,7 +808,7 @@ def _extra_terms_card(contract, user) -> Optional[dict]:
         and contract.deviation_requested_at > agreed.resolved_at
     )
     return {
-        "state": state,
+        "deviation": state,
         "text": contract.deviation_text,
         "current": contract.notes or "",
         "allowed": templates.contract_rules(templates._own_seller(contract))["deviations_allowed"],

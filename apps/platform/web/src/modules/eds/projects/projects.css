@@ -149,11 +149,3 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-h4.pf-ctpl-head {
-  margin: 0;
-}
-.pf-ctpl-text {
-  margin: 0;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}

@@ -437,6 +437,20 @@ def _contract_delivery_terms(quote) -> str:
     return phrase
 
 
+def with_terms_place(contract, body: str) -> str:
+    """Approved additional conditions are always printed: a body with no `{{doc.notes}}` of its own gets one before
+    the requisites."""
+    from crm.services.contract_templates import deviation_state
+    from crm.services.document_placeholders import extract_placeholders
+
+    if not contract.notes or deviation_state(contract) != "approved" or "doc.notes" in extract_placeholders(body):
+        return body
+    for anchor in ("{{doc.requisites_and_signatures}}", "{{doc.signatures}}"):
+        if anchor in body:
+            return body.replace(anchor, "{{doc.notes}}" + anchor, 1)
+    return body + "{{doc.notes}}"
+
+
 def render_contract_body(
     contract, items, totals, ccy: str, template, *, seller=None, seller_profile=None, body_html=None, draft=False
 ) -> str:
@@ -462,6 +476,7 @@ def render_contract_body(
     body = body_html if body_html else template.body_html
     if sheet.body and not getattr(contract, "frozen_template_body", ""):
         body = sheet.body
+    body = with_terms_place(contract, body)
     return render_document_body(
         body,
         blocks=contract_block_values(

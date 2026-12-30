@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { ProjectContractActionsItem } from "./projectContractActionsItem";
+import type { ProjectContractExtraTerms } from "./projectContractExtraTerms";
 import type { ProjectContractOriginalActionsItem } from "./projectContractOriginalActionsItem";
 import type { ProjectContractOurTurn } from "./projectContractOurTurn";
 import type { ProjectContractRecordActionsItem } from "./projectContractRecordActionsItem";
@@ -50,6 +51,10 @@ export interface ProjectContract {
   term?: ProjectContractTerm | null;
   /** ДП-1: замечания контрагента на согласовании — комментарий, файл, что изменилось, ответы ответственных, что можно этому сотруднику; null — замечаний нет. Считает ERP */
   remark?: ProjectContractRemark | null;
+  /** CONTRACT-TERMS-1: дополнительные условия редакции; `null` — договор не черновик и их не запрашивали */
+  extra_terms?: ProjectContractExtraTerms | null;
+  /** CONTRACT-TERMS-1: черновик, который клиент уже получал: его вернули в работу */
+  returned?: boolean;
   /** SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего (`actions` пуст). `null` — такой нет */
   agreed_remark?: ProjectContractRemark | null;
   /** КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP */

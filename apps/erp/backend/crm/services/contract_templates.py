@@ -531,7 +531,8 @@ def _holders_to_notify(company_id):
 @transaction.atomic
 def request_deviation(contract_id: int, user: CustomUser, text: str):
     """«Запросить отступление», у договора без шаблона — «Дополнительные условия»: заявка держателю «Право»; до решения
-    договор не уходит. `text` — условия целиком: одобренные заменяют действующие. `(договор, None)` или `(None, код)`."""
+    договор не уходит. `text` — условия целиком: одобренные заменяют действующие. `(договор, None)` или `(None, код)`.
+    """
     from ..models import Contract
 
     contract = (

@@ -14926,6 +14926,10 @@ export interface components {
       term?: components["schemas"]["ProjectContractTerm"] | null;
       /** @description ДП-1: замечания контрагента на согласовании — комментарий, файл, что изменилось, ответы ответственных, что можно этому сотруднику; null — замечаний нет. Считает ERP */
       remark?: components["schemas"]["ProjectContractRemark"] | null;
+      /** @description CONTRACT-TERMS-1: дополнительные условия редакции; `null` — договор не черновик и их не запрашивали */
+      extra_terms?: components["schemas"]["ProjectContractExtraTerms"] | null;
+      /** @description CONTRACT-TERMS-1: черновик, который клиент уже получал: его вернули в работу */
+      returned?: boolean;
       /** @description SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего (`actions` пуст). `null` — такой нет */
       agreed_remark?: components["schemas"]["ProjectContractRemark"] | null;
       /** @description КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP */
@@ -14953,6 +14957,23 @@ export interface components {
       /** @description Последнее сообщение о документе кому-то из получателей не дошло (OUT-D) */
       not_delivered?: boolean;
       history: components["schemas"]["ProjectJournalEntry"][];
+    };
+    /** @description CONTRACT-TERMS-1: дополнительные условия редакции договора. Текст и права считает ERP. */
+    ProjectContractExtraTerms: {
+      /** @enum {string} */
+      deviation: "none" | "requested" | "approved" | "rejected";
+      /** @description Последний запрошенный текст */
+      text: string;
+      /** @description Действующие условия: с них начинается новый запрос */
+      current: string;
+      /** @description Настройка компании разрешает дополнительные условия */
+      allowed: boolean;
+      /** @description Редакция клиента принята, а условия с тех пор не запрашивали */
+      needed: boolean;
+      /** @description Кто решает, пока запрос ждёт решения */
+      deciders: components["schemas"]["ProjectPerson"][];
+      /** @description Только у договора без шаблона; по шаблону — `template.actions` */
+      actions: ("request_deviation" | "decide_deviation")[];
     };
     /** @description ДП-1: замечания контрагента к редакции договора. Разбор DOCX («что изменилось») и права считает ERP. */
     ProjectContractRemark: {

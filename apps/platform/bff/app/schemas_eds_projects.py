@@ -410,7 +410,7 @@ class ProjectContractRemark(BaseModel):
 class ProjectContractExtraTerms(BaseModel):
     """CONTRACT-TERMS-1: дополнительные условия редакции (ERP, тот же механизм, что отступление)."""
 
-    state: DeviationState
+    deviation: DeviationState
     text: str
     current: str
     allowed: bool

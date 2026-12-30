@@ -1,0 +1,182 @@
+"""CONTRACT-TERMS-1: additional conditions of a contract outside templates, by the same request and decision as a
+template deviation."""
+
+from io import BytesIO
+from unittest.mock import patch
+
+import pytest
+from django.test import override_settings
+from django.utils import timezone
+from documents.models.documents import DocumentTemplate
+from integration.models import CommercialSigningRequest as Request
+from integration.models import CrmUserMapping
+from integration.services.eds_inbound import apply_signing_decided
+from parties.models.company_settings import CompanySettings
+from pypdf import PdfReader
+
+from crm.constants import ContractStatusCode as S
+from crm.models import Contract
+from crm.services import contract_flow
+from crm.services.contracts import _render_contract_pdf
+from crm.services.signing_outbound import SigningRequestError, request_commercial_signing
+from crm.tests.projects_world import api, collect_visas, contract_in, eds_registry, pw  # noqa: F401
+from crm.tests.test_commercial_signing import _signed, _version_of
+from crm.tests.test_contract_remarks import world  # noqa: F401
+from crm.tests.test_contract_templates import BODY, _signer, approver, post  # noqa: F401
+from crm.tests.test_signing_after_client_edition import _accept, _card, _new_edition, _remark
+
+pytestmark = pytest.mark.django_db
+
+TERMS = "Оплата в течение тридцати дней"
+
+
+@pytest.fixture(autouse=True)
+def _no_pdf():
+    with patch("crm.tasks.render_document_pdf.delay"):
+        yield
+
+
+def draft(pw, **fields) -> Contract:  # noqa: F811
+    return contract_in(pw, S.DRAFT, **fields)
+
+
+def ask(pw, contract, text=TERMS):  # noqa: F811
+    response = post(pw.accountant, contract, "request-deviation", {"text": text})
+    assert response.status_code == 200, response.content
+
+
+def decide(user, contract, approve=True):
+    response = post(user, contract, "decide-deviation", {"approve": approve})
+    assert response.status_code == 200, response.content
+    contract.refresh_from_db()
+
+
+def card(user, contract) -> dict:
+    return api(user).get(f"/api/v1/crm/projects/{contract.deal_id}/").json()["contract"]
+
+
+def test_the_request_holds_the_contract_until_the_holder_of_the_right_decides(pw, approver):  # noqa: F811
+    contract = draft(pw)
+    collect_visas(contract)  # collected visas do not lift the wait
+
+    ask(pw, contract)
+
+    contract = Contract.objects.get(pk=contract.pk)
+    blocker = contract_flow.send_blocker(contract)
+    assert blocker["code"] == "CONTRACT_DEVIATION_PENDING"
+    assert blocker["message"].startswith("Дополнительные условия ждут решения")
+    refused = post(pw.accountant, contract, "send-to-client")
+    assert (refused.status_code, refused.json()["detail"]) == (409, "CONTRACT_DEVIATION_PENDING")
+    with pytest.raises(SigningRequestError) as signing:
+        request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)
+    assert signing.value.code == "CONTRACT_DEVIATION_PENDING"
+    shown = card(pw.accountant, contract)
+    assert shown["can_request_signing"] is False and "send_to_client" not in shown["actions"]
+    terms = shown["extra_terms"]
+    assert (terms["deviation"], terms["text"], terms["actions"]) == ("requested", TERMS, [])
+    assert [p["name"] for p in terms["deciders"]] == [pw.director.get_full_name() or pw.director.email]
+    assert card(approver, contract)["extra_terms"]["actions"] == ["decide_deviation"]
+    assert post(pw.accountant, contract, "decide-deviation", {"approve": True}).status_code == 403
+    [row] = [r for r in shown["history"] if r["code"].startswith("contract.extra_terms")]
+    assert row["text"] == "Запрошены дополнительные условия договора"
+
+
+@pytest.mark.parametrize("approve", [True, False])
+def test_the_decision_sends_nothing_and_the_visas_stay_mandatory(pw, approver, approve):  # noqa: F811
+    contract = draft(pw)
+    ask(pw, contract)
+
+    decide(approver, contract, approve)
+
+    assert contract.status.code == S.DRAFT and not contract_flow.contract_sent_to_client(contract)
+    assert contract.notes == (TERMS if approve else "")
+    assert contract_flow.send_blocker(contract)["code"] == "visas_not_requested"
+
+
+def test_approved_conditions_are_another_edition(pw, approver):  # noqa: F811
+    """The visas and our signature of the earlier text do not pass to the new one."""
+    contract = draft(pw)
+    Contract.objects.filter(pk=contract.pk).update(manager_signed_at=timezone.now(), signatory_name="Д. Раҳимов")
+    contract.refresh_from_db()
+    collect_visas(contract)
+    assert contract_flow.send_blocker(contract) is None
+    ask(pw, contract)
+
+    decide(approver, contract)
+
+    assert (contract.manager_signed_at, contract.verification_code, contract.signatory_name) == (None, "", "")
+    assert contract_flow.send_blocker(contract) is not None
+
+
+def test_a_new_request_starts_from_the_conditions_in_force_and_replaces_them(pw, approver):  # noqa: F811
+    contract = draft(pw, notes="Доставка силами поставщика")
+    assert card(pw.accountant, contract)["extra_terms"]["current"] == "Доставка силами поставщика"
+    ask(pw, contract)
+    decide(approver, contract)
+    assert card(pw.accountant, contract)["extra_terms"]["current"] == TERMS
+
+    ask(pw, contract, "Оплата в течение десяти дней")
+    decide(approver, contract)
+
+    assert contract.notes == "Оплата в течение десяти дней"
+
+
+def test_the_company_setting_switches_the_conditions_off_for_both_kinds(pw):  # noqa: F811
+    CompanySettings.objects.update_or_create(company=pw.own, defaults={"contract_deviations_allowed": False})
+    contract = draft(pw)
+
+    response = post(pw.accountant, contract, "request-deviation", {"text": TERMS})
+
+    assert (response.status_code, response.json()["detail"]) == (409, "CONTRACT_DEVIATIONS_DISABLED")
+    terms = card(pw.accountant, contract)["extra_terms"]
+    assert (terms["allowed"], terms["actions"]) == (False, [])
+
+
+@pytest.mark.parametrize("rt_docs", [(), ("contract",)], ids=["django", "rt_docs"])
+@pytest.mark.parametrize("body", ["", BODY], ids=["code", "template-without-notes-place"])
+def test_the_approved_text_is_printed(pw, approver, rt_docs, body):  # noqa: F811
+    DocumentTemplate.objects.filter(kind__code="CONTRACT").delete()
+    contract = draft(pw, frozen_template_body=body)
+    ask(pw, contract)
+    decide(approver, contract)
+
+    with override_settings(RT_DOCS_DOCUMENTS=rt_docs):
+        _render_contract_pdf(Contract.objects.get(pk=contract.pk))
+
+    contract.refresh_from_db()
+    with contract.pdf_file.open("rb") as file:
+        pages = PdfReader(BytesIO(file.read())).pages
+    printed = " ".join(" ".join(page.extract_text().split()) for page in pages)
+    assert TERMS in printed
+
+
+@pytest.mark.parametrize("decided", [False, True], ids=["while-waiting", "after-approval"])
+def test_the_answer_about_the_earlier_text_is_not_applied(pw, approver, decided):  # noqa: F811
+    contract = draft(pw)
+    CrmUserMapping.objects.update_or_create(user=pw.accountant, defaults={"crm_user_id": 7001})
+    request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)
+    data = _signed("contract", contract, "TERMS0001")
+    data["object"]["version"] = _version_of("contract", contract)
+    ask(pw, contract)
+    if decided:
+        decide(approver, contract)
+
+    outcome = apply_signing_decided(data)
+
+    assert outcome.reason == ("stale_edition" if decided else "terms_pending")
+    contract.refresh_from_db()
+    assert (contract.manager_signed_at, contract.verification_code) == (None, "")
+    assert Request.objects.get().status == "stale"
+
+
+def test_the_accepted_client_edition_asks_for_its_change_until_conditions_are_requested(world, approver):  # noqa: F811
+    _remark(world, with_file=False)
+    _accept(world, "director")
+    _new_edition(world)
+    shown = _card(world)["contract"]
+    assert shown["extra_terms"]["needed"] is True and shown["returned"] is True
+    assert "send_to_client" in shown["actions"] or shown["send_blocker"], "signing is not forbidden by the hint"
+
+    ask(world, world.contract)
+
+    assert _card(world)["contract"]["extra_terms"]["needed"] is False

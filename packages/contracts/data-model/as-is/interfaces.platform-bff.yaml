@@ -2518,6 +2518,8 @@ schemas:
       "template": {"description": "ДОК-10: договор собран из утверждённого шаблона — название и редакция, отступление, путь по фактам; null — договор прежним путём", "nullable": true, "ref": "ProjectContractTemplate", "required": false}
       "term": {"description": "ДС-1: срок подписанного договора (считает ERP при подписании); null — договор ещё не подписан или подписан до введения срока", "nullable": true, "ref": "ProjectContractTerm", "required": false}
       "remark": {"description": "ДП-1: замечания контрагента на согласовании — комментарий, файл, что изменилось, ответы ответственных, что можно этому сотруднику; null — замечаний нет. Считает ERP", "nullable": true, "ref": "ProjectContractRemark", "required": false}
+      "extra_terms": {"description": "CONTRACT-TERMS-1: дополнительные условия редакции; `null` — договор не черновик и их не запрашивали", "nullable": true, "ref": "ProjectContractExtraTerms", "required": false}
+      "returned": {"description": "CONTRACT-TERMS-1: черновик, который клиент уже получал: его вернули в работу", "required": false, "type": "boolean"}
       "agreed_remark": {"description": "SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего (`actions` пуст). `null` — такой нет", "nullable": true, "ref": "ProjectContractRemark", "required": false}
       "record_actions": {"description": "КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента, прежних замечаний на согласовании нет и есть право `contract.manage`. Считает ERP", "items": {"enum": ["record_remark"], "type": "string"}, "required": false, "type": "array"}
       "original_actions": {"description": "OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`. Считает ERP", "items": {"enum": ["record_original"], "type": "string"}, "required": false, "type": "array"}
@@ -2532,6 +2534,17 @@ schemas:
       "can_resend": {"description": "Договор на согласовании у клиента — его можно отправить повторно тем же окном «Отправка» (OUT-D)", "required": false, "type": "boolean"}
       "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
       "history": {"items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}
+  "ProjectContractExtraTerms":
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
+    meta: {"additionalProperties": false, "description": "CONTRACT-TERMS-1: дополнительные условия редакции договора. Текст и права считает ERP.", "type": "object"}
+    properties:
+      "deviation": {"enum": ["none", "requested", "approved", "rejected"], "required": true, "type": "string"}
+      "text": {"description": "Последний запрошенный текст", "required": true, "type": "string"}
+      "current": {"description": "Действующие условия: с них начинается новый запрос", "required": true, "type": "string"}
+      "allowed": {"description": "Настройка компании разрешает дополнительные условия", "required": true, "type": "boolean"}
+      "needed": {"description": "Редакция клиента принята, а условия с тех пор не запрашивали", "required": true, "type": "boolean"}
+      "deciders": {"description": "Кто решает, пока запрос ждёт решения", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
+      "actions": {"description": "Только у договора без шаблона; по шаблону — `template.actions`", "items": {"enum": ["request_deviation", "decide_deviation"], "type": "string"}, "required": true, "type": "array"}
   "ProjectContractRemark":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "description": "ДП-1: замечания контрагента к редакции договора. Разбор DOCX («что изменилось») и права считает ERP.", "type": "object"}
