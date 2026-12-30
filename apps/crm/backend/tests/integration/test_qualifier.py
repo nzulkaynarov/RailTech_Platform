@@ -21,6 +21,7 @@ from app.services.lead_messenger import LeadMessenger
 from app.services.qualifier import QualifierService
 from app.services.settings import SettingsService
 from app.services.timers import mark_unresponsive
+from app.tasks import qualify
 from tests.gateway_proxy import Proxy, refusal
 from tests.integration.crm_helpers import login, make_user
 from tests.unit.agents.fakes import ReplayModel, reply
@@ -100,6 +101,32 @@ def service(
         LeadMessenger(sessions, sender),
     )
     return svc, sender
+
+
+async def test_a_passport_refusal_is_one_request_and_the_job_is_not_retried(
+    sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AI-REJECT-1: `qualify_lead` — один запрос к шлюзу (без резерва) и без ошибки наружу."""
+    lead_id = await make_lead(sessions)
+    proxy = Proxy(lambda _path, _body: refusal(422))
+    svc = QualifierService(
+        sessions,
+        SettingsService(sessions, ttl_s=0),
+        QualifierAgent(ChatModel(proxy.client(), "qualifier-model")),
+        LeadMessenger(sessions, FakeSender()),
+    )
+
+    async def build(_: object) -> QualifierService:
+        return svc
+
+    monkeypatch.setattr(qualify, "build_qualifier_service", build)
+    monkeypatch.setattr(qualify, "get_container", lambda: None)
+    run_id = await qualify.qualify_lead(lead_id)  # без исключения — очередь не повторяет
+    assert [b["model"] for b in proxy.bodies] == ["qualifier-model"]
+    async with sessions() as session:
+        run = await session.get(QualifierRun, run_id)
+        assert run is not None
+        assert "LlmUnavailableError" in (run.error or "")
 
 
 async def load(sessions: async_sessionmaker[AsyncSession], lead_id: int) -> Lead:

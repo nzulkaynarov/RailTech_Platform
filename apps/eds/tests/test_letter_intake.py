@@ -80,7 +80,7 @@ class FakeModel:
         self.bodies: list[dict[str, Any]] = []
         self.answer: dict[str, Any] = ANSWER
         self.status = 200
-        self.failure: str | None = None  # "500" · "timeout" · "junk" — настоящие сбои модели (не лимит)
+        self.failure: str | None = None  # "500" · "422" · "timeout" · "junk" — настоящие сбои (не лимит)
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.bodies.append(json.loads(request.content))
@@ -90,6 +90,8 @@ class FakeModel:
             return httpx.Response(503, json={"error": {"type": "overloaded"}})
         if self.failure == "500":
             return httpx.Response(500, text="upstream exploded")
+        if self.failure == "422":
+            return httpx.Response(422, json={"error": {"message": "passport_incomplete"}})
         if self.failure == "junk":
             junk = {"choices": [{"message": {"content": "not json at all"}, "finish_reason": "stop"}]}
             return httpx.Response(200, json=junk)
@@ -375,6 +377,19 @@ async def test_helper_off_or_out_of_budget_tells_to_fill_by_hand(
     async with container.session_factory() as session:
         journal = (await session.execute(select(JournalEntry.action))).scalars().all()
     assert "docflow_settings.updated" not in journal
+
+
+async def test_a_passport_refusal_is_asked_once_and_leaves_the_manual_path(
+    client: httpx.AsyncClient, staff: dict[str, Person], model: FakeModel, container: Container
+) -> None:
+    """AI-REJECT-1: шлюз в `reject` отклонил вызов по ошибке — один запрос, без повторов, письмо заполняют вручную."""
+    model.failure = "422"
+    refused = await intake(client, staff["registrar"], make_pdf(LETTER_LINES))
+    assert_error(refused, 409, "CONFLICT", reason="ai_unavailable")
+    assert len(model.bodies) == 1
+    async with container.session_factory() as session:
+        row = (await session.execute(select(AiSuggestion.status, AiSuggestion.error_code))).one()
+    assert tuple(row) == ("error", "http_422")
 
 
 async def test_only_registrars_call_the_helper(client: httpx.AsyncClient, staff: dict[str, Person]) -> None:
