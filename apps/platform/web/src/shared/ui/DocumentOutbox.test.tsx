@@ -96,16 +96,14 @@ describe("окно «Отправка»: отказы с выходом", () => 
 });
 
 describe("окно «Отправка»: «сделайте его контактом заявки» делается здесь же", () => {
-  const skipped = () => ({
+  const skipped = (): OutboxWindow => ({
     ...window(),
-    recipients: [
-      { key: "1", name: "Демо Получатель", address: "a@demo.example", channel: "email" },
-    ],
+    recipients: [{ name: "Демо Получатель", address: "a@demo.example", channels: ["email"] }],
     reaches_nobody: false,
     request_number: "ЗК-2026-001",
     unreachable: [{ name: "Новый Человеков", address: "new@demo.example", sees_in_portal: false }],
   });
-  const card = (canChange: boolean) =>
+  const card = (canChange: boolean) => {
     server.use(
       http.get("*/erp/calc-request/:number", () =>
         HttpResponse.json({
@@ -120,17 +118,18 @@ describe("окно «Отправка»: «сделайте его контак�
         }),
       ),
     );
+  };
 
   it("кто может сменить контакт — кнопка открывает выбор прямо в окне", async () => {
     card(true);
-    open(() => Promise.resolve(skipped() as OutboxWindow));
+    open(() => Promise.resolve(skipped()));
     fireEvent.click(await screen.findByRole("button", { name: "Сменить контакт заявки" }));
     expect(await screen.findByRole("combobox")).toBeInTheDocument();
   });
 
   it("кому нельзя — сказано, чьё это право, без кнопки", async () => {
     card(false);
-    open(() => Promise.resolve(skipped() as OutboxWindow));
+    open(() => Promise.resolve(skipped()));
     expect(
       await screen.findByText(/Контакт заявки ЗК-2026-001 меняет её ответственный/),
     ).toBeInTheDocument();
