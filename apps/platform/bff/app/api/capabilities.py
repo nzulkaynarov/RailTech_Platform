@@ -15,6 +15,7 @@ from typing import Annotated, Any, cast
 from fastapi import APIRouter, Depends, Path, Query
 from pydantic import ValidationError
 
+from app.calendar_link import COMPANY_TZ
 from app.capability_views import (
     Extras,
     GrantReader,
@@ -240,7 +241,8 @@ async def _company(authed: Authed) -> tuple[list[Person], Extras]:
 
 
 def _today() -> Any:
-    return datetime.now(UTC).date()
+    """The company's calendar day: in UTC the authorities of the day are five hours late."""
+    return datetime.now(UTC).astimezone(COMPANY_TZ).date()
 
 
 @router.get(

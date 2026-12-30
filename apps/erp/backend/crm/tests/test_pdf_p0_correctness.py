@@ -113,6 +113,9 @@ def test_contract_line_sum_is_price_times_qty(quote_qty2):
         "total_amount": Decimal("224.00"),
         "notes": "",
     }
+    items = list(quote.items.all())
+    for line in items:  # what the sheet prints for a line (`documents.contract_sheet`)
+        line.printed_name, line.printed_unit = line.imported_raw_name, ""
     html = render_to_string(
         "crm/contract_pdf.html",
         {
@@ -122,7 +125,7 @@ def test_contract_line_sum_is_price_times_qty(quote_qty2):
             "seller": seller,
             "seller_profile": None,
             "quote": quote,
-            "items": quote.items.all(),
+            "items": items,
         },
     )
     # The line total (price × qty = 200) renders; before the fix the sum column showed the

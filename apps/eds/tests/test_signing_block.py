@@ -3,6 +3,7 @@
 Every place where a person meets that state says why it stands, who can fix it and what to do.
 """
 
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -10,6 +11,7 @@ import pytest
 from sqlalchemy import text
 
 from app.container import Container
+from tests.conftest import FakeClock
 from tests.domain import Person, deliver_erp, outbox
 from tests.test_commercial_signing import URL_AUTHORITIES, _grant_director, _open_ids, _pass_visas, _request
 from tests.test_deputy_acting import EXPIRED, cover
@@ -169,6 +171,31 @@ async def test_the_block_ends_with_the_replacement(
     [row] = await _rows(client, director)
     assert row["block"] is None
     assert (await _decide(client, director, approval_id)).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("moment", "status"),
+    [
+        (datetime(2026, 10, 25, 20, 0, tzinfo=UTC), 409),  # 01:00 of 26.10 in Tashkent: the replacement has begun
+        (datetime(2026, 10, 26, 20, 0, tzinfo=UTC), 200),  # 01:00 of 27.10: it is over
+    ],
+)
+async def test_at_night_the_day_is_the_company_day_and_not_the_utc_one(
+    client: httpx.AsyncClient,
+    container: Container,
+    staff: dict[str, Person],
+    clock: FakeClock,
+    moment: datetime,
+    status: int,
+) -> None:
+    director = staff["director"]
+    approval_id = await _open_then_replace(client, container, staff, "registrar")
+    await cover(container, director.id, staff["registrar"].id, ("2026-10-26", "2026-10-26"))
+    clock.set(moment)
+
+    [row] = await _rows(client, director)
+    assert (row["block"] is not None) is (status == 409)  # the card and the decision agree
+    assert (await _decide(client, director, approval_id)).status_code == status
 
 
 async def test_the_paper_signer_list_names_who_is_blocked(

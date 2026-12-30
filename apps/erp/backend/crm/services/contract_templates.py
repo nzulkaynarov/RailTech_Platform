@@ -634,6 +634,7 @@ def sign_by_company(contract_id: int, user: CustomUser, signer: Optional[dict] =
     from ..tasks import render_document_pdf
     from . import contract_original
     from .contract_flow import is_staff, may
+    from .documents.contract_sheet import save_issue
 
     contract = (
         Contract.objects.select_for_update(of=("self",))
@@ -654,7 +655,7 @@ def sign_by_company(contract_id: int, user: CustomUser, signer: Optional[dict] =
     fields = ["manager_signer", "manager_signed_at", "updated_at", *contract_original.stamp_signatory(contract, person)]
     contract.manager_signer = contract_original.account_user(person)
     contract.manager_signed_at = timezone.now()
-    contract.save(update_fields=fields)
+    save_issue(contract, fields)
     ActivityLog.objects.create(
         action="Договор подписан от компании до отправки",
         detail=f"Договор {contract.number} / сделка #{contract.deal_id}",
