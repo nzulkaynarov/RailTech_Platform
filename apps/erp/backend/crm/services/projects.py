@@ -34,7 +34,7 @@ from ..constants import (
     InvoiceStatusCode,
     QuoteStatusCode,
 )
-from ..models import ActivityLog, Deal
+from ..models import ActivityLog, Contract, Deal
 from . import (
     act_flow,
     billing,
@@ -70,7 +70,8 @@ def project_queryset() -> QuerySet:
     from integration.services.stages import with_stage_facts
 
     return with_stage_facts(
-        Deal.objects.filter(stage__code__in=PROJECT_STAGES).select_related("manager", "assigned_to", "company")
+        Deal.objects.filter(stage__code__in=PROJECT_STAGES).select_related("manager", "assigned_to", "company"),
+        contracts=signing_outbound.with_returns(Contract.objects.all()),
     ).order_by("-created_at", "-id")
 
 

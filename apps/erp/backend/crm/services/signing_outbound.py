@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Any, Iterable, Literal, Optional
 
 from django.db import transaction
-from django.db.models import QuerySet
+from django.db.models import OuterRef, QuerySet, Subquery
 from integration.bus import get_bus
 from integration.models import CommercialSigningRequest, CrmUserMapping
 from integration.services.event_builders import build_actor
@@ -137,18 +137,25 @@ def _open_requests(kind: str, doc: Any) -> QuerySet[CommercialSigningRequest]:
     )
 
 
-def returned_to_work(request: CommercialSigningRequest) -> bool:
+def _returns(contract_id: Any) -> QuerySet:
+    return ActivityLog.objects.filter(entity_type="contract", entity_id=contract_id, event_code="contract.revised")
+
+
+def with_returns(contracts: QuerySet) -> QuerySet:
+    """For lists: each contract carries `returned_at`, so `returned_to_work` asks the journal nothing per contract."""
+    latest = _returns(OuterRef("pk")).order_by("-timestamp").values("timestamp")[:1]
+    return contracts.annotate(returned_at=Subquery(latest))
+
+
+def returned_to_work(request: CommercialSigningRequest, contract: Any = None) -> bool:
     """The contract went back to work after this request: its edition is closed, so the request is not open any more.
 
     `revise` closes the request itself; requests of contracts returned before it did so are still `pending`."""
     if request.kind != "contract":
         return False
-    return ActivityLog.objects.filter(
-        entity_type="contract",
-        entity_id=request.object_id,
-        event_code="contract.revised",
-        timestamp__gt=request.created_at,
-    ).exists()
+    if hasattr(contract, "returned_at"):
+        return contract.returned_at is not None and contract.returned_at > request.created_at
+    return _returns(request.object_id).filter(timestamp__gt=request.created_at).exists()
 
 
 def _lock_document(doc: Any) -> None:

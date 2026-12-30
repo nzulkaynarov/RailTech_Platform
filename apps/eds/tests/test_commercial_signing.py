@@ -580,6 +580,25 @@ async def test_a_late_status_leaves_the_route_of_a_newer_edition_open(
     assert await _open_versions(container) == []
 
 
+async def test_an_older_request_delivered_after_a_newer_one_changes_nothing(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """SIGN-ORDER-1: delivery order is not guaranteed, the newer edition keeps its route and gets its answer."""
+    await _grant_director(client, staff)
+    await deliver_erp(client, container, _edition(staff, 2, "2026-11-09T10:00:00.000Z"))
+    await deliver_erp(client, container, _edition(staff, 1, "2026-11-07T10:00:00.000Z"))
+    assert await _open_versions(container) == ["2"]
+
+    [route] = await _open_ids(client, staff)
+    await _pass_visas(client, staff, route)
+    resp = await client.post(
+        f"/api/v1/approvals/{route}/decision", json={"decision": "approve"}, headers=staff["director"].headers
+    )
+    assert resp.status_code == 200, resp.text
+    [decided] = await outbox(container, "signing.decided")
+    assert (decided["data"]["decision"], decided["data"]["object"]["version"]) == ("signed", 2)
+
+
 async def _open_titles(client: httpx.AsyncClient, staff: dict[str, Person]) -> list[str]:
     """Открытые маршруты подписи у всех, чей шаг сейчас (ADR-0025: визы, затем подпись)."""
     titles: dict[str, str] = {}

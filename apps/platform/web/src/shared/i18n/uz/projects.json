@@ -366,7 +366,11 @@
       "remark_voted": "Kontragent izohlari böyiça javob",
       "remark_accepted": "Kontragent tahriri qabul qilindi",
       "remark_countered": "Kontragentga javob: bizning tahrir",
-      "remark_dispute": "Kontragent izohlari böyiça kelişmovçilik"
+      "remark_dispute": "Kontragent izohlari böyiça kelişmovçilik",
+      "late_answer": "Oldingi tahrir böyicha javob qöllanmadi"
+    },
+    "invoice": {
+      "late_answer": "Oldingi tahrir böyicha javob qöllanmadi"
     },
     "act": {
       "issued": "Dalolatnoma çiqarildi",
@@ -375,7 +379,8 @@
       "signed": "Dalolatnomani buyurtmaçi qabul qildi",
       "reissued": "Dalolatnoma qaytadan çiqarildi",
       "cancelled": "Dalolatnoma bekor qilindi",
-      "marked_accepted": "Dalolatnomani mijoz qabul qildi (xodim yozdi)"
+      "marked_accepted": "Dalolatnomani mijoz qabul qildi (xodim yozdi)",
+      "late_answer": "Oldingi tahrir böyicha javob qöllanmadi"
     },
     "project": {
       "done": "Loyiha bajarildi",

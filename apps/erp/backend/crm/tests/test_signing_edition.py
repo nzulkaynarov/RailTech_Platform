@@ -14,18 +14,20 @@ from django.utils import timezone
 from integration.models import CommercialSigningRequest as Request
 from integration.models import CrmUserMapping
 from integration.services.eds_inbound import apply_signing_decided
+from integration.tests import world as w
 from integration.tests.test_bus_wiring import EVENTS_DIR, WEBHOOK_SECRET, inline_queue, signed_post  # noqa: F401
 
 from crm.constants import ContractStatusCode as S
+from crm.constants import DealStageCode, QuoteStatusCode
 from crm.models import ActivityLog, Contract
 from crm.services import contract_flow, contract_visas
-from crm.services.signing_outbound import request_commercial_signing, signing_refusal
-from crm.tests.projects_world import contract_in, pw, scan  # noqa: F401
+from crm.services.signing_outbound import fingerprint, request_commercial_signing, signing_refusal
+from crm.tests.projects_world import api, contract_in, pw, scan, send_token  # noqa: F401
 from crm.tests.test_commercial_signing import _signed, _version_of
 
 pytestmark = pytest.mark.django_db
 
-LATE = "signing.late_answer"
+LATE = "contract.late_answer"
 
 
 @pytest.fixture(autouse=True)
@@ -75,8 +77,10 @@ def test_an_answer_for_an_older_edition_changes_nothing_and_is_recorded(pw, deci
     assert _state(contract) == before
     second.refresh_from_db()
     assert (second.status, second.comment, second.decided_at) == ("pending", "", None)
-    record = ActivityLog.objects.get(event_code=LATE)
-    assert record.deal_id == contract.deal_id and record.event_params["decision"] == decision
+    card = api(pw.accountant).get(f"/api/v1/crm/projects/{contract.deal_id}/").json()
+    [row] = [r for r in card["journal"] if r["code"] == LATE]
+    assert (row["document"], row["number"]) == ("contract", contract.number)
+    assert row in card["contract"]["history"]
 
     applied = apply_signing_decided(_answer(contract, "signed", _version_of("contract", contract)))
 
@@ -126,8 +130,6 @@ def _returned_the_old_way(world) -> Contract:
 
 
 def api_send(world, contract) -> int:
-    from crm.tests.projects_world import api, send_token
-
     url = f"/api/v1/crm/contracts/{contract.pk}/send-to-client/"
     return api(world.accountant).post(url, {"send_token": send_token(contract)}, format="json").status_code
 
@@ -209,3 +211,30 @@ def test_paths_that_close_requests_lock_the_contract_first(pw, path):  # noqa: F
                 contract.pk, pw.director, scan=scan(), signer=None, signed_on=timezone.localdate()
             )
         )
+
+
+@pytest.mark.parametrize("contracts", [1, 30])
+def test_the_project_list_reads_the_returns_once(pw, contracts):  # noqa: F811
+    for n in range(contracts):
+        deal = w.make_deal(pw.client, DealStageCode.CLOSED_WON, title=f"Проект {n}")
+        contract = w.add_contract(deal, w.add_quote(deal, 1, QuoteStatusCode.APPROVED, "100"), S.DRAFT)
+        Request.objects.create(
+            kind="contract",
+            object_id=contract.pk,
+            number=contract.number,
+            fingerprint=fingerprint("contract", Contract.objects.get(pk=contract.pk)),
+        )
+    client = api(pw.director)
+    with CaptureQueriesContext(connection) as captured:
+        rows = client.get("/api/v1/crm/projects/?limit=100").json()["results"]
+
+    states = [r["documents"]["contract"]["signing_state"] for r in rows if r["documents"]["contract"]]
+    assert states.count("visas") == contracts
+    assert len([q for q in captured.captured_queries if "contract.revised" in q["sql"]]) == 1
+
+    ActivityLog.objects.create(
+        action="returned", event_code="contract.revised", entity_type="contract", entity_id=contract.pk
+    )
+    rows = client.get("/api/v1/crm/projects/?limit=100").json()["results"]
+    states = [r["documents"]["contract"]["signing_state"] for r in rows if r["documents"]["contract"]]
+    assert states.count("visas") == contracts - 1, "the returned one is back to a plain draft"

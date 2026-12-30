@@ -1588,7 +1588,7 @@ class Object(BaseModel):
     """
     version: int | None = None
     """
-    Версия документа (для КП), null — если не версионируется
+    Редакция документа: у договора, счёта и акта — номер редакции, у КП — её версия; null — редакция не передана
     """
     amount_tiyins: Annotated[int, Field(ge=0)]
     """

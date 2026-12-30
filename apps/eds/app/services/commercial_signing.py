@@ -330,6 +330,14 @@ async def withdraw_finished(
     return closed
 
 
+def _overtaken(routes: list[ApprovalRoute], asked_at: dt.datetime) -> bool:
+    """Delivery order is not guaranteed (rt-bus §5): a route asked for later than this request already exists.
+
+    Only the stored `requested_at` counts: `created_at` is the time EDS received the request, not when ERP asked."""
+    stored = ((route.signing_snapshot or {}).get("requested_at") for route in routes)
+    return any(value and dt.datetime.fromisoformat(value) > asked_at for value in stored)
+
+
 async def handle_signing_request(
     session: AsyncSession,
     bus: AsyncBus,
@@ -339,6 +347,7 @@ async def handle_signing_request(
 ) -> dict[str, Any]:
     """Запрос подписи от ERP: открыть шаг «Подписать» или сразу отказать, если подписать некому."""
     obj = data.object
+    asked_at = event_time or clock.now()
     snap: dict[str, Any] = {
         "kind": obj.kind,
         "object_id": obj.object_id,
@@ -349,9 +358,12 @@ async def handle_signing_request(
         "title": obj.title,
         "deal_id": obj.deal_id,
         "requested_by": data.requested_by.crm_user_id,
-        "requested_at": (event_time or clock.now()).isoformat(),
+        "requested_at": asked_at.isoformat(),
     }
     routes = await _routes_of(session, snap)
+    if _overtaken(routes, asked_at):
+        log.info("commercial_signing_overtaken", kind=obj.kind, number=obj.number, version=obj.version)
+        return {"decision": "superseded"}
     same_version = [route for route in routes if (route.signing_snapshot or {}).get("version") == obj.version]
     if any(route.status == RouteStatus.OPEN.value for route in same_version):
         log.info("commercial_signing_duplicate", kind=obj.kind, number=obj.number, version=obj.version)
@@ -366,7 +378,7 @@ async def handle_signing_request(
         if route.status == RouteStatus.OPEN.value:
             await _supersede(session, bus, route, obj.version)
 
-    today = clock.company_date(event_time or clock.now())
+    today = clock.company_date(asked_at)
     amount = _amount(snap)
     resolution = await signing_resolve.resolve(
         session, kind=obj.kind, amount=amount, currency=obj.currency, on_date=today

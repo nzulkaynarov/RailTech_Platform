@@ -115,11 +115,11 @@ def initial_fsm_stage() -> Optional[DealStage]:
     return DealStage.objects.filter(code=DealStageCode.DRAFT).first()
 
 
-def with_stage_facts(queryset: QuerySet) -> QuerySet:
+def with_stage_facts(queryset: QuerySet, *, contracts: Optional[QuerySet] = None) -> QuerySet:
     """Подгружает всё, что читают `deal_stage` и `deal_amount`: список сделок идёт без запроса на каждую."""
     return queryset.select_related("stage", "company", "fulfillment__status").prefetch_related(
         Prefetch("quotes", queryset=Quote.objects.select_related("status", "quote_currency")),
-        Prefetch("contracts", queryset=Contract.objects.select_related("status")),
+        Prefetch("contracts", queryset=(Contract.objects if contracts is None else contracts).select_related("status")),
         Prefetch("invoices", queryset=Invoice.objects.select_related("status", "currency")),
         Prefetch("acts", queryset=Act.objects.select_related("status")),
         "delivery_lines",

@@ -1618,6 +1618,9 @@ class Object2(BaseModel):
     """
     number: Annotated[str, Field(max_length=64, min_length=1)]
     version: int | None = None
+    """
+    object.version из запроса erp.signing.requested: у договора, счёта и акта — номер редакции, у КП — её версия
+    """
 
 
 class Object3(BaseModel):

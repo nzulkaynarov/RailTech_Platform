@@ -254,7 +254,7 @@ def _record_late_answer(kind: str, doc: Any, number: str, decision: str, version
         doc.deal,
         "Ответ по прежней редакции не применён",
         f"{_KIND_LABELS.get(kind, kind)} {number}: {answer} относится к прежней редакции",
-        event_code="signing.late_answer",
+        event_code=f"{kind}.late_answer",  # the project history takes codes by the document prefix
         event_params={"kind": kind, "object_id": doc.pk, "number": number, "decision": decision, "version": version},
         level="WARNING",
     )
