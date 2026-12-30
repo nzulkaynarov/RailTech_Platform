@@ -1,7 +1,10 @@
 """CONTRACT-TERMS-1: additional conditions of a contract outside templates, by the same request and decision as a
 template deviation."""
 
+import json
+import os
 from io import BytesIO
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -24,7 +27,14 @@ from crm.tests.projects_world import api, collect_visas, contract_in, eds_regist
 from crm.tests.test_commercial_signing import _signed, _version_of
 from crm.tests.test_contract_remarks import world  # noqa: F401
 from crm.tests.test_contract_templates import BODY, _signer, approver, make_template, post  # noqa: F401
-from crm.tests.test_signing_after_client_edition import _accept, _card, _new_edition, _remark
+from crm.tests.test_signing_after_client_edition import (
+    _accept,
+    _asked_version,
+    _card,
+    _new_edition,
+    _remark,
+    _withdrawals,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -191,6 +201,26 @@ def test_the_answer_about_the_earlier_text_is_not_applied(pw, approver, decided)
     contract.refresh_from_db()
     assert (contract.manager_signed_at, contract.verification_code) == (None, "")
     assert Request.objects.get().status == "stale"
+
+
+def test_the_request_the_approval_takes_back_is_named_to_eds(pw, approver):  # noqa: F811
+    """The same shape as the contract example and as the other paths of `signing.withdrawn`."""
+    contract = draft(pw)
+    CrmUserMapping.objects.update_or_create(user=pw.accountant, defaults={"crm_user_id": 7001})
+    request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)
+    asked = _asked_version()
+    ask(pw, contract)
+    assert _withdrawals() == [], "a request that waits takes nothing back"
+
+    decide(approver, contract)
+
+    [data] = _withdrawals()
+    assert data["reason"] == "extra_terms_approved"
+    assert data["object"] == {"kind": "contract", "object_id": contract.pk, "number": contract.number, "version": asked}
+    assert data["requested_at"] <= data["withdrawn_at"]
+    example = Path(os.environ["RT_BUS_CONTRACTS_DIR"]) / "erp" / "examples" / "signing.withdrawn.v1.json"
+    published = json.loads(example.read_text(encoding="utf-8"))["data"]
+    assert set(data) == set(published) and set(data["object"]) == set(published["object"])
 
 
 def test_the_accepted_client_edition_asks_for_its_change_until_conditions_are_requested(world, approver):  # noqa: F811
