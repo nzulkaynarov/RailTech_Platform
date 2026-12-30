@@ -85,6 +85,22 @@ COUNTRY_META: Dict[str, Dict[str, str]] = {
         "tax_placeholder": "100123456700003",
         "tax_regex": r"^\d{15}$",
     },
+    "IN": {
+        "phone_code": "+91",
+        "phone_mask": "+91 99999 99999",
+        "phone_placeholder": "+91 98765 43210",
+        "tax_label": "GSTIN",
+        "tax_placeholder": "22AAAAA0000A1Z5",
+        "tax_regex": r"^[0-9A-Z]{15}$",
+    },
+    "KR": {
+        "phone_code": "+82",
+        "phone_mask": "+82 99 9999 9999",
+        "phone_placeholder": "+82 10 1234 5678",
+        "tax_label": "BRN",
+        "tax_placeholder": "1234567890",
+        "tax_regex": r"^\d{10}$",
+    },
 }
 
 DEFAULT_META = {
@@ -106,6 +122,8 @@ def list_portal_countries() -> List[Dict[str, Any]]:
             {
                 "code": c.code,
                 "name": c.name,
+                "name_uz": c.name_uz,
+                "name_en": c.name_en,
                 "alpha3": c.alpha3,
                 "phone_code": meta["phone_code"],
                 "phone_mask": meta["phone_mask"],

@@ -44,7 +44,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { findCountry } from '@/lib/countries';
 import { displayTone } from '@/lib/status';
-import { LOCALES } from '@/i18n/locales';
+import { LOCALES, localeFor } from '@/i18n/locales';
 import { companyChanges, validateInvite, type CompanyFormDraft, type InviteDraft, type InviteProblem } from '@/lib/company';
 import {
   BANK_ERROR_FIELD,
@@ -846,7 +846,7 @@ function InviteDialog({
   const countryMeta = findCountry(countryCode);
   const phonePlaceholder = countryMeta.phonePlaceholder;
 
-  const defaultLanguage = (LOCALES.find((locale) => locale.code === i18n.language)?.code ?? 'ru') as Schemas['Language'];
+  const defaultLanguage = localeFor(i18n.resolvedLanguage ?? i18n.language).code as Schemas['Language'];
   const [draft, setDraft] = useState<InviteDraft>(() => emptyInvite(defaultLanguage));
   const [problems, setProblems] = useState<InviteProblem[]>([]);
 

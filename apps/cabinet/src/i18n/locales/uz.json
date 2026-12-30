@@ -368,6 +368,11 @@
     }
   },
   "countryMask": {
+    "search": "Davlatni topiş",
+    "notFound": "Röyxatda bunday davlat yöq.",
+    "loadFailed": "Davlatlarning töliq röyxati yuklanmadi.",
+    "gstinIn": "GSTIN (Soliq raqami)",
+    "brnKr": "BRN (Röyxat raqami)",
     "country": "Mamlakat",
     "countryPlaceholder": "Mamlakatni tanlang",
     "innUz": "STIR (INN)",

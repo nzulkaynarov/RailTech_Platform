@@ -2241,8 +2241,12 @@ export interface components {
         PortalCountry: {
             /** @description Двухбуквенный код страны ISO 3166-1 alpha-2 (UZ, KZ, RU, CN, DE...) */
             code: string;
-            /** @description Название страны */
+            /** @description Название страны (по-русски) */
             name: string;
+            /** @description Название страны по-узбекски; пусто — перевода нет */
+            name_uz?: string;
+            /** @description Название страны по-английски; пусто — перевода нет */
+            name_en?: string;
             /** @description Трёхбуквенный код страны ISO 3166-1 alpha-3 */
             alpha3?: string;
             /** @description Международный телефонный код (+998, +7, +86...) */

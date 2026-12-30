@@ -26,6 +26,7 @@ from crm.services.documents.contract_sheet import LEGACY, freeze_sheet
 from crm.services.documents.contract_signers import accepted_by
 from crm.services.documents.projection import line_units
 from crm.services.signing_outbound import fingerprint
+from crm.tests.test_commercial_signing import _version_of
 from crm.tests.test_contract_rt_docs import _render
 from crm.tests.test_sign_draft_mark import _contract, _FakeHTML, world  # noqa: F401
 
@@ -424,8 +425,12 @@ def test_our_signature_after_acceptance_adds_only_the_stamp(issued, django_captu
     Request.objects.create(
         kind="contract", object_id=contract.pk, number=contract.number, fingerprint=fingerprint("contract", contract)
     )
+    version = _version_of("contract", contract)
     outcome = apply_signing_decided(
-        {**STAMP, "object": {"kind": "contract", "object_id": contract.pk, "number": contract.number}}
+        {
+            **STAMP,
+            "object": {"kind": "contract", "object_id": contract.pk, "number": contract.number, "version": version},
+        }
     )
     assert (outcome.applied, outcome.reason) == (True, "contract_signed")
     contract.refresh_from_db()

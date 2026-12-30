@@ -10,13 +10,12 @@ import type { LeadCard, PartnerHandoffView } from "../../../shared/api/generated
 import { useHandOverCrmLeadAsPartner } from "../../../shared/api/generated/platform-bff";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
+import { COUNTRY_CODES } from "../../../shared/lib/countryCodes";
 import { reasonError } from "../common/errors";
 import { useRefreshCrm } from "../common/params";
 
 import "../crm.css";
 
-/** Страны, из которых чаще всего пишут кандидаты; название — на языке интерфейса. */
-const COUNTRIES = ["UZ", "KZ", "KG", "TJ", "RU", "BY", "CN", "TR", "DE", "AE", "IN", "KR"] as const;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 type Field = "company" | "contact" | "offer" | "email";
@@ -166,7 +165,7 @@ export function PartnerHandoff({
             onChange={(value: string) => {
               set({ country: value });
             }}
-            options={COUNTRIES.map((code) => ({
+            options={COUNTRY_CODES.map((code) => ({
               value: code,
               label: countryName(code, i18n.language),
             }))}
