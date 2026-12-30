@@ -898,6 +898,30 @@ async def test_orders_list_and_card_found_by_number(
     assert any(c.request.url.params.get("number") == ORDER for c in stock_calls(erp))
 
 
+async def test_order_card_passes_what_the_partner_gets_on_receiving(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """OUT-A2: отметка в Кабинете партнёра названа до «Принять»."""
+    await web.login(["SUPPLY"])
+    told = {
+        "code": "partner_goods_received",
+        "title": "Склад принял поставку",
+        "attachment_pdf": False,
+        "recipients": [
+            {"name": "Демо Партнёр", "address": "p@vendor.example", "channels": ["cabinet"]}
+        ],
+        "reaches_nobody": False,
+    }
+    erp.get(f"{STOCK}/orders/31/").mock(
+        return_value=httpx.Response(200, json=order_detail(client_receives=told))
+    )
+
+    card = await web.client.get(f"/api/v1/erp/stock/orders/{ORDER_ENCODED}")
+
+    check(card, "/erp/stock/orders/{order_number}", "get")
+    assert card.json()["client_receives"] == told
+
+
 async def test_order_card_tells_the_real_mail_result(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:

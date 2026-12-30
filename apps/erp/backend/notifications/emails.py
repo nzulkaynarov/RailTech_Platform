@@ -217,6 +217,11 @@ def _render_bodies(template_name: str, context: dict) -> tuple[str, str, str]:
     return subject, text_body, html_body
 
 
+def rendered_subject(template_name: str, context: dict) -> str:
+    """Тема письма без отправки — та же, что у `send_templated_email` (строка `EmailTemplate` или файл шаблона)."""
+    return _render_bodies(template_name, context)[0]
+
+
 def email_brand(company) -> dict:
     """White-label header bundle for a CLIENT-facing email (D1e): the SELLER's name + accent go in
     the header, the platform stays named in the footer (Stripe/DocuSign pattern). Spread into the

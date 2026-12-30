@@ -8,6 +8,7 @@
 
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
+from typing import Optional
 
 from django.db.models import Count, Exists, Min, OuterRef, Q
 from django.utils import timezone
@@ -409,6 +410,7 @@ def item_detail(product, user) -> dict:
     }
     row["completeness"] = report["percent"]
     row["catalog_price"] = catalog_price(product)
+    row["client_receives"], row["partner_letter"] = _partner_mail(product, user)
     from catalog.review_queue import CODE_REVIEW, queue_info
 
     waiting = getattr(product.status, "code", None) == CODE_REVIEW or bool(
@@ -638,7 +640,6 @@ def set_published(product: Product, publish: bool, actor) -> Product:
     """
     from django.db import transaction
 
-    from catalog.models import ProductReview
     from catalog.publishing import publish_product, unpublish_product
     from catalog.review_queue import CODE_REVIEW
     from core.tenant import own_company_id
@@ -658,17 +659,37 @@ def set_published(product: Product, publish: bool, actor) -> Product:
         if locked.owner_company_id is None and own_company_id():
             locked.owner_company_id = own_company_id()
             locked.save(update_fields=["owner_company", "updated_at"])
-        had_open_review = (
-            publish
-            and getattr(locked.status, "code", None) == CODE_REVIEW
-            and ProductReview.objects.filter(product=locked, decision=ProductReview.Decision.PENDING).exists()
-        )
+        had_open_review = publish and _closes_partner_review(locked)
         _, error = (publish_product if publish else unpublish_product)(locked, actor)
         if error:
             raise ItemError(error.split(":", 1)[0])
         if had_open_review:
             _decided(locked, actor, "published")
     return locked
+
+
+def _closes_partner_review(product: Product) -> bool:
+    """«Опубликовать» закрывает открытую проверку карточки — тогда и только тогда партнёру пишут."""
+    from catalog.models import ProductReview
+    from catalog.review_queue import CODE_REVIEW
+
+    return (
+        getattr(product.status, "code", None) == CODE_REVIEW
+        and ProductReview.objects.filter(product=product, decision=ProductReview.Decision.PENDING).exists()
+    )
+
+
+def _partner_mail(product: Product, user) -> tuple[Optional[dict], Optional[dict]]:
+    """OUT-A2: письмо, которое уйдёт по «Опубликовать», и последнее ушедшее. Имена и адреса партнёра — только тому, кто
+    публикует (`catalog.publish`)."""
+    from portal.services import auto_messages, partner_decision_mail
+
+    from catalog.publishing import can_manage
+
+    if not product.source_supplier_id or not can_manage(user, product, permission="catalog.publish"):
+        return None, None
+    will = auto_messages.describe_partner_card_published(product) if _closes_partner_review(product) else None
+    return will, partner_decision_mail.last_letter(product)
 
 
 def _decided(product: Product, actor, decision: str, *, reason: str = "", issues=()) -> None:

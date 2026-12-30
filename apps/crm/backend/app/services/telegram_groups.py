@@ -59,6 +59,7 @@ class GroupView:
     code_active: bool
     bound_at: datetime | None
     detected_at: datetime
+    announcement: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -297,10 +298,28 @@ class TelegramGroupService:
             if group is None:
                 return
             group.notice_message_id = message_id
+            if message_id is not None:
+                await self._journal_notice(session, chat_id, language, message_id)
             if pinned:
                 group.notice_pinned_at = self._clock()
             else:
                 group.can_pin = False
+
+    async def _journal_notice(
+        self, session: AsyncSession, chat_id: int, language: str | None, message_id: int
+    ) -> None:
+        """OUT-A2: что ушло в группу, видно в переписке клиента."""
+        conversation = await repo.conversation_of(session, chat_id, for_update=True)
+        if conversation is None:
+            return
+        await message_log.add(
+            session,
+            conversation,
+            role="bot",
+            text=rules.text(rules.NOTICE, language),
+            tg_message_id=message_id,
+            meta={"channel": repo.GROUP, "notice": "telegram_group_notice"},
+        )
 
     async def unbind(self, who: Principal, chat_id: int) -> None:
         async with self._sessions() as session, session.begin():
@@ -370,6 +389,9 @@ class TelegramGroupService:
                 code_active=g.status == "pending" and self._code_alive(g, now),
                 bound_at=g.bound_at,
                 detected_at=g.created_at,
+                announcement=(
+                    rules.text(rules.NOTICE, g.language) if g.status == "pending" else None
+                ),
             )
             for g in rows
         ]

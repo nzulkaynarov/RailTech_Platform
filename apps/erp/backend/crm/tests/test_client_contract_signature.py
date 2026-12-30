@@ -19,9 +19,10 @@ from portal.tests.conftest import join_own_company
 from sales.models import ContractRemark
 
 from crm.constants import ContractStatusCode as S
+from crm.models import ActivityLog
 from crm.services import contract_flow
 from crm.services.contracts import sign_contract_by_client
-from crm.tests.projects_world import contract_in, pw, scan  # noqa: F401
+from crm.tests.projects_world import api, contract_in, pw, scan  # noqa: F401
 from crm.tests.test_permission_guards import _make_user
 
 pytestmark = pytest.mark.django_db
@@ -32,7 +33,9 @@ KINDS = ("contract_sent", "contract_your_signature", "contract_signed")
 
 @pytest.fixture
 def contact(pw):  # noqa: F811
-    return Contact.objects.create(company=pw.client, name="Client Person", can_act=True, email="c@client.test")
+    return Contact.objects.create(
+        company=pw.client, name="Client Person", can_act=True, email="c@client.test", invited_at=timezone.now()
+    )
 
 
 def home(pw, contact):  # noqa: F811
@@ -188,3 +191,169 @@ def test_your_manager_is_one_person_on_the_home_page_and_in_the_contract_row(pw,
     _owns_the_client(pw, owner)
     row = ContractSerializer(contract, context={"can_act": True}).data
     assert home(pw, contact)["contact"]["name"] == row["handover_contact"]["name"] == "Olim Owner"
+
+
+# ── OUT-A2: «Клиенту уйдёт» до действия, после которого в Кабинете появится отметка, и запись в журнале ──────────────
+
+
+def _receives(pw, user=None):  # noqa: F811
+    response = api(user or pw.accountant).get(f"/api/v1/crm/projects/{pw.deal.id}/")
+    assert response.status_code == 200, response.content
+    return response.json()["client_receives"]
+
+
+def _told(receives_key):
+    return sorted(row["name"] for row in receives_key["recipients"])
+
+
+def _rung(kind):
+    return sorted(n.contact.name for n in PortalNotice.objects.filter(kind=kind))
+
+
+def _journal_titles():
+    return [row.action for row in ActivityLog.objects.filter(event_code="project.client_message_sent").order_by("id")]
+
+
+def test_client_agreement_after_our_signature_is_announced_before_and_journaled_after(pw, contact):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_CLIENT, manager_signed_at=timezone.now())
+    shown = _receives(pw)["client_agreed"]
+    assert shown["code"] == "contract_your_signature" and contact.name in _told(shown)
+    assert all(row["channels"] == ["cabinet"] for row in shown["recipients"]) and not _journal_titles()
+    _client_agreed(pw, contract)
+    assert set(_told(shown)) <= set(_rung("contract_your_signature"))  # колокольчик шире: неприглашённый его не увидит
+    [line] = _journal_titles()
+    assert line.startswith(f"Клиенту в Кабинет ушло «{shown['title']}» — ") and contact.name in line
+
+
+def test_no_client_agreement_line_without_our_signature(pw, contact):  # noqa: F811
+    contract_in(pw, S.PENDING_CLIENT)
+    assert _receives(pw)["client_agreed"] is None
+
+
+def test_sending_to_signature_warns_that_the_client_will_be_asked_to_sign(pw, contact):  # noqa: F811
+    contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
+    shown = _receives(pw, pw.director)["request_signing"]
+    assert shown is not None and shown["code"] == "contract_your_signature" and contact.name in _told(shown)
+
+
+def test_recording_the_signed_original_is_announced_before_and_journaled_after(pw, contact):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now(), manager_signed_at=timezone.now())
+    shown = _receives(pw)["record_original"]
+    assert shown["code"] == "contract_signed" and contact.name in _told(shown)
+    assert not PortalNotice.objects.filter(kind="contract_signed").exists()
+    _, error = contract_flow.apply_transition(contract.pk, "attach_scan", pw.accountant, scan=scan())
+    assert error is None, error
+    assert set(_told(shown)) <= set(_rung("contract_signed"))  # колокольчик шире: неприглашённый его не увидит
+    [line] = _journal_titles()
+    assert line.startswith(f"Клиенту в Кабинет ушло «{shown['title']}» — ") and contact.name in line
+
+
+# ── журнал не ломает действие ─────────────────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def crowd(pw, contact):  # noqa: F811
+    """Двенадцать приглашённых с длинными именами: строка журнала заведомо длиннее поля."""
+    return [
+        Contact.objects.create(
+            company=pw.client,
+            name=f"Contact Person Number {n:02d} With A Very Long Family Name",
+            email=f"p{n}@client.test",
+            invited_at=timezone.now(),
+        )
+        for n in range(12)
+    ]
+
+
+def _full_journal(kind, crowd):
+    entry = ActivityLog.objects.get(event_code="project.client_message_sent", event_params__kind=kind)
+    assert len(entry.action) == ActivityLog._meta.get_field("action").max_length
+    assert {c.name for c in crowd} <= set(entry.event_params["names"])
+
+
+def test_a_long_recipient_list_does_not_lose_the_client_agreement(pw, crowd):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_CLIENT, manager_signed_at=timezone.now())
+    response = api(pw.accountant).post(
+        f"/api/v1/crm/contracts/{contract.id}/client-agreed/",
+        {"channel": "phone", "counterparty_person": "Client Person"},
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    contract.refresh_from_db()
+    assert contract.status.code == S.PENDING_MANAGER and contract.client_signed_at
+    _full_journal("contract_your_signature", crowd)
+
+
+def test_a_long_recipient_list_does_not_break_recording_the_original(pw, crowd):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now(), manager_signed_at=timezone.now())
+    _, error = contract_flow.apply_transition(contract.pk, "attach_scan", pw.accountant, scan=scan())
+    assert error is None, error
+    contract.refresh_from_db()
+    assert contract.status.code == S.SIGNED and contract.signed_file
+    _full_journal("contract_signed", crowd)
+
+
+def test_a_long_recipient_list_does_not_lose_our_signature(pw, crowd):  # noqa: F811
+    from crm.tests.test_contract_visas import _director_signs, collect_visas
+
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
+    collect_visas(contract)
+    with patch("crm.services.contracts._render_contract_pdf"):
+        assert _director_signs(contract).applied
+    contract.refresh_from_db()
+    assert contract.manager_signed_at
+    _full_journal("contract_your_signature", crowd)
+
+
+# ── обычный путь: «На подпись» на черновике, подписант жмёт последним ──────────────────────────────────────────────────
+
+
+def _window(pw, contract):  # noqa: F811
+    response = api(pw.director).get(f"/api/v1/crm/contracts/{contract.id}/signing-card/")
+    assert response.status_code == 200, response.content
+    return response.json()["client_receives"]
+
+
+def test_the_usual_route_names_the_mark_to_the_person_whose_click_sends_it(pw, contact):  # noqa: F811
+    from crm.tests.test_contract_visas import _director_signs, _send, collect_visas
+
+    contract = contract_in(pw, S.DRAFT)
+    collect_visas(contract)  # «На подпись» нажали на черновике: круг открыт
+    assert _receives(pw)["request_signing"]["code"] == "contract_your_signature"
+    assert _window(pw, contract) is None  # клиент ещё не видел договор: подпись сейчас ему ничего не пошлёт
+
+    assert _send(pw.accountant, contract).status_code == 200
+    assert _receives(pw)["request_signing"] is not None and _window(pw, contract) is None
+
+    _client_agreed(pw, contract)
+    assert bell(contact) == ["contract_sent"]
+    shown = _window(pw, contract)
+    assert shown["code"] == "contract_your_signature" and contact.name in _told(shown)
+    assert _receives(pw)["request_signing"] is not None
+
+    with patch("crm.services.contracts._render_contract_pdf"):
+        assert _director_signs(contract).applied
+    assert bell(contact) == ["contract_sent", "contract_your_signature"]
+    assert set(_told(shown)) <= set(_rung("contract_your_signature"))  # колокольчик шире: неприглашённый его не увидит
+    assert any(line.startswith(f"Клиенту в Кабинет ушло «{shown['title']}»") for line in _journal_titles())
+    assert _window(pw, contract) is None and _receives(pw)["request_signing"] is None
+
+
+def test_the_mark_is_not_promised_to_a_contact_never_invited(pw, contact):  # noqa: F811
+    stranger = Contact.objects.create(company=pw.client, name="Never Invited", email="n@client.test")
+    contract = contract_in(pw, S.PENDING_CLIENT, manager_signed_at=timezone.now())
+    shown = _receives(pw)["client_agreed"]
+    assert contact.name in _told(shown) and stranger.name not in _told(shown)
+    _client_agreed(pw, contract)
+    [line] = _journal_titles()
+    assert contact.name in line and stranger.name not in line
+
+
+def test_nobody_invited_means_nobody_is_named(pw):  # noqa: F811
+    pw.client.contacts.update(invited_at=None, last_login_at=None)
+    Contact.objects.create(company=pw.client, name="Never Invited", email="n@client.test")
+    contract = contract_in(pw, S.PENDING_CLIENT, manager_signed_at=timezone.now())
+    shown = _receives(pw)["client_agreed"]
+    assert shown["recipients"] == [] and shown["reaches_nobody"] is True
+    _client_agreed(pw, contract)
+    assert not _journal_titles()

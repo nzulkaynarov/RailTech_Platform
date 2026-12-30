@@ -126,7 +126,7 @@
       "pattern": "(.*_)?(amount|sum|total|price|cost|summa|margin|balance|fee|tax|vat|debt|paid)(_.*)?"
     },
     "comment": {
-      "distinct_names": 28,
+      "distinct_names": 29,
       "names": {
         "answer_note": 5,
         "candidate_notes": 4,
@@ -149,6 +149,7 @@
         "remark": 9,
         "remark_accept": 2,
         "remark_answer": 2,
+        "remark_sign": 2,
         "remark_vote": 2,
         "remarks_by_staff": 3,
         "requires_comment": 5,
@@ -157,7 +158,7 @@
         "review_notes": 2,
         "signed_note": 5
       },
-      "occurrences": 279,
+      "occurrences": 281,
       "pattern": "(.*_)?(comment|comments|note|notes|remark|remarks|memo)(_.*)?"
     },
     "company_ref": {
@@ -522,12 +523,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 138,
     "openapi_files": 6,
-    "openapi_schemas": 2848,
+    "openapi_schemas": 2850,
     "operations": 1847,
     "operations_with_operation_id": 1847,
-    "properties_all_nested": 15770,
+    "properties_all_nested": 15794,
     "properties_all_nested_events": 808,
-    "properties_with_description": 5466,
+    "properties_with_description": 5482,
     "properties_with_extension": 19,
     "properties_with_max_length": 1492,
     "properties_with_pattern": 433
@@ -535,7 +536,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 999,
+      "lower": 1001,
       "mixed": 10,
       "other": 5
     },
@@ -554,7 +555,7 @@
       },
       "erp-internal": {
         "UPPER": 12,
-        "lower": 144,
+        "lower": 145,
         "other": 1
       },
       "erp-portal": {
@@ -567,7 +568,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 449,
+        "lower": 450,
         "mixed": 10,
         "other": 1
       }
@@ -575,7 +576,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3803,
+      "lower": 3807,
       "other": 60
     }
   },
@@ -765,8 +766,8 @@
       "openapi": "3.1.0",
       "operations": 291,
       "operations_with_operation_id": 291,
-      "properties_all_nested": 2016,
-      "properties_top_level": 2016,
+      "properties_all_nested": 2017,
+      "properties_top_level": 2017,
       "schemas": 366
     },
     "eds": {
@@ -792,9 +793,9 @@
       "openapi": "3.0.3",
       "operations": 633,
       "operations_with_operation_id": 633,
-      "properties_all_nested": 4639,
-      "properties_top_level": 4639,
-      "schemas": 858
+      "properties_all_nested": 4650,
+      "properties_top_level": 4650,
+      "schemas": 860
     },
     "erp-portal": {
       "extensions": 5,
@@ -810,8 +811,8 @@
       "openapi": "3.1.0",
       "operations": 674,
       "operations_with_operation_id": 674,
-      "properties_all_nested": 5882,
-      "properties_top_level": 5723,
+      "properties_all_nested": 5894,
+      "properties_top_level": 5732,
       "schemas": 1149
     }
   }

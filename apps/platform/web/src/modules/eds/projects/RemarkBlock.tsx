@@ -233,6 +233,9 @@ export function RemarkBlock({
             </p>
           ) : null}
           {may("decide") ? null : <ClientReceives info={receives.remark_vote} />}
+          {may("decide") || !receives.remark_vote ? null : (
+            <ClientReceives info={receives.remark_sign} />
+          )}
           <ActionRow long>
             <Button
               // whoever may also decide has the stronger step below
@@ -280,6 +283,7 @@ export function RemarkBlock({
           {may("decide") ? (
             <div className="pf-fp-form">
               <ClientReceives info={receives.remark_accept} />
+              <ClientReceives info={receives.remark_sign} />
               <ActionRow long>
                 <Button
                   type={

@@ -2,7 +2,7 @@ import { Button } from "antd";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ProjectContract } from "../../../shared/api/generated/model";
+import type { ClientReceives, ProjectContract } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { ActionRow } from "../../../shared/ui/FormParts";
@@ -16,11 +16,14 @@ export function PaperOriginalBlock({
   objectId,
   contract,
   before,
+  receives,
 }: {
   objectId: string;
   contract: ProjectContract;
   /** Шаг перед оригиналом («На подпись») — в одном ряду с ним: одна ширина и один порядок */
   before?: ReactNode;
+  /** «Клиенту уйдёт» после «Внести подписанный оригинал» */
+  receives?: ClientReceives | null | undefined;
 }) {
   const { t } = useTranslation("projects");
   const { date } = useFormat();
@@ -80,6 +83,7 @@ export function PaperOriginalBlock({
         <OriginalDialog
           objectId={objectId}
           clientScanOnly={contract.signed_by_us === true}
+          receives={receives}
           onDone={() => {
             setOpen(false);
           }}

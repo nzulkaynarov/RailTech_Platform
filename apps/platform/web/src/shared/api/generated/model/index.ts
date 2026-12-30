@@ -247,6 +247,8 @@ export * from "./catalogItemBulkSkipped";
 export * from "./catalogItemBulkSkippedError";
 export * from "./catalogItemCreate";
 export * from "./catalogItemDetail";
+export * from "./catalogItemDetailPartnerLetter";
+export * from "./catalogItemDetailPartnerLetterDecision";
 export * from "./catalogItemKind";
 export * from "./catalogItemMerge";
 export * from "./catalogItemPage";

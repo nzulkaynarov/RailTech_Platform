@@ -3120,6 +3120,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "access": {"enum": ["ok", "admin_required"], "required": true, "type": "string"}
+      "announcement": {"nullable": true, "required": false, "type": "string"}
       "bound_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "chat_id": {"required": true, "type": "integer"}
       "chat_type": {"required": true, "type": "string"}

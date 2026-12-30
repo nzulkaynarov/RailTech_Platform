@@ -18,5 +18,13 @@ export interface ProjectClientReceives {
   issue_act?: ClientReceives | null;
   mark_in_transit?: ClientReceives | null;
   mark_delivery?: ClientReceives | null;
+  /** OUT-A2: «Клиент согласен» при нашей подписи — отметка в Кабинете «ждёт вашей подписи» */
+  client_agreed?: ClientReceives | null;
+  /** OUT-A2: принятие редакции клиента при нашей подписи — та же отметка */
+  remark_sign?: ClientReceives | null;
+  /** OUT-A2: «На подпись» — отметка появится после нашей подписи */
+  request_signing?: ClientReceives | null;
+  /** OUT-A2: «Внести подписанный оригинал» — отметка «договор подписан» */
+  record_original?: ClientReceives | null;
   change_delivery_term?: ClientReceives | null;
 }

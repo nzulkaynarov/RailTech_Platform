@@ -9,6 +9,7 @@ import type {
   ProjectSigner,
   ProjectSigningInKind,
   SigningBlock,
+  ClientReceives,
 } from "../../../shared/api/generated/model";
 import { useRequestEdsProjectSigning } from "../../../shared/api/generated/platform-bff";
 import { useDeniedReason } from "../../../features/capabilities/useDeniedReason";
@@ -40,6 +41,7 @@ export function SigningButton({
   holders = [],
   canRecordOriginal = false,
   note,
+  originalReceives,
   size = "small",
 }: {
   objectId: string;
@@ -49,6 +51,8 @@ export function SigningButton({
   holders?: readonly { name: string }[];
   /** ERP отдал действие `record_original` (`contract.original_actions`): иначе пути «внести оригинал» нет */
   canRecordOriginal?: boolean;
+  /** «Клиенту уйдёт» в окне оригинала, открытом отсюда */
+  originalReceives?: ClientReceives | null | undefined;
   /** Причина отказа уже названа один раз над строками (`id` — её абзац): под кнопкой не повторяется */
   note?: { id: string; text: string } | undefined;
   /** `middle` — в ряду кнопок блока (договор, акт), `small` — в строке документа */
@@ -177,6 +181,7 @@ export function SigningButton({
       {dialog === "original" ? (
         <OriginalDialog
           objectId={objectId}
+          receives={originalReceives}
           onDone={() => {
             close();
             void message.success(t("signer.originalDone"));

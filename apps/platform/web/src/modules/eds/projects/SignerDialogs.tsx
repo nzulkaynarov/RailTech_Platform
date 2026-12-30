@@ -2,7 +2,11 @@ import { Button, Radio } from "antd";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ProjectSigner } from "../../../shared/api/generated/model";
+import type {
+  ClientReceives as ClientReceivesInfo,
+  ProjectSigner,
+} from "../../../shared/api/generated/model";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import {
   useListEdsProjectContractSigners,
   useRecordEdsProjectContractOriginal,
@@ -131,12 +135,14 @@ export function OffSystemDialog({
 export function OriginalDialog({
   objectId,
   clientScanOnly = false,
+  receives,
   onDone,
   onCancel,
 }: {
   objectId: string;
   /** Наша подпись уже стоит (подписали в EDS): вносится только скан клиента и дата, подписант не спрашивается */
   clientScanOnly?: boolean;
+  receives?: ClientReceivesInfo | null | undefined;
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -218,6 +224,7 @@ export function OriginalDialog({
           maxSize={MAX_SIZE}
         />
       </FormField>
+      <ClientReceives info={receives} />
       <ErrorNote message={signers.problem ?? error} />
     </Dialog>
   );

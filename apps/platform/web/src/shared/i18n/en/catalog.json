@@ -1024,6 +1024,12 @@
     "changesNote": "The partner proposed changes to a published card: accept or reject each one.",
     "cantPublish": "Cannot publish: fill in {{fields}}.",
     "return": "Return to partner",
+    "publishedNoLetter": "The card is published.",
+    "letter": {
+      "label": "Letter to the partner",
+      "published": "about publication",
+      "returned": "about the return"
+    },
     "published": "The card is published, the partner will get an email.",
     "returned": "The card is returned, the partner will get an email with the reasons.",
     "form": {

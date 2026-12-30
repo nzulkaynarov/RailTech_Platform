@@ -20,7 +20,7 @@ from app.main import create_app
 from app.mcp import crm_server, docs_server, kb_server
 from app.mcp.common import build_app
 from app.models.clients import Client, Document, DocumentAccessLog, ServiceRequest
-from app.models.leads import Lead, TelegramIdentity
+from app.models.leads import Lead, Message, TelegramIdentity
 from app.models.qualification import Escalation
 from app.security.principal import Principal
 from app.services.clients import ClientService
@@ -170,6 +170,13 @@ async def test_service_request_via_tool(
     async with sessions() as session:
         escalation = (await session.scalars(select(Escalation))).one()
     assert (escalation.status, escalation.outcome) == ("closed", "service_request_closed")
+    async with sessions() as session:  # OUT-A2: ушедшее видно в переписке лида
+        texts = [
+            m.text
+            for m in await session.scalars(select(Message).order_by(Message.id))
+            if m.meta.get("notice") == "service_request_closed"
+        ]
+    assert texts == [sender.sent[-1][1]]
     with pytest.raises(ConflictError) as closed:
         await clients.close_service_request(who, request.id, "ещё раз")
     assert closed.value.details["reason"] == "service_request_closed"

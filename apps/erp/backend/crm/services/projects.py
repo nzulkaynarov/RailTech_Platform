@@ -1156,6 +1156,10 @@ def _client_receives(
         "mark_in_transit": None,
         "mark_delivery": None,
         "change_delivery_term": None,
+        "client_agreed": None,
+        "remark_sign": None,
+        "request_signing": None,
+        "record_original": None,
     }
     if contract is not None and contract_card is not None:
         if "send_to_client" in contract_card["actions"] or "send_new_edition" in of(contract_card, "term"):
@@ -1172,6 +1176,7 @@ def _client_receives(
             if "vote" in of(contract_card, "remark") and _vote_completes_consensus(contract, user):
                 # Последний голос «согласен» принимает редакцию: клиенту уйдёт то же, что при решении директора.
                 out["remark_vote"] = out["remark_accept"]
+        out.update(_cabinet_marks(contract, contract_card, of))
     if can_issue_act or (act is not None and "reissue" in act_actions):
         out["issue_act"] = am.describe_issue_act(act if act is not None else am.draft_act(deal))
     if fulfillment_card is not None:
@@ -1180,6 +1185,43 @@ def _client_receives(
         # SHIP-NEXT-1: после доставки срок не меняют — «Если срок изменится…» не обещаем.
         if fulfillment_card.get("delivered_at") is None:
             out["change_delivery_term"] = am.describe_change_delivery_term(deal)
+    return out
+
+
+def our_signature_sends_mark(contract) -> bool:
+    """Клиент редакцию уже согласовал, нашей подписи нет: подпись сразу ставит договор на подпись клиента."""
+    from . import contract_flow
+
+    return not contract_flow.signed_by_us(contract) and contract.status_code in (
+        ContractStatusCode.PENDING_MANAGER,
+        ContractStatusCode.ISSUED_EXTERNAL,
+    )
+
+
+def _cabinet_marks(contract, card: dict, of) -> dict:
+    """Отметки Кабинета «ждёт вашей подписи» и «подписан»: у каких действий карточки они появятся."""
+    from portal.services import auto_messages as am
+
+    from . import contract_flow
+
+    out: dict = {}
+    if contract_flow.signed_by_us(contract):
+        # Наша подпись уже стоит: согласие клиента (или принятая редакция) сразу ставит договор на его подпись.
+        waits = []
+        if "client_agreed" in card["actions"]:
+            waits.append("client_agreed")
+        if of(card, "remark"):
+            waits.append("remark_sign")
+        if waits:
+            mark = am.describe_contract_mark("contract_your_signature", contract)
+            out.update({key: mark for key in waits})
+    elif card.get("signing_state") in ("visas", "on_signature") or (
+        card.get("can_request_signing") and our_signature_sends_mark(contract)
+    ):
+        # Круг подписи идёт (его открывают и на черновике) или его вот-вот откроют после согласия клиента.
+        out["request_signing"] = am.describe_contract_mark("contract_your_signature", contract)
+    if "record_original" in card.get("original_actions", ()):
+        out["record_original"] = am.describe_contract_mark("contract_signed", contract)
     return out
 
 

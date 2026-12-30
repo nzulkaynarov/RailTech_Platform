@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from app.errors import backend_unavailable
 from app.feeds.models import Sources, StepCode
 from app.refusal import RefusalPerson
+from app.schemas_client_receives import ClientReceives
 from app.schemas_eds_documents import (
     EdsDealRef,
     EdsDecision,
@@ -469,6 +470,8 @@ class SigningDocument(BaseModel):
     number: str
     client_name: str
     deal_number: str | None = None
+    #: OUT-A2: what the client gets with our signature
+    client_receives: ClientReceives | None = None
 
 
 class QuoteDecisionIn(_DecisionIn):

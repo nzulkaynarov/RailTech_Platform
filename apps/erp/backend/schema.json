@@ -56251,6 +56251,23 @@
                         ],
                         "description": "Что покажет каталог клиенту."
                     },
+                    "partner_letter": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeskPartnerLetter"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "client_receives": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Письмо партнёру после «Опубликовать»; `null` — карточка не ждёт решения по заявке партнёра."
+                    },
                     "can_manage": {
                         "type": "boolean",
                         "description": "Может ли пользователь распоряжаться этой карточкой (`catalog.manage` у владельца): «В архив» и «Удалить» — только при true."
@@ -58954,6 +58971,38 @@
                         ]
                     }
                 }
+            },
+            "DeskPartnerLetter": {
+                "type": "object",
+                "description": "OUT-A2: последнее письмо партнёру о карточке.",
+                "properties": {
+                    "sent_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "decision": {
+                        "$ref": "#/components/schemas/DeskPartnerLetterDecisionEnum"
+                    },
+                    "recipients": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "decision",
+                    "recipients",
+                    "sent_at"
+                ]
+            },
+            "DeskPartnerLetterDecisionEnum": {
+                "enum": [
+                    "published",
+                    "returned"
+                ],
+                "type": "string",
+                "description": "* `published` - published\n* `returned` - returned"
             },
             "DeskPartnerRemarksInRequest": {
                 "type": "object",
@@ -64751,6 +64800,15 @@
                     },
                     "rights": {
                         "$ref": "#/components/schemas/OrderRights"
+                    },
+                    "client_receives": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Что увидит партнёр после «Принять товар»; `null` — ничего"
                     }
                 },
                 "required": [
@@ -72179,18 +72237,58 @@
                             }
                         ],
                         "nullable": true
+                    },
+                    "client_agreed": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "«Клиент согласен», когда наша подпись уже стоит: отметка «ждёт вашей подписи»."
+                    },
+                    "remark_sign": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Принятие редакции клиента при нашей подписи: отметка «ждёт вашей подписи»."
+                    },
+                    "request_signing": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "«На подпись»: отметка «ждёт вашей подписи» появится после нашей подписи."
+                    },
+                    "record_original": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "«Внести подписанный оригинал»: отметка «договор подписан»."
                     }
                 },
                 "required": [
                     "change_delivery_term",
+                    "client_agreed",
                     "decline_renewal",
                     "issue_act",
                     "mark_delivery",
                     "mark_in_transit",
+                    "record_original",
                     "remark_accept",
                     "remark_answer",
+                    "remark_sign",
                     "remark_vote",
                     "renew_by_agreement",
+                    "request_signing",
                     "send_contract",
                     "sign_contract"
                 ]
@@ -76685,10 +76783,20 @@
                     "deal_number": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "client_receives": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "OUT-A2: что уйдёт клиенту с нашей подписью; `null` — ничего"
                     }
                 },
                 "required": [
                     "client_name",
+                    "client_receives",
                     "deal_number",
                     "number"
                 ]

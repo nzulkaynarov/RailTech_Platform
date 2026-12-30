@@ -440,19 +440,19 @@ def partner_rfq_notices(price_request, *, email_skip=None, contact_ids=None) -> 
     return rows
 
 
-def partner_goods_received(receipt) -> int:
+def partner_goods_received(receipt) -> list:
     """Склад принял поставку по заказу — колокольчик контактам партнёра."""
     from .access import company_access
 
     order = getattr(receipt, "order", None)
     if order is None:
-        return 0
+        return []
     company = getattr(order, "supplier", None)
     if company is None:
-        return 0
+        return []
     _roles, modules = company_access(company.pk)
     if "my_products" not in modules:
-        return 0
+        return []
     number = order.number or f"PO-{order.pk}"
     doc = receipt.supplier_doc or str(receipt.pk)
     rows = notify(
@@ -465,7 +465,7 @@ def partner_goods_received(receipt) -> int:
         dedup=f"{receipt.pk}:received",
         bot_reaches=False,
     )
-    return len(rows)
+    return rows
 
 
 def contract_renewed(contracts, company, *, until: str) -> list:
@@ -531,8 +531,8 @@ def contract_awaiting_signature(contract) -> None:
     )
 
 
-def _contract_notice(kind: str, contract, dedup: str) -> None:
-    notify(
+def _contract_notice(kind: str, contract, dedup: str) -> list:
+    return notify(
         kind,
         company=contract.deal.company,
         object_id=contract.pk,
@@ -553,9 +553,17 @@ def contract_your_signature(contract) -> None:
     Does nothing in every other state, so each path that may reach this one can simply call it."""
     if not projections.contract_awaits_client_signature(contract):
         return
-    _contract_notice("contract_your_signature", contract, f"{contract.pk}:{contract.manager_signed_at.isoformat()}")
+    _mark("contract_your_signature", contract, f"{contract.pk}:{contract.manager_signed_at.isoformat()}")
 
 
 def contract_signed(contract) -> None:
     """CONTRACT-SIGN-1: signed by both sides."""
-    _contract_notice("contract_signed", contract, f"{contract.pk}:signed")
+    _mark("contract_signed", contract, f"{contract.pk}:signed")
+
+
+def _mark(kind: str, contract, dedup: str) -> None:
+    """Отметка только в Кабинете: письма нет, поэтому в журнал проекта её пишем сами (OUT-A2)."""
+    from .auto_messages import record_bell
+
+    sent = _contract_notice(kind, contract, dedup)
+    record_bell(contract.deal, kind=kind, notices_sent=sent, object_number=contract.number)

@@ -167,6 +167,30 @@ function reviewOf(item: MockItem): CatalogReviewInfo | null {
 
 const completenessOf = (item: MockItem) => 100 - missingOf(item).length * 20;
 
+/** OUT-A2: письмо партнёру после «Опубликовать» — только у его карточки на проверке (как ERP). */
+function publishReceives(item: MockItem): CatalogItemDetail["client_receives"] {
+  if (item.status !== "REVIEW" || item.sourceSupplierId === null) return null;
+  // OUT-A2, тесты: у партнёра нет ни одного получателя
+  if (window.localStorage.getItem("rt-pf-mock-no-partner-contacts") !== null) {
+    return {
+      code: "partner_card_published",
+      title: `Карточка «${item.name}» опубликована`,
+      attachment_pdf: false,
+      recipients: [],
+      reaches_nobody: true,
+    };
+  }
+  return {
+    code: "partner_card_published",
+    title: `Карточка «${item.name}» опубликована`,
+    attachment_pdf: false,
+    recipients: [
+      { name: "Шерзод Партнёров", address: "partner@supplier.example", channels: ["email"] },
+    ],
+    reaches_nobody: false,
+  };
+}
+
 function rowOf(item: MockItem): CatalogItem {
   const { offers } = readErpCatalog();
   const own = offers.filter((o) => o.itemId === item.id && o.is_active);
@@ -340,6 +364,15 @@ function detailOf(item: MockItem, who: Caller): CatalogItemDetail {
       sale_missing: saleMissingOf(item),
     },
     catalog_price: catalogPriceOf(item),
+    client_receives: publishReceives(item),
+    partner_letter:
+      item.status === "PUBLISHED" && item.sourceSupplierId !== null
+        ? {
+            sent_at: `${MOCK_TODAY}T09:00:00Z`,
+            decision: "published",
+            recipients: ["Шерзод Партнёров"],
+          }
+        : null,
     can_manage: !item.foreign,
     used_in: (item.usedIn ?? []) as CatalogItemDetail["used_in"],
   };

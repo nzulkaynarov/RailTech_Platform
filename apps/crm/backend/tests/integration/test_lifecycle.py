@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.errors import ConflictError
 from app.models.clients import Client, Document
-from app.models.leads import Lead, TelegramIdentity
+from app.models.leads import Lead, Message, TelegramIdentity
 from app.models.qualification import Escalation
 from app.security.principal import Principal
 from app.services.clients import ClientService
@@ -57,6 +57,30 @@ async def state(sessions: async_sessionmaker[AsyncSession], lead_id: int) -> tup
         escalation = (await session.scalars(select(Escalation))).one()
         assert lead is not None
         return lead.stage, lead.owner_mode, escalation.status
+
+
+async def test_access_granted_message_stays_in_the_lead_conversation(
+    service: tuple[ConversationService, ReplayModel, list[str]],
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """OUT-A2: кнопки у «доступ открыт» на Платформе нет — сообщение видно в переписке."""
+    svc, _, _ = service
+    lead_id = await escalated_prospect(sessions, svc)
+    who, leads = await manager(sessions)
+    await leads.take(who, lead_id)
+    await leads.close(who, lead_id, "won", None)
+    sender = FakeSender()
+    clients = ClientService(
+        sessions, SettingsService(sessions, ttl_s=0), LeadMessenger(sessions, sender)
+    )
+    await clients.make_customer(who, lead_id, None, "Альфа")
+    async with sessions() as session:
+        [message] = [
+            m
+            for m in await session.scalars(select(Message))
+            if m.meta.get("notice") == "client_access_granted"
+        ]
+    assert (message.role, message.text) == ("bot", sender.sent[-1][1])
 
 
 @pytest.mark.parametrize("outcome", ["won", "lost"])

@@ -15,6 +15,7 @@ from app.clients import crm_models as crm
 from app.clients.crm_proxy import CrmProxy
 from app.deps import Authed, require
 from app.feeds.numbers import lead_number
+from app.schemas_client_receives import ClientReceives
 from app.schemas_crm_telegram_groups import (
     ClientTelegramGroup,
     GroupState,
@@ -55,6 +56,16 @@ def group_of(row: crm.TelegramGroupOut) -> TelegramGroup:
     )
 
 
+def _notice(rows: list[crm.TelegramGroupOut]) -> ClientReceives | None:
+    """OUT-A2: уведомление, которое CRM пошлёт в группу при привязке, — на языке ждущей группы."""
+    for row in rows:
+        if _state(row) == "waiting_code" and row.announcement:
+            return ClientReceives(
+                code="telegram_group_notice", title=row.announcement, recipients=[]
+            )
+    return None
+
+
 async def _all(authed: Authed) -> list[crm.TelegramGroupOut]:
     return await CrmProxy(authed.call).get_list(
         crm.TelegramGroupOut, API, params={"limit": PAGE, "offset": 0}
@@ -65,7 +76,8 @@ async def _all(authed: Authed) -> list[crm.TelegramGroupOut]:
     "/crm/telegram-groups", response_model=TelegramGroupList, operation_id="listCrmTelegramGroups"
 )
 async def list_groups(authed: Reader) -> TelegramGroupList:
-    return TelegramGroupList(items=[group_of(row) for row in await _all(authed)])
+    rows = await _all(authed)
+    return TelegramGroupList(items=[group_of(row) for row in rows], client_receives=_notice(rows))
 
 
 @router.post(

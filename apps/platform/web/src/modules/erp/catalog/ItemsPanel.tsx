@@ -14,6 +14,7 @@ import type {
   CatalogProposal,
   ListCatalogItemsParams,
 } from "../../../shared/api/generated/model";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import {
   getGetCatalogItemQueryKey,
   getListCatalogItemsQueryKey,
@@ -647,6 +648,9 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                         <ReturnButton card={card} />
                       </div>
                     )}
+                    {card.status !== "ARCHIVED" && card.publish.publishable ? (
+                      <ClientReceives partner info={card.client_receives} />
+                    ) : null}
                     <ArchiveControls card={card} onGone={onClose} />
                   </>
                 ) : null}
@@ -756,7 +760,10 @@ function PublishButton({ card }: { card: CatalogItemDetail }) {
     mutation: {
       onSuccess: (saved) => {
         done(saved);
-        if (card.review?.kind === "card") void message.success(t("review.published"));
+        if (card.review?.kind !== "card") return;
+        // письмо обещаем только тогда, когда сервер назвал, кому оно уйдёт
+        const letter = card.client_receives && !card.client_receives.reaches_nobody;
+        void message.success(t(letter ? "review.published" : "review.publishedNoLetter"));
       },
       onError: fail,
     },

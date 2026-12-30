@@ -101,6 +101,24 @@ async def test_list_derives_the_state_from_status_access_and_code(
     assert all("code" not in item and "code_active" not in item for item in res.json()["items"])
 
 
+async def test_list_names_what_goes_to_the_group_before_connecting(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    """OUT-A2: уведомление берётся у первой группы, которая ждёт кода; без таких — null."""
+    crm = CrmGroups(be, [group(-1, announcement="Переписка группы сохраняется.")])
+    await web.login(["MANAGER"])
+    res = check(await web.client.get(BASE), "/crm/telegram-groups", "get")
+    assert res.json()["client_receives"] == {
+        "code": "telegram_group_notice",
+        "title": "Переписка группы сохраняется.",
+        "attachment_pdf": False,
+        "recipients": [],
+        "reaches_nobody": False,
+    }
+    crm.rows = [group(-3, **BOUND)]
+    assert (await web.client.get(BASE)).json()["client_receives"] is None
+
+
 async def test_list_is_refused_before_crm_without_the_clients_section(
     web: Web, crm: CrmGroups
 ) -> None:

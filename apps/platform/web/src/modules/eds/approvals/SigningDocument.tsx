@@ -10,6 +10,7 @@ import {
   useGetSigningDocument,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 
 const PdfViewer = lazy(() => import("../../../shared/ui/PdfViewer"));
@@ -22,10 +23,13 @@ export function SigningFacts({
   id,
   amount,
   currency,
+  signing = false,
 }: {
   id: string;
   amount: string | null;
   currency: string | null;
+  /** Это шаг подписи, а не виза: по его кнопке клиенту может уйти отметка */
+  signing?: boolean;
 }) {
   const { t } = useTranslation("approvals");
   const { money } = useFormat();
@@ -36,19 +40,22 @@ export function SigningFacts({
   }
   const { kind, number, client_name: client, deal_number: deal } = card.data;
   return (
-    <DefinitionList
-      items={[
-        { label: t("signing.facts.client"), value: client },
-        {
-          label: t("signing.facts.document"),
-          value: t(`signing.kind.${kind}`, { number }),
-        },
-        ...(amount
-          ? [{ label: t("signing.facts.amount"), value: money(amount, { currency }) }]
-          : []),
-        ...(deal ? [{ label: t("signing.facts.project"), value: deal }] : []),
-      ]}
-    />
+    <>
+      <DefinitionList
+        items={[
+          { label: t("signing.facts.client"), value: client },
+          {
+            label: t("signing.facts.document"),
+            value: t(`signing.kind.${kind}`, { number }),
+          },
+          ...(amount
+            ? [{ label: t("signing.facts.amount"), value: money(amount, { currency }) }]
+            : []),
+          ...(deal ? [{ label: t("signing.facts.project"), value: deal }] : []),
+        ]}
+      />
+      {signing ? <ClientReceives info={card.data.client_receives} /> : null}
+    </>
   );
 }
 

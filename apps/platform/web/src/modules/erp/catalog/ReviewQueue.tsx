@@ -145,7 +145,21 @@ export function ReviewBlock({ card }: { card: CatalogItemDetail }) {
   const { t } = useTranslation("catalog");
   const { date } = useFormat();
   const review = card.review;
-  if (!review) return null;
+  // OUT-A2: после решения проверки блок остаётся ради письма — кому и когда ушло
+  const letter = card.partner_letter;
+  const sent = letter
+    ? [
+        {
+          label: t("review.letter.label"),
+          value: [
+            date(letter.sent_at, "datetime"),
+            t(`review.letter.${letter.decision}`),
+            letter.recipients.join(", "),
+          ].join(" · "),
+        },
+      ]
+    : [];
+  if (!review && !letter) return null;
   return (
     <section aria-labelledby={`review-${card.id}`}>
       <h3 className="pf-cat-section" id={`review-${card.id}`}>
@@ -153,17 +167,22 @@ export function ReviewBlock({ card }: { card: CatalogItemDetail }) {
       </h3>
       <DefinitionList
         items={[
-          { label: t("review.kind"), value: t(`queue.kind.${review.kind}`) },
-          { label: t("review.partner"), value: review.partner?.name },
-          { label: t("review.sent"), value: date(review.submitted_at, "datetime") },
-          { label: t("review.due"), value: <DueCell item={{ review }} /> },
-          {
-            label: t("review.completeness"),
-            value: card.completeness === null ? "—" : `${String(card.completeness)} %`,
-          },
+          ...(review
+            ? [
+                { label: t("review.kind"), value: t(`queue.kind.${review.kind}`) },
+                { label: t("review.partner"), value: review.partner?.name },
+                { label: t("review.sent"), value: date(review.submitted_at, "datetime") },
+                { label: t("review.due"), value: <DueCell item={{ review }} /> },
+                {
+                  label: t("review.completeness"),
+                  value: card.completeness === null ? "—" : `${String(card.completeness)} %`,
+                },
+              ]
+            : []),
+          ...sent,
         ]}
       />
-      {review.kind === "changes" ? <p className="pf-cat-note">{t("review.changesNote")}</p> : null}
+      {review?.kind === "changes" ? <p className="pf-cat-note">{t("review.changesNote")}</p> : null}
     </section>
   );
 }

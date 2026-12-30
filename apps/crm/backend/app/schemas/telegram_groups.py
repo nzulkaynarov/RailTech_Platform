@@ -29,6 +29,8 @@ class TelegramGroupOut(BaseModel):
     code_active: bool
     bound_at: datetime | None
     detected_at: datetime
+    # OUT-A2: что уйдёт в группу при привязке («Клиенту уйдёт»); только у ждущей кода, иначе null.
+    announcement: str | None = None
 
 
 class TelegramGroupBindIn(BaseModel):

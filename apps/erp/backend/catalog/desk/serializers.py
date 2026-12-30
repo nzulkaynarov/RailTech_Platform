@@ -11,6 +11,7 @@ from catalog.constants import PriceVisibility
 from catalog.desk.items import ALL_KINDS
 from catalog.models import Brigade, ProductFieldProposal, SupplierOffer
 from catalog.models.reviews import ISSUE_FIELDS, MAX_ISSUE_COMMENT, MAX_ISSUES
+from crm.serializers.client_receives import ClientReceivesSerializer
 
 
 class Money(serializers.Serializer):
@@ -290,6 +291,14 @@ class DeskUsage(serializers.Serializer):
     refs = DeskUsageRef(many=True, help_text="Первые номера документов; у запроса цен и склада пусто.")
 
 
+class DeskPartnerLetter(serializers.Serializer):
+    """OUT-A2: последнее письмо партнёру о карточке."""
+
+    sent_at = serializers.DateTimeField()
+    decision = serializers.ChoiceField(choices=["published", "returned"])
+    recipients = serializers.ListField(child=serializers.CharField())
+
+
 class DeskItemDetail(DeskItemRow):
     description = serializers.CharField()
     gost_drawing = serializers.CharField()
@@ -311,6 +320,12 @@ class DeskItemDetail(DeskItemRow):
     proposals = DeskProposal(many=True, help_text="Изменения от поставщиков на одобрении.")
     publish = DeskPublishState()
     catalog_price = DeskCatalogPrice(help_text="Что покажет каталог клиенту.")
+    partner_letter = DeskPartnerLetter(allow_null=True, required=False)
+    client_receives = ClientReceivesSerializer(
+        allow_null=True,
+        required=False,
+        help_text="Письмо партнёру после «Опубликовать»; `null` — карточка не ждёт решения по заявке партнёра.",
+    )
     can_manage = serializers.BooleanField(
         help_text="Может ли пользователь распоряжаться этой карточкой (`catalog.manage` у владельца): «В архив» и «Удалить» — только при true."
     )

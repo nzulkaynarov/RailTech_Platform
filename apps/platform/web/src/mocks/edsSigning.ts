@@ -199,6 +199,19 @@ export const edsSigningHandlers = [
       number: step.number,
       client_name: "ООО «Демо-Трейд»",
       deal_number: step.deal_number ?? "ПР-2026/014",
+      // OUT-A2: у договора, согласованного клиентом, наша подпись ставит отметку в Кабинете
+      client_receives:
+        step.kind === "contract"
+          ? {
+              code: "contract_your_signature",
+              title: `Договор ${step.number} ждёт вашей подписи`,
+              attachment_pdf: false,
+              recipients: [
+                { name: "Азамат Тестов", address: "azamat@client.example", channels: ["cabinet"] },
+              ],
+              reaches_nobody: false,
+            }
+          : null,
     };
     return HttpResponse.json(card);
   }),

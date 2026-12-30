@@ -173,7 +173,13 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
   const yes = visa ? t("signing.approve") : t("signing.sign");
   const no = visa ? t("signing.return") : t("signing.reject");
   const facts = (
-    <SigningFacts key={`facts-${row.id}`} id={row.id} amount={row.amount} currency={row.currency} />
+    <SigningFacts
+      key={`facts-${row.id}`}
+      id={row.id}
+      amount={row.amount}
+      currency={row.currency}
+      signing={!visa}
+    />
   );
 
   if (step === "reject") {

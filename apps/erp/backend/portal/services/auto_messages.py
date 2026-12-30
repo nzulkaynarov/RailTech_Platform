@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from types import SimpleNamespace
 from typing import Any, Callable, Iterable, Optional
 
 from django.template.loader import render_to_string
@@ -202,6 +203,8 @@ REGISTRY: dict[str, AutoMessage] = {
             "контакты поставщика",
             (CHANNEL_CABINET,),
             _NOTICE + "partner_goods_received",
+            # «Клиенту уйдёт» стоит у кнопки, после которой событие наступает
+            extra_triggers=(TRIGGER_ACTION,),
         ),
         AutoMessage(
             "bank_requisites_changed",
@@ -277,6 +280,8 @@ REGISTRY: dict[str, AutoMessage] = {
             _BUYER,
             (CHANNEL_CABINET,),
             _NOTICE + "contract_your_signature",
+            # «Клиенту уйдёт» стоит у кнопки, после которой событие наступает
+            extra_triggers=(TRIGGER_ACTION,),
         ),
         AutoMessage(
             "contract_signed",
@@ -442,6 +447,12 @@ ACTION_MESSAGES: dict[str, str] = {
     "remark_accept": "contract_awaiting_signature",
     "remark_vote": "contract_awaiting_signature",
     "remark_answer": "contract_remark_answered",
+    "client_agreed": "contract_your_signature",
+    "remark_sign": "contract_your_signature",
+    "request_signing": "contract_your_signature",
+    "record_original": "contract_signed",
+    "publish_card": "partner_card_published",
+    "receive_goods": "partner_goods_received",
 }
 
 
@@ -700,6 +711,47 @@ def describe_contract_notice(kind: str, contract, *, text: str = "") -> dict:
     return _build(kind, _notice_title(kind, sink[0].params, sink[0].object_number), planned=sink)
 
 
+def describe_contract_mark(kind: str, contract) -> dict:
+    """Отметка в Кабинете по договору: «ждёт вашей подписи» и «подписан» (колокольчик, без письма и бота). Вызывается до
+    того, как договор окажется в нужном состоянии, поэтому проверки состояния из `notice_sources` здесь нет."""
+    with notice_sources.previewing() as sink:
+        notice_sources._contract_notice(kind, contract, "preview")
+    title = _notice_title(kind, sink[0].params, sink[0].object_number)
+    return _build(kind, title, planned=sink, reach=_bell_reach(sink))
+
+
+def describe_partner_goods_received(order) -> Optional[dict]:
+    """Приёмка заказа поставщику: отметка в Кабинете партнёра. `None` — писать некому (кабинет партнёру не открыт)."""
+    with notice_sources.previewing() as sink:
+        notice_sources.partner_goods_received(SimpleNamespace(order=order, supplier_doc="", pk=0))
+    if not sink or not sink[0].plans:
+        return None
+    kind = "partner_goods_received"
+    title = _notice_title(kind, sink[0].params, sink[0].object_number)
+    return _build(kind, title, planned=sink, reach=_bell_reach(sink))
+
+
+def describe_partner_card_published(product) -> dict:
+    """Публикация карточки, присланной партнёром: письмо тем же контактам, что выберет `notify_decision`."""
+    from notifications.emails import rendered_subject
+
+    from . import partner_decision_mail as decision
+
+    company = product.source_supplier
+    letters = [(c.email.strip().lower(), c.name) for c in decision.recipients(company)]
+    with translation.override("ru"):
+        title = rendered_subject(
+            decision.PUBLISHED_TEMPLATE,
+            {
+                "contact_name": "",
+                "company_name": company.name,
+                "product_name": product.name,
+                "card_url": decision.card_url(product.pk),
+            },
+        )
+    return _build("partner_card_published", title, letters=letters)
+
+
 def describe_renew_by_agreement(contract) -> Optional[dict]:
     """«Продлить по соглашению»: уведомление «Договор продлён» с новой датой окончания (тот же расчёт срока, что у действия)."""
     from django.utils import timezone
@@ -790,21 +842,19 @@ def record_sent(
     """Записать в журнал проекта, что автоматическое письмо ушло контрагенту: исполнитель сделки видит его в карточке.
 
     Поставщику (заказ, запрос цены, партнёрские события) — «Поставщику ушло письмо», остальным — «Клиенту ушло письмо».
-    Сбой журнала не останавливает отправку: письмо уже ушло."""
+    Сбой журнала не останавливает ни отправку, ни действие: строка обрезается по длине поля, запись — в своей точке
+    сохранения, иначе ошибка базы сломала бы транзакцию вызвавшего."""
     if deal is None:
         return
     try:
-        from crm.models import ActivityLog
-
         who = f"{name} <{to}>" if name and to else (name or to)
         audience = "Поставщику" if kind.startswith(_SUPPLIER_KINDS) else "Клиенту"
         number = object_number or projections.deal_number(deal)
         what = f"ушла ссылка в Telegram на документ {title}" if messenger else f"ушло письмо «{title}»"
-        ActivityLog.objects.create(
-            action=f"{audience} {what} — {who}",
-            detail=f"Сделка #{deal.pk}",
-            event_code=JOURNAL_EVENT,
-            event_params={
+        _journal(
+            deal,
+            f"{audience} {what} — {who}",
+            {
                 "deal_id": deal.pk,
                 "title": title,
                 "to": to,
@@ -813,12 +863,68 @@ def record_sent(
                 "number": number,
                 "audience": audience,
             },
+        )
+    except Exception:  # noqa: BLE001
+        logger.exception("project journal: письмо контрагенту не записано (сделка %s)", getattr(deal, "pk", None))
+
+
+def _journal(deal, action: str, params: dict) -> None:
+    from django.db import transaction
+
+    from crm.models import ActivityLog
+
+    with transaction.atomic():
+        ActivityLog.objects.create(
+            action=action[: ActivityLog._meta.get_field("action").max_length],
+            detail=f"Сделка #{deal.pk}",
+            event_code=JOURNAL_EVENT,
+            event_params=params,
             level="INFO",
             deal=deal,
             company_id=deal.company_id,
         )
+
+
+def sees_bell(contact) -> bool:
+    """Увидит ли контакт отметку в Кабинете: его туда позвали (или он входил сам) и войти он может сегодня."""
+    from portal.services.access import can_sign_in_now, contact_in_cabinet
+
+    return contact_in_cabinet(contact) and can_sign_in_now(contact)
+
+
+def _bell_reach(planned: list):
+    """«Кабинет» обещаем только тому, кто отметку увидит; без других каналов такой человек в получателях не назван."""
+    seen = {_key(p.contact.email, p.contact.pk) for item in planned for p in item.plans if sees_bell(p.contact)}
+
+    def reach(rows: dict[str, dict]) -> tuple[list[dict], list[dict]]:
+        for key, row in rows.items():
+            if key not in seen and CHANNEL_CABINET in row["channels"]:
+                row["channels"].remove(CHANNEL_CABINET)
+        return [row for row in rows.values() if row["channels"]], []
+
+    return reach
+
+
+def record_bell(deal, *, kind: str, notices_sent: list, object_number: str) -> None:
+    """Отметка в Кабинете клиента (без письма) — в журнал проекта, поимённо только те, кто её увидит. Повтор события строк
+    не создаёт, поэтому и записи нет. Сбой журнала не отменяет действие (см. `record_sent`)."""
+    if not notices_sent:
+        return
+    try:
+        from django.db import transaction
+
+        with transaction.atomic():
+            names = [n.contact.name or n.contact.email for n in notices_sent if sees_bell(n.contact)]
+            if not names:
+                return
+            title = _notice_title(kind, notices_sent[0].params or {}, object_number)
+            _journal(
+                deal,
+                f"Клиенту в Кабинет ушло «{title}» — {', '.join(names)}",
+                {"deal_id": deal.pk, "title": title, "kind": kind, "number": object_number, "names": names},
+            )
     except Exception:  # noqa: BLE001
-        logger.exception("project journal: письмо контрагенту не записано (сделка %s)", getattr(deal, "pk", None))
+        logger.exception("project journal: отметка кабинета не записана (сделка %s)", getattr(deal, "pk", None))
 
 
 def deal_of_notice(notice) -> Any:

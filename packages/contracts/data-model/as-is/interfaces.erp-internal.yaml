@@ -1192,7 +1192,7 @@ schemas:
       "counterparty_person": {"description": "Кто со стороны клиента", "max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"description": "Когда клиент сообщил; не позже сегодня", "format": "date", "required": true, "type": "string"}
   "ClientReceives":
-    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc", "stock_reservations_list"]}
+    used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_archive", "catalog_items_create", "catalog_items_merge", "catalog_items_publish", "catalog_items_restore", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update", "crm_acts_signing_card_retrieve", "crm_contracts_signing_card_retrieve", "crm_invoices_signing_card_retrieve", "crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve", "crm_quotes_signing_card_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_reservations_list"]}
     meta: {"type": "object"}
     properties:
       "code": {"description": "Код вида сообщения в реестре автосообщений (`portal.services.auto_messages`).", "required": true, "type": "string"}
@@ -1201,7 +1201,7 @@ schemas:
       "recipients": {"items": {"ref": "ClientReceivesPerson"}, "required": true, "type": "array"}
       "reaches_nobody": {"description": "Получателей нет: после действия клиенту ничего не уйдёт.", "required": true, "type": "boolean"}
   "ClientReceivesPerson":
-    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc", "stock_reservations_list"]}
+    used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_archive", "catalog_items_create", "catalog_items_merge", "catalog_items_publish", "catalog_items_restore", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update", "crm_acts_signing_card_retrieve", "crm_contracts_signing_card_retrieve", "crm_invoices_signing_card_retrieve", "crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve", "crm_quotes_signing_card_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_reservations_list"]}
     meta: {"type": "object"}
     properties:
       "name": {"description": "Имя получателя (нет — адрес).", "required": true, "type": "string"}
@@ -2397,6 +2397,8 @@ schemas:
       "proposals": {"description": "Изменения от поставщиков на одобрении.", "items": {"ref": "DeskProposal"}, "required": true, "type": "array"}
       "publish": {"ref": "DeskPublishState", "required": true}
       "catalog_price": {"allOf": [{"ref": "DeskCatalogPrice"}], "description": "Что покажет каталог клиенту.", "required": true}
+      "partner_letter": {"allOf": [{"ref": "DeskPartnerLetter"}], "nullable": true, "required": false}
+      "client_receives": {"allOf": [{"ref": "ClientReceives"}], "description": "Письмо партнёру после «Опубликовать»; `null` — карточка не ждёт решения по заявке партнёра.", "nullable": true, "required": false}
       "can_manage": {"description": "Может ли пользователь распоряжаться этой карточкой (`catalog.manage` у владельца): «В архив» и «Удалить» — только при true.", "required": true, "type": "boolean"}
       "used_in": {"description": "Где карточка используется в документах и на складе; пусто — её можно удалить.", "items": {"ref": "DeskUsage"}, "required": true, "type": "array"}
   "DeskItemInRequest":
@@ -3040,6 +3042,16 @@ schemas:
     meta: {"description": "«Пригласить в Кабинет» позже (ПК-1): почта могла появиться после отправки договора.", "type": "object"}
     properties:
       "email": {"oneOf": [{"format": "email", "max_length": 254, "type": "string"}, {"max_length": 0, "type": "string"}], "required": false}
+  "DeskPartnerLetter":
+    used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_archive", "catalog_items_create", "catalog_items_merge", "catalog_items_publish", "catalog_items_restore", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update"]}
+    meta: {"description": "OUT-A2: последнее письмо партнёру о карточке.", "type": "object"}
+    properties:
+      "sent_at": {"format": "date-time", "required": true, "type": "string"}
+      "decision": {"ref": "DeskPartnerLetterDecisionEnum", "required": true}
+      "recipients": {"items": {"type": "string"}, "required": true, "type": "array"}
+  "DeskPartnerLetterDecisionEnum":
+    used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_archive", "catalog_items_create", "catalog_items_merge", "catalog_items_publish", "catalog_items_restore", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update"]}
+    meta: {"description": "* `published` - published", "enum": ["published", "returned"], "type": "string"}
   "DeskPartnerRemarksInRequest":
     used_by: {"request": ["catalog_partner_applications_remarks"], "response": []}
     meta: {"description": "Атрибуция записи «со слов партнёра»: как сообщил, кто у партнёра, когда (не позже сегодня), внутренний комментарий.", "type": "object"}
@@ -4536,6 +4548,7 @@ schemas:
       "receipts": {"items": {"ref": "OrderReceipt"}, "required": true, "type": "array"}
       "log": {"items": {"ref": "OrderLog"}, "required": true, "type": "array"}
       "rights": {"ref": "OrderRights", "required": true}
+      "client_receives": {"allOf": [{"ref": "ClientReceives"}], "description": "Что увидит партнёр после «Принять товар»; `null` — ничего", "nullable": true, "required": false}
   "OrderFromDealInRequest":
     used_by: {"request": ["stock_order_from_deal"], "response": []}
     meta: {"type": "object"}
@@ -6205,6 +6218,10 @@ schemas:
       "mark_in_transit": {"allOf": [{"ref": "ClientReceives"}], "description": "Отметка «В пути».", "nullable": true, "required": true}
       "mark_delivery": {"allOf": [{"ref": "ClientReceives"}], "description": "Отметка «Доставлено».", "nullable": true, "required": true}
       "change_delivery_term": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "client_agreed": {"allOf": [{"ref": "ClientReceives"}], "description": "«Клиент согласен», когда наша подпись уже стоит: отметка «ждёт вашей подписи».", "nullable": true, "required": true}
+      "remark_sign": {"allOf": [{"ref": "ClientReceives"}], "description": "Принятие редакции клиента при нашей подписи: отметка «ждёт вашей подписи».", "nullable": true, "required": true}
+      "request_signing": {"allOf": [{"ref": "ClientReceives"}], "description": "«На подпись»: отметка «ждёт вашей подписи» появится после нашей подписи.", "nullable": true, "required": true}
+      "record_original": {"allOf": [{"ref": "ClientReceives"}], "description": "«Внести подписанный оригинал»: отметка «договор подписан».", "nullable": true, "required": true}
   "ProjectContractStatusEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
     meta: {"description": "* `project` - project", "enum": ["project", "client_agreed", "issued_at_operator", "signed", "rejected", "cancelled"], "type": "string"}
@@ -7264,6 +7281,7 @@ schemas:
       "number": {"required": true, "type": "string"}
       "client_name": {"required": true, "type": "string"}
       "deal_number": {"nullable": true, "required": true, "type": "string"}
+      "client_receives": {"allOf": [{"ref": "ClientReceives"}], "description": "OUT-A2: что уйдёт клиенту с нашей подписью; `null` — ничего", "nullable": true, "required": true}
   "SigningStateEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
     meta: {"description": "* `visas` - visas", "enum": ["visas", "on_signature", "signed"], "type": "string"}

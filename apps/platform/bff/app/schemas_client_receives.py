@@ -37,6 +37,11 @@ class ProjectClientReceives(BaseModel):
     mark_in_transit: ClientReceives | None = None
     mark_delivery: ClientReceives | None = None
     change_delivery_term: ClientReceives | None = None
+    # Отметки только в Кабинете: «ждёт вашей подписи» и «договор подписан»
+    client_agreed: ClientReceives | None = None
+    remark_sign: ClientReceives | None = None
+    request_signing: ClientReceives | None = None
+    record_original: ClientReceives | None = None
 
 
 __all__ = ["ClientReceives", "ClientReceivesPerson", "ProjectClientReceives"]
