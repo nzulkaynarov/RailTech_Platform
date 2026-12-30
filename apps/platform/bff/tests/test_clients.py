@@ -1,15 +1,17 @@
 """Клиенты CRM и ERP: таймауты (CRM — из настройки, по умолчанию 5 с) и проброс X-Request-Id."""
 
 import httpx
+import pytest
 import respx
+import uvicorn
 from fastapi import FastAPI
 
-from app.clients import CrmClient, ErpClient
+from app.clients import BackendClient, CrmClient, EdsClient, ErpClient
 from app.clients.base import CRM_TIMEOUT_SECONDS, TIMEOUT_SECONDS
 from app.config import Settings
 from app.deps import get_redis
 from app.main import create_app
-from tests.consts import CRM_URL, ERP_URL
+from tests.consts import CRM_URL, EDS_URL, ERP_URL
 
 
 def test_crm_timeout_is_five_seconds_by_default() -> None:
@@ -20,6 +22,14 @@ def test_crm_timeout_is_five_seconds_by_default() -> None:
 def test_erp_timeout_stays_three_seconds() -> None:
     assert TIMEOUT_SECONDS == 3.0
     assert ErpClient(ERP_URL).http.timeout == httpx.Timeout(3.0)
+
+
+@pytest.mark.parametrize("client", [CrmClient(CRM_URL), ErpClient(ERP_URL), EdsClient(EDS_URL)])
+def test_idle_connection_is_dropped_before_the_service_drops_it(client: BackendClient) -> None:
+    """Uvicorn closes an idle connection after 5 s; the same time here gave a false 503 on prod."""
+    pool = client.http._transport._pool  # type: ignore[attr-defined]
+    assert pool._keepalive_expiry <= uvicorn.Config("app.main:app").timeout_keep_alive / 2
+    assert (pool._max_connections, pool._max_keepalive_connections) == (100, 20)
 
 
 async def test_app_builds_crm_client_with_default_timeout(app: FastAPI) -> None:
