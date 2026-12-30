@@ -236,7 +236,7 @@ export function RemarkBlock({
           <ActionRow long>
             <Button
               // whoever may also decide has the stronger step below
-              type={isMain("contract") && !may("decide") ? "primary" : "default"}
+              type={isMain("contract:remark") && !may("decide") ? "primary" : "default"}
               loading={pending === "remark_vote"}
               disabled={busy}
               onClick={() => {
@@ -282,7 +282,12 @@ export function RemarkBlock({
               <ClientReceives info={receives.remark_accept} />
               <ActionRow long>
                 <Button
-                  type={isMain("contract") && mode !== "counter" ? "primary" : "default"}
+                  type={
+                    // the counter-offer takes over once its text can be sent
+                    isMain("contract:remark") && !(mode === "counter" && counter.trim())
+                      ? "primary"
+                      : "default"
+                  }
                   disabled={busy}
                   loading={pending === "remark_decide" && mode !== "counter"}
                   onClick={() => {
@@ -321,7 +326,7 @@ export function RemarkBlock({
                   <ClientReceives info={receives.remark_answer} />
                   <ActionRow>
                     <Button
-                      type={isMain("contract") ? "primary" : "default"}
+                      type={isMain("contract:remark") && counter.trim() ? "primary" : "default"}
                       disabled={busy || !counter.trim()}
                       loading={pending === "remark_decide"}
                       onClick={() => {

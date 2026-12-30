@@ -146,7 +146,7 @@ export function ContractTermBlock({
             }}
           />
           <Button
-            type={isMain("contract") ? "primary" : "default"}
+            type={isMain("contract:renew") ? "primary" : "default"}
             htmlType="submit"
             loading={pending === "renew"}
             disabled={busy}

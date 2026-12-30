@@ -278,7 +278,7 @@ function ContractBody({
         <ActionRow>
           <Button
             // SIGN-NEXT-1: пока подпись за этим сотрудником, главная кнопка экрана — в строке «Ждём подпись»
-            type={isMain("contract") && !card.awaiting?.signing_approval_id ? "primary" : "default"}
+            type={isMain("contract:status") ? "primary" : "default"}
             htmlType="submit"
             loading={pending === primary && !rejecting && !withdrawing}
             disabled={busy}
@@ -581,7 +581,7 @@ export function ContractCreateButton({ objectId }: { objectId: string }) {
     <>
       <Button
         size="small"
-        type={isMain("contract") ? "primary" : "default"}
+        type={isMain("contract:create") ? "primary" : "default"}
         aria-label={t("card.documents.createContractLabel")}
         loading={create.isPending}
         disabled={create.isPending}
