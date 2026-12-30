@@ -328,6 +328,34 @@ def _contract_step(row: RawRow) -> tuple[QueueItemKind, str, str] | None:
             ),
             tr("КП принято клиентом", "Mijoz TTni qabul qildi", "the client accepted the quote"),
         )
+    if contract.our_turn == "answer_remarks":
+        return (
+            "issue_contract",
+            tr(
+                f"Ответить на замечания клиента по договору {contract.number} по",
+                f"{contract.number} şartnoma böyiça mijoz eʼtirozlariga javob beriş:",
+                f"Answer the client's remarks on contract {contract.number} —",
+            ),
+            tr(
+                "замечания клиента ждут нашего ответа",
+                "mijoz eʼtirozlari javobimizni kutmoqda",
+                "the client's remarks await our answer",
+            ),
+        )
+    if contract.our_turn == "new_edition":
+        return (
+            "issue_contract",
+            tr(
+                f"Подготовить новую редакцию договора {contract.number} по",
+                f"{contract.number} şartnomaning yangi tahririni tayyorlaş:",
+                f"Prepare a new edition of contract {contract.number} —",
+            ),
+            tr(
+                "правка клиента принята, в тексте договора её нет",
+                "mijoz tahriri qabul qilingan, şartnoma matnida u yöq",
+                "the client's change is accepted and not in the text yet",
+            ),
+        )
     if contract.status == "project" and not contract.sent_to_client:
         # Х-1 и ДОК-10: шаг по факту единой проверки ERP (`send_blocker_code`), не по статусу.
         code = contract.send_blocker_code

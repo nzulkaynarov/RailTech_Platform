@@ -406,6 +406,7 @@ def _contract_ref(contract, *, with_signing: bool = False) -> Optional[dict]:
         ),
         # КОНТРАКТ-РОЛИ: наша подпись стоит — только после неё «Отметить: подписан» и скан имеют смысл
         "signed_by_us": contract_flow.signed_by_us(contract),
+        "our_turn": signing_outbound.our_turn(contract),
     }
 
 
@@ -1085,14 +1086,18 @@ def awaiting_step(contract) -> Optional[str]:
     """Чего ждёт сделка по договору (одно слово шага, из фактов договора): `request_signing` (отправить на визы),
     `visas`, `sign` (подпись уполномоченного, реестр полномочий EDS), `sign_ours` (наша подпись до отправки по правилу
     компании), `deviation` (решение «Права» по отступлению), `send_to_client`, `client` (согласие клиента),
+    `answer_remarks` (замечания клиента открыты), `new_edition` (редакция клиента принята, нужна новая),
     `mark_signed` (наша подпись есть, отметить подпись клиента); `None` — договор подписан, закрыт или не создан."""
     if contract is None:
         return None
+    turn = signing_outbound.our_turn(contract)
+    if turn is not None:
+        return turn
     code = contract.status_code
     if code == ContractStatusCode.DRAFT:
         return _draft_step(contract)
     if code in (ContractStatusCode.PENDING_MANAGER, ContractStatusCode.ISSUED_EXTERNAL):
-        if contract_flow.signed_by_us(contract) or signing_outbound.agreed_outside_the_text(contract):
+        if contract_flow.signed_by_us(contract):
             return "mark_signed"
         state = contract_visas.signing_state(contract)
         return {None: "request_signing", "visas": "visas", "on_signature": "sign", "signed": "sign"}[state]
@@ -1104,6 +1109,8 @@ def awaiting_step(contract) -> Optional[str]:
 _STEP_PERMISSION = {
     "request_signing": "contract.manage",
     "send_to_client": "contract.manage",
+    "answer_remarks": "contract.sign",  # contract_remarks.DECIDE_PERMISSION
+    "new_edition": "contract.manage",
     "mark_signed": "contract.sign",
     "sign_ours": "contract.sign",
     "deviation": "contract.approve_template",

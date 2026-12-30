@@ -15,4 +15,6 @@ export const ProjectAwaitingWaitsFor = {
   send_to_client: "send_to_client",
   client: "client",
   mark_signed: "mark_signed",
+  answer_remarks: "answer_remarks",
+  new_edition: "new_edition",
 } as const;

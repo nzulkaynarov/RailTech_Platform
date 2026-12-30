@@ -4,7 +4,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
-import { actNotSent } from "./model";
+import { actNotSent, clientStatusKey } from "./model";
 
 import { useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
@@ -117,7 +117,9 @@ function Rows({ items }: { items: readonly ProjectRow[] }) {
   const { t } = useTranslation("projects");
   // выпущенный, но не отправленный акт: приёмки от клиента не ждут, и список говорит почему
   const statusText = (row: ProjectRow) =>
-    actNotSent(row.documents.act) ? t("act.notSentStatus") : t(`clientStatus.${row.client_status}`);
+    actNotSent(row.documents.act)
+      ? t("act.notSentStatus")
+      : t(`clientStatus.${clientStatusKey(row.client_status, row.documents.contract)}`);
   const { date } = useFormat();
   const { mobile } = useViewport();
 

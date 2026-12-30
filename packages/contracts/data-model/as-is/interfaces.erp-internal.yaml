@@ -1563,6 +1563,7 @@ schemas:
       "sent_to_client": {"description": "Проект ушёл клиенту на согласование и виден ему в портале", "required": true, "type": "boolean"}
       "send_blocker_code": {"description": "Х-1: пока проект не ушёл клиенту — код причины, по которой его нельзя отправить (визы маршрута подписи); `null` — ничего не мешает (визы Х-1 и правила шаблона ДОК-10 — одна проверка). Открытое множество кодов: см. `send_blocker.code`. Слова и роли — `send_blocker` карточки", "nullable": true, "required": false, "type": "string"}
       "signing_state": {"description": "ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — `visas` (визы маршрута ещё собираются), `on_signature` (визы собраны, ждём подписи уполномоченного), `signed` (подписал), `null` — запроса нет (черновик); «На подпись» повторно не предлагают", "nullable": true, "oneOf": [{"ref": "SigningStateEnum"}, {"ref": "NullEnum"}], "required": false}
+      "our_turn": {"description": "Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая", "nullable": true, "oneOf": [{"ref": "OurTurnEnum"}, {"ref": "NullEnum"}], "required": false}
       "signed_by_us": {"description": "КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются, а сервер отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`", "required": false, "type": "boolean"}
       "can_request_signing": {"description": "Состояние документа позволяет «На подпись» (права — отдельно)", "required": false, "type": "boolean"}
       "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет", "required": false, "type": "string"}
@@ -1688,6 +1689,7 @@ schemas:
       "sent_to_client": {"description": "Проект ушёл клиенту на согласование и виден ему в портале", "required": true, "type": "boolean"}
       "send_blocker_code": {"description": "Х-1: пока проект не ушёл клиенту — код причины, по которой его нельзя отправить (визы маршрута подписи); `null` — ничего не мешает (визы Х-1 и правила шаблона ДОК-10 — одна проверка). Открытое множество кодов: см. `send_blocker.code`. Слова и роли — `send_blocker` карточки", "nullable": true, "required": false, "type": "string"}
       "signing_state": {"description": "ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — `visas` (визы маршрута ещё собираются), `on_signature` (визы собраны, ждём подписи уполномоченного), `signed` (подписал), `null` — запроса нет (черновик); «На подпись» повторно не предлагают", "nullable": true, "oneOf": [{"ref": "SigningStateEnum"}, {"ref": "NullEnum"}], "required": false}
+      "our_turn": {"description": "Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая", "nullable": true, "oneOf": [{"ref": "OurTurnEnum"}, {"ref": "NullEnum"}], "required": false}
       "signed_by_us": {"description": "КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются, а сервер отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`", "required": false, "type": "boolean"}
   "ContractRemarkDecideInRequest":
     used_by: {"request": ["crm_contracts_remark_decide_create"], "response": []}
@@ -4763,6 +4765,9 @@ schemas:
   "OriginalActionsEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
     meta: {"description": "* `record_original` - record_original", "enum": ["record_original"], "type": "string"}
+  "OurTurnEnum":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
+    meta: {"description": "* `answer_remarks` - answer_remarks", "enum": ["answer_remarks", "new_edition"], "type": "string"}
   "OutboxRecipient":
     used_by: {"request": [], "response": ["crm_acts_send_window_retrieve", "crm_contracts_send_window_retrieve", "crm_invoices_act_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
     meta: {"type": "object"}

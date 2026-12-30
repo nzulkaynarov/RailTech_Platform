@@ -201,6 +201,8 @@ class ProjectContractRef(BaseModel):
     signing_state: Literal["visas", "on_signature", "signed"] | None = None
     # КОНТРАКТ-РОЛИ: наша подпись стоит; до неё «Отметить подписанным» не предлагается (ERP: 409).
     signed_by_us: bool = False
+    # SIGN-ORDER-2: the client has had their say and the next step is ours
+    our_turn: Literal["answer_remarks", "new_edition"] | None = None
 
 
 class ProjectInvoiceRef(BaseModel):
@@ -583,6 +585,8 @@ AwaitingStep = Literal[
     "send_to_client",
     "client",
     "mark_signed",
+    "answer_remarks",
+    "new_edition",
 ]
 
 

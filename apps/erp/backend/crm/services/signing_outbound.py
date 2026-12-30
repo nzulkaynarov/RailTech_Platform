@@ -149,7 +149,8 @@ def _returns(contract_id: Any) -> QuerySet:
 
 def remark_open(contract: Any) -> bool:
     """The client's remark on the edition is not decided yet: the edition may change, so nothing is signed under it."""
-    return contract.status_code == "PENDING_CLIENT" and contract.remarks.filter(resolution="").exists()
+    # `.all()`: lists prefetch the remarks, so the rule costs them no query per row
+    return contract.status_code == "PENDING_CLIENT" and any(r.resolution == "" for r in contract.remarks.all())
 
 
 def agreed_outside_the_text(contract: Any) -> bool:
@@ -157,19 +158,33 @@ def agreed_outside_the_text(contract: Any) -> bool:
     text here, so our own file is not what was agreed."""
     if contract.status_code not in ("PENDING_MANAGER", "ISSUED_EXTERNAL"):
         return False
-    accepted = contract.remarks.filter(resolution="accepted").order_by("-resolved_at").first()
+    accepted = max((r.resolved_at for r in contract.remarks.all() if r.resolution == "accepted"), default=None)
     if accepted is None:
         return False
+    if hasattr(contract, "revised_at"):
+        return contract.revised_at is None or contract.revised_at <= accepted
     revised = ActivityLog.objects.filter(
-        entity_type="contract", entity_id=contract.pk, event_code="contract.revised", timestamp__gt=accepted.resolved_at
+        entity_type="contract", entity_id=contract.pk, event_code="contract.revised", timestamp__gt=accepted
     )
     return not revised.exists()
 
 
+def our_turn(contract: Any) -> Optional[str]:
+    """The client has had their say and the next step is ours: `answer_remarks`, `new_edition` or `None`. The one rule
+    for the list, the header of the project and «Tasks»."""
+    if remark_open(contract):
+        return "answer_remarks"
+    return "new_edition" if agreed_outside_the_text(contract) else None
+
+
 def with_returns(contracts: QuerySet) -> QuerySet:
-    """For lists: each contract carries `returned_at`, so `returned_to_work` asks the journal nothing per contract."""
+    """For lists: each contract carries `returned_at`, `revised_at` and its remarks, so `returned_to_work` and
+    `our_turn` ask nothing per contract."""
     latest = _returns(OuterRef("pk")).order_by("-timestamp").values("timestamp")[:1]
-    return contracts.annotate(returned_at=Subquery(latest))
+    revised = _returns(OuterRef("pk")).filter(event_code="contract.revised").order_by("-timestamp")
+    return contracts.annotate(
+        returned_at=Subquery(latest), revised_at=Subquery(revised.values("timestamp")[:1])
+    ).prefetch_related("remarks")
 
 
 def returned_to_work(request: CommercialSigningRequest, contract: Any = None) -> bool:

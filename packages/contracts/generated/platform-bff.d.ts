@@ -14670,7 +14670,9 @@ export interface components {
         | "deviation"
         | "send_to_client"
         | "client"
-        | "mark_signed";
+        | "mark_signed"
+        | "answer_remarks"
+        | "new_edition";
       /** @description Кто может сделать шаг (по праву роли); у виз и подписи — люди открытого маршрута EDS; пусто у клиента и когда EDS не ответил */
       who: components["schemas"]["ProjectPerson"][];
       /** @description SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи); `null` — шаг не его */
@@ -14732,6 +14734,8 @@ export interface components {
       send_blocker_code?: components["schemas"]["ProjectContractSendBlockerCode"] | null;
       /** @description ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
       signing_state?: ("visas" | "on_signature" | "signed") | null;
+      /** @description SIGN-ORDER-2: клиент высказался и ход за нами — замечания без ответа или редакция клиента принята и нужна новая; `null` — нет. Считает ERP */
+      our_turn?: ("answer_remarks" | "new_edition") | null;
       /** @description КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP */
       signed_by_us?: boolean;
     };
@@ -14934,6 +14938,8 @@ export interface components {
       send_blocker?: components["schemas"]["ProjectContractSendBlocker"] | null;
       /** @description ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — visas (визы маршрута ещё собираются), on_signature (визы собраны, ждём подписи уполномоченного), signed (подписал); null — запроса нет (черновик). Считает ERP */
       signing_state?: ("visas" | "on_signature" | "signed") | null;
+      /** @description SIGN-ORDER-2: клиент высказался и ход за нами — замечания без ответа или редакция клиента принята и нужна новая; `null` — нет. Считает ERP */
+      our_turn?: ("answer_remarks" | "new_edition") | null;
       /** @description КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить подписанным» и скан не предлагаются (ERP отвечает 409 CONTRACT_OUR_SIGNATURE_REQUIRED). Считает ERP */
       signed_by_us?: boolean;
       /** @description ДОГОВОР-ПОДПИСЬ: кто подписал от компании (имя из EDS) при signing_state=signed; иначе пусто. Считает ERP */

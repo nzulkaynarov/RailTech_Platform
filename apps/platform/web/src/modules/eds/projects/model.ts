@@ -6,6 +6,7 @@ import type {
   ProjectCard,
   ProjectContract,
   ProjectJournalEntry,
+  ProjectRow,
 } from "../../../shared/api/generated/model";
 
 /** Фраза журнала: перевод по коду события ERP, иначе запасной русский текст ERP. */
@@ -60,6 +61,14 @@ export function contractStateKey(
     return "agreedSignedOurs";
   }
   return contract.status;
+}
+
+/** Ключ слова статуса клиента: когда ход за нами, «ждём клиента» — неправда. Одно правило для списка и карточки. */
+export function clientStatusKey(
+  status: ProjectRow["client_status"],
+  contract: Pick<ProjectContract, "our_turn"> | null | undefined,
+): string {
+  return contract?.our_turn ?? status;
 }
 
 /**

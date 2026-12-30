@@ -477,6 +477,34 @@ async def test_contract_agreed_by_the_client_before_our_signature_is_not_a_mark_
     assert "attach_scan" not in {i["kind"] for i in items}
 
 
+@pytest.mark.parametrize(
+    ("status", "turn", "title"),
+    [
+        (
+            "project",
+            "answer_remarks",
+            "Ответить на замечания клиента по договору ДОГ-2027/106 по ПР-2027-104",
+        ),
+        (
+            "client_agreed",
+            "new_edition",
+            "Подготовить новую редакцию договора ДОГ-2027/106 по ПР-2027-104",
+        ),
+    ],
+)
+async def test_contract_that_waits_for_our_answer_is_a_row_with_its_own_words(
+    web: Web, fb: FeedBackends, status: str, turn: str, title: str
+) -> None:
+    """SIGN-ORDER-2: the client has had their say: the task names our step, not visas or a scan."""
+    ref = contract(status, sent=True, ours=False) | {"our_turn": turn}
+    fb.state["projects"] = {"CONTRACT": [project(104, contract=ref)], "PAYMENT": []}
+    await web.login(["ACCOUNTANT"])
+
+    items = [i for i in await queue_of(web) if i["kind"] in {"attach_scan", "issue_contract"}]
+
+    assert [i["title"] for i in items] == [title]
+
+
 async def test_contract_waiting_for_a_deviation_decision_is_not_the_senders_row(
     web: Web, fb: FeedBackends
 ) -> None:
