@@ -153,7 +153,7 @@ def _party(title: str, name: str, lines: list[str]) -> str:
     return f"<td><p><strong>{escape(title)}</strong></p><p><strong>{escape(name)}</strong></p>{rows}</td>"
 
 
-def _requisites_block(app: PartnerApplication, brand: dict, words: dict) -> str:
+def _requisites_block(app: PartnerApplication, brand: dict, words: dict, language: str = "ru") -> str:
     profile, seller = brand.get("seller_profile"), brand.get("seller")
     our_name = (getattr(profile, "legal_name", "") or getattr(seller, "name", "") or "").strip()
     our_inn = getattr(profile, "inn", "") or getattr(seller, "inn", "") or ""
@@ -163,7 +163,9 @@ def _requisites_block(app: PartnerApplication, brand: dict, words: dict) -> str:
         if app.inn
         else (f"{words['reg']}: {app.registration_number}" if app.registration_number else "")
     )
-    country = f"{words['country']}: {app.country.name}" if app.country else ""
+    # The country is printed in the language of the contract, as its label is (COUNTRY-LIST-1)
+    country_name = (getattr(app.country, f"name_{language}", "") or app.country.name) if app.country else ""
+    country = f"{words['country']}: {country_name}" if country_name else ""
     address = app.company.legal_address if app.company_id and app.company.legal_address else ""
     ours = _party(words["ours"], our_name, [f"{words['inn']}: {our_inn}" if our_inn else "", our_address])
     theirs = _party(
@@ -209,7 +211,7 @@ def render_partner_contract_body(
         "doc.extra_terms_article": empty,
         "doc.contract_acceptance": _wording_html(profile, "contract_acceptance_text"),
         "doc.contract_liability": _wording_html(profile, "contract_liability_text"),
-        "doc.requisites_and_signatures": mark_safe(_requisites_block(app, brand, words)),
+        "doc.requisites_and_signatures": mark_safe(_requisites_block(app, brand, words, language)),
     }
     formatted_date = format_document_date(date)
     scalars = {

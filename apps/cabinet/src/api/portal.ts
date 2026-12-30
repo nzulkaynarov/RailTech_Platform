@@ -179,6 +179,8 @@ export function requestMagicLink(email: string): Promise<MagicLinkResult> {
 export interface PortalCountry {
   code: string;
   name: string;
+  name_uz?: string;
+  name_en?: string;
   alpha3?: string;
   phone_code: string;
   phone_mask: string;

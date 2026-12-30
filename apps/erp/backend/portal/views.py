@@ -499,8 +499,8 @@ class PublicPartnerApplicationView(APIView):
                 raise PortalBadRequest("HONEYPOT_DETECTED")
             raise PortalValidationError("VALIDATION_ERROR")
         data = serializer.validated_data
-        country_code = (data.get("country") or "UZ").strip().upper()
-        country = Country.objects.filter(code__iexact=country_code).first()
+        country_code = data["country"]
+        country = Country.objects.filter(code=country_code).first() if country_code else None
         inn = (data.get("inn") or "").strip()
         reg_num = (data.get("registration_number") or "").strip()
         if country_code != "UZ" and not reg_num and inn:

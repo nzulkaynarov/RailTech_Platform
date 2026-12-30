@@ -368,6 +368,11 @@
     }
   },
   "countryMask": {
+    "search": "Find a country",
+    "notFound": "No such country in the list.",
+    "loadFailed": "The full list of countries did not load.",
+    "gstinIn": "GSTIN (Tax ID)",
+    "brnKr": "BRN (Reg. number)",
     "country": "Country",
     "countryPlaceholder": "Select country",
     "innUz": "TIN / STIR",
