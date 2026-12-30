@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
+import { chooseLanguage } from '@/i18n';
 import { setMockPartnerApplication, setMockSession } from '@/mocks/handlers';
 import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
@@ -120,7 +121,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       expect(screen.getByLabelText('Рабочий e-mail')).toHaveValue('partner@kazakh-rails.kz');
 
       // Выбираем страну Казахстан
-      const countrySelect = screen.getByRole('combobox', { name: /Страна/ });
+      const countrySelect = screen.getByRole('button', { name: /Страна/ });
       await user.click(countrySelect);
       const kzOption = await screen.findByRole('option', { name: /Казахстан/ });
       await user.click(kzOption);
@@ -147,6 +148,46 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
         phone: '+77011234567',
         consent: true,
       });
+    });
+
+    it.each([
+      ['en', /Country/, 'India (+91)', 'ind', 'IN'],
+      ['en', /Country/, 'Italy', 'italy', 'IT'],
+      ['ru', /Страна/, 'Индия (+91)', 'India', 'IN'],
+    ])('страна из полного справочника находится поиском: %s, %s, %s (COUNTRY-LIST-1)', async (language, label, option, query, code) => {
+      await chooseLanguage(language);
+      const user = userEvent.setup();
+      const body = captureBody('/auth/partner-application');
+      renderApp('/become-partner?email=sales%40example.com');
+
+      await user.click(await screen.findByRole('button', { name: label }));
+      const search = screen.getByRole('combobox');
+      await user.type(search, query);
+      expect(await screen.findByRole('option', { name: option })).toBeInTheDocument();
+      expect(screen.getAllByRole('option')).toHaveLength(1);
+      await expectNoAxeViolations();
+      await user.type(search, '{Enter}');
+      expect(screen.getByRole('button', { name: label })).toHaveTextContent(option);
+
+      const fields = screen.getAllByRole('textbox');
+      await user.type(fields[0], 'Example Engineers');
+      await user.type(fields[1], '22AAAAA0000A1Z5');
+      await user.type(fields[2], 'Pumps and forged parts');
+      await user.type(fields[3], 'Contact Person');
+      await user.click(screen.getByRole('checkbox'));
+      await user.click(document.querySelector('button[type=submit]')!);
+      await waitFor(() => expect(body.current).toMatchObject({ country: code, registration_number: '22AAAAA0000A1Z5' }));
+      await chooseLanguage('ru');
+    });
+
+    it('справочник не загрузился: сказано об этом, есть повтор', async () => {
+      portalServer.use(http.get('*/countries', () => HttpResponse.json({ detail: 'X' }, { status: 503 })));
+      const user = userEvent.setup();
+      renderApp('/become-partner');
+      await user.click(await screen.findByRole('button', { name: /Страна/ }));
+      expect(await screen.findByText('Полный список стран не загрузился.', {}, { timeout: 8000 })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Повторить' })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: /Индия/ })).toBeInTheDocument();
     });
 
     it('срабатывание защиты honeypot', async () => {

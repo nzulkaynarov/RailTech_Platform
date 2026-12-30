@@ -124,7 +124,9 @@ schemas:
     meta: {"type": "object"}
     properties:
       "code": {"description": "Двухбуквенный код страны ISO 3166-1 alpha-2 (UZ, KZ, RU, CN, DE...)", "required": true, "type": "string"}
-      "name": {"description": "Название страны", "required": true, "type": "string"}
+      "name": {"description": "Название страны (по-русски)", "required": true, "type": "string"}
+      "name_uz": {"description": "Название страны по-узбекски; пусто — перевода нет", "required": false, "type": "string"}
+      "name_en": {"description": "Название страны по-английски; пусто — перевода нет", "required": false, "type": "string"}
       "alpha3": {"description": "Трёхбуквенный код страны ISO 3166-1 alpha-3", "required": false, "type": "string"}
       "phone_code": {"description": "Международный телефонный код (+998, +7, +86...)", "required": false, "type": "string"}
       "phone_mask": {"description": "Маска ввода номера телефона", "required": false, "type": "string"}

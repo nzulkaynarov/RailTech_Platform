@@ -302,3 +302,39 @@ def test_company_partner_application_agree_readonly_forbidden(readonly_portal_cl
     resp = readonly_portal_client.post(f"{COMPANY_URL}/agree", {"notes": ""}, format="json")
     assert resp.status_code == 403
     assert resp.json()["detail"] == "FORBIDDEN"
+
+
+def _public_payload(**extra):
+    return {
+        "company_name": "Example Engineers",
+        "registration_number": "22AAAAA0000A1Z5",
+        "kind": "manufacturer",
+        "categories_description": "Pumps and forged parts",
+        "contact_name": "Contact Person",
+        "email": "sales@example.com",
+        "consent": True,
+        **extra,
+    }
+
+
+@pytest.mark.parametrize("extra, code", [({"country": "in"}, "IN"), ({}, None), ({"country": ""}, None)])
+def test_public_application_keeps_the_country_it_was_sent_with(anon_portal_client, extra, code):
+    """COUNTRY-LIST-1: an application without a country is not taken for an Uzbek one."""
+    resp = anon_portal_client.post(PUBLIC_URL, _public_payload(**extra), format="json")
+    assert resp.status_code == 201, resp.content
+    app = PartnerApplication.objects.get(pk=resp.json()["id"])
+    assert (app.country.code if app.country else None) == code
+    assert app.registration_number == "22AAAAA0000A1Z5"
+
+
+def test_public_application_refuses_an_unknown_country(anon_portal_client):
+    resp = anon_portal_client.post(PUBLIC_URL, _public_payload(country="XX"), format="json")
+    assert resp.status_code == 422
+    assert not PartnerApplication.objects.exists()
+
+
+def test_countries_are_public_complete_and_named_in_three_languages(anon_portal_client):
+    rows = {row["code"]: row for row in anon_portal_client.get("/api/portal/v1/countries").json()}
+    assert len(rows) >= 249
+    assert (rows["IN"]["name"], rows["IN"]["name_uz"], rows["IN"]["name_en"]) == ("Индия", "Hindiston", "India")
+    assert rows["IN"]["phone_code"] == "+91"

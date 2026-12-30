@@ -6,16 +6,16 @@ import { CheckCircle2, Handshake, Loader2, ShieldCheck, FileCheck, Store } from 
 
 import { apiErrorKey } from '@/api/errors';
 import { submitPartnerApplication, type PartnerKind, type Schemas } from '@/api/portal';
+import { CountryPicker } from '@/components/CountryPicker';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { LOCALES } from '@/i18n/locales';
-import { COUNTRIES, DEFAULT_COUNTRY, adaptPhoneForCountry, findCountry, type CountryInfo } from '@/lib/countries';
+import { DEFAULT_COUNTRY, adaptPhoneForCountry, findCountry, type CountryInfo } from '@/lib/countries';
 import { AuthLayout } from './AuthLayout';
 
 interface FormValues {
@@ -104,7 +104,7 @@ export function BecomePartnerPage() {
 
     mutation.mutate({
       company_name: values.company_name.trim(),
-      country: selectedCountry.code === 'OTHER' ? undefined : selectedCountry.code,
+      country: selectedCountry.code,
       inn: isUz && taxValue ? taxValue : undefined,
       registration_number: !isUz && taxValue ? taxValue : undefined,
       kind: values.kind,
@@ -194,18 +194,7 @@ export function BecomePartnerPage() {
 
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${id}-country`}>{t('pages.becomePartner.fields.country')}</Label>
-                <Select value={selectedCountry.code} onValueChange={handleCountryChange}>
-                  <SelectTrigger id={`${id}-country`} className="w-full">
-                    <SelectValue placeholder={t('countryMask.countryPlaceholder')} />
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    {COUNTRIES.map((c) => (
-                      <SelectItem key={c.code} value={c.code}>
-                        {c.name} ({c.phoneCode})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <CountryPicker id={`${id}-country`} value={selectedCountry.code} onChange={handleCountryChange} />
               </div>
 
               <div className="flex flex-col gap-1.5">

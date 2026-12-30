@@ -380,6 +380,11 @@
     }
   },
   "countryMask": {
+    "search": "Найти страну",
+    "notFound": "Такой страны в списке нет.",
+    "loadFailed": "Полный список стран не загрузился.",
+    "gstinIn": "GSTIN (Налоговый номер)",
+    "brnKr": "BRN (Рег. номер)",
     "country": "Страна",
     "countryPlaceholder": "Выберите страну",
     "innUz": "ИНН (STIR)",

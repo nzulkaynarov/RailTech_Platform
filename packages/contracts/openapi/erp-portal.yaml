@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Portal API (Cabinet → ERP)
-  version: 0.32.0
+  version: 0.33.0
   summary: Пространство `/api/portal/v1/` — вызывает Cabinet SPA от имени клиента.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §4 и ADR-0004 (Cabinet без бэкенда). Версия 0 (M0-INF-02):
@@ -20,6 +20,9 @@ info:
     Коды ошибок `detail` — перечень `ErrorCode` (Q-17); незнакомый код Cabinet показывает по HTTP-статусу.
     Ссылка входа из письма ведёт на Cabinet `/auth/magic#token=<токен>`: токен во фрагменте не попадает в журналы
     серверов и прокси, Cabinet обменивает его через `POST /auth/magic` (FIX-20).
+
+    0.33.0 (COUNTRY-LIST-1): `PortalCountry` — `name_uz` и `name_en`: список стран на языке посетителя. Заявка «Стать партнёром»
+    без страны хранится без страны, а не с Узбекистаном; код вне справочника — 422. Только добавление.
 
     0.31.0 (WAY-ACCEPT-2): у 409 `DELIVERY_LINE_NOT_ACCEPTABLE` — `delivery_decision`: что сейчас со строкой поставки и кто
     и когда записал решение (`Error.delivery_decision`, схема `DeliveryDecision`). Только добавление.
@@ -4594,7 +4597,13 @@ components:
           description: Двухбуквенный код страны ISO 3166-1 alpha-2 (UZ, KZ, RU, CN, DE...)
         name:
           type: string
-          description: Название страны
+          description: Название страны (по-русски)
+        name_uz:
+          type: string
+          description: Название страны по-узбекски; пусто — перевода нет
+        name_en:
+          type: string
+          description: Название страны по-английски; пусто — перевода нет
         alpha3:
           type: string
           description: Трёхбуквенный код страны ISO 3166-1 alpha-3
