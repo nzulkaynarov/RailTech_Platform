@@ -517,11 +517,13 @@ def _contracts_on_my_step(snap: Snapshot, view: View) -> set[str]:
 
 
 def held_contract_numbers(snap: Snapshot) -> set[str]:
-    """Contracts where the move is ours (the client spoke): no signature or visa is offered."""
+    """Contracts where the move is ours (client spoke, or conditions wait): no signature
+    or visa is offered."""
     return {
         contract.number
         for row in _rows(snap.projects_contract)
-        if (contract := row.documents.contract) is not None and contract.our_turn
+        if (contract := row.documents.contract) is not None
+        and (contract.our_turn or contract.send_blocker_code == "CONTRACT_DEVIATION_PENDING")
     }
 
 

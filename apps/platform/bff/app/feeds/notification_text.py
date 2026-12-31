@@ -61,6 +61,10 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "Contract template deviation request",
         "uz": "Şartnoma şablonidan çetga çiqiş sörovi",
     },
+    "contract.extra_terms_requested": {
+        "en": "Additional contract conditions requested",
+        "uz": "Şartnomaga qöşimça şartlar söraldi",
+    },
     "partner.crm_conflict": {
         "en": "Partner “{company}”: the client already belongs to another company",
         "uz": "Hamkor «{company}»: mijoz boşqa kompaniyaga biriktirilgan",

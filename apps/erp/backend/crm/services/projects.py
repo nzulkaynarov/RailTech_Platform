@@ -607,6 +607,8 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         # DOC-CANCEL: «Отменить договор» — отдельный список, как `signing_actions` (enum прежних `actions` не растёт).
         "cancel_actions": [a for a in _allowed if a == "withdraw"],
         "template": _contract_template_card(contract, user),
+        "returned": _returned(contract),
+        "extra_terms": _extra_terms_card(contract, user),
         "term": contract_term.term_card(contract, user),
         "remark": _remark_card(contract, user),
         "agreed_remark": _agreed_remark_card(contract),
@@ -760,13 +762,9 @@ def _contract_template_card(contract, user) -> Optional[dict]:
     draft = contract.status_code == ContractStatusCode.DRAFT
     actions = []
     if draft and contract_flow.is_staff(user):
-        if contract.manager_signed_at is None and contract_flow.may(user, "contract.sign"):
+        if contract.manager_signed_at is None and state != "requested" and contract_flow.may(user, "contract.sign"):
             actions.append("sign_ours")
-        rules = templates.contract_rules(templates._own_seller(contract))
-        if rules["deviations_allowed"] and state != "requested" and contract_flow.may(user, "contract.manage"):
-            actions.append("request_deviation")
-        if state == "requested" and templates.is_approver(user):
-            actions.append("decide_deviation")
+        actions += _terms_actions(contract, user)
     return {
         "id": contract.template_id,
         "name": contract.template.name,
@@ -776,6 +774,53 @@ def _contract_template_card(contract, user) -> Optional[dict]:
         "visas_required": templates.visas_required(contract),
         "steps": templates.path_steps(contract),
         "actions": actions,
+    }
+
+
+def _terms_actions(contract, user) -> list:
+    """What this employee can do about the additional conditions of a draft, with a template or without one."""
+    from . import contract_templates as templates
+
+    if contract.status_code != ContractStatusCode.DRAFT or not contract_flow.is_staff(user):
+        return []
+    state = templates.deviation_state(contract)
+    actions = []
+    allowed = templates.contract_rules(templates._own_seller(contract))["deviations_allowed"]
+    if allowed and state != "requested" and contract_flow.may(user, "contract.manage"):
+        actions.append("request_deviation")
+    if state == "requested" and templates.is_approver(user):
+        actions.append("decide_deviation")
+    return actions
+
+
+def _returned(contract) -> bool:
+    """A draft the client has already had: it came back to work, so «not sent yet» would be untrue."""
+    return contract.status_code == ContractStatusCode.DRAFT and signing_outbound._returns(contract.pk).exists()
+
+
+def _extra_terms_card(contract, user) -> Optional[dict]:
+    """The additional conditions of the edition: of a draft, or of any contract they were once asked for. A contract
+    with a template keeps its own buttons (`template.actions`)."""
+    from . import contract_remarks as remarks
+    from . import contract_templates as templates
+
+    state = templates.deviation_state(contract)
+    draft = contract.status_code == ContractStatusCode.DRAFT
+    if not draft and state == "none":
+        return None
+    agreed = remarks.agreed_remark(contract) if draft else None
+    asked_since = agreed is not None and (
+        (state == "requested" and contract.deviation_requested_at > agreed.resolved_at)
+        or templates.approved_since(contract, agreed.resolved_at)
+    )
+    return {
+        "deviation": state,
+        "text": contract.deviation_text,
+        "current": contract.notes or "",
+        "allowed": templates.contract_rules(templates._own_seller(contract))["deviations_allowed"],
+        "needed": agreed is not None and not asked_since,
+        "deciders": _people(templates.APPROVE_PERMISSION) if state == "requested" else [],
+        "actions": _terms_actions(contract, user) if contract.template_id is None else [],
     }
 
 

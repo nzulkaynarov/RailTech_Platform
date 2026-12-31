@@ -401,10 +401,31 @@ class PaperOriginalCardSerializer(serializers.Serializer):
     visas_skipped = serializers.BooleanField(help_text="Визы не собирались — оригинал внесён")
 
 
+class ContractExtraTermsSerializer(serializers.Serializer):
+    """CONTRACT-TERMS-1: дополнительные условия редакции: у договора без шаблона — с кнопками, по шаблону — только факты."""
+
+    deviation = serializers.ChoiceField(choices=["none", "requested", "approved", "rejected"])
+    text = serializers.CharField(allow_blank=True, help_text="Последний запрошенный текст")
+    current = serializers.CharField(
+        allow_blank=True, help_text="Действующие условия договора: с них начинается новый запрос"
+    )
+    allowed = serializers.BooleanField(help_text="Настройка компании разрешает дополнительные условия")
+    needed = serializers.BooleanField(help_text="Редакция клиента принята, а условия с тех пор не запрашивали")
+    deciders = PersonSerializer(many=True, help_text="Кто решает, пока запрос ждёт решения")
+    actions = serializers.ListField(
+        child=serializers.ChoiceField(choices=["request_deviation", "decide_deviation"]),
+        help_text="Только у договора без шаблона; по шаблону — `template.actions`",
+    )
+
+
 class ContractCardSerializer(ContractRefSerializer):
     can_request_signing = serializers.BooleanField(required=False, help_text=CAN_REQUEST_SIGNING_HELP)
     signing_refusal = serializers.CharField(required=False, allow_blank=True, help_text=SIGNING_REFUSAL_HELP)
     template = ContractTemplateCardSerializer(allow_null=True)
+    extra_terms = ContractExtraTermsSerializer(allow_null=True, required=False)
+    returned = serializers.BooleanField(
+        required=False, help_text="Проект вернули в работу после отправки клиенту; новой редакции он ещё не получал"
+    )
     term = ContractTermCardSerializer(allow_null=True, required=False, help_text="Срок: только у подписанного договора")
     total = ProjectMoneySerializer(allow_null=True)
     created_at = serializers.DateTimeField()
