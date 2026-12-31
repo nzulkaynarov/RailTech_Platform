@@ -42,12 +42,13 @@ export function contractStateKey(
   contract: Pick<
     ProjectContract,
     "status" | "sent_to_client" | "client_reachable" | "signing_state"
-  >,
+  > & { returned?: boolean },
 ): string {
   if (contract.status === "project") {
     if (!contract.sent_to_client) {
       const step = signingStep(contract.signing_state);
-      return step === null ? "project" : SIGNING_STATE_KEY[step];
+      if (step !== null) return SIGNING_STATE_KEY[step];
+      return contract.returned === true ? "projectReturned" : "project";
     }
     // БЕЗ-КАНАЛА-1: у клиента нет адреса — договор до него не дошёл, это не «у контрагента»
     if (contract.client_reachable === false) return "atClientUnreached";

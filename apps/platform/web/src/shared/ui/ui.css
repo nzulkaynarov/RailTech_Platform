@@ -1255,3 +1255,17 @@ ul > li.pf-align-end {
 .pf-field-refusals .ant-form-item-explain {
   padding-bottom: 0.5em;
 }
+
+/* A heading or a user's own text inside a block: no default margins, long text wraps and keeps its lines. */
+h4.pf-ctpl-head {
+  margin: 0;
+}
+.pf-ctpl-text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* Its own button and the next step of the contract are two different things: a block's space between them. */
+.pf-ctpl-terms {
+  padding-bottom: 1rem;
+}

@@ -155,9 +155,12 @@ def visas_skipped(contract) -> bool:
 
 def actions_for(contract, user) -> list:
     """Что предлагает карточка: «Внести подписанный оригинал» — держателю права `contract.sign`, пока договор не подписан."""
+    from . import contract_templates as templates
+
     if (
         contract.status_code in SOURCES
         and not remark_open(contract)
+        and not templates.terms_pending(contract)
         and contract_flow.is_staff(user)
         and contract_flow.may(user, PERMISSION)
         and user is not None
@@ -239,6 +242,8 @@ def record_original(
     )
     if contract is None:
         return None, "CONTRACT_NOT_FOUND"
+    from . import contract_templates as templates
+
     if not (contract_flow.is_staff(actor) and contract_flow.may(actor, PERMISSION)):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     before = contract_flow._status_code(contract) or ""
@@ -246,6 +251,8 @@ def record_original(
         return None, "CONTRACT_TRANSITION_NOT_ALLOWED"
     if remark_open(contract):
         return None, "CONTRACT_REMARK_OPEN"
+    if templates.terms_pending(contract):
+        return None, "CONTRACT_DEVIATION_PENDING"
     error = contract_flow._check_scan(scan)
     if error:
         return None, error

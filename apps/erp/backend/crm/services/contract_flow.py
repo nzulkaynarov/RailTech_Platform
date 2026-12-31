@@ -224,7 +224,7 @@ def can_resend(contract, user) -> bool:
 
 #: Причины блокировки отправки по правилам шаблона (ДОК-10); визы — коды `contract_visas` (Х-1).
 TEMPLATE_BLOCKER_WORDS = {
-    "CONTRACT_DEVIATION_PENDING": "Отступление от шаблона ждёт решения: отправить договор клиенту можно после него.",
+    "CONTRACT_DEVIATION_PENDING": "Дополнительные условия ждут решения: отправить договор клиенту можно после него.",
     "CONTRACT_NEEDS_OUR_SIGNATURE": "Нужна наша подпись: по правилам компании договор уходит клиенту подписанным.",
 }
 
@@ -249,10 +249,10 @@ def send_blocker(contract) -> Optional[dict]:
     def template_blocker(code: str) -> dict:
         return _blocker(code, TEMPLATE_BLOCKER_WORDS[code])
 
+    if templates.terms_pending(contract):
+        return _blocker("CONTRACT_DEVIATION_PENDING", templates.pending_words(contract))
     if contract.template_id is None:
         return visas_blocker(contract)  # переходный режим и прежние договоры: маршрут виз Х-1
-    if templates.deviation_state(contract) == "requested":
-        return template_blocker("CONTRACT_DEVIATION_PENDING")
     if templates.visas_required(contract):
         blocker = visas_blocker(contract)
         if blocker is not None:

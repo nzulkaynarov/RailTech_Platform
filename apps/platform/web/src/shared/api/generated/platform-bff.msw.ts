@@ -418,6 +418,7 @@ import type {
   ProjectAwaiting,
   ProjectCard,
   ProjectContract,
+  ProjectContractExtraTerms,
   ProjectContractRef,
   ProjectContractRemark,
   ProjectContractSendBlocker,
@@ -5206,6 +5207,31 @@ export const getGetEdsProjectResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getGetEdsProjectResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getGetEdsProjectResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -5324,6 +5350,11 @@ export const getGetEdsProjectResponseProjectContractMock = (
       { ...getGetEdsProjectResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getGetEdsProjectResponseProjectContractRemarkMock() },
       null,
@@ -6363,6 +6394,31 @@ export const getCreateEdsProjectContractResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getCreateEdsProjectContractResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateEdsProjectContractResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -6484,6 +6540,11 @@ export const getCreateEdsProjectContractResponseProjectContractMock = (
       { ...getCreateEdsProjectContractResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getCreateEdsProjectContractResponseProjectContractRemarkMock() },
       null,
@@ -7559,6 +7620,31 @@ export const getActEdsProjectContractResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getActEdsProjectContractResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getActEdsProjectContractResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -7680,6 +7766,11 @@ export const getActEdsProjectContractResponseProjectContractMock = (
       { ...getActEdsProjectContractResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getActEdsProjectContractResponseProjectContractRemarkMock() },
       null,
@@ -8798,6 +8889,31 @@ export const getScanEdsProjectContractResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getScanEdsProjectContractResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getScanEdsProjectContractResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -8919,6 +9035,11 @@ export const getScanEdsProjectContractResponseProjectContractMock = (
       { ...getScanEdsProjectContractResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getScanEdsProjectContractResponseProjectContractRemarkMock() },
       null,
@@ -10007,6 +10128,31 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractRemarkMoc
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectContractOriginalResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectContractOriginalResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -10128,6 +10274,11 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractMock = (
       { ...getRecordEdsProjectContractOriginalResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractOriginalResponseProjectContractRemarkMock() },
       null,
@@ -11203,6 +11354,31 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractRemarkMock
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectContractRemarksResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectContractRemarksResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -11324,6 +11500,11 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractMock = (
       { ...getRecordEdsProjectContractRemarksResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractRemarksResponseProjectContractRemarkMock() },
       null,
@@ -12399,6 +12580,31 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractRemark
   ...overrideResponse,
 });
 
+export const getUploadEdsProjectContractRemarksFileResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getUploadEdsProjectContractRemarksFileResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -12520,6 +12726,11 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractMock =
       { ...getUploadEdsProjectContractRemarksFileResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getUploadEdsProjectContractRemarksFileResponseProjectContractRemarkMock() },
       null,
@@ -13595,6 +13806,31 @@ export const getRequestEdsProjectSigningResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getRequestEdsProjectSigningResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getRequestEdsProjectSigningResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -13716,6 +13952,11 @@ export const getRequestEdsProjectSigningResponseProjectContractMock = (
       { ...getRequestEdsProjectSigningResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getRequestEdsProjectSigningResponseProjectContractRemarkMock() },
       null,
@@ -14881,6 +15122,31 @@ export const getCreateEdsProjectInvoiceResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getCreateEdsProjectInvoiceResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateEdsProjectInvoiceResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -15002,6 +15268,11 @@ export const getCreateEdsProjectInvoiceResponseProjectContractMock = (
       { ...getCreateEdsProjectInvoiceResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getCreateEdsProjectInvoiceResponseProjectContractRemarkMock() },
       null,
@@ -16077,6 +16348,31 @@ export const getCancelEdsProjectInvoiceResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getCancelEdsProjectInvoiceResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getCancelEdsProjectInvoiceResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -16198,6 +16494,11 @@ export const getCancelEdsProjectInvoiceResponseProjectContractMock = (
       { ...getCancelEdsProjectInvoiceResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getCancelEdsProjectInvoiceResponseProjectContractRemarkMock() },
       null,
@@ -17270,6 +17571,31 @@ export const getActEdsProjectActResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getActEdsProjectActResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getActEdsProjectActResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -17388,6 +17714,11 @@ export const getActEdsProjectActResponseProjectContractMock = (
       { ...getActEdsProjectActResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getActEdsProjectActResponseProjectContractRemarkMock() },
       null,
@@ -18488,6 +18819,31 @@ export const getScanEdsProjectActResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getScanEdsProjectActResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getScanEdsProjectActResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -18609,6 +18965,11 @@ export const getScanEdsProjectActResponseProjectContractMock = (
       { ...getScanEdsProjectActResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getScanEdsProjectActResponseProjectContractRemarkMock() },
       null,
@@ -19672,6 +20033,31 @@ export const getMarkEdsProjectDeliveryResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getMarkEdsProjectDeliveryResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getMarkEdsProjectDeliveryResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -19793,6 +20179,11 @@ export const getMarkEdsProjectDeliveryResponseProjectContractMock = (
       { ...getMarkEdsProjectDeliveryResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getMarkEdsProjectDeliveryResponseProjectContractRemarkMock() },
       null,
@@ -20865,6 +21256,31 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractRemarkMock 
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectDeliveryClientResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectDeliveryClientResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -20986,6 +21402,11 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractMock = (
       { ...getRecordEdsProjectDeliveryClientResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getRecordEdsProjectDeliveryClientResponseProjectContractRemarkMock() },
       null,
@@ -22061,6 +22482,31 @@ export const getAcceptEdsProjectActResponseProjectContractRemarkMock = (
   ...overrideResponse,
 });
 
+export const getAcceptEdsProjectActResponseProjectContractExtraTermsMock = (
+  overrideResponse: Partial<ProjectContractExtraTerms> = {},
+): ProjectContractExtraTerms => ({
+  ...{
+    deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    allowed: faker.datatype.boolean(),
+    needed: faker.datatype.boolean(),
+    deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    actions: faker.helpers.arrayElements(["request_deviation", "decide_deviation"] as const),
+  },
+  ...overrideResponse,
+});
+
 export const getAcceptEdsProjectActResponseProjectPaperOriginalMock = (
   overrideResponse: Partial<ProjectPaperOriginal> = {},
 ): ProjectPaperOriginal => ({
@@ -22182,6 +22628,11 @@ export const getAcceptEdsProjectActResponseProjectContractMock = (
       { ...getAcceptEdsProjectActResponseProjectContractRemarkMock() },
       null,
     ]),
+    extra_terms: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseProjectContractExtraTermsMock() },
+      null,
+    ]),
+    returned: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     agreed_remark: faker.helpers.arrayElement([
       { ...getAcceptEdsProjectActResponseProjectContractRemarkMock() },
       null,

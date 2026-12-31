@@ -96,7 +96,7 @@ _ERP_REASONS: dict[str, str] = {
     "ACT_INVALID_INVOICE_STATUS": "Акт можно выпустить по выставленному счёту.",
     "CONTRACT_NEEDS_APPROVAL": "Проект договора можно сформировать только из принятого КП.",
     # ДОК-10: договор по утверждённому шаблону
-    "CONTRACT_DEVIATION_PENDING": "Отступление ждёт решения «Право»: договор клиенту не уходит.",
+    "CONTRACT_DEVIATION_PENDING": "Дополнительные условия ждут решения: договор пока не уходит.",
     "CONTRACT_NEEDS_OUR_SIGNATURE": "Сначала подпишите договор от компании.",
     "CONTRACT_OUR_SIGNATURE_REQUIRED": (
         "Договор ещё не подписан от компании: сначала подпись уполномоченного, "
@@ -110,11 +110,11 @@ _ERP_REASONS: dict[str, str] = {
     "CONTRACT_ALREADY_SENT": "Договор уже ушёл клиенту.",
     "CONTRACT_ALREADY_SIGNED_BY_US": "Договор уже подписан от компании.",
     "CONTRACT_NOT_FROM_TEMPLATE": "Договор собран не по шаблону.",
-    "CONTRACT_DEVIATIONS_DISABLED": "Отступления от шаблона в компании отключены.",
-    "DEVIATION_ALREADY_REQUESTED": "Заявка на отступление уже подана.",
-    "DEVIATION_TEXT_REQUIRED": "Опишите отступление.",
-    "DEVIATION_TEXT_TOO_LONG": "Описание отступления слишком длинное.",
-    "DEVIATION_NOT_REQUESTED": "Заявки на отступление нет. Обновите страницу.",
+    "CONTRACT_DEVIATIONS_DISABLED": "Дополнительные условия к договорам в компании отключены.",
+    "DEVIATION_ALREADY_REQUESTED": "Запрос по условиям уже подан.",
+    "DEVIATION_TEXT_REQUIRED": "Напишите условия.",
+    "DEVIATION_TEXT_TOO_LONG": "Текст условий слишком длинный.",
+    "DEVIATION_NOT_REQUESTED": "Запроса по условиям уже нет. Обновите страницу.",
     "DEVIATION_DECISION_FORBIDDEN": "Решает держатель «Право».",
     "CONTRACT_TEMPLATE_UNFILLED": "В договоре остались незаполненные места шаблона.",
     "CONTRACT_TEMPLATE_NOT_OFFERED": "Этот шаблон не утверждён для такого контрагента.",
@@ -437,8 +437,11 @@ class ErpProjects:
                     for raw in body.get("visas", [])
                     if raw["permission"] in _VISA_OF
                 ]
-            # SIGN-ORDER-2: while the move is ours nothing is offered for signature
-            if waiting is None or not (asked or route_open) or contract.our_turn:
+            # SIGN-ORDER-2: nothing is offered for signature while the move is ours
+            # (conditions waiting for a decision too: what is signed now would not be applied)
+            terms = contract.extra_terms
+            held = contract.our_turn or (terms is not None and terms.deviation == "requested")
+            if waiting is None or not (asked or route_open) or held:
                 return
             people = [person(raw) for raw in body["people"]]
             step = body["step"]

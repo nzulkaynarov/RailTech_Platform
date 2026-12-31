@@ -1853,6 +1853,35 @@ async def test_while_the_move_is_ours_the_card_offers_no_signing_window(
     assert [p["name"] for p in awaiting["who"]] == ["Holder"]
 
 
+async def test_while_conditions_wait_the_card_offers_no_signing_window(
+    web: Web, erp: ProjectsFake
+) -> None:
+    """A signature put now would not be applied: the decision on the conditions comes first."""
+    await _as(web, "DIRECTOR")
+    erp.cards[DEAL] = card(awaiting={"waits_for": "deviation", "who": []})
+    erp.cards[DEAL]["contract"] |= {
+        "signing_state": "on_signature",
+        "extra_terms": {
+            "deviation": "requested",
+            "text": "Оплата 30 дней",
+            "current": "",
+            "allowed": True,
+            "needed": False,
+            "deciders": [],
+            "actions": [],
+        },
+    }
+    route = web.be.router.get(url__regex=r".*/api/v1/signing/waiting.*")
+    EdsFake(web.be)  # the EDS token exchange
+    people = [{"crm_user_id": 5, "full_name": "Person"}]
+    route.respond(200, json={"step": "sign", "people": people, "approval_id": "a-1"})
+
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["awaiting"]["signing_approval_id"] is None
+
+
 async def test_the_card_names_the_deputy_and_who_put_a_visa_for_whom(
     web: Web, erp: ProjectsFake, check: ContractChecker
 ) -> None:
