@@ -1944,8 +1944,8 @@
     },
     "issues": {
       "UNKNOWN": "Qator yuklanmadi. Şu qatordagi qiymatlarni tekşiring.",
-      "PRICE_NOT_A_NUMBER": "«{{value}}» narxi bitta son emas. Minglik ajratgichsiz yozing, masalan 1250.50.",
-      "PRICE_PER_QUANTITY": "Fayldagi narx {{value}} birlik uchun. Bir birlik narxini yozing va sarlavhadagi sonni olib tashlang.",
+      "PRICE_NOT_A_NUMBER": "«{{value}}» narxi bitta son emas. Minglik ajratgiçsiz yozing, masalan 1250.50.",
+      "PRICE_PER_QUANTITY": "Fayldagi narx {{value}} birlik uçun. Bir birlik narxini yozing va sarlavhadagi sonni olib taşlang.",
       "NO_PRICE": "Narx yozilmadi: birlik narxi ustuni topilmadi. Uni «Narx» deb nomlang.",
       "MOQ_NOT_READ": "Minimal buyurtma «{{value}}» öqilmadi — 1 deb yozildi. Butun son kiriting.",
       "PRICE_NOT_POSITIVE": "Narx noldan katta bölişi kerak.",
