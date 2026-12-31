@@ -7442,3 +7442,25 @@ msgstr "Open the client card:"
 #: templates/emails/new_rfq_seller.html
 msgid "Заявку внёс сотрудник компании."
 msgstr "A colleague entered this request."
+
+#, python-format
+msgid "Опубликованы карточки: %(n)s"
+msgstr "Cards published: %(n)s"
+
+#, python-format
+msgid "Возвращены на доработку карточки: %(n)s"
+msgstr "Cards returned for revision: %(n)s"
+
+#, python-format
+msgid "Карточки проверены и опубликованы в каталоге: %(n)s."
+msgstr "Cards reviewed and published in the catalog: %(n)s."
+
+#, python-format
+msgid "Карточки возвращены на доработку: %(n)s."
+msgstr "Cards returned for revision: %(n)s."
+
+msgid "Исправьте карточки и отправьте их на проверку снова."
+msgstr "Fix the cards and send them for review again."
+
+msgid "Исправьте карточки и отправьте их на проверку снова:"
+msgstr "Fix the cards and send them for review again:"

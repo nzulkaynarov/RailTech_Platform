@@ -900,3 +900,25 @@ msgstr "Mijoz kartoçkasini oçiş:"
 #: templates/emails/new_rfq_seller.html
 msgid "Заявку внёс сотрудник компании."
 msgstr "Arizani kompaniya xodimi kiritdi."
+
+#, python-format
+msgid "Опубликованы карточки: %(n)s"
+msgstr "Eʼlon qilingan kartoçkalar: %(n)s"
+
+#, python-format
+msgid "Возвращены на доработку карточки: %(n)s"
+msgstr "Qayta işlaşga qaytarilgan kartoçkalar: %(n)s"
+
+#, python-format
+msgid "Карточки проверены и опубликованы в каталоге: %(n)s."
+msgstr "Kartoçkalar tekşirildi va katalogda eʼlon qilindi: %(n)s."
+
+#, python-format
+msgid "Карточки возвращены на доработку: %(n)s."
+msgstr "Kartoçkalar qayta işlaşga qaytarildi: %(n)s."
+
+msgid "Исправьте карточки и отправьте их на проверку снова."
+msgstr "Kartoçkalarni tuzatib, qayta tekşiruvga yuboring."
+
+msgid "Исправьте карточки и отправьте их на проверку снова:"
+msgstr "Kartoçkalarni tuzatib, qayta tekşiruvga yuboring:"

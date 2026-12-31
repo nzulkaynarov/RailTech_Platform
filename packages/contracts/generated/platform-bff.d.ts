@@ -9987,6 +9987,106 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/catalog/review-scope": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Каталог · Ждут проверки: партнёры, все id очереди и доступные пакетные действия
+     * @description ERP `GET catalog/items/review-scope/`. `partners` — кто ждёт решения и сколько карточек (без учёта фильтров), `ids` — все карточки очереди под фильтры `q` и `partner_id`, `can_edit` / `can_publish` — права сотрудника на пакетные действия. Раздел `erp.stock` — чтение.
+     */
+    get: operations["getCatalogReviewScope"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/bulk-category": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Ждут проверки: указать категорию нескольким карточкам
+     * @description ERP `POST catalog/items/bulk-category/` — право `catalog.manage`; до 500 карточек. Частичный успех: `done` — категория записана, `skipped` — остальные с причиной; чужая карточка — `product_not_found`. Раздел `erp.stock` — полный.
+     */
+    post: operations["bulkCategoryCatalogItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/bulk-publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Ждут проверки: опубликовать несколько карточек
+     * @description ERP `POST catalog/items/bulk-publish/` — право `catalog.publish`; до 500 карточек, каждая проверяется как при одиночной публикации. Партнёр получает одно письмо на пакет. Раздел `erp.stock` — полный.
+     */
+    post: operations["bulkPublishCatalogItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/bulk-return": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Ждут проверки: вернуть партнёру несколько карточек
+     * @description ERP `POST catalog/items/bulk-return/` — право `catalog.publish`; до 500 карточек с одним общим комментарием. Партнёр получает одно письмо на пакет. Раздел `erp.stock` — полный.
+     */
+    post: operations["bulkReturnCatalogItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/catalog/items/bulk-decision-preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Каталог · Ждут проверки: что получит партнёр от пакетного решения
+     * @description ERP `POST catalog/items/bulk-decision-preview/` — право `catalog.publish`; ничего не меняет. `count` — сколько карточек примет решение, `partners` — кому и что уйдёт. Раздел `erp.stock` — полный.
+     */
+    post: operations["previewCatalogReviewDecision"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/catalog/items/{id}/images": {
     parameters: {
       query?: never;
@@ -23626,6 +23726,67 @@ export interface components {
       drafted: components["schemas"]["CompanyItemRef"][];
       /** @description Остальные, с причиной */
       skipped: components["schemas"]["CatalogItemBulkSkipped"][];
+    };
+    CatalogReviewPartner: {
+      id: components["schemas"]["CompanyItemRef"];
+      name: string;
+      /** @description Карточек ждут решения */
+      count: number;
+    };
+    CatalogReviewScope: {
+      partners: components["schemas"]["CatalogReviewPartner"][];
+      /** @description Все карточки очереди под фильтры, в порядке очереди */
+      ids: components["schemas"]["CompanyItemRef"][];
+      /** @description Право `catalog.manage`: указать категорию */
+      can_edit: boolean;
+      /** @description Право `catalog.publish`: опубликовать и вернуть */
+      can_publish: boolean;
+    };
+    CatalogReviewBulkCategory: {
+      ids: string[];
+      category_id: string;
+    };
+    CatalogReviewBulkReturn: {
+      ids: string[];
+      reason: string;
+    };
+    CatalogReviewBulkSkipped: {
+      product_id: components["schemas"]["CompanyItemRef"];
+      /** @description `null` — карточки для этого сотрудника нет */
+      name: string | null;
+      /** @enum {string} */
+      error:
+        | "product_not_found"
+        | "product_not_on_review"
+        | "product_incomplete"
+        | "product_not_yours"
+        | "product_status_missing"
+        | "refused";
+      /** @description У `product_incomplete` — коды незаполненного (`category`, `uom`, `hs_code`, `list_price`, `name`) */
+      missing: string[];
+    };
+    CatalogReviewBulkResult: {
+      /** @description С чем сделано */
+      done: components["schemas"]["CompanyItemRef"][];
+      /** @description Остальные, с причиной */
+      skipped: components["schemas"]["CatalogReviewBulkSkipped"][];
+    };
+    CatalogReviewDecisionPreviewIn: {
+      ids: string[];
+      /** @enum {string} */
+      decision: "published" | "returned";
+    };
+    CatalogReviewDecisionNotice: {
+      partner: components["schemas"]["CatalogNamedRef"];
+      count: number;
+      client_receives: components["schemas"]["ClientReceives"];
+    };
+    CatalogReviewDecisionPreview: {
+      /** @description Сколько из выбранных примет решение */
+      count: number;
+      partners: components["schemas"]["CatalogReviewDecisionNotice"][];
+      /** @description Кто из выбранных не пройдёт решение и почему */
+      skipped: components["schemas"]["CatalogReviewBulkSkipped"][];
     };
     CatalogItemMerge: {
       /** @description Карточка, в которую сливается эта */
@@ -42969,6 +43130,8 @@ export interface operations {
         proposals?: "pending";
         /** @description `waiting` — очередь проверки партнёров (PART-3): карточки на проверке и с открытыми предложениями партнёров, старые отправки сверху; в строке — `review` (срок) и `completeness`. `requests` — «Новые из заявок» (ADR-0027): черновики из строк расчёта и КП, самые спрашиваемые сверху; в строке — `demand`, `asked_in`, `asked_total`, `duplicate`, `completeness` */
         review?: "waiting" | "requests";
+        /** @description Только при `review=waiting`: карточки и правки одного партнёра (CATALOG-REVIEW-BATCH-1) */
+        partner_id?: components["schemas"]["CompanyItemRef"];
         /** @description `archived` — только карточки в архиве (CATALOG-ARCHIVE-1); без параметра архив из списка скрыт */
         status?: "archived";
         /** @description Порядок щелчком по шапке (Х-15): `name`, `sku`, `created_at`, `updated_at`; `-` в начале — по убыванию. Другое поле — 422. Не задан — порядок ERP по умолчанию. */
@@ -43234,6 +43397,159 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CatalogItemBulkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getCatalogReviewScope: {
+    parameters: {
+      query?: {
+        /** @description Поиск */
+        q?: string;
+        /** @description Партнёр */
+        partner_id?: components["schemas"]["CompanyItemRef"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Готово */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogReviewScope"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  bulkCategoryCatalogItems: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogReviewBulkCategory"];
+      };
+    };
+    responses: {
+      /** @description Построчный итог */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogReviewBulkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  bulkPublishCatalogItems: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogItemBulkIds"];
+      };
+    };
+    responses: {
+      /** @description Построчный итог */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogReviewBulkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  bulkReturnCatalogItems: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogReviewBulkReturn"];
+      };
+    };
+    responses: {
+      /** @description Построчный итог */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogReviewBulkResult"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  previewCatalogReviewDecision: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogReviewDecisionPreviewIn"];
+      };
+    };
+    responses: {
+      /** @description Построчный итог */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogReviewDecisionPreview"];
         };
       };
       401: components["responses"]["SessionExpired"];

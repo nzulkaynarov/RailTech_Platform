@@ -40,6 +40,10 @@ export type ListCatalogItemsParams = {
    */
   review?: ListCatalogItemsReview;
   /**
+   * Только при `review=waiting`: карточки и правки одного партнёра (CATALOG-REVIEW-BATCH-1)
+   */
+  partner_id?: CompanyItemRef;
+  /**
    * `archived` — только карточки в архиве (CATALOG-ARCHIVE-1); без параметра архив из списка скрыт
    */
   status?: ListCatalogItemsStatus;

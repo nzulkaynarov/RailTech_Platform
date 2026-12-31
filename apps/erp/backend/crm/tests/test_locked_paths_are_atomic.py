@@ -118,6 +118,8 @@ def _leaky_functions():
 CONTRACTUAL_HELPERS = {
     ("crm/services/numbering.py", "next_document_number"),
     ("crm/services/billing.py", "_locked_act"),
+    # строка карточки заблокирована до коммита вызывающего: он читает, проверяет и пишет под этой блокировкой
+    ("catalog/desk/items.py", "locked"),
 }
 
 

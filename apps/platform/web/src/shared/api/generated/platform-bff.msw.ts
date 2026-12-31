@@ -183,7 +183,10 @@ import type {
   CatalogNamedRef,
   CatalogOffer,
   CatalogProductRef,
+  CatalogReviewBulkResult,
+  CatalogReviewDecisionPreview,
   CatalogReviewInfo,
+  CatalogReviewScope,
   CatalogUnit,
   CategoryRequest,
   CategoryRequestList,
@@ -65606,6 +65609,161 @@ export const getBulkRestoreCatalogItemsResponseMock = (
   ...overrideResponse,
 });
 
+export const getGetCatalogReviewScopeResponseMock = (
+  overrideResponse: Partial<Extract<CatalogReviewScope, object>> = {},
+): CatalogReviewScope => ({
+  partners: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.helpers.fromRegExp("^[0-9]+$"),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      count: faker.number.int({ min: 0 }),
+    }),
+  ),
+  ids: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[0-9]+$"),
+  ),
+  can_edit: faker.datatype.boolean(),
+  can_publish: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getBulkCategoryCatalogItemsResponseMock = (
+  overrideResponse: Partial<Extract<CatalogReviewBulkResult, object>> = {},
+): CatalogReviewBulkResult => ({
+  done: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[0-9]+$"),
+  ),
+  skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      product_id: faker.helpers.fromRegExp("^[0-9]+$"),
+      name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      error: faker.helpers.arrayElement([
+        "product_not_found",
+        "product_not_on_review",
+        "product_incomplete",
+        "product_not_yours",
+        "product_status_missing",
+        "refused",
+      ] as const),
+      missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getBulkPublishCatalogItemsResponseMock = (
+  overrideResponse: Partial<Extract<CatalogReviewBulkResult, object>> = {},
+): CatalogReviewBulkResult => ({
+  done: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[0-9]+$"),
+  ),
+  skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      product_id: faker.helpers.fromRegExp("^[0-9]+$"),
+      name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      error: faker.helpers.arrayElement([
+        "product_not_found",
+        "product_not_on_review",
+        "product_incomplete",
+        "product_not_yours",
+        "product_status_missing",
+        "refused",
+      ] as const),
+      missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getBulkReturnCatalogItemsResponseMock = (
+  overrideResponse: Partial<Extract<CatalogReviewBulkResult, object>> = {},
+): CatalogReviewBulkResult => ({
+  done: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[0-9]+$"),
+  ),
+  skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      product_id: faker.helpers.fromRegExp("^[0-9]+$"),
+      name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      error: faker.helpers.arrayElement([
+        "product_not_found",
+        "product_not_on_review",
+        "product_incomplete",
+        "product_not_yours",
+        "product_status_missing",
+        "refused",
+      ] as const),
+      missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getPreviewCatalogReviewDecisionResponseMock = (
+  overrideResponse: Partial<Extract<CatalogReviewDecisionPreview, object>> = {},
+): CatalogReviewDecisionPreview => ({
+  count: faker.number.int({ min: 0 }),
+  partners: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      partner: {
+        id: faker.helpers.fromRegExp("^[0-9]+$"),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      count: faker.number.int({ min: 0 }),
+      client_receives: {
+        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        attachment_pdf: faker.datatype.boolean(),
+        recipients: Array.from(
+          { length: faker.number.int({ min: 1, max: 10 }) },
+          (_, i) => i + 1,
+        ).map(() => ({
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+        })),
+        reaches_nobody: faker.datatype.boolean(),
+      },
+    }),
+  ),
+  skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      product_id: faker.helpers.fromRegExp("^[0-9]+$"),
+      name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      error: faker.helpers.arrayElement([
+        "product_not_found",
+        "product_not_on_review",
+        "product_incomplete",
+        "product_not_yours",
+        "product_status_missing",
+        "refused",
+      ] as const),
+      missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+    }),
+  ),
+  ...overrideResponse,
+});
+
 export const getUploadCatalogItemImageResponseMock = (
   overrideResponse: Partial<Extract<CatalogImage, object>> = {},
 ): CatalogImage => ({
@@ -88291,6 +88449,126 @@ export const getBulkRestoreCatalogItemsMockHandler = (
   );
 };
 
+export const getGetCatalogReviewScopeMockHandler = (
+  overrideResponse?:
+    | CatalogReviewScope
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<CatalogReviewScope> | CatalogReviewScope),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/erp/catalog/review-scope",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetCatalogReviewScopeResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getBulkCategoryCatalogItemsMockHandler = (
+  overrideResponse?:
+    | CatalogReviewBulkResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CatalogReviewBulkResult> | CatalogReviewBulkResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/catalog/items/bulk-category",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getBulkCategoryCatalogItemsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getBulkPublishCatalogItemsMockHandler = (
+  overrideResponse?:
+    | CatalogReviewBulkResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CatalogReviewBulkResult> | CatalogReviewBulkResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/catalog/items/bulk-publish",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getBulkPublishCatalogItemsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getBulkReturnCatalogItemsMockHandler = (
+  overrideResponse?:
+    | CatalogReviewBulkResult
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CatalogReviewBulkResult> | CatalogReviewBulkResult),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/catalog/items/bulk-return",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getBulkReturnCatalogItemsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getPreviewCatalogReviewDecisionMockHandler = (
+  overrideResponse?:
+    | CatalogReviewDecisionPreview
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<CatalogReviewDecisionPreview> | CatalogReviewDecisionPreview),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/erp/catalog/items/bulk-decision-preview",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getPreviewCatalogReviewDecisionResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getUploadCatalogItemImageMockHandler = (
   overrideResponse?:
     | CatalogImage
@@ -91443,6 +91721,11 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getRestoreCatalogItemMockHandler(),
   getBulkArchiveCatalogItemsMockHandler(),
   getBulkRestoreCatalogItemsMockHandler(),
+  getGetCatalogReviewScopeMockHandler(),
+  getBulkCategoryCatalogItemsMockHandler(),
+  getBulkPublishCatalogItemsMockHandler(),
+  getBulkReturnCatalogItemsMockHandler(),
+  getPreviewCatalogReviewDecisionMockHandler(),
   getUploadCatalogItemImageMockHandler(),
   getUpdateCatalogItemImageMockHandler(),
   getDeleteCatalogItemImageMockHandler(),

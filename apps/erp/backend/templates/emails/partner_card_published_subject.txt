@@ -1,1 +1,1 @@
-{% load i18n %}{% blocktranslate with name=product_name %}Карточка «{{ name }}» опубликована{% endblocktranslate %}
+{% load i18n %}{% if cards %}{% blocktranslate with n=count %}Опубликованы карточки: {{ n }}{% endblocktranslate %}{% else %}{% blocktranslate with name=product_name %}Карточка «{{ name }}» опубликована{% endblocktranslate %}{% endif %}
