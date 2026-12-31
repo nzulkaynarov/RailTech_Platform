@@ -1949,7 +1949,7 @@
     },
     "issues": {
       "UNKNOWN": "The row was not uploaded. Check the values in this row.",
-      "PRICE_NOT_A_NUMBER": "The price “{{value}}” is not one number. Write it without thousands separators, for example 1250.50.",
+      "PRICE_NOT_A_NUMBER": "The price “{{value}}” can be read two ways or is not a number. Write one number without thousands separators, for example 1250.50.",
       "PRICE_PER_QUANTITY": "The price in the file is for {{value}} units. Enter the price of one and remove the number from the header.",
       "NO_PRICE": "The price was not saved: no unit price column was found. Name it “Price”.",
       "MOQ_NOT_READ": "The minimum order “{{value}}” could not be read — 1 was saved. Enter a whole number.",

@@ -78,3 +78,18 @@ def test_edited_row_keeps_the_other_rows_and_writes_what_is_shown(client, suppli
 
     offers = SupplierOffer.objects.order_by("product__manufacturer_part_number")
     assert [offer.base_price for offer in offers] == [Decimal("1250.00"), Decimal("30"), Decimal("999")], report
+
+
+def test_columns_are_decided_once_for_a_file_not_once_for_a_row(monkeypatch):
+    from sourcing import price_rows
+
+    calls = []
+    real = price_rows.resolve_columns
+    monkeypatch.setattr(price_rows, "resolve_columns", lambda *args: calls.append(args) or real(*args))
+    price_rows._plan.cache_clear()
+
+    for number in range(300):
+        stored = {"Наименование": "Реле", "Цена": number + 1, "№": number, "Вес": 2, "DN": 50, "Item": number}
+        assert problems_of("price_list", stored) == []
+
+    assert len(calls) < 30, len(calls)

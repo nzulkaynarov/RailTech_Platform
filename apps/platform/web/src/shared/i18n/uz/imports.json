@@ -426,7 +426,7 @@
     "skipped": "Qatorlar özib ketdi: {{count}}. Ular katalogga tüşmadi.",
     "skippedRow": "{{row}}-qator: {{reason}}",
     "skipReason": {
-      "PRICE_NOT_A_NUMBER": "narx son emas: «{{value}}» — minglik ajratgiçsiz yozing, masalan 1250.50",
+      "PRICE_NOT_A_NUMBER": "narx son emas yoki ikki xil öqiladi: «{{value}}» — minglik ajratgiçsiz yozing, masalan 1250.50",
       "PRICE_PER_QUANTITY": "narx {{value}} birlik uçun: bir birlik narxini yozing",
       "MOQ_NOT_READ": "minimal buyurtma «{{value}}» öqilmadi: 1 deb yozildi",
       "PRICE_NOT_POSITIVE": "narx nöldan katta emas",

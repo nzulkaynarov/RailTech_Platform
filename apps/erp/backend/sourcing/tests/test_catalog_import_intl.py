@@ -9,7 +9,7 @@ from openpyxl import load_workbook
 
 from sourcing.catalog_import import run_catalog_import
 from sourcing.price_columns import FIELDS, LANGUAGES, TEMPLATE_HEADERS, resolve_columns
-from sourcing.price_values import header_currencies, lead_text, parse_price, parse_quantity
+from sourcing.price_values import header_currencies, lead_text, parse_price, parse_quantity, price_per_quantity
 from sourcing.views_templates import build_template_response
 
 SUPPLIER_LAYOUT = [
@@ -402,6 +402,20 @@ def test_a_column_the_old_parser_chose_is_kept(headers):
         (["Name", "Price (incl. delivery)"], "price (incl. delivery)"),
         (["Item", "Price incl. freight"], "price incl. freight"),
         (["Item", "Delivery price", "Unit Price"], "unit price"),
+        (["Item", "Delivery price", "Price"], "price"),
+        (["Item", "Delivery price", "Price (USD)"], "price (usd)"),
+        (["Item Description", "Rate", "Price (USD)"], "price (usd)"),
+        (["Name", "Unit", "Qty", "Total Price", "Unit Price"], "unit price"),
+        (["Name", "Unit", "Qty", "Unit Price", "Total Price"], "unit price"),
+        (["Name", "Total Price", "Price"], "price"),
+        (["Наименование", "Стоимость всего", "Цена"], "цена"),
+        (["Наименование", "Сумма", "Цена"], "цена"),
+        (["Наименование", "Цена итого", "Цена"], "цена"),
+        (["Name", "Summa narx", "Narx"], "narx"),
+        (["Name", "Price per 1000", "Unit Price"], "unit price"),
+        (["Name", "Price per 1,000 pcs", "Price"], "price"),
+        (["Name", "Total Price"], "total price"),
+        (["Name", "Цена, сум", "Price USD"], "цена, сум"),
     ],
 )
 def test_price_column(headers, price):
@@ -530,3 +544,70 @@ def test_a_price_like_column_that_is_not_a_unit_price_is_said(world, seller):
 
     assert result["offers_created"] == 0
     assert result["warnings"] == [{"row": 2, "message": "NO_PRICE"}]
+
+
+@pytest.mark.parametrize(
+    ("header", "number"),
+    [
+        ("price per 100 pcs", "100"),
+        ("price per 1,000 pcs", "1000"),
+        ("price per 1.000", "1000"),
+        ("цена за 100 шт", "100"),
+        ("цена за 1000", "1000"),
+        ("цена за 1 000 шт", "1000"),
+        ("цена за 1\u00a0000 шт", "1000"),
+        ("price/1 000", "1000"),
+        ("цена за 1 шт", None),
+        ("цена на 01/12/2026", None),
+        ("цена на 01/12", None),
+        ("цена на 31.12.2026", None),
+        ("цена от 01.01.2027", None),
+        ("цена за 01.01.2027", None),
+        ("price per unit", None),
+    ],
+)
+def test_quantity_a_price_is_given_for(header, number):
+    assert price_per_quantity(header) == number
+
+
+def test_a_price_dated_in_the_header_is_written(world, seller):
+    result = run_catalog_import(_xlsx([["Труба", "10"]], ["Наименование", "Цена на 01/12/2026"]), seller.id)
+    assert (result["offers_created"], result["errors"]) == (1, [])
+
+
+def test_a_price_of_a_thousand_is_not_written_as_the_price_of_one(world, seller):
+    result = run_catalog_import(_xlsx([["Шайба", 950]], ["Наименование", "Цена за 1 000 шт"]), seller.id)
+    assert result["offers_created"] == 0 and "PRICE_PER_QUANTITY:1000" in str(result["errors"])
+
+
+def test_the_unit_price_is_written_beside_a_total(world, seller):
+    from catalog.models import SupplierOffer
+
+    columns = ["Name", "Unit", "Qty", "Total Price", "Unit Price"]
+    run_catalog_import(_xlsx([["Valve", "pcs", 10, 9500, 950]], columns), seller.id)
+    assert SupplierOffer.objects.get().base_price == Decimal("950")
+
+
+@pytest.mark.parametrize(("columns", "cells"), [(["Name", "Price"], "INR 10"), (["Name", "Price (INR)"], "10")])
+def test_a_currency_the_directory_does_not_hold_is_not_replaced(world, seller, columns, cells):
+    from catalog.models import SupplierOffer
+
+    result = run_catalog_import(_xlsx([["Pipe", cells]], columns), seller.id)
+
+    assert "UNKNOWN_CURRENCY:INR" in str(result["errors"])
+    assert not SupplierOffer.objects.exists()
+
+
+def test_an_employee_without_the_header_gets_the_saved_language(db):
+    from rest_framework.test import APIClient
+
+    from accounts.models import CustomUser
+
+    user = CustomUser.objects.create_user(email="uz@staff.example", username="uz", password="x")
+    user.preferences = {"language": "uz"}
+    user.save(update_fields=["preferences"])
+    api = APIClient()
+    api.force_authenticate(user)
+    response = api.get("/api/v1/sourcing/catalog-template/")
+
+    assert load_workbook(BytesIO(response.content)).sheetnames[0] == "Tovarlar"

@@ -134,10 +134,20 @@ def parse_price(cell, known_codes=()) -> tuple:
     return value, next(iter(currencies), None)
 
 
-def price_per_quantity(header: str) -> int | None:
-    """ "Price per 100 pcs", "Rate/1000", "Цена за 10 шт" — the number the price is given for, when it is not one."""
-    found = re.search(r"(?:\bper\b|/|\bза\b)\s*(\d+)", header or "")
-    return int(found.group(1)) if found and int(found.group(1)) > 1 else None
+_DATE = r"\d{1,2}([./-])\d{1,2}\1\d{2,4}|\d{4}-\d{2}-\d{2}"
+
+
+def price_per_quantity(header: str) -> str | None:
+    """The number a price is given for, when it is not one: "Price per 1,000 pcs", "Rate/100", "Цена за 1 000 шт".
+    A date ("Цена на 01/12/2026") is not a quantity."""
+    text = re.sub(_DATE, " ", header or "")
+    found = re.search(r"(?:\bper\b|(?<!\d)/|\bза\b)\s*(\d{1,3}(?:[\s.,]\d{3})+(?!\d)|\d+(?:[.,]\d+)?)", text)
+    if not found:
+        return None
+    number = found.group(1)
+    if re.fullmatch(r"\d{1,3}(?:[\s.,]\d{3})+", number):
+        number = re.sub(r"\D", "", number)
+    return number if float(number.replace(",", ".")) != 1 else None
 
 
 def header_currencies(header: str, known_codes=()) -> set:

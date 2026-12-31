@@ -60,7 +60,7 @@ describe('Мастер загрузки прайса', () => {
     const rows = within(table).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent('Строка 4 · Цена');
-    expect(within(rows[0]).getByText('Цена «1,250» — не одно число. Напишите без разделителей тысяч, например 1250.50.')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('Цену «1,250» можно прочитать двояко или это не число. Напишите одно число без разделителей тысяч, например 1250.50.')).toBeInTheDocument();
     expect(rows[1]).toHaveTextContent('Строка 7 · Действует с');
     expect(within(dialog).getByText(/Категорию «Fasteners» не узнали — её укажет наш сотрудник/)).toBeInTheDocument();
     expect(rows[2]).toHaveTextContent('Строка 12 · Валюта');

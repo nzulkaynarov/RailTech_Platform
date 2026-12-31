@@ -5,7 +5,9 @@ resolution the engine uses, and what a header says about its cells goes into the
 "Unit Price (USD)", the weeks of "Delivery (weeks)", the hundred of "Price per 100 pcs".
 """
 
-from .price_columns import FIELDS, TEMPLATE_HEADERS, resolve_columns
+from functools import lru_cache
+
+from .price_columns import FIELDS, TEMPLATE_HEADERS, may_name_the_goods, numbers_only, resolve_columns
 from .price_values import header_currencies, lead_text, price_per_quantity, split_currency
 
 _HEADERS = dict(zip(FIELDS, TEMPLATE_HEADERS["ru"]))
@@ -20,6 +22,17 @@ def _taken(column: str, beside=()) -> bool:
     return column in resolve_columns([*beside, column]).values()
 
 
+@lru_cache(maxsize=512)
+def _plan(columns: tuple, numeric: frozenset) -> tuple[dict, list]:
+    """Which columns go to which field and which stay, decided once for a set of headers (`numeric`: the possible name
+    columns that hold numbers only). The window converts stored rows one by one on every read."""
+    resolved = resolve_columns(list(columns), lambda column: ["1"] if column in numeric else ["x"])
+    used = {column: field for field, column in resolved.items() if column}
+    beside = [header.lower() for header in _HEADERS.values()]
+    kept = [c for c in columns if c not in used and not _taken(c) and not _taken(c, beside)]
+    return resolved, kept
+
+
 def template_rows(records: list[dict]) -> list[dict]:
     """Rows of one table (the same keys, in file order) with recognised columns renamed to the template headers.
 
@@ -28,16 +41,14 @@ def template_rows(records: list[dict]) -> list[dict]:
     if not records:
         return []
     originals = {str(key).lower().strip(): key for key in records[0]}
-    columns = list(originals)
-    resolved = resolve_columns(columns, lambda column: [row.get(originals[column]) for row in records])
+    numeric = frozenset(
+        column
+        for column, key in originals.items()
+        if may_name_the_goods(column) and numbers_only(row.get(key) for row in records)
+    )
+    resolved, kept_columns = _plan(tuple(originals), numeric)
     used = {column: field for field, column in resolved.items() if column}
-    kept = [
-        originals[column]
-        for column in columns
-        if column not in used
-        and not _taken(column)
-        and not _taken(column, [header.lower() for header in _HEADERS.values()])
-    ]
+    kept = [originals[column] for column in kept_columns]
     price_column = resolved.get("price")
     currencies = header_currencies(price_column) if price_column else set()
     per = price_per_quantity(price_column) if price_column else None

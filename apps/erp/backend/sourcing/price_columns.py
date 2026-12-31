@@ -11,6 +11,8 @@ exact template headers, English word patterns, exclusions, then `_NAME_FALLBACKS
 
 import re
 
+from .price_values import price_per_quantity
+
 LANGUAGES = ("ru", "uz", "en")
 
 #: Template columns, in file order. Headers of every language are recognised whoever uploads the file.
@@ -161,6 +163,9 @@ _LAST_CHOICE_PRICE = r"\b(?:currency|delivery|freight|shipping)\b"
 #: A unit price wins over any other price column.
 _UNIT_PRICE = r"\bunit\s*(?:price|rate|cost)\b|\b(?:price|rate)\s*(?:per|/)\s*(?:unit|pc|piece|each)\b"
 
+#: A total of the line, never the price of one while a unit-price column exists.
+_TOTAL = r"\b(?:total|amount|extended|summa|jami)\b|сумм|итог|всего"
+
 #: "Rate" is a price only as a header of these words: a GST, VAT, flow, discount or exchange rate is not.
 _RATE_WORDS = frozenset("rate unit cost per piece pc pcs each nos net basic in usd eur rub uzs cny gbp inr".split())
 
@@ -209,7 +214,12 @@ def _matches(logical: str, column: str, columns) -> bool:
     return bool(pattern and re.search(pattern, text))
 
 
-def _numbers_only(values) -> bool:
+def may_name_the_goods(column: str) -> bool:
+    """A header whose cells decide whether it names the goods (a counter of numbers does not)."""
+    return _bare(column) in _NAME_FALLBACKS
+
+
+def numbers_only(values) -> bool:
     filled = [str(value).strip() for value in values if str(value).strip().lower() not in ("", "nan", "none")]
     return bool(filled) and all(re.fullmatch(r"\d+(?:\.0*)?\.?", value) for value in filled)
 
@@ -244,7 +254,7 @@ def _goods_name(columns, resolved: dict, wanted_headers, values_of):
         for column in columns:
             if column in claimed or _bare(column) != wanted:
                 continue
-            if values_of is None or not _numbers_only(values_of(column)):
+            if values_of is None or not numbers_only(values_of(column)):
                 return column
     return None
 
@@ -255,12 +265,45 @@ def _take_name(resolved: dict, column: str) -> None:
     resolved["name"] = column
 
 
+def _price_order(column: str) -> tuple:
+    """Sort key: a unit price first, a "delivery price" last."""
+    return bool(re.search(_LAST_CHOICE_PRICE, _words(column))), not re.search(_UNIT_PRICE, _words(column))
+
+
+def _is_total(column: str) -> bool:
+    text = _words(column)
+    return bool(re.search(_TOTAL, text)) and not re.search(_UNIT_PRICE, text)
+
+
+def _not_a_unit_price(column: str) -> bool:
+    return _is_total(column) or price_per_quantity(column) is not None
+
+
+def _prefer_unit_price(columns, resolved: dict) -> None:
+    """A total, or a price of many pieces, gives way to a unit-price column: written as the price of one it is silently
+    wrong. With no other price column it stays."""
+    chosen = resolved["price"]
+    if not chosen or not _not_a_unit_price(chosen):
+        return
+    better = sorted(
+        (
+            c
+            for c in columns
+            if c not in resolved.values()
+            and (re.search(r"price|цена|стоимость|narx", c) or re.search(_UNIT_PRICE, _words(c)) or _is_rate(c))
+            and not _not_a_unit_price(c)
+            and not re.search(_LAST_CHOICE_PRICE, _words(c))
+        ),
+        key=_price_order,
+    )
+    if better:
+        resolved["price"] = better[0]
+
+
 def _fill(columns, resolved: dict, logical: str) -> None:
     free = [column for column in columns if column not in resolved.values()]
     if logical == "price":
-        free.sort(  # stable: a unit price first, a "delivery price" last
-            key=lambda c: (bool(re.search(_LAST_CHOICE_PRICE, _words(c))), not re.search(_UNIT_PRICE, _words(c)))
-        )
+        free.sort(key=_price_order)  # stable
     resolved[logical] = next((column for column in free if _matches(logical, column, columns)), None)
 
 
@@ -279,7 +322,7 @@ def resolve_columns(columns, values_of=None) -> dict:
         if unit and _is_price_header(unit):
             resolved["uom"] = None
             price = resolved["price"]
-            if price is None or re.search(_EXCLUDE["price"], _words(price)):
+            if price is None or _is_total(price):
                 resolved["price"] = unit
         name = resolved["name"]
         if re.search(_EXCLUDE["name"], _words(name)):
@@ -295,4 +338,5 @@ def resolve_columns(columns, values_of=None) -> dict:
                 goods = _goods_name(columns, resolved, _NAME_FALLBACKS, values_of)
                 if goods:
                     _take_name(resolved, goods)
+    _prefer_unit_price(columns, resolved)
     return resolved
