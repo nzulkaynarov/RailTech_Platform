@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -224,6 +224,71 @@ describe("Очередь проверки: пачкой", () => {
     expect(within(panel).queryByRole("button", { name: /Выбрать все \d/ })).toBeNull();
     const last = asked.filter((p) => p.get("review") === "waiting" && p.get("page_size") !== "1");
     expect(last.at(-1)?.has("category_id")).toBe(false);
+  });
+
+  it("выбор не переходит по ссылке «Товары» в общий список и не возвращается «назад»", async () => {
+    signIn("supply@demo.example");
+    const { router } = renderAt("/erp/catalog?review=waiting");
+    await screen.findByRole("table", { name: TABLE });
+    expect(within(await pickAllOnPage()).getByText("Выбрано: 3")).toBeVisible();
+    await act(() => router.navigate("/erp/catalog"));
+    await screen.findByRole("checkbox", { name: "Выбрать все на странице" });
+    expect(screen.queryByRole("region", { name: BAR })).toBeNull();
+    await act(() => router.navigate(-1));
+    await screen.findByRole("table", { name: TABLE });
+    expect(screen.queryByRole("region", { name: BAR })).toBeNull();
+  });
+
+  it("строки, отмеченные, пока поиск не применился, не остаются выбранными без них", async () => {
+    await openQueue();
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Поиск по названию, артикулу и чертежу" }),
+      {
+        target: { value: "Шайба" },
+      },
+    );
+    expect(within(await pickAllOnPage()).getByText("Выбрано: 3")).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: BAR })).toBeNull();
+    });
+  });
+
+  it("ответ пакета после ухода из очереди не трогает выбор в другом списке", async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let answered = false;
+    server.use(
+      http.post("*/erp/catalog/items/bulk-publish", async () => {
+        await held;
+        answered = true;
+        return HttpResponse.json({
+          done: [],
+          skipped: [{ product_id: "6", name: "Болт", error: "refused", missing: [] }],
+        });
+      }),
+    );
+    signIn("supply@demo.example");
+    const { router } = renderAt("/erp/catalog?review=waiting");
+    await screen.findByRole("table", { name: TABLE });
+    const panel = await pickAllOnPage();
+    fireEvent.click(within(panel).getByRole("button", { name: "Опубликовать" }));
+    const modal = await findModal("Опубликовать карточки: 3");
+    await within(modal).findByText("Будут опубликованы: 1");
+    fireEvent.click(within(modal).getByRole("button", { name: "Опубликовать" }));
+    await act(() => router.navigate("/erp/catalog"));
+    await waitFor(() => {
+      expect(screen.queryByRole("table", { name: TABLE })).toBeNull();
+    });
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Выбрать все на странице" }));
+    const own = (await bar()).textContent;
+    release();
+    await waitFor(() => {
+      expect(answered).toBe(true);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect((await bar()).textContent).toBe(own);
   });
 
   it("кнопки — по ответу сервера: без права публиковать остаётся только категория", async () => {

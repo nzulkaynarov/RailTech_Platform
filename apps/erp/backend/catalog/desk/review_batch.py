@@ -63,20 +63,15 @@ def _each(ids, user, act: Callable[[Product], None]) -> dict:
 def set_category(ids, category_id: int, user) -> dict:
     items._category(category_id)  # неизвестная категория — отказ всего запроса, а не каждой строки
 
-    def act(product: Product) -> None:
-        fresh = _locked(product.pk)
-        _on_review(fresh)
-        items.update_item(fresh, {"category_id": category_id}, user)
-
-    return _each(ids, user, act)
+    return _each(ids, user, lambda product: _assign_category(product.pk, category_id, user))
 
 
-def _locked(pk: int) -> Product:
-    """Свежая строка под блокировкой: выборка пакета могла устареть, пока шли предыдущие карточки, а `update_item`
-    сохраняет карточку целиком. Сначала блокировка без соединений, потом чтение — с соединённым статусом PostgreSQL после
-    ожидания потерял бы строку, у которой статус сменили."""
-    list(Product.objects.select_for_update().filter(pk=pk).values_list("pk", flat=True))
-    return Product.objects.select_related("status", "uom", "domain_type").get(pk=pk)
+@transaction.atomic
+def _assign_category(pk: int, category_id: int, user) -> None:
+    """Своя транзакция на карточку: пакет категории держит блокировку только одной строки за раз."""
+    fresh = items.locked(pk)
+    _on_review(fresh)
+    items.update_item(fresh, {"category_id": category_id}, user)
 
 
 def _on_review(product: Product) -> None:

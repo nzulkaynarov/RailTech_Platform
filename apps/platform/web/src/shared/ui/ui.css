@@ -1289,3 +1289,6 @@ h4.pf-ctpl-head {
 .pf-outcome-preview p {
   margin: 0;
 }
+.pf-outcome-rows > li + li {
+  margin-top: 0.5rem;
+}

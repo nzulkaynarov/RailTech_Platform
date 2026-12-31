@@ -206,6 +206,8 @@ class ItemDeskViewSet(DeskViewSet):
             with transaction.atomic():
                 items.update_item(product, dict(body.validated_data), request.user)
         except items.ItemError as error:
+            if error.code == "NOT_FOUND":  # удалили, пока принимали правку
+                raise NotFound() from None
             return refuse(error)
         return Response(items.item_detail(self._product(product.pk), request.user))
 
@@ -310,6 +312,8 @@ class ItemDeskViewSet(DeskViewSet):
         try:
             items.set_published(product, publish, request.user)
         except items.ItemError as error:
+            if error.code == "NOT_FOUND":
+                raise NotFound() from None
             return refuse(error)
         return Response(items.item_detail(self._product(product.pk), request.user))
 

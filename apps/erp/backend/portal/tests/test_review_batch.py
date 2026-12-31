@@ -9,6 +9,7 @@ import time
 import pytest
 from django.core import mail
 from django.db import connection, transaction
+from django.test.utils import CaptureQueriesContext
 from parties.models import Company, CompanyRelationship
 from portal.tests.conftest import LOCMEM_BACKEND
 
@@ -167,6 +168,23 @@ class TestCategory:
         assert [row["error"] for row in body["skipped"]] == ["PRODUCT_NOT_ON_REVIEW"]
         assert status(card) == "PUBLISHED" and card.category_id != category.pk
 
+    def test_a_card_deleted_during_the_batch_is_refused_row_wise(self, desk, monkeypatch):
+        category = Category.objects.create(name="Крепёж (пакет)")
+        first, second = sorted((desk["cards"]["review"], desk["cards"]["b_only"]), key=lambda card: card.pk)
+        real = items.update_item
+
+        def then_the_second_is_deleted(product, data, actor=None):
+            result = real(product, data, actor)
+            ProductReview.objects.filter(product_id=second.pk).delete()
+            Product.objects.filter(pk=second.pk).delete()
+            return result
+
+        monkeypatch.setattr(items, "update_item", then_the_second_is_deleted)
+        response = post(desk["api"], "bulk-category", {"ids": [first.pk, second.pk], "category_id": category.pk})
+        assert response.status_code == 200
+        assert response.json()["done"] == [first.pk]
+        assert [row["error"] for row in response.json()["skipped"]] == ["PRODUCT_NOT_FOUND"]
+
     def test_unknown_category_refuses_the_request(self, desk):
         response = post(desk["api"], "bulk-category", {"ids": [desk["bare"].pk], "category_id": 999999})
         assert response.status_code == 400 and response.json()["detail"] == "CATEGORY_NOT_FOUND"
@@ -319,3 +337,122 @@ class TestReturn:
         response = post(desk["api"], "bulk-return", {"ids": [desk["cards"]["review"].pk], "reason": " "})
         assert response.status_code == 400 and response.json()["detail"] == "REVIEW_REASON_REQUIRED"
         assert status(desk["cards"]["review"]) == "REVIEW"
+
+
+def while_a_colleague_holds(card, change, then):
+    """Коллега во втором соединении меняет карточку и ещё не зафиксировал; `then` приходит в это время."""
+    held = threading.Event()
+
+    def colleague():
+        try:
+            with transaction.atomic():
+                row = Product.objects.select_for_update().get(pk=card.pk)
+                change(row)
+                held.set()
+                time.sleep(1.5)
+        finally:
+            connection.close()
+
+    worker = threading.Thread(target=colleague)
+    worker.start()
+    assert held.wait(timeout=10)
+    result = then()
+    worker.join(timeout=10)
+    card.refresh_from_db()
+    return result
+
+
+def hs_code_changed_from(card) -> str:
+    row = ActivityLog.objects.filter(event_code="product.hs_code_changed", event_params__product_id=card.pk).get()
+    return row.event_params["from_code"]
+
+
+def set_status(code):
+    def change(row):
+        row.status = ProductStatus.objects.get(code=code)
+        row.save(update_fields=["status", "updated_at"])
+
+    return change
+
+
+@pytest.mark.django_db(transaction=True)
+class TestAColleagueAtTheSameTime:
+    def test_an_edit_does_not_take_a_card_published_meanwhile_off_publication(self, desk):
+        card = desk["cards"]["review"]
+        response = while_a_colleague_holds(
+            card,
+            set_status("PUBLISHED"),
+            lambda: desk["api"].patch(f"{ITEMS}{card.pk}/", {"description": "Новое описание"}, format="json"),
+        )
+        assert response.status_code == 200
+        assert card.status.code == "PUBLISHED" and card.description == "Новое описание"
+
+    def test_an_edit_writes_only_the_fields_it_was_asked_to(self, desk):
+        card = desk["cards"]["review"]
+        with CaptureQueriesContext(connection) as queries:
+            desk["api"].patch(f"{ITEMS}{card.pk}/", {"description": "Новое описание"}, format="json")
+        (update,) = [q["sql"] for q in queries if q["sql"].startswith('UPDATE "catalog_product"')]
+        written = update.split(" WHERE ")[0]
+        assert '"description"' in written and '"status_id"' not in written and '"name"' not in written
+
+    def test_accepting_a_supplier_change_does_not_undo_what_a_colleague_did_meanwhile(self, desk):
+        card = desk["cards"]["published"]
+        proposal = ProductFieldProposal.objects.create(
+            product=card, field="hs_code", proposed_value="8544429009", supplier=desk["a"], contact=desk["a_contact"]
+        )
+
+        def change(row):
+            row.status = ProductStatus.objects.get(code="DRAFT")
+            row.hs_code = "731816"
+            row.save(update_fields=["status", "hs_code", "updated_at"])
+
+        response = while_a_colleague_holds(
+            card, change, lambda: desk["api"].post(f"/api/v1/catalog/field-proposals/{proposal.pk}/accept/")
+        )
+        assert response.status_code == 200, response.content
+        assert card.status.code == "DRAFT" and card.hs_code == "8544429009"
+        assert hs_code_changed_from(card) == "731816"
+
+    def test_an_edit_records_what_the_colleague_had_left(self, desk):
+        card = desk["cards"]["review"]
+
+        def change(row):
+            row.hs_code = "731816"
+            row.save(update_fields=["hs_code", "updated_at"])
+
+        response = while_a_colleague_holds(
+            card,
+            change,
+            lambda: desk["api"].patch(f"{ITEMS}{card.pk}/", {"hs_code": "8544429009"}, format="json"),
+        )
+        assert response.status_code == 200, response.content
+        assert card.hs_code == "8544429009" and hs_code_changed_from(card) == "731816"
+
+    def test_an_edit_of_a_card_deleted_meanwhile_answers_not_found(self, desk):
+        card = desk["cards"]["review"]
+        held = threading.Event()
+
+        def colleague():
+            try:
+                with transaction.atomic():
+                    ProductReview.objects.filter(product_id=card.pk).delete()
+                    Product.objects.filter(pk=card.pk).delete()
+                    held.set()
+                    time.sleep(1.5)
+            finally:
+                connection.close()
+
+        worker = threading.Thread(target=colleague)
+        worker.start()
+        assert held.wait(timeout=10)
+        response = desk["api"].patch(f"{ITEMS}{card.pk}/", {"description": "Поздно"}, format="json")
+        worker.join(timeout=10)
+        assert response.status_code == 404
+
+    def test_publishing_a_card_returned_meanwhile_says_it_is_not_on_review(self, desk):
+        card = desk["cards"]["review"]
+        response = while_a_colleague_holds(
+            card, set_status("RETURNED"), lambda: post(desk["api"], "bulk-publish", {"ids": [card.pk]})
+        )
+        assert [row["error"] for row in response.json()["skipped"]] == ["PRODUCT_NOT_ON_REVIEW"]
+        assert card.status.code == "RETURNED"

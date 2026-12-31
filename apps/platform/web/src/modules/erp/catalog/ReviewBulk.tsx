@@ -263,7 +263,7 @@ function DecisionPreview({
       {data.partners.length === 0 ? (
         <p className="pf-cat-note">{t("review.bulk.noLetters")}</p>
       ) : (
-        <ul className="pf-scroll-list">
+        <ul className="pf-scroll-list pf-outcome-rows">
           {data.partners.map((row) => (
             <li key={row.partner.id}>
               <strong>
