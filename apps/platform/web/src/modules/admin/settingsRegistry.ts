@@ -61,9 +61,9 @@ export const SETTINGS: readonly SettingEntry[] = [
       en: "Who can do what, invites, roles, sign-in, Telegram",
     },
     keywords: {
-      ru: ["пригласить", "приглашение", "пароль", "отключить", "пользователи", "люди"],
-      uz: ["taklif", "parol", "foydalanuvçilar"],
-      en: ["invite", "password", "users", "deactivate", "people"],
+      ru: ["добавить", "пригласить", "приглашение", "пароль", "отключить", "пользователи", "люди"],
+      uz: ["qöşiş", "taklif", "parol", "foydalanuvçilar"],
+      en: ["add", "invite", "password", "users", "deactivate", "people"],
     },
   },
   {

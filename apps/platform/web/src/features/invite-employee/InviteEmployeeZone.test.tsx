@@ -49,6 +49,20 @@ beforeEach(() => {
 });
 
 describe("InviteEmployeeForm: зона ответственности", () => {
+  it("поле зоны говорит, что ответственным человек становится сразу", async () => {
+    renderUi(
+      <InviteEmployeeForm
+        canAssignZone
+        onInvited={vi.fn()}
+        onOpenCard={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(
+      await screen.findByLabelText("Зона ответственности (необязательно)"),
+    ).toHaveAccessibleDescription("Ответственный с момента добавления, ещё до первого входа.");
+  });
+
   it("выбранная зона уходит тем же запросом, что в карточке зоны, с id нового сотрудника", async () => {
     renderUi(
       <InviteEmployeeForm

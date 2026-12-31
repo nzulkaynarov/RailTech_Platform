@@ -61,7 +61,7 @@ test.describe("Кто что может", () => {
   test("директор видит таблицу, но не меняет роли", async ({ page }) => {
     await loginAndWait(page, "director@demo.example");
     await openMatrix(page);
-    await expect(page.getByRole("button", { name: "Пригласить сотрудника" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Добавить сотрудника" })).toHaveCount(0);
   });
 
   for (const width of WIDTHS) {

@@ -210,14 +210,14 @@ test.describe("Поиск: объект и действия", () => {
     await expect(page.getByRole("form", { name: "Создать заявку" })).toBeVisible();
 
     await search.fill("пригласить");
-    await expect(page.getByRole("option", { name: /Пригласить сотрудника/ })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: /Добавить сотрудника/ })).toHaveCount(0);
   });
 
   test("администратор: «пригласить» ведёт в Оргструктуру с приглашением", async ({ page }) => {
     await loginAndWait(page, "admin@demo.example");
     const search = page.getByRole("combobox", { name: "Глобальный поиск" });
     await search.fill("пригласить");
-    await page.getByRole("option", { name: /Пригласить сотрудника/ }).click();
+    await page.getByRole("option", { name: /Добавить сотрудника/ }).click();
     await expect(page).toHaveURL(/\/admin\/org\?invite=open&panel=open$/);
   });
 });
