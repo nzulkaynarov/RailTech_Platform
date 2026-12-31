@@ -341,7 +341,7 @@
         "responsible": 16,
         "responsible_id": 6,
         "signatory_name": 15,
-        "signer": 15,
+        "signer": 17,
         "signer_name": 2,
         "staff": 2,
         "staff_name": 3,
@@ -350,7 +350,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 305,
+      "occurrences": 307,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -524,12 +524,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 138,
     "openapi_files": 6,
-    "openapi_schemas": 2854,
+    "openapi_schemas": 2856,
     "operations": 1847,
     "operations_with_operation_id": 1847,
-    "properties_all_nested": 15830,
+    "properties_all_nested": 15849,
     "properties_all_nested_events": 816,
-    "properties_with_description": 5514,
+    "properties_with_description": 5526,
     "properties_with_extension": 19,
     "properties_with_max_length": 1494,
     "properties_with_pattern": 434
@@ -537,7 +537,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 1007,
+      "lower": 1008,
       "mixed": 10,
       "other": 5
     },
@@ -546,7 +546,7 @@
         "lower": 169
       },
       "eds": {
-        "lower": 65,
+        "lower": 66,
         "other": 1
       },
       "erp-integration": {
@@ -577,7 +577,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3825,
+      "lower": 3826,
       "other": 60
     }
   },
@@ -712,13 +712,13 @@
         "ref:ImportAuthor": 1,
         "ref:InboundMailPerson": 8,
         "ref:Person": 1,
-        "ref:PersonRef": 39,
+        "ref:PersonRef": 40,
         "ref:ProjectPerson": 5,
         "ref:RequestContact": 1,
         "ref:RequestContactFormIn": 2,
         "ref:RequestContactIn": 2,
         "ref:ServiceOwner": 2,
-        "ref:SigningBlockPerson": 2,
+        "ref:SigningBlockPerson": 3,
         "ref:SigningPaperSigner": 1,
         "ref:SigningPaperSignerRef": 1,
         "ref:SsoStaffUser": 1,
@@ -776,9 +776,9 @@
       "openapi": "3.1.0",
       "operations": 119,
       "operations_with_operation_id": 119,
-      "properties_all_nested": 1034,
-      "properties_top_level": 1029,
-      "schemas": 235
+      "properties_all_nested": 1045,
+      "properties_top_level": 1040,
+      "schemas": 236
     },
     "erp-integration": {
       "extensions": 0,
@@ -812,9 +812,9 @@
       "openapi": "3.1.0",
       "operations": 674,
       "operations_with_operation_id": 674,
-      "properties_all_nested": 5908,
-      "properties_top_level": 5746,
-      "schemas": 1150
+      "properties_all_nested": 5916,
+      "properties_top_level": 5754,
+      "schemas": 1151
     }
   }
 }
