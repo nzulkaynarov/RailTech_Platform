@@ -91,6 +91,12 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
           void refresh();
           return;
         }
+        // SIGN-DEPUTY-3: the recorded signer puts no visa for another — the whole words of EDS
+        if (failure instanceof ApiError && failure.details["reason"] === "recorded_signer_visa") {
+          void message.error(t("signing.recordedSignerVisa"), 10);
+          setStep("main");
+          return;
+        }
         // SIGN-DEPUTY-1: the substitution ran out under an open window — say who puts the visa now
         const holder = replacedHolder(failure);
         if (holder !== null) {

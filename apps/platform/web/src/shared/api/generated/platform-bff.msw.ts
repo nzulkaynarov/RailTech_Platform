@@ -4876,6 +4876,7 @@ export const getGetEdsProjectResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -5110,6 +5111,10 @@ export const getGetEdsProjectResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -6115,6 +6120,7 @@ export const getCreateEdsProjectContractResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -6352,6 +6358,10 @@ export const getCreateEdsProjectContractResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -7399,6 +7409,7 @@ export const getActEdsProjectContractResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -7636,6 +7647,10 @@ export const getActEdsProjectContractResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -8726,6 +8741,7 @@ export const getScanEdsProjectContractResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -8963,6 +8979,10 @@ export const getScanEdsProjectContractResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -9963,6 +9983,7 @@ export const getListEdsProjectContractSignersResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -10083,6 +10104,7 @@ export const getRecordEdsProjectContractOriginalResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -10320,6 +10342,10 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractTemplateM
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -11367,6 +11393,7 @@ export const getRecordEdsProjectContractRemarksResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -11604,6 +11631,10 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractTemplateMo
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -12651,6 +12682,7 @@ export const getUploadEdsProjectContractRemarksFileResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -12888,6 +12920,10 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractTempla
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -13935,6 +13971,7 @@ export const getRequestEdsProjectSigningResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -14172,6 +14209,10 @@ export const getRequestEdsProjectSigningResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -15194,6 +15235,7 @@ export const getListSigningApprovalsResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -15366,6 +15408,7 @@ export const getCreateEdsProjectInvoiceResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -15603,6 +15646,10 @@ export const getCreateEdsProjectInvoiceResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -16650,6 +16697,7 @@ export const getCancelEdsProjectInvoiceResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -16887,6 +16935,10 @@ export const getCancelEdsProjectInvoiceResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -17934,6 +17986,7 @@ export const getActEdsProjectActResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -18168,6 +18221,10 @@ export const getActEdsProjectActResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -19237,6 +19294,7 @@ export const getScanEdsProjectActResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -19474,6 +19532,10 @@ export const getScanEdsProjectActResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -20509,6 +20571,7 @@ export const getMarkEdsProjectDeliveryResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -20746,6 +20809,10 @@ export const getMarkEdsProjectDeliveryResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -21790,6 +21857,7 @@ export const getRecordEdsProjectDeliveryClientResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -22027,6 +22095,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractTemplateMoc
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -23074,6 +23146,7 @@ export const getAcceptEdsProjectActResponseSignatureBarMock = (
       ),
       undefined,
     ]),
+    choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -23311,6 +23384,10 @@ export const getAcceptEdsProjectActResponseProjectContractTemplateMock = (
       "request_deviation",
       "decide_deviation",
     ] as const),
+    sign_ours_blocked: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });

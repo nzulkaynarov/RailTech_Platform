@@ -125,6 +125,20 @@ def _person(user: CustomUser, fallback_position: str) -> dict[str, Any]:
     }
 
 
+def _recorded_signer(kind: str, doc: Any) -> dict[str, Any]:
+    """SIGN-DEPUTY-3: our signature is already recorded, so EDS must know by whom: that person puts no visa for another.
+    A signer without an account is not sent: they put no visas at all."""
+    if kind != "contract" or doc.manager_signed_at is None or doc.manager_signer_id is None:
+        return {}
+    mapping = CrmUserMapping.objects.filter(user_id=doc.manager_signer_id).first()
+    if mapping is None:
+        return {}
+    person = doc.manager_signer
+    return {
+        "recorded_signer": {"crm_user_id": int(mapping.crm_user_id), "name": person.get_full_name() or person.email}
+    }
+
+
 #: Plan 0.7 (FR-30): statuses after which nobody signs the document — the signer would wait for nothing.
 _CLOSED_STATUSES = {
     "contract": {"SIGNED", "CANCELLED", "REJECTED"},
@@ -304,6 +318,7 @@ def request_commercial_signing(
         },
         "requested_by": requested_by,
         "requested_signer": _person(requested_signer, "Уполномоченное лицо") if requested_signer else None,
+        **_recorded_signer(kind, doc),
         "actor": build_actor(user),
     }
     request = CommercialSigningRequest.objects.create(

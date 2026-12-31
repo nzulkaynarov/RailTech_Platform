@@ -27366,6 +27366,9 @@ components:
           items:
             enum: [sign_ours, request_deviation, decide_deviation]
             type: string
+        sign_ours_blocked:
+          type: string
+          description: 'SIGN-DEPUTY-3: почему «Подписать от компании» ждёт (договор на визах); пусто — не ждёт'
     ContractPathStep:
       type: object
       additionalProperties: false
@@ -30077,6 +30080,7 @@ components:
           type: array
           description: 'Держатели без учётной записи: подписывают на бумаге'
           items: {type: string}
+        choosable: {type: boolean, description: 'false — окна выбора на этом маршруте нет: других не называют'}
         refusable: {type: boolean, description: 'false — подпись вносится вне маршрута: отказывать нечего'}
         end_replacement_by:
           type: array

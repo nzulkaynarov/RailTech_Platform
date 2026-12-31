@@ -379,14 +379,14 @@
         "line": 5,
         "line_id": 8,
         "line_ids": 4,
-        "position": 96,
+        "position": 97,
         "position_code": 10,
         "product": 20,
         "product_id": 32,
         "product_name": 5,
         "sku": 14
       },
-      "occurrences": 227,
+      "occurrences": 228,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -527,9 +527,9 @@
     "openapi_schemas": 2876,
     "operations": 1857,
     "operations_with_operation_id": 1857,
-    "properties_all_nested": 15929,
-    "properties_all_nested_events": 816,
-    "properties_with_description": 5567,
+    "properties_all_nested": 15937,
+    "properties_all_nested_events": 820,
+    "properties_with_description": 5572,
     "properties_with_extension": 19,
     "properties_with_max_length": 1497,
     "properties_with_pattern": 435
@@ -749,7 +749,7 @@
         "ref:ItemRef": 14,
         "ref:ProductRef": 1,
         "ref:StockTraceProduct": 1,
-        "string": 122
+        "string": 123
       }
     }
   },
@@ -776,8 +776,8 @@
       "openapi": "3.1.0",
       "operations": 119,
       "operations_with_operation_id": 119,
-      "properties_all_nested": 1060,
-      "properties_top_level": 1055,
+      "properties_all_nested": 1061,
+      "properties_top_level": 1056,
       "schemas": 238
     },
     "erp-integration": {
@@ -794,8 +794,8 @@
       "openapi": "3.0.3",
       "operations": 638,
       "operations_with_operation_id": 638,
-      "properties_all_nested": 4694,
-      "properties_top_level": 4694,
+      "properties_all_nested": 4695,
+      "properties_top_level": 4695,
       "schemas": 872
     },
     "erp-portal": {
@@ -812,8 +812,8 @@
       "openapi": "3.1.0",
       "operations": 679,
       "operations_with_operation_id": 679,
-      "properties_all_nested": 5951,
-      "properties_top_level": 5789,
+      "properties_all_nested": 5953,
+      "properties_top_level": 5791,
       "schemas": 1160
     }
   }

@@ -44,12 +44,15 @@ export function SignatureBarNote({ bar }: { bar: SignatureBar }) {
           {bar.end_replacement_by.length > 0 ? (
             <span>{t("bar.endReplacement", list(bar.end_replacement_by))}</span>
           ) : null}
-          {others.length > 0 ? (
+          {bar.choosable === false ? null : others.length > 0 ? (
             <span>{t("bar.others", { names: others.join(", ") })}</span>
           ) : (
             <span>{t("bar.none")}</span>
           )}
-          {others.length > 0 ? null : canEdit(me, "eds.signing.manage") ? (
+          {bar.choosable === false || others.length > 0 ? null : canEdit(
+              me,
+              "eds.signing.manage",
+            ) ? (
             <span>
               <Link to="/admin/signing">{t("bar.grant")}</Link>
             </span>

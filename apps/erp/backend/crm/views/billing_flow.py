@@ -44,6 +44,7 @@ _HTTP = {
     "SIGNED_ON_INVALID": 400,
     "SIGNED_ON_IN_FUTURE": 400,
     "SIGNER_NOT_AUTHORIZED": 409,
+    "SIGN_OURS_VISAS_PENDING": 409,  # SIGN-DEPUTY-3: the open request waits for visas
     "SIGNER_OWN_DEPUTY_VISA": 409,  # SIGN-DEPUTY-3: put a visa for the replaced person, may not sign it
     "SIGNING_REGISTRY_UNAVAILABLE": 424,  # не 5xx: реестр EDS недоступен, сам ERP работает
     "SIGNING_REGISTRY_NOT_CONFIGURED": 424,  # токен ERP → EDS не задан: нужна настройка, повтор не поможет

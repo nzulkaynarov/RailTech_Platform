@@ -3505,6 +3505,8 @@ export interface components {
       other_signers: components["schemas"]["PersonRef"][];
       /** @description Держатели без учётной записи: подписывают на бумаге */
       off_system_signers?: string[];
+      /** @description false — окна выбора подписанта на этом маршруте нет: других не называют */
+      choosable?: boolean;
       /** @description false — подпись вносится вне маршрута (на бумаге): отказывать нечего */
       refusable?: boolean;
       /** @description Чьё замещение привело задачу к подписанту: снимет — документ придёт им */

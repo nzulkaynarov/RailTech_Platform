@@ -2631,6 +2631,7 @@ schemas:
       "visas_required": {"description": "Договор идёт по маршруту виз — только с отступлением; по шаблону без отступлений виз нет", "required": true, "type": "boolean"}
       "steps": {"items": {"ref": "ContractPathStep"}, "required": true, "type": "array"}
       "actions": {"items": {"enum": ["sign_ours", "request_deviation", "decide_deviation"], "type": "string"}, "required": true, "type": "array"}
+      "sign_ours_blocked": {"description": "SIGN-DEPUTY-3: почему «Подписать от компании» ждёт (договор на визах); пусто — не ждёт", "required": false, "type": "string"}
   "ContractPathStep":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -4062,6 +4063,7 @@ schemas:
       "own_visa_by": {"description": "Кто из них может поставить визу сам на новом круге", "items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
       "other_signers": {"items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
       "off_system_signers": {"description": "Держатели без учётной записи: подписывают на бумаге", "items": {"type": "string"}, "required": false, "type": "array"}
+      "choosable": {"description": "false — окна выбора на этом маршруте нет: других не называют", "required": false, "type": "boolean"}
       "refusable": {"description": "false — подпись вносится вне маршрута: отказывать нечего", "required": false, "type": "boolean"}
       "end_replacement_by": {"items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
       "grant_by": {"items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}

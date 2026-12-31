@@ -1780,6 +1780,7 @@ schemas:
       "visas_required": {"description": "Договор идёт по маршруту виз (Х-1) — только с отступлением", "required": true, "type": "boolean"}
       "steps": {"description": "Путь: assembled, our_signature, in_cabinet, signed_both", "items": {"additionalProperties": {}, "type": "object"}, "required": true, "type": "array"}
       "actions": {"description": "Что можно сделать СЕЙЧАС этому сотруднику с договором по шаблону", "items": {"ref": "ContractTemplateCardActionsEnum"}, "required": true, "type": "array"}
+      "sign_ours_blocked": {"description": "Почему «Подписать от компании» ждёт: договор на визах; иначе пусто", "required": false, "type": "string"}
   "ContractTemplateCardActionsEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
     meta: {"description": "* `sign_ours` - sign_ours", "enum": ["sign_ours", "request_deviation", "decide_deviation"], "type": "string"}

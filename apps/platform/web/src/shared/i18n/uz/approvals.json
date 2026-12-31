@@ -196,6 +196,7 @@
     "hint": ""
   },
   "signing": {
+    "recordedSignerVisa": "Siz bu şartnomaning imzolovçisi sifatida qayd etilgansiz: almaştirilayotgan xodim uçun viza qöyib bölmaydi. Vizani uning özi yoki boşqa örinbosar qöyadi.",
     "heldBy": "Vazifa örinbosarda: {{name}}. Siz ham imzolaşingiz mumkin.",
     "visaBars": "Bu vizadan keyin siz bu hujjatni imzolay olmaysiz.",
     "title": "Vizalar va imzolar",

@@ -291,7 +291,7 @@ describe("SIGN-DEPUTY-3: замещённый держатель и постав
     const dialog = await screen.findByRole("dialog", { name: "Кто подписывает" });
     const mine = within(dialog).getByRole("radio", { name: /Борис Пример/ });
     expect(mine).toBeEnabled();
-    expect(within(dialog).getByText(/замещает Вера Пример по/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/замещающий — Вера Пример, по/)).toBeInTheDocument();
   });
 
   it("на бумаге поставившего визу назвать нельзя: недоступен, причина рядом с полем", async () => {

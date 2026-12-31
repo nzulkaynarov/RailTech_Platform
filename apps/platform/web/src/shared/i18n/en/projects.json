@@ -851,6 +851,7 @@
     "remove": "Remove the file"
   },
   "errors": {
+    "sign_ours_visas_pending": "The contract is waiting for visas: the company can sign after them. Refresh the page.",
     "signer_own_deputy_visa": "This person put a visa for the person they cover and cannot sign. Choose another signer.",
     "contract_transition_not_allowed": "The contract is already in another status. Refresh the page.",
     "act_sign_not_allowed": "The act is already in another status. Refresh the page.",
@@ -980,7 +981,7 @@
     "signed": "Contract signed, send it to the client"
   },
   "signer": {
-    "replaced": "covered by {{name}} until {{date}}",
+    "replaced": "deputy: {{name}}, until {{date}}",
     "barred": "cannot sign",
     "choiceTitle": "Who signs",
     "pickTitle": "Who signs for the company",

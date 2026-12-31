@@ -179,4 +179,12 @@ describe("Виза за замещаемого и подпись — разны�
       "визы поставят сами Демо Бухгалтеров, Демо Юристов",
     );
   });
+
+  it("окна выбора на этом маршруте нет: других не называют и не говорят, что выбрать некого", () => {
+    show(<SignatureBarNote bar={{ ...BAR, grant_by: [], choosable: false }} />, "3", {});
+
+    const note = screen.getByTestId("signature-bar");
+    expect(note).toHaveTextContent("визу поставит сам Демо Бухгалтеров");
+    expect(note).not.toHaveTextContent("выбрать");
+  });
 });

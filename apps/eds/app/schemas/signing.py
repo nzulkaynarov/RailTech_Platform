@@ -353,6 +353,8 @@ class SignatureBar(BaseModel):
     off_system_signers: list[str] = Field(default_factory=list)
     #: false for a signature recorded on paper: there is no step the barred signer could refuse
     refusable: bool = True
+    #: false — the route gives the sender no window to choose a signer: no other person is named
+    choosable: bool = True
     #: whose replacement brought the task to the signer: ending it sends the document to them
     end_replacement_by: list[PersonRef]
     #: who can give a signing authority to another person; empty when `other_signers` is not

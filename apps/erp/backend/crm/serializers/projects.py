@@ -233,6 +233,9 @@ class ContractTemplateCardSerializer(serializers.Serializer):
         child=serializers.ChoiceField(choices=CONTRACT_TEMPLATE_ACTIONS),
         help_text="Что можно сделать СЕЙЧАС этому сотруднику с договором по шаблону",
     )
+    sign_ours_blocked = serializers.CharField(
+        required=False, allow_blank=True, help_text="Почему «Подписать от компании» ждёт: договор на визах; иначе пусто"
+    )
 
 
 class OnBehalfSourceSerializer(serializers.Serializer):

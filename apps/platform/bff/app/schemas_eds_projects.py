@@ -304,6 +304,8 @@ class ProjectContractTemplate(BaseModel):
     deviation: DeviationState
     deviation_text: str
     visas_required: bool
+    #: SIGN-DEPUTY-3: why «Sign for the company» waits now; empty — it does not
+    sign_ours_blocked: str = ""
     steps: list[ContractPathStep]
     actions: list[TemplateActionCode]
 

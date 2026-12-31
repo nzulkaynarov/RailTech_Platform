@@ -12,7 +12,8 @@ from tests.conftest import FakeClock
 from tests.domain import Person, deliver_erp, outbox, validate
 from tests.test_commercial_signing import URL_AUTHORITIES, _grant_director, _open_ids, _pass_visas, _request
 from tests.test_deputy_acting import EXPIRED, cover
-from tests.test_obl1_off_system_signer import SERVICE, _options
+from tests.test_letterhead_letters import deliver_letterhead
+from tests.test_obl1_off_system_signer import PERSON_ID, SERVICE, _options, charter, seed_person
 
 pytestmark = pytest.mark.pg
 
@@ -227,6 +228,90 @@ async def test_the_bar_names_who_else_may_be_chosen(
 
     assert [p["crm_user_id"] for p in bar["other_signers"]] == [staff["manager"].id]
     assert bar["grant_by"] == [] and staff["manager"].name in bar["message"]
+
+
+async def test_without_a_window_to_choose_nobody_else_is_named(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    director, manager, accountant = staff["director"], staff["manager"], staff["accountant"]
+    await _grant_director(client, staff)
+    await _grant(client, staff, "manager")
+    await cover(container, manager.id, staff["registrar"].id)  # replaced: nameable, never taken without asking
+    await _visa_then_sign(client, container, staff, signer="director")
+
+    bar = (await _waiting(client, director))["signature_bar"]
+
+    assert (bar["choosable"], bar["other_signers"], bar["grant_by"]) == (False, [], [])
+    assert "выбрать" not in bar["message"] and f"визу поставит сам {accountant.name}" in bar["message"]
+
+
+@pytest.mark.parametrize("kind", ["contract", "invoice"])
+async def test_a_person_without_an_account_is_no_way_out_for_an_invoice(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], kind: str
+) -> None:
+    director, keeper = staff["director"], staff["admin"]
+    await deliver_letterhead(client, container)  # a person holds a right only when linked to our company
+    await seed_person(client, container)
+    for body in (charter(PERSON_ID, kind), {**charter(PERSON_ID, kind), "crm_user_id": director.id}):
+        if "crm_user_id" in body:
+            del body["erp_person_id"]
+        created = await client.post(URL_AUTHORITIES, json=body, headers=keeper.headers)
+        assert created.status_code == 201, created.text
+    await cover(container, staff["accountant"].id, director.id)
+    request = _request(staff)
+    request["data"]["object"]["kind"] = kind
+    await deliver_erp(client, container, request)
+    [approval_id] = await _open_ids(client, staff)
+    for who in ("accountant", "lawyer") if kind == "contract" else ("accountant",):
+        visa = staff["director"] if who == "accountant" else staff[who]
+        assert (await _decide(client, visa, approval_id)).status_code == 200
+
+    [row] = await _rows(client, director)
+    bar = row["signature_bar"]
+
+    named = ["Анна Пример"] if kind == "contract" else []
+    assert bar["off_system_signers"] == named and ("Анна Пример" in bar["message"]) is bool(named)
+    assert [p["crm_user_id"] for p in bar["grant_by"]] == ([] if named else [keeper.id])
+
+
+# --- rule 2 the other way round: recorded as the signer first ------------------------------------------------------
+
+
+async def test_the_recorded_signer_puts_no_visa_for_another(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    director, accountant = staff["director"], staff["accountant"]
+    await _grant_director(client, staff)
+    await cover(container, accountant.id, director.id)
+    request = _request(staff)
+    request["data"]["recorded_signer"] = {"crm_user_id": director.id, "name": director.name}
+    await deliver_erp(client, container, request)
+    [approval_id] = await _open_ids(client, staff)
+
+    [row] = await _rows(client, director)
+    assert row["visa_bars_signature"] is False
+    assert (await _card(client, director, approval_id))["visa_bars_signature"] is False
+    refused = await _decide(client, director, approval_id)
+
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["details"]["reason"] == "recorded_signer_visa"
+    words = refused.json()["message"]
+    assert f"визу за {accountant.name} поставить не можете" in words and "другой заместитель" in words
+    # the holder puts the visa himself, and the refusal of the other kind of decision stays open
+    assert (await _decide(client, accountant, approval_id)).status_code == 200
+
+
+async def test_the_recorded_signer_may_put_his_own_visa(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    accountant = staff["accountant"]
+    await _grant_director(client, staff)
+    request = _request(staff)
+    request["data"]["recorded_signer"] = {"crm_user_id": accountant.id, "name": accountant.name}
+    await deliver_erp(client, container, request)
+    [approval_id] = await _open_ids(client, staff)
+
+    assert (await _decide(client, accountant, approval_id)).status_code == 200
 
 
 async def test_a_deputy_who_got_the_signature_is_told_whose_replacement_to_end(

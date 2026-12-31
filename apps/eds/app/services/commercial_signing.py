@@ -244,7 +244,12 @@ async def _bar(session: AsyncSession, route: ApprovalRoute, signer_id: int, *, r
     holders = [*result.candidates, *result._own_right]
     barred = {v.by[0] for v in visas}  # whoever put a deputy visa here may not sign either
     others = [c.signer for c in holders if c.signer.crm_user_id not in barred]
-    off_system = [o.full_name for o in result.off_system]
+    # an invoice and an act have no paper path: a person without an account is never a way out there
+    off_system = [o.full_name for o in result.off_system] if snap["kind"] == "contract" or not refusable else []
+    # on the route a window to choose opens only when several could be taken without asking (ERP `choose_signer`)
+    choosable = not (refusable and (others or off_system) and len(result.candidates) + len(result.off_system) < 2)
+    if not choosable:
+        others, off_system = [], []
     end_by = [p for c in result.candidates if c.signer.crm_user_id == signer_id for p in c.acting_for]
     directory = await load_directory(session, [signer_id])
     bar = SignatureBar(
@@ -254,7 +259,8 @@ async def _bar(session: AsyncSession, route: ApprovalRoute, signer_id: int, *, r
         other_signers=others,
         off_system_signers=off_system,
         end_replacement_by=end_by if refusable else [],
-        grant_by=[] if others or off_system else await signing_resolve.grant_managers(session),
+        grant_by=[] if others or off_system or not choosable else await signing_resolve.grant_managers(session),
+        choosable=choosable,
         refusable=refusable,
         message="",
     )
@@ -327,10 +333,14 @@ def bar_text(bar: SignatureBar, *, own: bool) -> str:
             fix += f" Или {names(bar.end_replacement_by)} {verb} замещение в «Профиле»."
     elif who_else:
         fix = f" Подписантом можно выбрать: {', '.join(who_else)}."
-    if not who_else:
+    if not who_else and bar.choosable:
         may = f", это может {names(bar.grant_by)}" if bar.grant_by else ""
         fix += f" Другого человека с правом подписи сейчас выбрать нельзя; выдать его можно в «Правах подписи»{may}."
     return head + rule + fix
+
+
+def _recorded_signer(route: ApprovalRoute, employee: Employee) -> bool:
+    return (route.signing_snapshot or {}).get("recorded_signer") == employee.crm_user_id
 
 
 async def visa_bars_signature(
@@ -339,8 +349,8 @@ async def visa_bars_signature(
     """SIGN-DEPUTY-3: this visa, put for another, will take the signature of the same document from `employee`."""
     if route.template != ApprovalTemplate.SIGNING.value or step is None:
         return False
-    if step.assignee_permission not in VISA_PERMISSIONS:
-        return False
+    if step.assignee_permission not in VISA_PERMISSIONS or _recorded_signer(route, employee):
+        return False  # the recorded signer puts no visa for another, there is nothing to warn about
     snap = route.signing_snapshot or {}
     result = await signing_resolve.resolve(
         session,
@@ -603,6 +613,8 @@ async def handle_signing_request(
         "requested_by": data.requested_by.crm_user_id,
         "requested_at": asked_at.isoformat(),
     }
+    if data.recorded_signer is not None:
+        snap["recorded_signer"] = data.recorded_signer.crm_user_id
     await _lock_object(session, obj.kind, obj.object_id)
     routes = await _routes_of(session, snap)
     if _overtaken(routes, asked_at):
@@ -738,6 +750,15 @@ async def decide(
             session, employee, permission=current.assignee_permission, template=route.template
         )
         on_behalf = acting.on_behalf_of.crm_user_id if acting.on_behalf_of else None
+        # SIGN-DEPUTY-3, the other order: the recorded signer puts no visa for another
+        if acting.on_behalf_of and body.decision is Decision.APPROVE and _recorded_signer(route, employee):
+            holder = acting.on_behalf_of.full_name
+            raise conflict(
+                "recorded_signer_visa",
+                f"Вы записаны подписантом этого договора и визу за {holder} поставить не можете. Визу за замещаемого "
+                f"и подпись ставят разные люди. Визу поставит сам {holder} или другой заместитель: {holder} "
+                "назначает его в «Профиле».",
+            )
         result = await approvals.complete_step(session, bus, employee, route, steps, current, body, on_behalf=on_behalf)
         await _publish_visas(
             session,

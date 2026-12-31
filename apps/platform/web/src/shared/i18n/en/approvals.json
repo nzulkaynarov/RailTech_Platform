@@ -196,6 +196,7 @@
     "hint": ""
   },
   "signing": {
+    "recordedSignerVisa": "You are recorded as the signer of this contract: you cannot put a visa for the person you cover. They put it themselves, or another deputy does.",
     "heldBy": "The task is with your deputy: {{name}}. You can sign too.",
     "visaBars": "After this visa you will not be able to sign this document.",
     "title": "Visas and signatures",

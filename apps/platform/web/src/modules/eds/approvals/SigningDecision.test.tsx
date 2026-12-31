@@ -319,6 +319,26 @@ describe("SIGN-NEXT-1: окно не открывается молча", () => {
     expect(await screen.findByRole("button", { name: "Подписать" })).toBeEnabled();
   });
 
+  it("записанный подписант ставит визу за другого (409): причина и кто поставит, окно не закрыто", async () => {
+    listWith({ action: "visa", step: "Виза бухгалтера" });
+    documentIs("contract");
+    server.use(
+      http.post("*/api/v1/eds/signing-approvals/:id/decision", () =>
+        HttpResponse.json(
+          { code: "CONFLICT", message: "x", details: { reason: "recorded_signer_visa" } },
+          { status: 409 },
+        ),
+      ),
+    );
+    const onClose = vi.fn();
+    renderUi(<SigningDecision id={ID} onClose={onClose} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Завизировать" }));
+    expect(
+      await screen.findByText(/визу за замещаемого поставить нельзя.*другой заместитель/),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["коллега уже дал визу (403 «не ваш шаг»)", 403, "FORBIDDEN", "not_your_step"],
     ["маршрут уже закрыт (409)", 409, "CONFLICT", "route_closed"],

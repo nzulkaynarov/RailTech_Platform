@@ -15,6 +15,8 @@ export interface SignatureBar {
   other_signers: SigningBlockPerson[];
   /** Держатели без учётной записи: подписывают на бумаге */
   off_system_signers?: string[];
+  /** false — окна выбора на этом маршруте нет: других не называют */
+  choosable?: boolean;
   /** false — подпись вносится вне маршрута: отказывать нечего */
   refusable?: boolean;
   end_replacement_by: SigningBlockPerson[];

@@ -32955,6 +32955,9 @@ components:
           items:
             $ref: '#/components/schemas/ContractTemplateCardActionsEnum'
           description: Что можно сделать СЕЙЧАС этому сотруднику с договором по шаблону
+        sign_ours_blocked:
+          type: string
+          description: 'Почему «Подписать от компании» ждёт: договор на визах; иначе пусто'
       required:
       - actions
       - deviation

@@ -1990,6 +1990,41 @@ async def test_a_barred_signer_named_on_paper_is_refused_with_the_words(
     assert response.json()["details"]["reason"] == "signer_own_deputy_visa"
 
 
+async def test_signing_by_the_company_waits_for_the_visas_with_the_words_of_erp(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    """SIGN-DEPUTY-3: the card carries why there is no button, and the refusal says the same."""
+    words = "Договор на визах: подписать от компании можно, когда визы поставят."
+    template = {
+        "id": 12,
+        "name": "Договор с клиентом · поставка",
+        "edition": 1,
+        "deviation": "none",
+        "deviation_text": "",
+        "visas_required": False,
+        "steps": [],
+        "actions": [],
+        "sign_ours_blocked": words,
+    }
+    erp.cards[DEAL] = card(contract=contract_card(template=template))
+    erp.answer(
+        "POST",
+        rf"contracts/{CONTRACT_ID}/sign-ours/",
+        httpx.Response(409, json={"detail": "SIGN_OURS_VISAS_PENDING", "reason": words}),
+    )
+    await _as(web, "ACCOUNTANT")
+    _no_route(web)
+
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+    body = {"action": "sign_ours", "signer_crm_user_id": 41}
+    refused = await web.send("POST", f"{BASE}/{NUMBER}/contract", json=body)
+
+    check(response, "/eds/projects/{ref}", "get")
+    assert response.json()["contract"]["template"]["sign_ours_blocked"] == words
+    assert refused.status_code == 409
+    assert refused.json()["message"] == words
+
+
 def _bar(me: int) -> dict[str, Any]:
     person = {"crm_user_id": me, "full_name": "Я"}
     return {

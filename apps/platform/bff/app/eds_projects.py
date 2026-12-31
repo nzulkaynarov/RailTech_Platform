@@ -65,6 +65,7 @@ _ERP_REASONS: dict[str, str] = {
     "SIGNER_CHOICE_REQUIRED": "Подписать вправе несколько человек: выберите подписанта.",
     "SIGNING_OFF_SYSTEM": "Подписать вправе только человек вне системы: внесите оригинал.",
     "SIGNER_NOT_AUTHORIZED": "Этот человек не вправе подписать: выберите из списка уполномоченных.",
+    "SIGN_OURS_VISAS_PENDING": "Договор на визах: подписать от компании можно после виз.",
     # SIGN-DEPUTY-3: the whole words come from EDS
     "SIGNER_OWN_DEPUTY_VISA": "Этот человек ставил визу за замещаемого и подписать не может.",
     "SIGNER_REQUIRED": "Выберите, кто подписал от нашей стороны.",
@@ -348,7 +349,7 @@ def project_error(response: httpx.Response) -> PlatformError:
                 _erp_reason_text(response) if reason == "SIGNER_NOT_AUTHORIZED" else None
             ) or message
             details["signers"] = _signers_of(response)
-        if reason == "SIGNER_OWN_DEPUTY_VISA":
+        if reason in ("SIGNER_OWN_DEPUTY_VISA", "SIGN_OURS_VISAS_PENDING"):
             message = _erp_reason_text(response) or message
         early = reason in ("CONTRACT_NOT_SIGNED", "INVOICE_NOT_ISSUED")
         project = response.json().get("project") if early else None

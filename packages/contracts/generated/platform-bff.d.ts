@@ -15229,6 +15229,8 @@ export interface components {
       visas_required: boolean;
       steps: components["schemas"]["ContractPathStep"][];
       actions: ("sign_ours" | "request_deviation" | "decide_deviation")[];
+      /** @description SIGN-DEPUTY-3: почему «Подписать от компании» ждёт (договор на визах); пусто — не ждёт */
+      sign_ours_blocked?: string;
     };
     ContractPathStep: {
       /** @enum {string} */
@@ -17371,6 +17373,8 @@ export interface components {
       other_signers: components["schemas"]["SigningBlockPerson"][];
       /** @description Держатели без учётной записи: подписывают на бумаге */
       off_system_signers?: string[];
+      /** @description false — окна выбора на этом маршруте нет: других не называют */
+      choosable?: boolean;
       /** @description false — подпись вносится вне маршрута: отказывать нечего */
       refusable?: boolean;
       end_replacement_by: components["schemas"]["SigningBlockPerson"][];

@@ -146,7 +146,7 @@ test.describe("SIGN-DEPUTY-3", () => {
 
       await page.getByRole("button", { name: "На подпись" }).click();
       const choice = page.getByRole("dialog", { name: "Кто подписывает" });
-      await expect(choice.getByText(/замещает Демо Менеджеров/)).toBeVisible();
+      await expect(choice.getByText(/замещающий — Демо Менеджеров/)).toBeVisible();
       await check(page, "choice-replaced", at);
 
       await choice.getByRole("button", { name: "Внести подписанный оригинал" }).click();
@@ -157,6 +157,22 @@ test.describe("SIGN-DEPUTY-3", () => {
         /option-disabled/,
       );
       await settledScreenshot(page, "original-barred");
+    });
+
+    test(`a contract on visas is not signed by the company yet, ${at}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await loginAndWait(page, "accountant@demo.example");
+      await page.evaluate(() => {
+        window.localStorage.setItem("rt-pf-mock-contract-template", "on");
+        window.localStorage.setItem("rt-pf-mock-sign-ours-blocked", "on");
+      });
+      await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-104")}`);
+      const panel = page.getByRole("region", { name: "Документы проекта" });
+      await panel.getByRole("button", { name: "Сформировать проект договора по КП" }).click();
+      await expect(panel.getByTestId("sign-ours-blocked")).toContainText("Договор на визах");
+      await expect(panel.getByRole("button", { name: "Подписать от компании" })).toHaveCount(0);
+      await panel.getByTestId("sign-ours-blocked").scrollIntoViewIfNeeded();
+      await check(page, "sign-ours-waits", at);
     });
 
     for (const [name, action, row, mark] of [

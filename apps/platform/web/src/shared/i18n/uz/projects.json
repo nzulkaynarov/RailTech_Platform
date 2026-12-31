@@ -851,6 +851,7 @@
     "remove": "Faylni olib taşlaş"
   },
   "errors": {
+    "sign_ours_visas_pending": "Şartnoma vizada: kompaniya nomidan vizalardan keyin imzolaş mumkin. Sahifani yangilang.",
     "signer_own_deputy_visa": "Bu odam almaştirilgan xodim uçun viza qöygan va imzolay olmaydi. Boşqa imzolovçini tanlang.",
     "contract_transition_not_allowed": "Şartnoma allaqaçon boşqa holatda. Sahifani yangilang.",
     "act_sign_not_allowed": "Dalolatnoma allaqaçon boşqa holatda. Sahifani yangilang.",
@@ -980,7 +981,7 @@
     "signed": "Şartnoma imzolandi, mijozga yuboring"
   },
   "signer": {
-    "replaced": "örnida {{name}}, {{date}} gaça",
+    "replaced": "örinbosar — {{name}}, {{date}} gaça",
     "barred": "imzolay olmaydi",
     "choiceTitle": "Kim imzolaydi",
     "pickTitle": "Kompaniya nomidan kim imzolaydi",
