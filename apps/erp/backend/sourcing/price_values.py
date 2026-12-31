@@ -137,17 +137,35 @@ def parse_price(cell, known_codes=()) -> tuple:
 _DATE = r"\d{1,2}([./-])\d{1,2}\1\d{2,4}|\d{4}-\d{2}-\d{2}"
 
 
+#: Words that say the price is for a lot of units.
+_LOT = (
+    r"\b(?:тысяч\w*|тыс\b|сотн\w*|дюжин\w*|упаковк\w*|упак\b|уп\b|пачк\w*|коробк\w*"
+    r"|thousands?\b|hundreds?\b|dozens?\b|packs?\b|box(?:es)?\b|cartons?\b|ming\b)"
+)
+_NUMBER = r"\d{1,3}(?:[\s.,'’]\d{3})+(?!\d)|\d+(?:[.,]\d+)?"
+
+
+def strip_dates(header: str) -> str:
+    return re.sub(_DATE, " ", header or "")
+
+
 def price_per_quantity(header: str) -> str | None:
-    """The number a price is given for, when it is not one: "Price per 1,000 pcs", "Rate/100", "Цена за 1 000 шт".
-    A date ("Цена на 01/12/2026") is not a quantity."""
-    text = re.sub(_DATE, " ", header or "")
-    found = re.search(r"(?:\bper\b|(?<!\d)/|\bза\b)\s*(\d{1,3}(?:[\s.,]\d{3})+(?!\d)|\d+(?:[.,]\d+)?)", text)
-    if not found:
-        return None
-    number = found.group(1)
-    if re.fullmatch(r"\d{1,3}(?:[\s.,]\d{3})+", number):
-        number = re.sub(r"\D", "", number)
-    return number if float(number.replace(",", ".")) != 1 else None
+    """What a price is given for, when it is not one unit: "Price per 1,000 pcs" → "1000", "Rate/100" → "100",
+    "цена (1000 шт)" → "1000", "цена за упаковку" → "упаковку". A date ("Цена на 01/12/2026") is not a quantity.
+    """
+    text = strip_dates(header).lower()
+    for pattern in (
+        rf"(?:\bper(?![^\W\d])|(?<!\d)/|\bза\b|\bfor\b)\s*({_NUMBER})",
+        rf"(?<![\d.,])({_NUMBER})\s*(?:шт|pcs?\b|pieces?\b|dona\b|nos\b|units\b)",
+    ):
+        for found in re.finditer(pattern, text):
+            number = found.group(1)
+            if re.fullmatch(r"\d{1,3}(?:[\s.,'’]\d{3})+", number):
+                number = re.sub(r"\D", "", number)
+            if float(number.replace(",", ".")) != 1:
+                return number
+    lot = re.search(_LOT, text)
+    return lot.group(0) if lot else None
 
 
 def header_currencies(header: str, known_codes=()) -> set:

@@ -34,7 +34,6 @@ Business logic lives here (Rule 8); the Celery task is a thin wrapper.
 """
 
 import logging
-import re
 from dataclasses import dataclass, field
 from io import BytesIO
 
@@ -50,6 +49,7 @@ from core.units import unit_resolver
 
 from .price_columns import COLUMN_ALIASES  # noqa: F401 — the aliases are part of this module's surface
 from .price_columns import resolve_columns as _resolve_columns
+from .price_headers import price_choice
 from .price_names import DOMAIN_NAMES
 from .price_values import STOCK_WORDS, header_currencies, lead_text, parse_price, parse_quantity, price_per_quantity
 
@@ -224,8 +224,8 @@ class _Ctx:
     applied: object = None
     #: Окно проверки импорта называет повтор строки и «нет цены» (DUPLICATE_ROW, NO_PRICE); Кабинет партнёра и прочие входы — без них.
     row_notes: bool = False
-    #: A header looks like a price ("Total Price") but none was taken: each row without a price says so.
-    unread_price: bool = False
+    #: Money columns of which none is clearly the price of one unit: no price is written, each row names them.
+    price_doubt: list = field(default_factory=list)
     #: Cards of a partner upload whose category word was not recognised: an employee sets it, the report does not ask.
     category_left_to_us: set = field(default_factory=set)
 
@@ -849,8 +849,8 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
         first = ctx.first_row_of.setdefault(outcome["product"].pk, row_number)
         if ctx.row_notes and first != row_number:
             outcome["warnings"].append(f"DUPLICATE_ROW:{first}")  # повтор строки: запись сольёт её с первой
-        if ctx.unread_price and outcome["offer"] is None:
-            outcome["warnings"].append("NO_PRICE")  # the file has a price-like column that is not a unit price
+        if ctx.price_doubt:
+            outcome["warnings"].append(f"PRICE_COLUMN_UNCLEAR:{', '.join(ctx.price_doubt)}")
         elif ctx.row_notes and ctx.supplier and columns["price"] and outcome["offer"] is None:
             outcome["warnings"].append("NO_PRICE")  # в файле есть цены, а у этой строки нет: карточка будет без цены
         for message in outcome["warnings"]:
@@ -987,6 +987,7 @@ def run_catalog_import_frame(
         else None
     )
 
+    headers = {str(column).lower().strip(): str(column).strip() for column in data_frame.columns}  # as written
     data_frame.columns = [str(column).lower().strip() for column in data_frame.columns]
     columns = _resolve_columns(list(data_frame.columns), lambda column: _column_values(data_frame, column))
     if not columns["name"]:
@@ -1005,8 +1006,7 @@ def run_catalog_import_frame(
         author=author,
         applied=applied,
         row_notes=row_notes,
-        unread_price=columns["price"] is None
-        and any(re.search(r"price|\brate\b|cost|amount|цена", column) for column in data_frame.columns),
+        price_doubt=[headers[column] for column in price_choice(list(data_frame.columns))[1]],
         owner=Company.objects.filter(id=owner_company_id).first() if owner_company_id else supplier,
         valid_from=_as_date(valid_from),
         valid_until=_as_date(valid_until),

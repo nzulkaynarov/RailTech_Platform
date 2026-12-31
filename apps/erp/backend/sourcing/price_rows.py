@@ -8,6 +8,7 @@ resolution the engine uses, and what a header says about its cells goes into the
 from functools import lru_cache
 
 from .price_columns import FIELDS, TEMPLATE_HEADERS, may_name_the_goods, numbers_only, resolve_columns
+from .price_headers import price_choice
 from .price_values import header_currencies, lead_text, price_per_quantity, split_currency
 
 _HEADERS = dict(zip(FIELDS, TEMPLATE_HEADERS["ru"]))
@@ -29,7 +30,8 @@ def _plan(columns: tuple, numeric: frozenset) -> tuple[dict, list]:
     resolved = resolve_columns(list(columns), lambda column: ["1"] if column in numeric else ["x"])
     used = {column: field for field, column in resolved.items() if column}
     beside = [header.lower() for header in _HEADERS.values()]
-    kept = [c for c in columns if c not in used and not _taken(c) and not _taken(c, beside)]
+    doubt = set(price_choice(columns)[1])  # stay in the row, so that the write names them again
+    kept = [c for c in columns if c not in used and (c in doubt or not (_taken(c) or _taken(c, beside)))]
     return resolved, kept
 
 

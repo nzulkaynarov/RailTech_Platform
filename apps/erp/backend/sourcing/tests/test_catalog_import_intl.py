@@ -414,8 +414,6 @@ def test_a_column_the_old_parser_chose_is_kept(headers):
         (["Name", "Summa narx", "Narx"], "narx"),
         (["Name", "Price per 1000", "Unit Price"], "unit price"),
         (["Name", "Price per 1,000 pcs", "Price"], "price"),
-        (["Name", "Total Price"], "total price"),
-        (["Name", "Цена, сум", "Price USD"], "цена, сум"),
     ],
 )
 def test_price_column(headers, price):
@@ -543,7 +541,7 @@ def test_a_price_like_column_that_is_not_a_unit_price_is_said(world, seller):
     result = run_catalog_import(_xlsx([["Pipe", "100"]], ["Item", "Total Amount"]), supplier_company_id=seller.id)
 
     assert result["offers_created"] == 0
-    assert result["warnings"] == [{"row": 2, "message": "NO_PRICE"}]
+    assert result["warnings"] == [{"row": 2, "message": "PRICE_COLUMN_UNCLEAR:Total Amount"}]
 
 
 @pytest.mark.parametrize(

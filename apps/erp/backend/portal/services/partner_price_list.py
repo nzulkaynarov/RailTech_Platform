@@ -123,7 +123,7 @@ ISSUE_FIELDS = {
     "HS_CODE_RETIRED": "hs_code",
     "UNIT_NOT_RECOGNIZED": "uom",
     "PRICE_PER_QUANTITY": "price",
-    "NO_PRICE": "price",
+    "PRICE_COLUMN_UNCLEAR": "price",
     "MOQ_NOT_READ": "moq",
 }
 
