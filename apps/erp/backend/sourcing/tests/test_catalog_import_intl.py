@@ -523,3 +523,10 @@ def test_unread_minimum_order_is_said(world, seller):
         _xlsx([["Washer", "10", "1.000"]], ["Name", "Price", "MOQ"]), supplier_company_id=seller.id
     )
     assert "MOQ_NOT_READ:1.000" in str(result["warnings"])
+
+
+def test_a_price_like_column_that_is_not_a_unit_price_is_said(world, seller):
+    result = run_catalog_import(_xlsx([["Pipe", "100"]], ["Item", "Total Amount"]), supplier_company_id=seller.id)
+
+    assert result["offers_created"] == 0
+    assert result["warnings"] == [{"row": 2, "message": "NO_PRICE"}]

@@ -283,7 +283,7 @@ function baseReport(dryRun: boolean): Schemas['PriceListReport'] {
     warnings: [],
     rows_truncated: 0,
     unpublishable: 1,
-    missing_breakdown: [{ code: 'category', label: 'Категория', count: 1 }],
+    missing_breakdown: [{ code: 'uom', label: 'Единица измерения', count: 1 }],
   };
 }
 

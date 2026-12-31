@@ -41,6 +41,12 @@ class TestTemplate:
         sheet = load_workbook(BytesIO(response.content))[sheet_name]
         assert [cell.value for cell in sheet[1]] == list(TEMPLATE_HEADERS[language])
 
+    def test_the_interface_language_of_the_request_wins_over_the_contact(self, partner_world):
+        from openpyxl import load_workbook
+
+        response = partner_world["client_a"].get(f"{PREFIX}/price-template", HTTP_ACCEPT_LANGUAGE="en")
+        assert load_workbook(BytesIO(response.content)).sheetnames[0] == "Products"
+
 
 class TestUpload:
     def test_dry_run_reports_without_writing(self, partner_world, broker):
@@ -201,6 +207,12 @@ class TestUpload:
             {"row": 3, "field": "domain_type", "code": "UNKNOWN_DOMAIN", "value": "Космос"},
         ]
         assert Product.objects.get(manufacturer_part_number="Z-9").category is None
+
+    def test_the_report_does_not_ask_the_partner_for_the_category_it_left_to_us(self, partner_world, broker):
+        records = [row(**{"Категория": "Нет такой"})]
+        task_id = upload(partner_world["client_a"], xlsx(records)).json()["task_id"]
+        asked = report(partner_world["client_a"], task_id)["report"]["missing_breakdown"]
+        assert "category" not in [item["code"] for item in asked]
 
     def test_missing_name_column_fails_the_whole_file_with_a_code(self, partner_world, broker, monkeypatch):
         results = {}
