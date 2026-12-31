@@ -172,7 +172,7 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
       id={row.id}
       amount={row.amount}
       currency={row.currency}
-      signing={!visa}
+      signing={!visa && bar === null}
     />
   );
 
@@ -249,6 +249,16 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
       }
     >
       {bar === null ? <p className="pf-hint">{row.step}</p> : <SignatureBarNote bar={bar} />}
+      {row.held_by ? (
+        <p className="pf-hint" data-testid="signing-held">
+          {t("signing.heldBy", { name: row.held_by })}
+        </p>
+      ) : null}
+      {visa && row.visa_bars_signature ? (
+        <p className="pf-hint" data-testid="visa-bars-signature">
+          {t("signing.visaBars")}
+        </p>
+      ) : null}
       {facts}
       <SigningFile key={`file-${row.id}`} id={row.id} name={row.title} />
     </FormSheet>

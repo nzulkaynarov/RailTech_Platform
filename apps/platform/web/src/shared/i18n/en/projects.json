@@ -851,7 +851,7 @@
     "remove": "Remove the file"
   },
   "errors": {
-    "signer_absent": "The signer is replaced, and no one can sign instead yet.",
+    "signer_own_deputy_visa": "This person put a visa for the person they cover and cannot sign. Choose another signer.",
     "contract_transition_not_allowed": "The contract is already in another status. Refresh the page.",
     "act_sign_not_allowed": "The act is already in another status. Refresh the page.",
     "send_link_failed": "Could not create the link, so the document was not sent. Try again.",
@@ -980,6 +980,8 @@
     "signed": "Contract signed, send it to the client"
   },
   "signer": {
+    "replaced": "covered by {{name}} until {{date}}",
+    "barred": "cannot sign",
     "choiceTitle": "Who signs",
     "pickTitle": "Who signs for the company",
     "offSystem": "outside the system",

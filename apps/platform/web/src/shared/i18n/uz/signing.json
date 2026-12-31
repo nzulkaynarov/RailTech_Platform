@@ -224,6 +224,8 @@
     }
   },
   "bar": {
+    "titlePickMine": "Sizni imzolovçi sifatida tanlab bölmaydi",
+    "ownVisaMany": "Unda vizani {{names}} özlari qöyadi.",
     "titleMine": "Siz imzolay olmaysiz",
     "title": "{{signer}} imzolay olmaydi",
     "whyMine": "Siz {{names}} uçun viza qöygansiz. Almaştirilayotgan xodim uçun viza va şu hujjatga imzoni turli odamlar qöyadi.",

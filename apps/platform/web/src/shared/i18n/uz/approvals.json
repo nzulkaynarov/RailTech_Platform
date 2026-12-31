@@ -196,6 +196,8 @@
     "hint": ""
   },
   "signing": {
+    "heldBy": "Vazifa örinbosarda: {{name}}. Siz ham imzolaşingiz mumkin.",
+    "visaBars": "Bu vizadan keyin siz bu hujjatni imzolay olmaysiz.",
     "title": "Vizalar va imzolar",
     "sign": "Imzolaş",
     "approve": "Vizalaş",

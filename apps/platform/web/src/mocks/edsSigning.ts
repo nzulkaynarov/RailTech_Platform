@@ -272,6 +272,8 @@ export const edsSigningHandlers = [
           created_at: step.created_at,
           block: blockFor(step),
           signature_bar: step.signature_bar ?? null,
+          held_by: step.held_by ?? null,
+          visa_bars_signature: step.visa_bars_signature ?? false,
         };
         return row;
       }),

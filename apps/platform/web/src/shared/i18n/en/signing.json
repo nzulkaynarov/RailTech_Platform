@@ -224,6 +224,8 @@
     }
   },
   "bar": {
+    "titlePickMine": "You cannot be named as the signer",
+    "ownVisaMany": "{{names}} will then put their visas themselves.",
     "titleMine": "You cannot sign it",
     "title": "{{signer}} cannot sign",
     "whyMine": "You endorsed it for {{names}}. A visa for a replaced colleague and the signature of the same document come from different people.",

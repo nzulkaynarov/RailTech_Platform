@@ -17,6 +17,35 @@ const BAR = {
   grant_by: [{ id: 9, name: "Демо Хранителев" }],
 };
 const CARD = `/eds/projects/${encodeURIComponent("ПР-2026-111")}`;
+/** The registry: one holder is replaced, another put a visa for someone and cannot sign */
+const HOLDERS = [
+  {
+    crm_user_id: 41,
+    erp_person_id: null,
+    full_name: "Демо Директоров",
+    position: "Директор",
+    signs_off_system: false,
+    replaced_by: "Демо Менеджеров",
+    replaced_until: "2026-12-31",
+  },
+  {
+    crm_user_id: 42,
+    erp_person_id: null,
+    full_name: "Демо Бухгалтеров",
+    position: "Главный бухгалтер",
+    signs_off_system: false,
+    signature_bar: {
+      ...BAR,
+      signer: ACCOUNTANT,
+      visas_for: [DIRECTOR],
+      own_visa_by: [],
+      other_signers: [DIRECTOR],
+      off_system_signers: [],
+      refusable: false,
+      grant_by: [],
+    },
+  },
+];
 const SIZES = [
   { width: 1512, height: 982 },
   { width: 1280, height: 800 },
@@ -24,7 +53,7 @@ const SIZES = [
   { width: 1920, height: 1080 },
 ] as const;
 
-async function waitForSignature(page: Page, extra: object) {
+async function waitForSignature(page: Page, extra: object, row: object = {}) {
   await page.evaluate(
     (body) =>
       fetch("/api/v1/eds/projects/111/mock/signing-step", {
@@ -35,6 +64,7 @@ async function waitForSignature(page: Page, extra: object) {
     JSON.stringify({
       visas: "collected",
       number: "CT-2026-111",
+      row,
       awaiting: {
         waits_for: "sign",
         signing_step: "sign",
@@ -97,5 +127,55 @@ test.describe("SIGN-DEPUTY-3", () => {
       await expect(dialog.locator(".ant-skeleton")).toHaveCount(0);
       await check(page, "signer-signs", at);
     });
+
+    test(`the registry marks who is replaced and who cannot sign, ${at}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await loginAndWait(page, "accountant@demo.example");
+      await page.evaluate(
+        (body) =>
+          fetch("/api/v1/eds/projects/105/mock/signer-mode", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body,
+          }),
+        JSON.stringify({ mode: "several", holders: HOLDERS, bar: HOLDERS[1]?.signature_bar }),
+      );
+      await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-105")}`);
+      await expect(page.getByTestId("signature-bar")).toContainText("Подписантом можно выбрать");
+      await check(page, "card-cannot-be-named", at);
+
+      await page.getByRole("button", { name: "На подпись" }).click();
+      const choice = page.getByRole("dialog", { name: "Кто подписывает" });
+      await expect(choice.getByText(/замещает Демо Менеджеров/)).toBeVisible();
+      await check(page, "choice-replaced", at);
+
+      await choice.getByRole("button", { name: "Внести подписанный оригинал" }).click();
+      const original = page.getByRole("dialog", { name: "Подписанный оригинал" });
+      await expect(original.getByTestId("signature-bar")).toBeVisible();
+      await original.getByRole("combobox").click();
+      await expect(page.locator('.ant-select-item-option[title="Демо Бухгалтеров"]')).toHaveClass(
+        /option-disabled/,
+      );
+      await settledScreenshot(page, "original-barred");
+    });
+
+    for (const [name, action, row, mark] of [
+      ["held-by-deputy", "sign", { held_by: "Демо Менеджеров" }, "signing-held"],
+      ["visa-bars", "visa", { visa_bars_signature: true }, "visa-bars-signature"],
+    ] as const) {
+      test(`the signing window: ${name}, ${at}`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await loginAndWait(page, "director@demo.example");
+        await waitForSignature(page, { signing_step: action }, row);
+        await spaGoto(page, CARD);
+        await page
+          .getByRole("button", { name: action === "visa" ? "Завизировать" : "Подписать" })
+          .click();
+        const dialog = page.getByRole("dialog");
+        await expect(dialog.getByTestId(mark)).toBeVisible();
+        await expect(dialog.locator(".ant-skeleton")).toHaveCount(0);
+        await check(page, name, at);
+      });
+    }
   }
 });

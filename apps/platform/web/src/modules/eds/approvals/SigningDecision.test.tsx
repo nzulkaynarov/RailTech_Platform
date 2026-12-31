@@ -393,6 +393,73 @@ describe("SIGN-NEXT-1: окно не открывается молча", () => {
   });
 });
 
+describe("SIGN-DEPUTY-3: what the signing window says about a replacement", () => {
+  const marked = () => {
+    server.use(
+      http.get("*/api/v1/eds/signing-approvals/:id/document", () =>
+        HttpResponse.json({
+          kind: "contract",
+          number: "X-1",
+          client_name: "ООО Клиент",
+          deal_number: null,
+          client_receives: {
+            code: "contract_waits",
+            title: "Договор ждёт вашей подписи",
+            attachment_pdf: false,
+            recipients: [{ name: "Клиент Пример", channels: ["cabinet"] }],
+            reaches_nobody: false,
+          },
+        }),
+      ),
+    );
+  };
+
+  it("задача у заместителя: сказано у кого, подписать можно и самому", async () => {
+    listWith({ action: "sign", step: "Подписать", held_by: "Демо Заместителев" });
+    documentIs("contract");
+    renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
+    expect(await screen.findByTestId("signing-held")).toHaveTextContent(
+      "Задача у заместителя: Демо Заместителев. Подписать можете и вы.",
+    );
+    expect(screen.getByRole("button", { name: "Подписать" })).toBeInTheDocument();
+  });
+
+  it("перед визой за другого: после неё подписать этот документ будет нельзя", async () => {
+    listWith({ action: "visa", step: "Виза бухгалтера", visa_bars_signature: true });
+    documentIs("contract");
+    renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
+    expect(await screen.findByTestId("visa-bars-signature")).toHaveTextContent(
+      "После этой визы вы не сможете подписать этот документ.",
+    );
+  });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ])("подписать нельзя (%s): «что увидит клиент» показано — %s", async (barred, shown) => {
+    const person = { id: 6, name: "Демо Бухгалтеров" };
+    listWith({
+      action: "sign",
+      step: "Подписать",
+      signature_bar: barred
+        ? {
+            signer: { id: 3, name: "Демо Директоров" },
+            visas_for: [person],
+            own_visa_by: [],
+            other_signers: [],
+            end_replacement_by: [],
+            grant_by: [],
+          }
+        : null,
+    });
+    documentIs("contract");
+    marked();
+    renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
+    expect(await screen.findByText("ООО Клиент")).toBeInTheDocument();
+    expect(screen.queryByText(/ждёт вашей подписи/) !== null).toBe(shown);
+  });
+});
+
 describe("SIGN-NEXT-2: a decided row leads to the document", () => {
   const list = "*/api/v1/eds/signing-approvals";
 

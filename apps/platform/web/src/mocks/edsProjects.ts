@@ -81,9 +81,10 @@ const MOCK_HOLDERS = [
     signs_off_system: true,
   },
 ];
-let signerMode: "one" | "several" | "off_system" | "absent" = "one";
-/** SIGN-DEPUTY-2: the block the `absent` mode refuses with */
-let absentBlock: unknown = null;
+let signerMode: "one" | "several" | "off_system" = "one";
+/** SIGN-DEPUTY-3: the holders the registry answers with, and the viewer barred from signing */
+let holders: readonly object[] = MOCK_HOLDERS;
+let signerBar: unknown = null;
 let registryMode: "ok" | "unavailable" | "not_configured" = "ok";
 
 function guard(need: Level) {
@@ -746,6 +747,7 @@ export const edsProjectsHandlers = [
       ? HttpResponse.json({
           ...toCard(project, ok.writer, ok.marker, ok.approver),
           do_not_work: markOfName(project.client),
+          ...(signerBar ? { signer_bar: signerBar } : {}),
         })
       : notFound();
   }),
@@ -996,7 +998,7 @@ export const edsProjectsHandlers = [
           registryMode === "unavailable" ? "signing_registry" : "signing_registry_not_configured",
       });
     }
-    return HttpResponse.json({ items: MOCK_HOLDERS });
+    return HttpResponse.json({ items: holders });
   }),
 
   // Только мок: реестр полномочий отвечает (`ok`), временно молчит (`unavailable`) или не подключён (`not_configured`)
@@ -1007,9 +1009,14 @@ export const edsProjectsHandlers = [
 
   // Только мок: сколько держателей полномочия у реестра (`several` — двое, `off_system` — один без учётной записи)
   http.post("*/eds/projects/:ref/mock/signer-mode", async ({ request }) => {
-    const set = (await request.json()) as { mode: typeof signerMode; block?: unknown };
+    const set = (await request.json()) as {
+      mode: typeof signerMode;
+      holders?: object[];
+      bar?: unknown;
+    };
     signerMode = set.mode;
-    absentBlock = set.block ?? null;
+    holders = set.holders ?? MOCK_HOLDERS;
+    signerBar = set.bar ?? null;
     return HttpResponse.json({ ok: true });
   }),
 
@@ -1070,17 +1077,11 @@ export const edsProjectsHandlers = [
       });
     }
     const c = p.contract;
-    if (signerMode === "absent") {
-      return failure(409, "CONFLICT", "Подписать пока некому.", "erp", {
-        reason: "signer_absent",
-        block: absentBlock,
-      });
-    }
     if (body.kind === "contract" && signerMode !== "one" && body.signer_crm_user_id === undefined) {
       const several = signerMode === "several";
       return failure(409, "CONFLICT", "Подписать вправе несколько человек.", "erp", {
         reason: several ? "signer_choice_required" : "signing_off_system",
-        signers: several ? MOCK_HOLDERS : MOCK_HOLDERS.filter((h) => h.signs_off_system),
+        signers: several ? holders : MOCK_HOLDERS.filter((h) => h.signs_off_system),
       });
     }
     const next =
@@ -1099,6 +1100,8 @@ export const edsProjectsHandlers = [
       visas: "pending" | "collected" | "signed";
       awaiting?: ProjectAwaiting;
       deputy_visas?: ProjectDeputyVisa[];
+      /** SIGN-DEPUTY-3: what the row of the step says besides the route */
+      row?: { held_by?: string; visa_bars_signature?: boolean };
       /** Latin number for the demo PDF (its font draws no Cyrillic) */
       number?: string;
     };
@@ -1124,6 +1127,7 @@ export const edsProjectsHandlers = [
         created_at: p.contract.created_at,
         ...(body.awaiting?.block ? { block: body.awaiting.block } : {}),
         ...(body.awaiting?.signature_bar ? { signature_bar: body.awaiting.signature_bar } : {}),
+        ...body.row,
         deal_number: `ПР-${String(p.year)}-${String(p.id)}`,
         lines: [
           `Contract No. ${number} dated 20.11.2026`,

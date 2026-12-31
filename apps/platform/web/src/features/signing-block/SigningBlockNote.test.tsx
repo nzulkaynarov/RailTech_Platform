@@ -144,4 +144,39 @@ describe("Виза за замещаемого и подпись — разны�
     expect(note).toHaveTextContent("Подписантом можно выбрать: Демо Менеджеров");
     expect(note).not.toHaveTextContent("Другого подписанта");
   });
+
+  it("подпись на бумаге: отказывать нечего; вне системы называются вместе с остальными", () => {
+    show(
+      <SignatureBarNote
+        bar={{
+          ...BAR,
+          refusable: false,
+          off_system_signers: ["Демо Учредителева"],
+          other_signers: [{ id: 5, name: "Демо Менеджеров" }],
+        }}
+      />,
+      "3",
+      {},
+    );
+
+    const note = screen.getByTestId("signature-bar");
+    expect(note).toHaveTextContent("Назвать вас подписантом нельзя");
+    expect(note).not.toHaveTextContent("Откажите");
+    expect(note).not.toHaveTextContent("поставит сам");
+    expect(note).toHaveTextContent("можно выбрать: Демо Менеджеров, Демо Учредителева");
+  });
+
+  it("две визы за других: множественное число", () => {
+    show(
+      <SignatureBarNote
+        bar={{ ...BAR, own_visa_by: [...BAR.own_visa_by, { id: 7, name: "Демо Юристов" }] }}
+      />,
+      "3",
+      {},
+    );
+
+    expect(screen.getByTestId("signature-bar")).toHaveTextContent(
+      "визы поставят сами Демо Бухгалтеров, Демо Юристов",
+    );
+  });
 });
