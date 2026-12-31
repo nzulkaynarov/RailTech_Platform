@@ -1012,7 +1012,9 @@
       "text": "Items missing from the catalogue appear here once they are added to a calculation."
     },
     "archived": "Archived",
-    "archivedCount": "Archived · {{count}}"
+    "archivedCount": "Archived · {{count}}",
+    "partner": "Partner",
+    "anyPartner": "All partners"
   },
   "review": {
     "title": "Card review",
@@ -1061,6 +1063,41 @@
       "price": "Price",
       "valid_until": "Price valid until",
       "other": "Other"
+    },
+    "bulk": {
+      "category": "Set category",
+      "categoryTitle": "Category for cards: {{count}}",
+      "categoryOk": "Set",
+      "publishTitle": "Publish cards: {{count}}",
+      "returnTitle": "Return cards to the partner: {{count}}",
+      "pickFound": "Select all {{count}}",
+      "limit": "This step takes the first {{limit}} of {{count}}.",
+      "noLetters": "Nothing will reach the partners.",
+      "will": {
+        "published": "Will be published: {{count}}",
+        "returned": "Will be returned: {{count}}"
+      },
+      "done": {
+        "category": "Category set: {{count}}",
+        "publish": "Published: {{count}}",
+        "return": "Returned: {{count}}"
+      },
+      "refused": "Refused: {{count}}",
+      "reason": {
+        "product_not_found": "no such card, or it is not available to you",
+        "product_not_on_review": "not under review",
+        "product_incomplete": "not all fields are filled",
+        "product_not_yours": "not your card",
+        "product_status_missing": "status missing in the dictionary",
+        "refused": "not accepted"
+      },
+      "missing": {
+        "name": "no name",
+        "uom": "no unit",
+        "category": "no category",
+        "hs_code": "no product code",
+        "list_price": "no catalog price"
+      }
     }
   },
   "brandPicker": {

@@ -1,6 +1,8 @@
 {% load i18n %}{% translate "Здравствуйте" %}{% if contact_name %}, {{ contact_name }}{% endif %}!
 
-{% blocktranslate with name=product_name %}Карточка «{{ name }}» проверена и опубликована в каталоге.{% endblocktranslate %}
+{% if cards %}{% blocktranslate with n=count %}Карточки проверены и опубликованы в каталоге: {{ n }}.{% endblocktranslate %}
+{% for card in cards %}- {{ card.name }}: {{ card.card_url }}
+{% endfor %}{% else %}{% blocktranslate with name=product_name %}Карточка «{{ name }}» проверена и опубликована в каталоге.{% endblocktranslate %}{% endif %}
 
 {% translate "Открыть в разделе «Мои товары»:" %}
 {{ card_url }}

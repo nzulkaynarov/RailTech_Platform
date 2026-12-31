@@ -114,8 +114,11 @@ def list_queryset(params, user=None):
         )
     if params.get("review") == "waiting":
         # PART-3: очередь проверки партнёров — старые отправки сверху (`catalog.review_queue`).
-        from catalog.review_queue import waiting_queryset
+        from catalog.review_queue import of_partner, waiting_queryset
 
+        partner = str(params.get("partner") or "")
+        if partner.isdigit():
+            queryset = of_partner(queryset, int(partner))
         return waiting_queryset(queryset.select_related("source_supplier"))
     return queryset.order_by(*ordering_terms(params.get("ordering")))
 
@@ -627,7 +630,7 @@ def update_item(product: Product, data: dict, actor=None) -> Product:
     return product
 
 
-def set_published(product: Product, publish: bool, actor) -> Product:
+def set_published(product: Product, publish: bool, actor, *, letters: list | None = None) -> Product:
     """«Опубликовать» / «Снять с публикации» (`catalog/publishing.py`: порог полноты, право `catalog.publish`).
 
     Карточку без владельца (старая, ничья) публикует сотрудник своей компании — владельцем становится своя компания:
@@ -664,7 +667,7 @@ def set_published(product: Product, publish: bool, actor) -> Product:
         if error:
             raise ItemError(error.split(":", 1)[0])
         if had_open_review:
-            _decided(locked, actor, "published")
+            _decided(locked, actor, "published", letters=letters)
     return locked
 
 
@@ -692,8 +695,12 @@ def _partner_mail(product: Product, user) -> tuple[Optional[dict], Optional[dict
     return will, partner_decision_mail.last_letter(product)
 
 
-def _decided(product: Product, actor, decision: str, *, reason: str = "", issues=()) -> None:
-    """Решение очереди проверки: запись журнала и письмо партнёру (после фиксации транзакции)."""
+def _decided(
+    product: Product, actor, decision: str, *, reason: str = "", issues=(), letters: list | None = None
+) -> None:
+    """Решение очереди проверки: запись журнала и письмо партнёру (после фиксации транзакции).
+
+    `letters` — пакет (CATALOG-REVIEW-BATCH-1): карточка складывается в список, одно письмо на всех шлёт вызывающий."""
     from django.db import transaction
 
     from catalog.desk.audit import record
@@ -711,7 +718,9 @@ def _decided(product: Product, actor, decision: str, *, reason: str = "", issues
         },
         detail=product.name,
     )
-    if product.source_supplier_id:
+    if product.source_supplier_id and letters is not None:
+        letters.append(product)
+    elif product.source_supplier_id:
         from portal.services.partner_decision_mail import notify_decision
 
         transaction.on_commit(
@@ -719,7 +728,7 @@ def _decided(product: Product, actor, decision: str, *, reason: str = "", issues
         )
 
 
-def return_item(product_id, data: dict, actor) -> Product:
+def return_item(product_id, data: dict, actor, *, letters: list | None = None) -> Product:
     """«Вернуть партнёру»: общий комментарий и замечания по полям; отказы — `ItemError` (409, 400, 403)."""
     from catalog.review_queue import ReviewError, return_to_partner
 
@@ -734,5 +743,6 @@ def return_item(product_id, data: dict, actor) -> Product:
         "returned",
         reason=decided.reason if decided else "",
         issues=decided.field_issues if decided else (),
+        letters=letters,
     )
     return product

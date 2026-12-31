@@ -1009,7 +1009,9 @@
       "text": "Позиции, которых нет в каталоге, появятся здесь, когда их добавят в расчёт."
     },
     "archived": "В архиве",
-    "archivedCount": "В архиве · {{count}}"
+    "archivedCount": "В архиве · {{count}}",
+    "partner": "Партнёр",
+    "anyPartner": "Все партнёры"
   },
   "review": {
     "title": "Проверка карточки",
@@ -1022,7 +1024,11 @@
     "cantPublish": "Опубликовать нельзя: заполните {{fields}}.",
     "return": "Вернуть партнёру",
     "publishedNoLetter": "Карточка опубликована.",
-    "letter": { "label": "Письмо партнёру", "published": "о публикации", "returned": "о возврате" },
+    "letter": {
+      "label": "Письмо партнёру",
+      "published": "о публикации",
+      "returned": "о возврате"
+    },
     "published": "Карточка опубликована, партнёр получит письмо.",
     "returned": "Карточка возвращена, партнёр получит письмо с причинами.",
     "form": {
@@ -1054,6 +1060,41 @@
       "price": "Цена",
       "valid_until": "Цена действует до",
       "other": "Другое"
+    },
+    "bulk": {
+      "category": "Указать категорию",
+      "categoryTitle": "Категория для карточек: {{count}}",
+      "categoryOk": "Указать",
+      "publishTitle": "Опубликовать карточки: {{count}}",
+      "returnTitle": "Вернуть партнёру карточки: {{count}}",
+      "pickFound": "Выбрать все {{count}}",
+      "limit": "За один раз — первые {{limit}} из {{count}}.",
+      "noLetters": "Партнёрам ничего не уйдёт.",
+      "will": {
+        "published": "Будут опубликованы: {{count}}",
+        "returned": "Будут возвращены: {{count}}"
+      },
+      "done": {
+        "category": "Категория указана: {{count}}",
+        "publish": "Опубликовано: {{count}}",
+        "return": "Возвращено: {{count}}"
+      },
+      "refused": "Не прошли: {{count}}",
+      "reason": {
+        "product_not_found": "карточки нет или она вам недоступна",
+        "product_not_on_review": "не на проверке",
+        "product_incomplete": "заполнено не всё",
+        "product_not_yours": "карточка не ваша",
+        "product_status_missing": "нет статуса в справочнике",
+        "refused": "не принята"
+      },
+      "missing": {
+        "name": "нет названия",
+        "uom": "нет единицы измерения",
+        "category": "нет категории",
+        "hs_code": "нет кода товара",
+        "list_price": "нет цены-витрины"
+      }
     }
   },
   "brandPicker": {

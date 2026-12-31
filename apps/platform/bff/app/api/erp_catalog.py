@@ -66,6 +66,12 @@ from app.schemas_erp_catalog import (
     OfferCreate,
     OfferHistory,
     OfferUpdate,
+    ReviewBulkCategory,
+    ReviewBulkResult,
+    ReviewBulkReturn,
+    ReviewDecisionPreview,
+    ReviewDecisionPreviewIn,
+    ReviewScope,
     SupplierCreate,
     SupplierDetail,
     SupplierPage,
@@ -90,6 +96,9 @@ from app.schemas_erp_catalog import (
     to_offer,
     to_offer_history,
     to_rate_page,
+    to_review_bulk,
+    to_review_preview,
+    to_review_scope,
     to_supplier_detail,
     to_supplier_page,
 )
@@ -210,6 +219,7 @@ async def list_items(
     category_id: Annotated[str | None, Query(pattern=r"^[0-9]+$")] = None,
     proposals: Annotated[str | None, Query(pattern=r"^pending$")] = None,
     review: Annotated[str | None, Query(pattern=r"^(waiting|requests)$")] = None,
+    partner_id: Annotated[str | None, Query(pattern=r"^[0-9]+$")] = None,
     status: Annotated[str | None, Query(pattern=r"^archived$")] = None,
     sort: Annotated[str | None, Query(pattern=ITEM_SORT)] = None,
     page: Page = 1,
@@ -224,6 +234,7 @@ async def list_items(
             category=category_id,
             proposals=proposals,
             review=review,
+            partner=partner_id,
             status=status,
             ordering=sort,
             page=page,
@@ -326,6 +337,74 @@ async def bulk_archive_items(body: ItemBulkIds, authed: Writer) -> ItemBulkResul
 async def bulk_restore_items(body: ItemBulkIds, authed: Writer) -> ItemBulkResult:
     raw = await _erp(authed).data("POST", "catalog/items/bulk-restore/", json=body.sent())
     return to_item_bulk(raw)
+
+
+# Пакет идёт по карточкам с теми же проверками, что и по одной: 500 штук дольше обычного ответа ERP
+BULK_WAIT_SECONDS = 60.0
+
+
+@router.get(
+    "/erp/catalog/review-scope",
+    response_model=ReviewScope,
+    operation_id="getCatalogReviewScope",
+)
+async def get_review_scope(
+    authed: Reader,
+    q: Search = None,
+    partner_id: Annotated[str | None, Query(pattern=r"^[0-9]+$")] = None,
+) -> ReviewScope:
+    raw = await _erp(authed).data(
+        "GET", "catalog/items/review-scope/", params=_params(q=q, partner=partner_id)
+    )
+    scope = to_review_scope(raw)
+    if not allows(authed.access, "erp.stock", "full"):
+        # пакетные действия — записи: без полного раздела `erp.stock` BFF их всё равно не пропустит
+        scope = scope.model_copy(update={"can_edit": False, "can_publish": False})
+    return scope
+
+
+async def _bulk(authed: Authed, action: str, body: dict[str, Any]) -> Any:
+    return await _erp(authed).data(
+        "POST", f"catalog/items/{action}/", json=body, wait_seconds=BULK_WAIT_SECONDS
+    )
+
+
+@router.post(
+    "/erp/catalog/items/bulk-category",
+    response_model=ReviewBulkResult,
+    operation_id="bulkCategoryCatalogItems",
+)
+async def bulk_category_items(body: ReviewBulkCategory, authed: Writer) -> ReviewBulkResult:
+    return to_review_bulk(await _bulk(authed, "bulk-category", body.sent()))
+
+
+@router.post(
+    "/erp/catalog/items/bulk-publish",
+    response_model=ReviewBulkResult,
+    operation_id="bulkPublishCatalogItems",
+)
+async def bulk_publish_items(body: ItemBulkIds, authed: Writer) -> ReviewBulkResult:
+    return to_review_bulk(await _bulk(authed, "bulk-publish", body.sent()))
+
+
+@router.post(
+    "/erp/catalog/items/bulk-return",
+    response_model=ReviewBulkResult,
+    operation_id="bulkReturnCatalogItems",
+)
+async def bulk_return_items(body: ReviewBulkReturn, authed: Writer) -> ReviewBulkResult:
+    return to_review_bulk(await _bulk(authed, "bulk-return", body.sent()))
+
+
+@router.post(
+    "/erp/catalog/items/bulk-decision-preview",
+    response_model=ReviewDecisionPreview,
+    operation_id="previewCatalogReviewDecision",
+)
+async def preview_review_decision(
+    body: ReviewDecisionPreviewIn, authed: Writer
+) -> ReviewDecisionPreview:
+    return to_review_preview(await _bulk(authed, "bulk-decision-preview", body.sent()))
 
 
 @router.post(

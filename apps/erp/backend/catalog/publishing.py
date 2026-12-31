@@ -41,6 +41,13 @@ def can_manage(user, product, *, permission: str = "catalog.manage") -> bool:
     return member_has_permission(user, owner_id, permission)
 
 
+def holds(user, permission: str) -> bool:
+    """Право каталога у сотрудника вообще (без привязки к карточке) — по нему экран показывает пакетные действия."""
+    from accounts.services.permissions import staff_has_permission
+
+    return bool(getattr(user, "is_superuser", False)) or staff_has_permission(user, permission)
+
+
 @transaction.atomic
 def publish_product(product, actor) -> tuple[object | None, str | None]:
     """Опубликовать одну карточку. Возвращает `(product, error_code)`."""

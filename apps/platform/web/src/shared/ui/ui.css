@@ -1255,3 +1255,12 @@ ul > li.pf-align-end {
 .pf-field-refusals .ant-form-item-explain {
   padding-bottom: 0.5em;
 }
+
+/* Список с переносом: длинный прокручивается внутри окна или сообщения (отказы и получатели пакета) */
+.pf-scroll-list {
+  max-height: 15rem;
+  margin: 0;
+  padding-left: 1rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

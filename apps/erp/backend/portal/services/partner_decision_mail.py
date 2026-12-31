@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 MODULE = "my_products"
 PUBLISHED_TEMPLATE = "partner_card_published"
 RETURNED_TEMPLATE = "partner_card_returned"
+TEMPLATES = {"published": PUBLISHED_TEMPLATE, "returned": RETURNED_TEMPLATE}
 JOURNAL_ENTITY = "product_review"
 JOURNAL_CODE = f"admin.{JOURNAL_ENTITY}.letter_sent"
 
@@ -46,8 +47,12 @@ ISSUE_LABELS = {
 assert set(ISSUE_LABELS) == set(ISSUE_FIELDS)  # новое поле замечания без подписи письма не проходит импорт
 
 
+def list_url() -> str:
+    return f"{getattr(settings, 'CABINET_URL', 'http://cabinet.localhost').rstrip('/')}/my-products"
+
+
 def card_url(product_id: int) -> str:
-    return f"{getattr(settings, 'CABINET_URL', 'http://cabinet.localhost').rstrip('/')}/my-products?card={product_id}"
+    return f"{list_url()}?card={product_id}"
 
 
 def recipients(company) -> list[Contact]:
@@ -58,6 +63,25 @@ def recipients(company) -> list[Contact]:
     return list(
         Contact.objects.filter(active_contact_q(), company=company, can_act=True).exclude(email="").order_by("id")
     )
+
+
+def _mail(template: str, contact: Contact, context: dict, reply_to: str | None) -> bool | None:
+    """Одно письмо контакту; `True` — ушло в очередь, `False` — сбой записан в журнале почты, `None` — не передано."""
+    try:
+        log = send_templated_email(
+            template,
+            context=context,
+            to=[contact.email.strip().lower()],
+            channel="transactional",
+            language=contact.language,
+            reply_to=[reply_to] if reply_to else None,
+            fail_silently=True,
+        )
+    except Exception:  # noqa: BLE001 — решение уже принято; письмо не должно его ломать
+        logger.exception("Partner decision mail failed: template=%s contact=%s", template, contact.pk)
+        return None
+    # fail_silently: сбой виден только в журнале почты
+    return getattr(log, "status", None) != EmailLog.STATUS_FAILED
 
 
 def notify_decision(product, decision: str, *, reason: str = "", issues=(), actor=None) -> int:
@@ -79,25 +103,60 @@ def notify_decision(product, decision: str, *, reason: str = "", issues=(), acto
         if decision == "returned":
             context["reason"] = reason_text(reason, contact.language)
             context["issues"] = [{"label": ISSUE_LABELS[item["field"]], "comment": item["comment"]} for item in issues]
-        try:
-            log = send_templated_email(
-                template,
-                context=context,
-                to=[contact.email.strip().lower()],
-                channel="transactional",
-                language=contact.language,
-                reply_to=[reply_to] if reply_to else None,
-                fail_silently=True,
-            )
-            sent += 1
-            if (
-                getattr(log, "status", None) != EmailLog.STATUS_FAILED
-            ):  # fail_silently: сбой виден только в журнале почты
-                told.append(contact.name or contact.email)
-        except Exception:  # noqa: BLE001 — решение уже принято; письмо не должно его ломать
-            logger.exception("Partner decision mail failed: product=%s contact=%s", product.pk, contact.pk)
+        delivered = _mail(template, contact, context, reply_to)
+        if delivered is None:
+            continue
+        sent += 1
+        if delivered:
+            told.append(contact.name or contact.email)
     if told:
         _journal(product, decision, told, actor)
+    return sent
+
+
+def batch_context(cards) -> dict:
+    """Имя и ссылка письма о решении: одна карточка — как по одной; несколько — список (`cards`, `count`).
+
+    `product_name` и `card_url` есть всегда: сохранённый в редакторе шаблон знает только их."""
+    if len(cards) == 1:
+        return {"product_name": cards[0].name, "card_url": card_url(cards[0].pk)}
+    return {
+        "product_name": "», «".join(card.name for card in cards),
+        "card_url": list_url(),
+        "count": len(cards),
+        "cards": [{"name": card.name, "card_url": card_url(card.pk)} for card in cards],
+    }
+
+
+def notify_decisions(products, decision: str, *, reason: str = "", actor=None) -> int:
+    """CATALOG-REVIEW-BATCH-1: одно письмо на партнёра и контакт о пакете решений; в журнале — у каждой карточки."""
+    template = TEMPLATES[decision]
+    by_partner: dict[int, list] = {}
+    for product in products:
+        if product.source_supplier_id:
+            by_partner.setdefault(product.source_supplier_id, []).append(product)
+    sent = 0
+    for cards in by_partner.values():
+        company = cards[0].source_supplier
+        reply_to = responsible_manager_email(company.pk, actor)
+        told: list[str] = []
+        for contact in recipients(company):
+            context = {
+                "contact_name": contact.name,
+                "company_name": company.name,
+                **batch_context(cards),
+            }
+            if decision == "returned":
+                context["reason"] = reason
+            delivered = _mail(template, contact, context, reply_to)
+            if delivered is None:
+                continue
+            sent += 1
+            if delivered:
+                told.append(contact.name or contact.email)
+        if told:
+            for card in cards:
+                _journal(card, decision, told, actor)
     return sent
 
 

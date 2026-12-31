@@ -752,6 +752,21 @@ def describe_partner_card_published(product) -> dict:
     return _build("partner_card_published", title, letters=letters)
 
 
+def describe_partner_cards(cards, decision: str) -> dict:
+    """Решение по нескольким карточкам одного партнёра: одно письмо тем же контактам, что выберет `notify_decisions`."""
+    from notifications.emails import rendered_subject
+
+    from . import partner_decision_mail as mail
+
+    company = cards[0].source_supplier
+    template = mail.TEMPLATES[decision]
+    letters = [(c.email.strip().lower(), c.name) for c in mail.recipients(company)]
+    with translation.override("ru"):
+        context = {"contact_name": "", "company_name": company.name, **mail.batch_context(cards)}
+        title = rendered_subject(template, context)
+    return _build(template, title, letters=letters)
+
+
 def describe_renew_by_agreement(contract) -> Optional[dict]:
     """«Продлить по соглашению»: уведомление «Договор продлён» с новой датой окончания (тот же расчёт срока, что у действия)."""
     from django.utils import timezone

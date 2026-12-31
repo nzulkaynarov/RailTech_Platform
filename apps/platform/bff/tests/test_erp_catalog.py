@@ -156,6 +156,7 @@ def body_of(route: respx.Route) -> Any:
 
 READS = (
     ("GET", "/erp/catalog/lookups"),
+    ("GET", "/erp/catalog/review-scope"),
     ("GET", "/erp/catalog/items"),
     ("GET", "/erp/catalog/items/4"),
     ("GET", "/erp/catalog/suppliers"),
@@ -193,6 +194,10 @@ WRITES = (
     ("DELETE", "/erp/catalog/items/4"),
     ("POST", "/erp/catalog/items/bulk-archive"),
     ("POST", "/erp/catalog/items/bulk-restore"),
+    ("POST", "/erp/catalog/items/bulk-category"),
+    ("POST", "/erp/catalog/items/bulk-publish"),
+    ("POST", "/erp/catalog/items/bulk-return"),
+    ("POST", "/erp/catalog/items/bulk-decision-preview"),
 )
 
 
@@ -1334,3 +1339,103 @@ def test_an_archived_card_refusal_says_what_to_do_next() -> None:
         assert (refused.body.details or {})["fields"] == ["product_id"]
         assert (refused.body.details or {})["reason"] == "product_archived"
         assert "Верните её из архива" in refused.body.message
+
+
+async def test_review_batches_go_to_erp_and_keep_every_refusal(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    router = mock(be)
+    report = {
+        "done": [4],
+        "skipped": [
+            {
+                "product_id": 5,
+                "name": "Болт",
+                "error": "PRODUCT_INCOMPLETE",
+                "missing": ["category"],
+            },
+            {"product_id": 6, "name": None, "error": "SOMETHING_NEW", "missing": []},
+        ],
+    }
+    cases = (
+        ("bulk-category", {"ids": ["4", "5", "6"], "category_id": "3"}, {"category_id": 3}),
+        ("bulk-publish", {"ids": ["4", "5", "6"]}, {}),
+        ("bulk-return", {"ids": ["4", "5", "6"], "reason": " Фото "}, {"reason": "Фото"}),
+    )
+    for action, body, extra in cases:
+        route = router.post(f"{API}/catalog/items/{action}/").mock(
+            return_value=httpx.Response(200, json=report)
+        )
+        done = await call(web, "POST", f"/erp/catalog/items/{action}", body)
+        assert done.status_code == 200, done.text
+        check(done, f"/erp/catalog/items/{action}", "post")
+        assert body_of(route) == {"ids": [4, 5, 6], **extra}
+        assert done.json()["done"] == ["4"]
+        assert [(r["product_id"], r["error"], r["missing"]) for r in done.json()["skipped"]] == [
+            ("5", "product_incomplete", ["category"]),
+            ("6", "refused", []),
+        ]
+    many = {"ids": [str(n) for n in range(1, 502)]}
+    assert (await call(web, "POST", "/erp/catalog/items/bulk-publish", many)).status_code == 422
+    no_reason = {"ids": ["4"], "reason": ""}
+    assert (await call(web, "POST", "/erp/catalog/items/bulk-return", no_reason)).status_code == 422
+
+
+async def test_review_scope_and_preview_answer_by_the_contract(
+    web: Web, be: Any, check: ContractChecker
+) -> None:
+    await web.login(["SUPPLY"])
+    router = mock(be)
+    scope = router.get(f"{API}/catalog/items/review-scope/").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "partners": [{"id": 9, "name": "Завод Север", "count": 2}],
+                "ids": [4, 5],
+                "can_edit": True,
+                "can_publish": False,
+            },
+        )
+    )
+    got = await call(web, "GET", "/erp/catalog/review-scope?partner_id=9")
+    check(got, "/erp/catalog/review-scope", "get")
+    assert scope.calls.last.request.url.params["partner"] == "9"
+    assert got.json() == {
+        "partners": [{"id": "9", "name": "Завод Север", "count": 2}],
+        "ids": ["4", "5"],
+        "can_edit": True,
+        "can_publish": False,
+    }
+    receives = {
+        "code": "partner_card_published",
+        "title": "Опубликованы карточки: 2",
+        "attachment_pdf": False,
+        "recipients": [{"name": "Контакт", "address": "a@plant.example", "channels": ["email"]}],
+        "reaches_nobody": False,
+        "unreachable": [],
+    }
+    router.post(f"{API}/catalog/items/bulk-decision-preview/").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "count": 2,
+                "partners": [
+                    {
+                        "partner": {"id": 9, "name": "Завод Север"},
+                        "count": 2,
+                        "client_receives": receives,
+                    }
+                ],
+            },
+        )
+    )
+    preview = await call(
+        web,
+        "POST",
+        "/erp/catalog/items/bulk-decision-preview",
+        {"ids": ["4", "5"], "decision": "published"},
+    )
+    assert preview.status_code == 200, preview.text
+    check(preview, "/erp/catalog/items/bulk-decision-preview", "post")
+    assert preview.json()["partners"][0]["client_receives"]["title"] == "Опубликованы карточки: 2"

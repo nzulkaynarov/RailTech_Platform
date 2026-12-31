@@ -120,8 +120,8 @@ _LETTER_NAMES = {
         "request_number buyer_name deal_title deal_url assigned client_manager entered_by by_colleague by_assistant "
         "target"
     ),
-    "partner_card_published": _names("product_name name card_url"),
-    "partner_card_returned": _names("product_name name card_url reason"),
+    "partner_card_published": _names("product_name name card_url count"),
+    "partner_card_returned": _names("product_name name card_url reason count"),
     "partner_document_sent": _names("kind buyer_name platform number total expected_date public_link"),
     "payment_received": _names(
         "invoice_number deal_title buyer_name amount paid_total total is_fully_paid opens_invoice open_url"
@@ -141,7 +141,8 @@ _LETTER_NAMES = {
 }
 #: Lists of rows: only the listed plain fields of each row.
 _LETTER_ROWS = {
-    "partner_card_returned": {"issues": _names("label comment")},
+    "partner_card_published": {"cards": _names("name card_url")},
+    "partner_card_returned": {"issues": _names("label comment"), "cards": _names("name card_url")},
     "price_request": {"lines": _names("name article quantity unit")},
     "supplier_order": {"lines": _names("name article quantity unit unit_price")},
 }
