@@ -773,8 +773,7 @@ class ReviewBulkResult(Out):
     skipped: list[ReviewBulkSkipped]
 
 
-def to_review_bulk(raw: Any) -> ReviewBulkResult:
-    data = _mapping(raw)
+def _review_skipped(data: Any) -> list[ReviewBulkSkipped]:
     known = get_args(ReviewBulkSkipped.model_fields["error"].annotation)
     rows = []
     for row in data.get("skipped") or []:
@@ -788,7 +787,14 @@ def to_review_bulk(raw: Any) -> ReviewBulkResult:
                 missing=[str(code) for code in row.get("missing") or []],
             )
         )
-    return ReviewBulkResult(done=[ident(i) for i in data.get("done") or []], skipped=rows)
+    return rows
+
+
+def to_review_bulk(raw: Any) -> ReviewBulkResult:
+    data = _mapping(raw)
+    return ReviewBulkResult(
+        done=[ident(i) for i in data.get("done") or []], skipped=_review_skipped(data)
+    )
 
 
 class ReviewDecisionNotice(Out):
@@ -800,6 +806,7 @@ class ReviewDecisionNotice(Out):
 class ReviewDecisionPreview(Out):
     count: int
     partners: list[ReviewDecisionNotice]
+    skipped: list[ReviewBulkSkipped]
 
 
 def to_review_preview(raw: Any) -> ReviewDecisionPreview:
@@ -816,6 +823,7 @@ def to_review_preview(raw: Any) -> ReviewDecisionPreview:
             )
             for row in data.get("partners") or []
         ],
+        skipped=_review_skipped(data),
     )
 
 

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { readCompanyMock } from "../../../mocks/fixtures/company";
@@ -54,7 +54,7 @@ describe("Очередь проверки: пачкой", () => {
     });
   });
 
-  it("категория: выбирается из справочника и пишется всем выбранным, выбор остаётся", async () => {
+  it("категория: пишется только ждущим проверки, остальные названы с причиной, выбор остаётся", async () => {
     let sent: unknown = null;
     server.use(
       http.post("*/erp/catalog/items/bulk-category", async ({ request }) => {
@@ -68,15 +68,19 @@ describe("Очередь проверки: пачкой", () => {
     const modal = await findModal("Категория для карточек: 3");
     const ok = within(modal).getByRole("button", { name: "Указать" });
     expect(ok).toBeDisabled();
-    const category = readCompanyMock().categories.at(-1);
+    const category = readCompanyMock().categories.at(1);
     await chooseOption(
       within(modal).getByRole("combobox", { name: "Категория" }),
       category?.name ?? "",
     );
     fireEvent.click(ok);
-    expect(await screen.findByText("Категория указана: 3")).toBeVisible();
+    const published = readErpCatalog().items.find((i) => i.id === "8")?.categoryId;
+    expect(await screen.findByText("Категория указана: 2 · Не прошли: 1")).toBeVisible();
+    expect(screen.getByText(/— не на проверке$/)).toBeVisible();
     expect(sent).toMatchObject({ category_id: category?.id });
     expect(readErpCatalog().items.find((i) => i.id === "6")?.categoryId).toBe(category?.id);
+    expect(readErpCatalog().items.find((i) => i.id === "8")?.categoryId).toBe(published);
+    expect(published).not.toBe(category?.id);
     expect(within(await bar()).getByText("Выбрано: 3")).toBeVisible();
   });
 
@@ -86,6 +90,9 @@ describe("Очередь проверки: пачкой", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Опубликовать" }));
     const modal = await findModal("Опубликовать карточки: 3");
     expect(await within(modal).findByText("Будут опубликованы: 1")).toBeInTheDocument();
+    expect(within(modal).getByText("Не пройдут: 2")).toBeInTheDocument();
+    expect(within(modal).getByText("нет кода товара — 1")).toBeInTheDocument();
+    expect(within(modal).getByText("не на проверке — 1")).toBeInTheDocument();
     expect(within(modal).getByTestId("client-receives")).toHaveTextContent(
       "Партнёру уйдёт: «Карточка «Шайба пружинная 20» опубликована» — Отдел продаж (письмо).",
     );
@@ -132,7 +139,7 @@ describe("Очередь проверки: пачкой", () => {
     let sent: { ids: string[] } = { ids: [] };
     server.use(
       http.post("*/erp/catalog/items/bulk-decision-preview", () =>
-        HttpResponse.json({ count: 500, partners: [] }),
+        HttpResponse.json({ count: 500, partners: [], skipped: [] }),
       ),
       http.post("*/erp/catalog/items/bulk-publish", async ({ request }) => {
         sent = (await request.clone().json()) as { ids: string[] };
@@ -151,6 +158,72 @@ describe("Очередь проверки: пачкой", () => {
     expect(await screen.findByText("Опубликовано: 500")).toBeVisible();
     expect(sent.ids).toHaveLength(500);
     expect(within(await bar()).getByText("Выбрано: 13")).toBeVisible();
+  });
+
+  it("пока не сказано, что уйдёт партнёру, и после отказа в этом ответе отправить нельзя", async () => {
+    server.use(
+      http.post("*/erp/catalog/items/bulk-decision-preview", async ({ request }) => {
+        const { decision } = (await request.json()) as { decision: string };
+        if (decision === "published") await delay("infinite");
+        return HttpResponse.json({ code: "internal" }, { status: 500 });
+      }),
+    );
+    await openQueue();
+    const panel = await pickAllOnPage();
+    fireEvent.click(within(panel).getByRole("button", { name: "Опубликовать" }));
+    const publish = await findModal("Опубликовать карточки: 3");
+    expect(within(publish).getByRole("button", { name: "Опубликовать" })).toBeDisabled();
+    fireEvent.click(within(publish).getByRole("button", { name: "Отмена" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Вернуть партнёру" }));
+    const back = await findModal("Вернуть партнёру карточки: 3");
+    fireEvent.change(within(back).getByLabelText("Общий комментарий"), {
+      target: { value: "Нет фото" },
+    });
+    await within(back).findByRole("alert");
+    expect(within(back).getByRole("button", { name: "Вернуть" })).toBeDisabled();
+  });
+
+  it("двойное нажатие — один пакет", async () => {
+    let calls = 0;
+    server.use(
+      http.post("*/erp/catalog/items/bulk-publish", () => {
+        calls += 1;
+        return undefined;
+      }),
+    );
+    await openQueue();
+    const panel = await pickAllOnPage();
+    fireEvent.click(within(panel).getByRole("button", { name: "Опубликовать" }));
+    const modal = await findModal("Опубликовать карточки: 3");
+    await within(modal).findByText("Будут опубликованы: 1");
+    const ok = within(modal).getByRole("button", { name: "Опубликовать" });
+    fireEvent.click(ok);
+    fireEvent.click(ok);
+    expect(await screen.findByText(/Опубликовано: 1/)).toBeVisible();
+    expect(calls).toBe(1);
+  });
+
+  it("фильтры, скрытые в очереди, не действуют: в списке то же, что берёт «Выбрать все»", async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(
+      http.get("*/erp/catalog/items", ({ request }) => {
+        asked.push(new URL(request.url).searchParams);
+        return undefined;
+      }),
+    );
+    signIn("supply@demo.example");
+    renderAt("/erp/catalog");
+    const category = readCompanyMock().categories.at(-1);
+    await chooseOption(
+      await screen.findByRole("combobox", { name: "Категория" }),
+      category?.name ?? "",
+    );
+    await chooseOption(screen.getByRole("combobox", { name: "Вид списка" }), "Ждут проверки · 3");
+    const panel = await pickAllOnPage();
+    expect(within(panel).getByText("Выбрано: 3")).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: /Выбрать все \d/ })).toBeNull();
+    const last = asked.filter((p) => p.get("review") === "waiting" && p.get("page_size") !== "1");
+    expect(last.at(-1)?.has("category_id")).toBe(false);
   });
 
   it("кнопки — по ответу сервера: без права публиковать остаётся только категория", async () => {

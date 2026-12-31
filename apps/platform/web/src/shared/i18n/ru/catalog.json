@@ -1069,6 +1069,7 @@
       "returnTitle": "Вернуть партнёру карточки: {{count}}",
       "pickFound": "Выбрать все {{count}}",
       "limit": "За один раз — первые {{limit}} из {{count}}.",
+      "wontPass": "Не пройдут: {{count}}",
       "noLetters": "Партнёрам ничего не уйдёт.",
       "will": {
         "published": "Будут опубликованы: {{count}}",

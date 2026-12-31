@@ -65711,6 +65711,26 @@ export const getPreviewCatalogReviewDecisionResponseMock = (
       },
     }),
   ),
+  skipped: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      product_id: faker.helpers.fromRegExp("^[0-9]+$"),
+      name: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      error: faker.helpers.arrayElement([
+        "product_not_found",
+        "product_not_on_review",
+        "product_incomplete",
+        "product_not_yours",
+        "product_status_missing",
+        "refused",
+      ] as const),
+      missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+    }),
+  ),
   ...overrideResponse,
 });
 

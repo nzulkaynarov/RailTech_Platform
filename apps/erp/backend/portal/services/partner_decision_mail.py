@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 
 from django.conf import settings
+from django.utils.text import Truncator
 from django.utils.translation import gettext_lazy as _
 from parties.models import Contact, active_contact_q
 from portal.services.access import company_access
@@ -27,6 +28,8 @@ MODULE = "my_products"
 PUBLISHED_TEMPLATE = "partner_card_published"
 RETURNED_TEMPLATE = "partner_card_returned"
 TEMPLATES = {"published": PUBLISHED_TEMPLATE, "returned": RETURNED_TEMPLATE}
+#: Имя карточки в теме письма о пакете: вместе с «(+N)» и словами шаблона тема укладывается в 255 знаков.
+SUBJECT_NAME_LIMIT = 80
 JOURNAL_ENTITY = "product_review"
 JOURNAL_CODE = f"admin.{JOURNAL_ENTITY}.letter_sent"
 
@@ -117,11 +120,12 @@ def notify_decision(product, decision: str, *, reason: str = "", issues=(), acto
 def batch_context(cards) -> dict:
     """Имя и ссылка письма о решении: одна карточка — как по одной; несколько — список (`cards`, `count`).
 
-    `product_name` и `card_url` есть всегда: сохранённый в редакторе шаблон знает только их."""
+    `product_name` и `card_url` есть всегда: сохранённый в редакторе шаблон знает только их. Для нескольких карточек имя —
+    первая и число остальных: тема письма не растёт с размером пакета."""
     if len(cards) == 1:
         return {"product_name": cards[0].name, "card_url": card_url(cards[0].pk)}
     return {
-        "product_name": "», «".join(card.name for card in cards),
+        "product_name": f"{Truncator(cards[0].name).chars(SUBJECT_NAME_LIMIT)} (+{len(cards) - 1})",
         "card_url": list_url(),
         "count": len(cards),
         "cards": [{"name": card.name, "card_url": card_url(card.pk)} for card in cards],

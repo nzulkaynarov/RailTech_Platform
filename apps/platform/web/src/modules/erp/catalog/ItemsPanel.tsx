@@ -145,20 +145,24 @@ export function ItemsPanel() {
   // ADR-0027: «Новые из заявок» — черновики из строк расчёта и КП, самые спрашиваемые сверху
   const requests = view === "requests";
   const requestsColumns = useRequestsColumns();
+  // Фильтры строятся в одном месте: очередь проверки берёт только видимые в ней (поиск и партнёр), и список, и
+  // «Выбрать все N» получают одно и то же — пакет не трогает того, чего человек не видит
+  const queueFilters = { ...(q ? { q } : {}), ...(partner ? { partner_id: partner } : {}) };
+  const listFilters = waiting
+    ? queueFilters
+    : {
+        ...(q ? { q } : {}),
+        ...(kind ? { kind } : {}),
+        ...(category ? { category_id: category } : {}),
+        ...(pending ? { proposals: "pending" as const } : {}),
+      };
   // Очередь проверки пачками: что можно делать и все id под фильтры отвечает сервер
-  const scope = useGetCatalogReviewScope(
-    { ...(q ? { q } : {}), ...(partner ? { partner_id: partner } : {}) },
-    { query: { enabled: waiting } },
-  );
+  const scope = useGetCatalogReviewScope(queueFilters, { query: { enabled: waiting } });
   const canBatch = waiting && (scope.data?.can_edit === true || scope.data?.can_publish === true);
   const canPick = (plain || canBatch) && canEdit(staff, "erp.stock");
   const query = useListCatalogItems({
-    ...(q ? { q } : {}),
-    ...(kind ? { kind } : {}),
-    ...(category ? { category_id: category } : {}),
-    ...(pending ? { proposals: "pending" as const } : {}),
+    ...listFilters,
     ...(view === "waiting" || view === "requests" ? { review: view } : {}),
-    ...(waiting && partner ? { partner_id: partner } : {}),
     ...(archived ? { status: "archived" as const } : {}),
     ...(sort && plain ? { sort } : {}),
     page,

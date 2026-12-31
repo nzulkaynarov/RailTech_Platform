@@ -39182,10 +39182,14 @@ components:
     CatalogReviewDecisionPreview:
       type: object
       additionalProperties: false
-      required: [count, partners]
+      required: [count, partners, skipped]
       properties:
         count: {type: integer, minimum: 0, description: 'Сколько из выбранных примет решение'}
         partners: {type: array, items: {$ref: '#/components/schemas/CatalogReviewDecisionNotice'}}
+        skipped:
+          type: array
+          description: 'Кто из выбранных не пройдёт решение и почему'
+          items: {$ref: '#/components/schemas/CatalogReviewBulkSkipped'}
     CatalogItemMerge:
       type: object
       additionalProperties: false

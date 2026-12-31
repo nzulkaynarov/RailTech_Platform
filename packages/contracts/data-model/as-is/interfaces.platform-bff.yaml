@@ -8985,7 +8985,7 @@ schemas:
       "ids": {"items": {"max_length": 12, "pattern": "^[0-9]+$", "type": "string"}, "required": true, "type": "array"}
       "reason": {"max_length": 2000, "min_length": 1, "required": true, "type": "string"}
   "CatalogReviewBulkSkipped":
-    used_by: {"request": [], "response": ["bulkCategoryCatalogItems", "bulkPublishCatalogItems", "bulkReturnCatalogItems"]}
+    used_by: {"request": [], "response": ["bulkCategoryCatalogItems", "bulkPublishCatalogItems", "bulkReturnCatalogItems", "previewCatalogReviewDecision"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "product_id": {"ref": "CompanyItemRef", "required": true}
@@ -9017,6 +9017,7 @@ schemas:
     properties:
       "count": {"description": "Сколько из выбранных примет решение", "minimum": 0, "required": true, "type": "integer"}
       "partners": {"items": {"ref": "CatalogReviewDecisionNotice"}, "required": true, "type": "array"}
+      "skipped": {"description": "Кто из выбранных не пройдёт решение и почему", "items": {"ref": "CatalogReviewBulkSkipped"}, "required": true, "type": "array"}
   "CatalogItemMerge":
     used_by: {"request": ["mergeCatalogItem"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}

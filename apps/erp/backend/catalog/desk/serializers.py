@@ -649,6 +649,7 @@ class DeskDecisionNotice(serializers.Serializer):
 class DeskDecisionPreview(serializers.Serializer):
     count = serializers.IntegerField()
     partners = DeskDecisionNotice(many=True)
+    skipped = DeskReviewSkipped(many=True, help_text="Кто не пройдёт решение и почему.")
 
 
 class DeskBulkOut(serializers.Serializer):

@@ -50,4 +50,29 @@ test.describe("Каталог: очередь проверки пачками", 
       await expect(page.getByText("Возвращено: 1 · Не прошли: 1")).toBeVisible();
     });
   }
+
+  for (const width of [1280, 390]) {
+    test(`на ${String(width)}: вся очередь — предел за раз и письма двум партнёрам`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        window.localStorage.setItem("rt-pf-mock-review-crowd", "on");
+      });
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
+      await loginAndWait(page, "supply@demo.example");
+      await spaGoto(page, "/erp/catalog?review=waiting");
+      await page.getByRole("checkbox", { name: "Выбрать все на странице" }).check();
+      const bar = page.getByRole("region", { name: "Выбранные позиции" });
+      await bar.getByRole("button", { name: "Выбрать все 513" }).click();
+      await expect(bar.getByText("За один раз — первые 500 из 513.")).toBeVisible();
+      await expectNoViolations(page, `limit ${String(width)}`);
+      await settledScreenshot(page, "catalog-review-limit");
+
+      await bar.getByRole("button", { name: "Опубликовать" }).click();
+      const publish = page.getByRole("dialog", { name: "Опубликовать карточки: 500" });
+      await expect(publish.getByText(/Партнёру уйдёт/)).toHaveCount(2);
+      await expectNoViolations(page, `partners ${String(width)}`);
+      await settledScreenshot(page, "catalog-review-partners");
+    });
+  }
 });

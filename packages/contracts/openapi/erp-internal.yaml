@@ -34743,9 +34743,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DeskDecisionNotice'
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeskReviewSkipped'
+          description: Кто не пройдёт решение и почему.
       required:
       - count
       - partners
+      - skipped
     DeskDecisionPreviewInRequest:
       type: object
       properties:

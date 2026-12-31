@@ -812,6 +812,8 @@ tr > td.pf-col-num {
 .pf-selection-actions {
   display: flex;
   flex-wrap: wrap;
+  /* подпись рядом с кнопками стоит по их середине, а не по верху */
+  align-items: center;
   gap: 8px;
   margin-right: auto;
 }
@@ -1277,4 +1279,13 @@ h4.pf-ctpl-head {
 /* Its own button and the next step of the contract are two different things: a block's space between them. */
 .pf-ctpl-terms {
   padding-bottom: 1rem;
+}
+/* Что будет от действия: короткие строки и списки под ними с одним шагом, без полей абзацев */
+.pf-outcome-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.pf-outcome-preview p {
+  margin: 0;
 }

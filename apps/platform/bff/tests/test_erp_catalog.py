@@ -1427,6 +1427,14 @@ async def test_review_scope_and_preview_answer_by_the_contract(
                         "client_receives": receives,
                     }
                 ],
+                "skipped": [
+                    {
+                        "product_id": 6,
+                        "name": "Кружка",
+                        "error": "PRODUCT_INCOMPLETE",
+                        "missing": ["category"],
+                    }
+                ],
             },
         )
     )
@@ -1439,3 +1447,11 @@ async def test_review_scope_and_preview_answer_by_the_contract(
     assert preview.status_code == 200, preview.text
     check(preview, "/erp/catalog/items/bulk-decision-preview", "post")
     assert preview.json()["partners"][0]["client_receives"]["title"] == "Опубликованы карточки: 2"
+    assert preview.json()["skipped"] == [
+        {
+            "product_id": "6",
+            "name": "Кружка",
+            "error": "product_incomplete",
+            "missing": ["category"],
+        }
+    ]

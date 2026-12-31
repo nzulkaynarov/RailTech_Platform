@@ -171,6 +171,23 @@ const ofPartner = (item: MockItem, partner: string | null) =>
   reviewOf(item)?.partner?.id === partner;
 
 /** CATALOG-REVIEW-BATCH-1: очередь проверки, старые отправки сверху. */
+/** Снимки пакетных действий: очередь в две сотни страниц от двух партнёров — по флагу в хранилище браузера. */
+function crowdQueue() {
+  if (window.localStorage.getItem("rt-pf-mock-review-crowd") === null) return;
+  const state = readErpCatalog();
+  const sample = state.items.find((i) => i.id === "7");
+  if (!sample || state.items.some((i) => i.id === "1000")) return;
+  for (let n = 0; n < 510; n += 1) {
+    state.items.push({
+      ...sample,
+      id: String(1000 + n),
+      sku: `T-${String(n)}`,
+      name: `Кружка эмалированная ${String(n)}`,
+      sourceSupplierId: n % 3 === 0 ? "1" : "2",
+    });
+  }
+}
+
 const waitingItems = () =>
   readErpCatalog()
     .items.filter((i) => i.status !== "ARCHIVED" && reviewOf(i) !== null)
@@ -184,12 +201,16 @@ function skippedRow(id: string, item: MockItem | undefined, error: string, missi
 
 /** Что получит каждый партнёр от пакетного решения (как ERP): один заголовок письма на партнёра. */
 function decisionPreview(ids: string[], decision: "published" | "returned") {
-  const ready = readErpCatalog().items.filter(
-    (i) =>
-      ids.includes(i.id) &&
-      i.status === "REVIEW" &&
-      (decision === "returned" || missingOf(i).length === 0),
-  );
+  const ready: MockItem[] = [];
+  const skipped: ReturnType<typeof skippedRow>[] = [];
+  for (const id of ids) {
+    const item = readErpCatalog().items.find((i) => i.id === id && i.status !== "ARCHIVED");
+    if (!item) skipped.push(skippedRow(id, undefined, "product_not_found"));
+    else if (item.status !== "REVIEW") skipped.push(skippedRow(id, item, "product_not_on_review"));
+    else if (decision === "published" && missingOf(item).length > 0)
+      skipped.push(skippedRow(id, item, "product_incomplete", missingOf(item)));
+    else ready.push(item);
+  }
   const partners = new Map<
     string,
     { partner: { id: string; name: string }; count: number; first: string }
@@ -203,6 +224,7 @@ function decisionPreview(ids: string[], decision: "published" | "returned") {
   }
   const reachesNobody = window.localStorage.getItem("rt-pf-mock-no-partner-contacts") !== null;
   return {
+    skipped,
     count: ready.length,
     partners: [...partners.values()].map(({ partner, count, first }) => ({
       partner,
@@ -664,6 +686,7 @@ export const erpCatalogHandlers = [
 
   // --- позиции
   http.get("*/erp/catalog/items", ({ request }) => {
+    crowdQueue();
     const who = guard("read");
     if (isResponse(who)) return who;
     const params = new URL(request.url).searchParams;
@@ -715,6 +738,7 @@ export const erpCatalogHandlers = [
   }),
   // --- очередь проверки пачками (CATALOG-REVIEW-BATCH-1)
   http.get("*/erp/catalog/review-scope", ({ request }) => {
+    crowdQueue();
     const who = guard("read");
     if (isResponse(who)) return who;
     const params = new URL(request.url).searchParams;
@@ -761,11 +785,12 @@ export const erpCatalogHandlers = [
           skipped.push(skippedRow(id, undefined, "product_not_found"));
           continue;
         }
-        if (action === "category") {
-          item.categoryId = data.category_id ?? null;
-        } else if (item.status !== "REVIEW") {
+        if (item.status !== "REVIEW") {
           skipped.push(skippedRow(id, item, "product_not_on_review"));
           continue;
+        }
+        if (action === "category") {
+          item.categoryId = data.category_id ?? null;
         } else if (action === "publish" && missingOf(item).length > 0) {
           skipped.push(skippedRow(id, item, "product_incomplete", missingOf(item)));
           continue;

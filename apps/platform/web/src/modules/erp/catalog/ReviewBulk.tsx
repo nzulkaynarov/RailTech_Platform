@@ -207,6 +207,41 @@ function CategoryModal({ ids, onClose, onDone }: ModalProps) {
   );
 }
 
+const MISSING_CODES = new Set(["name", "uom", "category", "hs_code", "list_price"]);
+
+/** Причина отказа словами — одна и та же в окне до действия и в итоге после него. */
+function useRefusalReason() {
+  const { t } = useTranslation("catalog");
+  return (row: CatalogReviewBulkSkipped) => {
+    if (row.error !== "product_incomplete") return t(`review.bulk.reason.${row.error}`);
+    const codes = row.missing.filter((code) => MISSING_CODES.has(code));
+    return codes.length === 0
+      ? t("review.bulk.reason.product_incomplete")
+      : codes.map((code) => t(`review.bulk.missing.${code}`)).join(", ");
+  };
+}
+
+/** Кто не пройдёт: число и причины с количеством у каждой. */
+function WontPass({ skipped }: { skipped: readonly CatalogReviewBulkSkipped[] }) {
+  const { t } = useTranslation("catalog");
+  const reason = useRefusalReason();
+  if (skipped.length === 0) return null;
+  const groups = new Map<string, number>();
+  for (const row of skipped) groups.set(reason(row), (groups.get(reason(row)) ?? 0) + 1);
+  return (
+    <>
+      <p>{t("review.bulk.wontPass", { count: skipped.length })}</p>
+      <ul className="pf-scroll-list">
+        {[...groups].map(([why, count]) => (
+          <li key={why}>
+            {why} — {count}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 type Preview = ReturnType<typeof usePreviewCatalogReviewDecision>;
 
 /** Что уйдёт партнёрам от решения — по ответу сервера, до нажатия. */
@@ -222,8 +257,9 @@ function DecisionPreview({
   const data = preview.data;
   if (!data) return null;
   return (
-    <>
+    <div className="pf-outcome-preview">
       <p>{t(`review.bulk.will.${decision}`, { count: data.count })}</p>
+      <WontPass skipped={data.skipped} />
       {data.partners.length === 0 ? (
         <p className="pf-cat-note">{t("review.bulk.noLetters")}</p>
       ) : (
@@ -238,7 +274,7 @@ function DecisionPreview({
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -302,8 +338,6 @@ function ReturnManyModal({ ids, preview, onClose, onDone }: ModalProps & { previ
   );
 }
 
-const MISSING_CODES = new Set(["name", "uom", "category", "hs_code", "list_price"]);
-
 /** Итог пакета: сколько сделано и кому отказано, причина словами; отказанные остаются выбранными. */
 export function ReviewBatchResult({
   outcome,
@@ -314,13 +348,7 @@ export function ReviewBatchResult({
 }) {
   const { t } = useTranslation("catalog");
   const { kind, result } = outcome;
-  const reason = (row: CatalogReviewBulkSkipped) => {
-    if (row.error !== "product_incomplete") return t(`review.bulk.reason.${row.error}`);
-    const codes = row.missing.filter((code) => MISSING_CODES.has(code));
-    return codes.length === 0
-      ? t("review.bulk.reason.product_incomplete")
-      : codes.map((code) => t(`review.bulk.missing.${code}`)).join(", ");
-  };
+  const reason = useRefusalReason();
   return (
     <Alert
       type={result.skipped.length > 0 ? "info" : "success"}

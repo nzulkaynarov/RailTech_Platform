@@ -23781,6 +23781,8 @@ export interface components {
       /** @description Сколько из выбранных примет решение */
       count: number;
       partners: components["schemas"]["CatalogReviewDecisionNotice"][];
+      /** @description Кто из выбранных не пройдёт решение и почему */
+      skipped: components["schemas"]["CatalogReviewBulkSkipped"][];
     };
     CatalogItemMerge: {
       /** @description Карточка, в которую сливается эта */

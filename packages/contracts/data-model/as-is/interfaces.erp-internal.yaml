@@ -2319,6 +2319,7 @@ schemas:
     properties:
       "count": {"required": true, "type": "integer"}
       "partners": {"items": {"ref": "DeskDecisionNotice"}, "required": true, "type": "array"}
+      "skipped": {"description": "Кто не пройдёт решение и почему.", "items": {"ref": "DeskReviewSkipped"}, "required": true, "type": "array"}
   "DeskDecisionPreviewInRequest":
     used_by: {"request": ["catalog_items_bulk_decision_preview"], "response": []}
     meta: {"type": "object"}
@@ -3274,7 +3275,7 @@ schemas:
       "can_edit": {"description": "Право `catalog.manage`.", "required": true, "type": "boolean"}
       "can_publish": {"description": "Право `catalog.publish`.", "required": true, "type": "boolean"}
   "DeskReviewSkipped":
-    used_by: {"request": [], "response": ["catalog_items_bulk_category", "catalog_items_bulk_publish", "catalog_items_bulk_return"]}
+    used_by: {"request": [], "response": ["catalog_items_bulk_category", "catalog_items_bulk_decision_preview", "catalog_items_bulk_publish", "catalog_items_bulk_return"]}
     meta: {"type": "object"}
     properties:
       "product_id": {"required": true, "type": "integer"}

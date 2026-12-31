@@ -1072,6 +1072,7 @@
       "returnTitle": "Return cards to the partner: {{count}}",
       "pickFound": "Select all {{count}}",
       "limit": "This step takes the first {{limit}} of {{count}}.",
+      "wontPass": "Will not pass: {{count}}",
       "noLetters": "Nothing will reach the partners.",
       "will": {
         "published": "Will be published: {{count}}",

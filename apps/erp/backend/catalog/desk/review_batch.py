@@ -17,6 +17,7 @@ from catalog.models import Product
 from catalog.publishing import can_manage
 from catalog.review_queue import CODE_REVIEW
 from catalog.scope import scope_products
+from core.tenant import own_company_id
 
 NOT_FOUND = "PRODUCT_NOT_FOUND"
 
@@ -61,7 +62,21 @@ def _each(ids, user, act: Callable[[Product], None]) -> dict:
 
 def set_category(ids, category_id: int, user) -> dict:
     items._category(category_id)  # неизвестная категория — отказ всего запроса, а не каждой строки
-    return _each(ids, user, lambda product: items.update_item(product, {"category_id": category_id}, user))
+
+    def act(product: Product) -> None:
+        fresh = _locked(product.pk)
+        _on_review(fresh)
+        items.update_item(fresh, {"category_id": category_id}, user)
+
+    return _each(ids, user, act)
+
+
+def _locked(pk: int) -> Product:
+    """Свежая строка под блокировкой: выборка пакета могла устареть, пока шли предыдущие карточки, а `update_item`
+    сохраняет карточку целиком. Сначала блокировка без соединений, потом чтение — с соединённым статусом PostgreSQL после
+    ожидания потерял бы строку, у которой статус сменили."""
+    list(Product.objects.select_for_update().filter(pk=pk).values_list("pk", flat=True))
+    return Product.objects.select_related("status", "uom", "domain_type").get(pk=pk)
 
 
 def _on_review(product: Product) -> None:
@@ -103,19 +118,41 @@ def _tell(products: list[Product], decision: str, user, *, reason: str = "") -> 
     transaction.on_commit(lambda: notify_decisions(products, decision, reason=reason, actor=user))
 
 
+def _refusal(product: Product, decision: str, user) -> tuple[str, list[str]] | None:
+    """Почему карточка не пройдёт решение — в том же порядке, в каком откажет само действие."""
+    on_review = getattr(product.status, "code", None) == CODE_REVIEW
+    if decision == "published":
+        if not on_review:
+            return "PRODUCT_NOT_ON_REVIEW", []
+        # публикация отдаёт ничью карточку своей компании (`set_published`) — считаем так же, без записи
+        if product.owner_company_id is None:
+            product.owner_company_id = own_company_id()
+    if not can_manage(user, product, permission="catalog.publish"):
+        return "PRODUCT_NOT_YOURS", []
+    if not on_review:
+        return "PRODUCT_NOT_ON_REVIEW", []
+    if decision == "published":
+        report = completeness(product)
+        if not report["is_publishable"]:
+            return "PRODUCT_INCOMPLETE", [item["code"] for item in report["missing"]]
+    return None
+
+
 def preview(ids, decision: str, user) -> dict:
-    """Что будет при решении: сколько карточек примет его и что получит каждый партнёр. Ничего не меняет."""
+    """Что будет при решении: сколько карточек примет его, кто не пройдёт и что получит каждый партнёр. Ничего не меняет."""
     from portal.services import auto_messages
 
     ready: list[Product] = []
-    for _pk, product in _cards(ids, user):
-        if product is None or getattr(product.status, "code", None) != CODE_REVIEW:
+    skipped: list[dict] = []
+    for pk, product in _cards(ids, user):
+        if product is None:
+            skipped.append(_skip(pk, None, NOT_FOUND))
             continue
-        if not can_manage(user, product, permission="catalog.publish"):
-            continue
-        if decision == "published" and not completeness(product)["is_publishable"]:
-            continue
-        ready.append(product)
+        refusal = _refusal(product, decision, user)
+        if refusal:
+            skipped.append(_skip(pk, product, *refusal))
+        else:
+            ready.append(product)
     # письмо о публикации уходит, только когда закрывается открытая проверка (как у одной карточки)
     told = [p for p in ready if decision == "returned" or items._closes_partner_review(p)]
     by_partner: dict[int, list[Product]] = {}
@@ -130,4 +167,5 @@ def preview(ids, decision: str, user) -> dict:
         }
         for pk, cards in by_partner.items()
     ]
-    return {"count": len(ready), "partners": sorted(partners, key=lambda row: row["partner"]["name"])}
+    partners.sort(key=lambda row: row["partner"]["name"])
+    return {"count": len(ready), "partners": partners, "skipped": skipped}

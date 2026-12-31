@@ -1072,6 +1072,7 @@
       "returnTitle": "Hamkorga kartoçkalarni qaytariş: {{count}}",
       "pickFound": "Barça {{count}} tasini tanlaş",
       "limit": "Bir martada — {{count}} tadan dastlabki {{limit}} tasi.",
+      "wontPass": "Ötmaydi: {{count}}",
       "noLetters": "Hamkorlarga heç narsa yuborilmaydi.",
       "will": {
         "published": "Eʼlon qilinadi: {{count}}",
