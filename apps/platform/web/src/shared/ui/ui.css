@@ -1269,3 +1269,8 @@ h4.pf-ctpl-head {
 .pf-ctpl-terms {
   padding-bottom: 1rem;
 }
+
+/* A line under a radio that says what the choice does: level with the radio's label. */
+.pf-radio-hint {
+  padding-inline-start: var(--ant-padding-lg);
+}

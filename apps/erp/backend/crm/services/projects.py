@@ -803,6 +803,7 @@ def _extra_terms_card(contract, user) -> Optional[dict]:
     with a template keeps its own buttons (`template.actions`)."""
     from . import contract_remarks as remarks
     from . import contract_templates as templates
+    from .document_blocks import terms_have_place
 
     state = templates.deviation_state(contract)
     draft = contract.status_code == ContractStatusCode.DRAFT
@@ -817,6 +818,8 @@ def _extra_terms_card(contract, user) -> Optional[dict]:
         "deviation": state,
         "text": contract.deviation_text,
         "current": contract.notes or "",
+        "approved": templates.approved_text_in_force(contract),
+        "printed": terms_have_place(contract),
         "allowed": templates.contract_rules(templates._own_seller(contract))["deviations_allowed"],
         "needed": agreed is not None and not asked_since,
         "deciders": _people(templates.APPROVE_PERMISSION) if state == "requested" else [],

@@ -75,7 +75,7 @@ describe("Кто что может", () => {
     signInAs("director@demo.example");
     renderApp("/admin/org?view=matrix");
     await screen.findByRole("table", { name: "Что может каждый сотрудник" });
-    expect(screen.queryByRole("button", { name: "Пригласить сотрудника" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Добавить сотрудника" })).toBeNull();
   });
 });
 
