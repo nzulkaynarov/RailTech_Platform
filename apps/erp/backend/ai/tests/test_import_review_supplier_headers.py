@@ -95,7 +95,7 @@ def test_columns_are_decided_once_for_a_file_not_once_for_a_row(monkeypatch):
     assert len(calls) < 30, len(calls)
 
 
-def test_a_file_with_an_unclear_price_keeps_its_columns_and_takes_the_price_typed_in_the_window(client, supplier):
+def test_an_unclear_price_keeps_its_columns_and_takes_the_typed_one(client, supplier):  # noqa: F811
     values = template_rows([{"Наименование": "Вентиль", "Цена дилерская": 900, "Price FOB": 800}])[0]
     assert (values["Цена дилерская"], values["Price FOB"], values.get("Цена")) == (900, 800, None)
     make_draft({"origin": "document", "values": values})
