@@ -12,6 +12,7 @@ import {
   useUpdateResponsibilityZone,
 } from "../../shared/api/generated/platform-bff";
 import { zoneText } from "../../modules/admin/zones/model";
+import { ActionRow } from "../../shared/ui/FormParts";
 import { TemporaryPasswordCard } from "../temporary-password/TemporaryPasswordCard";
 import { useCreateEmployeeWithPassword } from "../temporary-password/useTemporaryPassword";
 import { RoleCheckboxes } from "../assign-role/RoleCheckboxes";
@@ -343,14 +344,14 @@ export function InviteEmployeeForm({
         {fieldError ? (
           <Alert type="error" showIcon role="alert" message={employeeErrorText(t, failed.error)} />
         ) : null}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <ActionRow>
           <Button type="primary" htmlType="submit" loading={failed.isPending}>
             {delivery === "password"
               ? t("admin.org.invite.submitPassword")
               : t("admin.org.invite.submit")}
           </Button>
           <Button onClick={onCancel}>{t("admin.org.invite.cancel")}</Button>
-        </div>
+        </ActionRow>
       </Form>
       {stepUp.dialog}
     </>
