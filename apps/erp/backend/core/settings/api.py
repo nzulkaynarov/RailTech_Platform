@@ -161,6 +161,8 @@ SPECTACULAR_SETTINGS = {
     # Одни и те же словари каталога у карточки и у настроек компании (M1-ERP-07) — одно имя enum.
     "ENUM_NAME_OVERRIDES": {
         "PriceVisibilityEnum": "catalog.constants.PriceVisibility",
+        # CATALOG-REVIEW-BATCH-1: решение очереди проверки — в письме партнёру и в предпросмотре пакета.
+        "DeskPartnerLetterDecisionEnum": ["published", "returned"],
         # RESP-CALC-HOME: зона расчёта у исполнителя задания и в `my_zones` строки списка — одно перечисление.
         "CalcZoneEnum": ["goods", "services", "payment_terms"],
         # SHIP-NEXT-1: почему по заявке отгружать рано.

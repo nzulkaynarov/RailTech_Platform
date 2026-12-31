@@ -812,6 +812,8 @@ tr > td.pf-col-num {
 .pf-selection-actions {
   display: flex;
   flex-wrap: wrap;
+  /* подпись рядом с кнопками стоит по их середине, а не по верху */
+  align-items: center;
   gap: 8px;
   margin-right: auto;
 }
@@ -1256,6 +1258,15 @@ ul > li.pf-align-end {
   padding-bottom: 0.5em;
 }
 
+/* Список с переносом: длинный прокручивается внутри окна или сообщения (отказы и получатели пакета) */
+.pf-scroll-list {
+  max-height: 15rem;
+  margin: 0;
+  padding-left: 1rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
 /* A heading or a user's own text inside a block: no default margins, long text wraps and keeps its lines. */
 h4.pf-ctpl-head {
   margin: 0;
@@ -1268,6 +1279,18 @@ h4.pf-ctpl-head {
 /* Its own button and the next step of the contract are two different things: a block's space between them. */
 .pf-ctpl-terms {
   padding-bottom: 1rem;
+}
+/* Что будет от действия: короткие строки и списки под ними с одним шагом, без полей абзацев */
+.pf-outcome-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.pf-outcome-preview p {
+  margin: 0;
+}
+.pf-outcome-rows > li + li {
+  margin-top: 0.5rem;
 }
 
 /* A line under a radio that says what the choice does: level with the radio's label. */

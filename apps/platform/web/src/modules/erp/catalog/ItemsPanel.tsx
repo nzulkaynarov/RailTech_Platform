@@ -22,6 +22,7 @@ import {
   useCreateCatalogItem,
   useGetCatalogItem,
   useGetCatalogLookups,
+  useGetCatalogReviewScope,
   useListCatalogItems,
   usePublishCatalogItem,
   useRejectCatalogProposal,
@@ -55,6 +56,8 @@ import { ItemDocs } from "./ItemDocs";
 import { ItemPhotos } from "./ItemPhotos";
 import { ArchiveControls, CatalogBulkBar } from "./ArchiveActions";
 import { ProvenanceTab } from "./ProvenanceTab";
+import { ReviewBatchResult, ReviewBulkBar } from "./ReviewBulk";
+import { useListSelection } from "./useListSelection";
 import { queryLabels } from "./labels";
 import {
   CatalogPriceValue,
@@ -90,8 +93,8 @@ export function ItemsPanel() {
   const { t } = useTranslation("catalog");
   const { date, number } = useFormat();
   const { me: staff } = useAuth();
-  // Выбранные строки для «В архив» / «Вернуть»: сбрасываются со сменой страницы, фильтра и вида
-  const [picked, setPicked] = useState<string[]>([]);
+  // CATALOG-REVIEW-BATCH-1: партнёр очереди проверки
+  const [partner, setPartner] = useState<string | undefined>(undefined);
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState("");
   const [kind, setKind] = useState<CatalogItemKind | undefined>(undefined);
@@ -105,7 +108,6 @@ export function ItemsPanel() {
   const page = pageAt.sort === sort ? pageAt.page : 1;
   const setPage = (next: number) => {
     setPageAt({ page: next, sort });
-    setPicked([]);
   };
   // «Добавить позицию» живёт в шапке экрана (одна главная кнопка), форма открывается адресом `?new=item`
   const creating = params.get("new") === "item";
@@ -135,16 +137,33 @@ export function ItemsPanel() {
       : "all";
   // Общий список и архив: одни фильтры и порядок; очереди проверки и заявок — свои
   const plain = view === "all" || view === "archived";
-  const canPick = plain && canEdit(staff, "erp.stock");
   const waiting = view === "waiting";
   // ADR-0027: «Новые из заявок» — черновики из строк расчёта и КП, самые спрашиваемые сверху
   const requests = view === "requests";
   const requestsColumns = useRequestsColumns();
+  // Всё, что определяет список: поиск — и набранный, и уже применённый (между ними строки ещё прежние)
+  const listAt = (at: number) =>
+    JSON.stringify([view, text, q, partner, kind, category, pending, sort, at]);
+  const list = listAt(page);
+  // Выбранные строки (пакетные действия) и итог последнего пакета живут вместе со списком
+  const { picked, outcome, setPicked, closeOutcome, showOutcome } = useListSelection(list);
+  // Фильтры строятся в одном месте: очередь проверки берёт только видимые в ней (поиск и партнёр), и список, и
+  // «Выбрать все N» получают одно и то же — пакет не трогает того, чего человек не видит
+  const queueFilters = { ...(q ? { q } : {}), ...(partner ? { partner_id: partner } : {}) };
+  const listFilters = waiting
+    ? queueFilters
+    : {
+        ...(q ? { q } : {}),
+        ...(kind ? { kind } : {}),
+        ...(category ? { category_id: category } : {}),
+        ...(pending ? { proposals: "pending" as const } : {}),
+      };
+  // Очередь проверки пачками: что можно делать и все id под фильтры отвечает сервер
+  const scope = useGetCatalogReviewScope(queueFilters, { query: { enabled: waiting } });
+  const canBatch = waiting && (scope.data?.can_edit === true || scope.data?.can_publish === true);
+  const canPick = (plain || canBatch) && canEdit(staff, "erp.stock");
   const query = useListCatalogItems({
-    ...(q ? { q } : {}),
-    ...(kind ? { kind } : {}),
-    ...(category ? { category_id: category } : {}),
-    ...(pending ? { proposals: "pending" as const } : {}),
+    ...listFilters,
     ...(view === "waiting" || view === "requests" ? { review: view } : {}),
     ...(archived ? { status: "archived" as const } : {}),
     ...(sort && plain ? { sort } : {}),
@@ -156,6 +175,7 @@ export function ItemsPanel() {
   const kindId = useId();
   const queueId = useId();
   const categoryId = useId();
+  const partnerId = useId();
   const pendingId = useId();
   const open = (id: string | null) => {
     setParams(
@@ -323,7 +343,7 @@ export function ItemsPanel() {
       { replace: true },
     );
     setPage(1);
-    setPicked([]);
+    setPartner(undefined);
   };
 
   return (
@@ -343,6 +363,26 @@ export function ItemsPanel() {
             }}
           />
         </FilterField>
+        {!waiting ? null : (
+          <FilterField id={partnerId} label={t("queue.partner")} width={240}>
+            <Select
+              id={partnerId}
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder={t("queue.anyPartner")}
+              value={partner}
+              onChange={(value: string | undefined) => {
+                setPartner(value);
+                setPage(1);
+              }}
+              options={(scope.data?.partners ?? []).map((p) => ({
+                value: p.id,
+                label: `${p.name} · ${String(p.count)}`,
+              }))}
+            />
+          </FilterField>
+        )}
         {!plain ? null : (
           <>
             <FilterField id={kindId} label={t("items.filterKind")} width={150}>
@@ -399,6 +439,7 @@ export function ItemsPanel() {
           </>
         )}
       </FilterBar>
+      {waiting && outcome ? <ReviewBatchResult outcome={outcome} onClose={closeOutcome} /> : null}
       <QueryState query={query} labels={queryLabels(t)} rows={PAGE_SIZE}>
         {(data) =>
           data.items.length === 0 ? (
@@ -463,8 +504,29 @@ export function ItemsPanel() {
           )
         }
       </QueryState>
-      {canPick && picked.length > 0 ? (
+      {waiting && canPick ? (
+        <ReviewBulkBar
+          key={list}
+          picked={picked}
+          found={scope.data?.ids ?? []}
+          canEdit={scope.data?.can_edit === true}
+          canPublish={scope.data?.can_publish === true}
+          onPickAll={() => {
+            setPicked(scope.data?.ids ?? []);
+          }}
+          onClear={() => {
+            setPicked([]);
+          }}
+          onDone={(next) => {
+            // опубликованные ушли из очереди: первая страница, выбор отказанных остаётся
+            showOutcome(listAt(1), next);
+            setPageAt({ page: 1, sort });
+          }}
+        />
+      ) : null}
+      {plain && canPick && picked.length > 0 ? (
         <CatalogBulkBar
+          key={list}
           ids={picked}
           archived={archived}
           onClear={() => {

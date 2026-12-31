@@ -1,13 +1,15 @@
 {% load i18n %}{% translate "Здравствуйте" %}{% if contact_name %}, {{ contact_name }}{% endif %}!
 
-{% blocktranslate with name=product_name %}Карточка «{{ name }}» возвращена на доработку.{% endblocktranslate %}
+{% if cards %}{% blocktranslate with n=count %}Карточки возвращены на доработку: {{ n }}.{% endblocktranslate %}
+{% for card in cards %}- {{ card.name }}: {{ card.card_url }}
+{% endfor %}{% else %}{% blocktranslate with name=product_name %}Карточка «{{ name }}» возвращена на доработку.{% endblocktranslate %}{% endif %}
 
 {% translate "Причина:" %} {{ reason }}
 {% if issues %}
 {% translate "Что исправить:" %}
 {% for issue in issues %}- {{ issue.label }}: {{ issue.comment }}
 {% endfor %}{% endif %}
-{% translate "Исправьте карточку и отправьте её на проверку снова:" %}
+{% if cards %}{% translate "Исправьте карточки и отправьте их на проверку снова:" %}{% else %}{% translate "Исправьте карточку и отправьте её на проверку снова:" %}{% endif %}
 {{ card_url }}
 
 {% if platform_name %}— {{ platform_name }}{% endif %}

@@ -12,10 +12,14 @@ from rest_framework.exceptions import NotFound
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
-from catalog.desk import images, items, proposals, suppliers
+from catalog.desk import images, items, proposals, review_batch, suppliers
 from catalog.desk.serializers import (
+    DeskBulkCategoryIn,
     DeskBulkIdsIn,
     DeskBulkOut,
+    DeskBulkReturnIn,
+    DeskDecisionPreview,
+    DeskDecisionPreviewIn,
     DeskImage,
     DeskImageIn,
     DeskImageUpload,
@@ -30,6 +34,8 @@ from catalog.desk.serializers import (
     DeskOfferHistoryRow,
     DeskOfferIn,
     DeskReturnIn,
+    DeskReviewBulkOut,
+    DeskReviewScope,
     DeskSupplierDetail,
     DeskSupplierIn,
     DeskSupplierRow,
@@ -37,6 +43,8 @@ from catalog.desk.serializers import (
 from catalog.desk.views_base import FORBIDDEN, NOT_FOUND, PAGE, PAGE_SIZE, REFUSED, SEARCH, DeskViewSet, refuse
 from catalog.item_ref import main_photos
 from catalog.models import Product, ProductFieldProposal, SupplierOffer
+from catalog.publishing import holds as _holds
+from catalog.review_queue import queue_partners
 from catalog.scope import scope_products
 
 _KIND = OpenApiParameter("kind", str, enum=list(items.ALL_KINDS), description="Тип позиции.")
@@ -66,6 +74,9 @@ _STATUS = OpenApiParameter(
     enum=["archived"],
     description="`archived` — только карточки в архиве; без параметра архив из списка скрыт.",
 )
+_PARTNER = OpenApiParameter(
+    "partner", int, description="Только при `review=waiting`: карточки и правки одного партнёра."
+)
 _PROPOSALS = OpenApiParameter(
     "proposals", str, enum=["pending"], description="Только позиции с изменениями от поставщиков на одобрении."
 )
@@ -88,6 +99,10 @@ class ItemDeskViewSet(DeskViewSet):
         "destroy": "catalog.manage",
         "bulk_archive": "catalog.manage",
         "bulk_restore": "catalog.manage",
+        "bulk_category": "catalog.manage",
+        "bulk_publish": "catalog.publish",
+        "bulk_return": "catalog.publish",
+        "bulk_decision_preview": "catalog.publish",
         "add_image": "catalog.manage",
         "image": "catalog.manage",
     }
@@ -127,7 +142,7 @@ class ItemDeskViewSet(DeskViewSet):
             "Позиции номенклатуры с типом, единицей, НДС и числом предложений. Цены поставщиков здесь нет вовсе — они в "
             "карточке и только с правом на `supplier_prices`."
         ),
-        parameters=[SEARCH, _KIND, _CATEGORY, _PROPOSALS, _REVIEW, _ORDERING, _STATUS, PAGE, PAGE_SIZE],
+        parameters=[SEARCH, _KIND, _CATEGORY, _PROPOSALS, _REVIEW, _PARTNER, _ORDERING, _STATUS, PAGE, PAGE_SIZE],
         responses={200: DeskItemRow},
         tags=["Catalog"],
     )
@@ -191,6 +206,8 @@ class ItemDeskViewSet(DeskViewSet):
             with transaction.atomic():
                 items.update_item(product, dict(body.validated_data), request.user)
         except items.ItemError as error:
+            if error.code == "NOT_FOUND":  # удалили, пока принимали правку
+                raise NotFound() from None
             return refuse(error)
         return Response(items.item_detail(self._product(product.pk), request.user))
 
@@ -295,6 +312,8 @@ class ItemDeskViewSet(DeskViewSet):
         try:
             items.set_published(product, publish, request.user)
         except items.ItemError as error:
+            if error.code == "NOT_FOUND":
+                raise NotFound() from None
             return refuse(error)
         return Response(items.item_detail(self._product(product.pk), request.user))
 
@@ -480,6 +499,104 @@ class ItemDeskViewSet(DeskViewSet):
         body.is_valid(raise_exception=True)
         report = restore_many(body.validated_data["ids"], request.user)
         return Response({"done": report["restored"], "drafted": report["drafted"], "skipped": report["skipped"]})
+
+    @extend_schema(
+        operation_id="catalog_items_review_scope",
+        summary="Review queue: partners, all matching ids and allowed batch actions",
+        description="Партнёры очереди (без фильтров), id карточек под `q` и `partner`, права на пакетные действия.",
+        parameters=[SEARCH, _PARTNER],
+        responses={200: DeskReviewScope},
+        tags=["Catalog"],
+    )
+    @action(detail=False, methods=["get"], url_path="review-scope", url_name="review-scope")
+    def review_scope(self, request):
+        params = request.query_params
+        everyone = list(items.list_queryset({"review": "waiting"}, request.user))
+        narrowed = items.list_queryset(
+            {"review": "waiting", "q": params.get("q"), "partner": params.get("partner")}, request.user
+        )
+        return Response(
+            {
+                "partners": queue_partners(everyone),
+                "ids": [product.pk for product in narrowed],
+                "can_edit": _holds(request.user, "catalog.manage"),
+                "can_publish": _holds(request.user, "catalog.publish"),
+            }
+        )
+
+    def _batch(self, request, serializer, run):
+        body = serializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            return Response(run(body.validated_data))
+        except items.ItemError as error:
+            return refuse(error)
+
+    @extend_schema(
+        operation_id="catalog_items_bulk_category",
+        summary="Set one category on several catalog items",
+        description="Needs `catalog.manage`. До 500 карточек, частичный успех. Неизвестная категория — 400.",
+        request=DeskBulkCategoryIn,
+        responses={200: DeskReviewBulkOut, 400: REFUSED, 403: FORBIDDEN},
+        tags=["Catalog"],
+    )
+    @action(detail=False, methods=["post"], url_path="bulk-category")
+    def bulk_category(self, request):
+        return self._batch(
+            request,
+            DeskBulkCategoryIn,
+            lambda data: review_batch.set_category(data["ids"], data["category_id"], request.user),
+        )
+
+    @extend_schema(
+        operation_id="catalog_items_bulk_publish",
+        summary="Publish several partner cards from the review queue",
+        description=(
+            "Needs `catalog.publish`. До 500 карточек, частичный успех; каждая проверяется как при одиночной публикации. "
+            "Партнёру уходит одно письмо на пакет."
+        ),
+        request=DeskBulkIdsIn,
+        responses={200: DeskReviewBulkOut, 400: REFUSED, 403: FORBIDDEN},
+        tags=["Catalog"],
+    )
+    @action(detail=False, methods=["post"], url_path="bulk-publish")
+    def bulk_publish(self, request):
+        return self._batch(request, DeskBulkIdsIn, lambda data: review_batch.publish_cards(data["ids"], request.user))
+
+    @extend_schema(
+        operation_id="catalog_items_bulk_return",
+        summary="Return several partner cards with one reason",
+        description=(
+            "Needs `catalog.publish`. До 500 карточек с одним общим комментарием (обязателен — 400 "
+            "`REVIEW_REASON_REQUIRED`), частичный успех. Партнёру уходит одно письмо на пакет."
+        ),
+        request=DeskBulkReturnIn,
+        responses={200: DeskReviewBulkOut, 400: REFUSED, 403: FORBIDDEN},
+        tags=["Catalog"],
+    )
+    @action(detail=False, methods=["post"], url_path="bulk-return")
+    def bulk_return(self, request):
+        return self._batch(
+            request,
+            DeskBulkReturnIn,
+            lambda data: review_batch.give_back(data["ids"], data.get("reason", ""), request.user),
+        )
+
+    @extend_schema(
+        operation_id="catalog_items_bulk_decision_preview",
+        summary="What partners receive from a batch decision",
+        description="Needs `catalog.publish`. Ничего не меняет.",
+        request=DeskDecisionPreviewIn,
+        responses={200: DeskDecisionPreview, 400: REFUSED, 403: FORBIDDEN},
+        tags=["Catalog"],
+    )
+    @action(detail=False, methods=["post"], url_path="bulk-decision-preview")
+    def bulk_decision_preview(self, request):
+        return self._batch(
+            request,
+            DeskDecisionPreviewIn,
+            lambda data: review_batch.preview(data["ids"], data["decision"], request.user),
+        )
 
 
 class ProposalDeskViewSet(DeskViewSet):

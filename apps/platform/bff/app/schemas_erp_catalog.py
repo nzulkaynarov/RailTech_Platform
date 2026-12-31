@@ -701,6 +701,132 @@ def to_item_bulk(raw: Any) -> ItemBulkResult:
     )
 
 
+class ReviewPartner(Out):
+    id: str
+    name: str
+    count: int
+
+
+class ReviewScope(Out):
+    """CATALOG-REVIEW-BATCH-1: партнёры очереди, все id под фильтры и пакетные действия."""
+
+    partners: list[ReviewPartner]
+    ids: list[str]
+    can_edit: bool
+    can_publish: bool
+
+
+def to_review_scope(raw: Any) -> ReviewScope:
+    data = _mapping(raw)
+    return ReviewScope(
+        partners=[
+            ReviewPartner(
+                id=ident(p.get("id")), name=text(p.get("name")), count=int(p.get("count") or 0)
+            )
+            for p in data.get("partners") or []
+        ],
+        ids=[ident(i) for i in data.get("ids") or []],
+        can_edit=bool(data.get("can_edit")),
+        can_publish=bool(data.get("can_publish")),
+    )
+
+
+class ReviewBulkCategory(ItemBulkIds):
+    category_id: str = Field(pattern=r"^[0-9]+$", max_length=12)
+
+    def sent(self) -> dict[str, Any]:
+        return {**super().sent(), "category_id": int(self.category_id)}
+
+
+class ReviewBulkReturn(ItemBulkIds):
+    reason: str = Field(min_length=1, max_length=2000)
+
+    def sent(self) -> dict[str, Any]:
+        return {**super().sent(), "reason": self.reason.strip()}
+
+
+class ReviewDecisionPreviewIn(ItemBulkIds):
+    decision: Literal["published", "returned"]
+
+    def sent(self) -> dict[str, Any]:
+        return {**super().sent(), "decision": self.decision}
+
+
+class ReviewBulkSkipped(Out):
+    product_id: str
+    name: str | None
+    error: Literal[
+        "product_not_found",
+        "product_not_on_review",
+        "product_incomplete",
+        "product_not_yours",
+        "product_status_missing",
+        "refused",
+    ]
+    missing: list[str]
+
+
+class ReviewBulkResult(Out):
+    """Построчный итог пакета: `done` — с чем сделано, `skipped` — остальные с причиной."""
+
+    done: list[str]
+    skipped: list[ReviewBulkSkipped]
+
+
+def _review_skipped(data: Any) -> list[ReviewBulkSkipped]:
+    known = get_args(ReviewBulkSkipped.model_fields["error"].annotation)
+    rows = []
+    for row in data.get("skipped") or []:
+        error = str(row.get("error")).lower()
+        rows.append(
+            ReviewBulkSkipped(
+                product_id=ident(row.get("product_id")),
+                name=row.get("name"),
+                # незнакомый отказ не теряется: строка остаётся в списке отказанных
+                error=error if error in known else "refused",
+                missing=[str(code) for code in row.get("missing") or []],
+            )
+        )
+    return rows
+
+
+def to_review_bulk(raw: Any) -> ReviewBulkResult:
+    data = _mapping(raw)
+    return ReviewBulkResult(
+        done=[ident(i) for i in data.get("done") or []], skipped=_review_skipped(data)
+    )
+
+
+class ReviewDecisionNotice(Out):
+    partner: NamedRef
+    count: int
+    client_receives: ClientReceives
+
+
+class ReviewDecisionPreview(Out):
+    count: int
+    partners: list[ReviewDecisionNotice]
+    skipped: list[ReviewBulkSkipped]
+
+
+def to_review_preview(raw: Any) -> ReviewDecisionPreview:
+    data = _mapping(raw)
+    return ReviewDecisionPreview(
+        count=int(data.get("count") or 0),
+        partners=[
+            ReviewDecisionNotice(
+                partner=NamedRef(
+                    id=ident(row["partner"].get("id")), name=text(row["partner"].get("name"))
+                ),
+                count=int(row.get("count") or 0),
+                client_receives=ClientReceives.model_validate(row["client_receives"]),
+            )
+            for row in data.get("partners") or []
+        ],
+        skipped=_review_skipped(data),
+    )
+
+
 class ItemReturn(Body):
     """Возврат карточки партнёру: нужна причина — общий комментарий или замечание по полю."""
 

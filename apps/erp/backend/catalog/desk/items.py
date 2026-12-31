@@ -10,6 +10,7 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Optional
 
+from django.db import transaction
 from django.db.models import Count, Exists, Min, OuterRef, Q
 from django.utils import timezone
 
@@ -114,8 +115,11 @@ def list_queryset(params, user=None):
         )
     if params.get("review") == "waiting":
         # PART-3: очередь проверки партнёров — старые отправки сверху (`catalog.review_queue`).
-        from catalog.review_queue import waiting_queryset
+        from catalog.review_queue import of_partner, waiting_queryset
 
+        partner = str(params.get("partner") or "")
+        if partner.isdigit():
+            queryset = of_partner(queryset, int(partner))
         return waiting_queryset(queryset.select_related("source_supplier"))
     return queryset.order_by(*ordering_terms(params.get("ordering")))
 
@@ -575,7 +579,43 @@ def _hs_code(value) -> str:
     return digits
 
 
+def locked(pk: int) -> Product:
+    """Свежая строка карточки под блокировкой — перед любым изменением: прочитанное раньше могло устареть.
+
+    Блокировка и чтение — двумя запросами: справочники подтягиваются уже после ожидания и соответствуют новой строке.
+    Карточки больше нет — `NOT_FOUND`. Только внутри транзакции."""
+    if not list(Product.objects.select_for_update().filter(pk=pk).values_list("pk", flat=True)):
+        raise ItemError("NOT_FOUND")
+    return Product.objects.select_related(
+        "status", "domain_type", "uom", "category", "brand", "source_supplier", "country_of_origin"
+    ).get(pk=pk)
+
+
+#: Поле запроса правки → поля карточки, которые оно меняет; записываются только они.
+_EDITED = {
+    "name": ("name",),
+    "description": ("description",),
+    "unit_id": ("uom",),
+    "category_id": ("category",),
+    "vat_rate": ("vat_rate",),
+    "kind": ("domain_type", "fulfillment_policy"),
+    "brand_id": ("brand",),
+    "manufacturer_part_number": ("manufacturer_part_number",),
+    "country_of_origin_id": ("country_of_origin",),
+    "warranty_months": ("warranty_months",),
+    "warranty_terms": ("warranty_terms",),
+    "hs_code": ("hs_code",),
+    "mxik_code": ("mxik_code", "mxik_name", "mxik_unit", "mxik_package"),
+}
+
+
+@transaction.atomic
 def update_item(product: Product, data: dict, actor=None) -> Product:
+    """Правка карточки: строка перечитывается под блокировкой, записываются только поля из запроса."""
+    product = locked(product.pk)
+    changed = [field for key, fields in _EDITED.items() if key in data for field in fields]
+    # старые строки без номера или статуса дозаполняет `Product.save`
+    changed += [field for field, value in (("sku", product.sku), ("status", product.status_id)) if not value]
     if "name" in data:
         name = (data["name"] or "").strip()
         if not name:
@@ -619,7 +659,12 @@ def update_item(product: Product, data: dict, actor=None) -> Product:
         for field in ("mxik_name", "mxik_unit", "mxik_package"):
             limit = Product._meta.get_field(field).max_length
             setattr(product, field, (str(data.get(field) or "").strip()[:limit]) if product.mxik_code else "")
-    provenance.save_changes(product, origin=provenance.Origin.manual(), author=provenance.Author.employee(actor))
+    provenance.save_changes(
+        product,
+        update_fields=[*changed, "updated_at"],
+        origin=provenance.Origin.manual(),
+        author=provenance.Author.employee(actor),
+    )
     if "hs_code" in data:
         from catalog.services import log_hs_code_change
 
@@ -627,7 +672,7 @@ def update_item(product: Product, data: dict, actor=None) -> Product:
     return product
 
 
-def set_published(product: Product, publish: bool, actor) -> Product:
+def set_published(product: Product, publish: bool, actor, *, letters: list | None = None) -> Product:
     """«Опубликовать» / «Снять с публикации» (`catalog/publishing.py`: порог полноты, право `catalog.publish`).
 
     Карточку без владельца (старая, ничья) публикует сотрудник своей компании — владельцем становится своя компания:
@@ -638,34 +683,25 @@ def set_published(product: Product, publish: bool, actor) -> Product:
     параллельно — 409 `PRODUCT_NOT_ON_REVIEW`, чужое решение не перезаписывается. Журнал и письмо партнёру — только если
     публикация действительно закрыла открытую проверку (и после фиксации транзакции).
     """
-    from django.db import transaction
-
     from catalog.publishing import publish_product, unpublish_product
     from catalog.review_queue import CODE_REVIEW
     from core.tenant import own_company_id
 
     seen_review = getattr(product.status, "code", None) == CODE_REVIEW
     with transaction.atomic():
-        locked = (
-            Product.objects.select_for_update(of=("self",))
-            .select_related("status", "source_supplier")
-            .filter(pk=product.pk)
-            .first()
-        )
-        if locked is None:
-            raise ItemError("ITEM_NOT_FOUND")
-        if publish and seen_review and getattr(locked.status, "code", None) != CODE_REVIEW:
+        fresh = locked(product.pk)
+        if publish and seen_review and getattr(fresh.status, "code", None) != CODE_REVIEW:
             raise ItemError("PRODUCT_NOT_ON_REVIEW")
-        if locked.owner_company_id is None and own_company_id():
-            locked.owner_company_id = own_company_id()
-            locked.save(update_fields=["owner_company", "updated_at"])
-        had_open_review = publish and _closes_partner_review(locked)
-        _, error = (publish_product if publish else unpublish_product)(locked, actor)
+        if fresh.owner_company_id is None and own_company_id():
+            fresh.owner_company_id = own_company_id()
+            fresh.save(update_fields=["owner_company", "updated_at"])
+        had_open_review = publish and _closes_partner_review(fresh)
+        _, error = (publish_product if publish else unpublish_product)(fresh, actor)
         if error:
             raise ItemError(error.split(":", 1)[0])
         if had_open_review:
-            _decided(locked, actor, "published")
-    return locked
+            _decided(fresh, actor, "published", letters=letters)
+    return fresh
 
 
 def _closes_partner_review(product: Product) -> bool:
@@ -692,8 +728,12 @@ def _partner_mail(product: Product, user) -> tuple[Optional[dict], Optional[dict
     return will, partner_decision_mail.last_letter(product)
 
 
-def _decided(product: Product, actor, decision: str, *, reason: str = "", issues=()) -> None:
-    """Решение очереди проверки: запись журнала и письмо партнёру (после фиксации транзакции)."""
+def _decided(
+    product: Product, actor, decision: str, *, reason: str = "", issues=(), letters: list | None = None
+) -> None:
+    """Решение очереди проверки: запись журнала и письмо партнёру (после фиксации транзакции).
+
+    `letters` — пакет (CATALOG-REVIEW-BATCH-1): карточка складывается в список, одно письмо на всех шлёт вызывающий."""
     from django.db import transaction
 
     from catalog.desk.audit import record
@@ -711,7 +751,9 @@ def _decided(product: Product, actor, decision: str, *, reason: str = "", issues
         },
         detail=product.name,
     )
-    if product.source_supplier_id:
+    if product.source_supplier_id and letters is not None:
+        letters.append(product)
+    elif product.source_supplier_id:
         from portal.services.partner_decision_mail import notify_decision
 
         transaction.on_commit(
@@ -719,7 +761,7 @@ def _decided(product: Product, actor, decision: str, *, reason: str = "", issues
         )
 
 
-def return_item(product_id, data: dict, actor) -> Product:
+def return_item(product_id, data: dict, actor, *, letters: list | None = None) -> Product:
     """«Вернуть партнёру»: общий комментарий и замечания по полям; отказы — `ItemError` (409, 400, 403)."""
     from catalog.review_queue import ReviewError, return_to_partner
 
@@ -734,5 +776,6 @@ def return_item(product_id, data: dict, actor) -> Product:
         "returned",
         reason=decided.reason if decided else "",
         issues=decided.field_issues if decided else (),
+        letters=letters,
     )
     return product
