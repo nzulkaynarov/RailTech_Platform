@@ -25,6 +25,8 @@ for (const width of WIDTHS) {
       await docs.getByRole("button", { name: "Сформировать проект договора по КП" }).click();
       const block = docs.getByRole("region", { name: "Дополнительные условия" });
       await expect(block).toContainText(caption);
+      // the toast about the formed draft covers the header: the shot is taken after it closes
+      await expect(page.getByText("Проект договора сформирован.")).toHaveCount(0);
       await block.scrollIntoViewIfNeeded();
       await settledScreenshot(page, `contract-terms-2-${notes}`);
       await expectNoViolations(page, `условия договора: ${notes}`);

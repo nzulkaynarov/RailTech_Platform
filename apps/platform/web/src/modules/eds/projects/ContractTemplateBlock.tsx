@@ -77,7 +77,7 @@ export function ContractTemplateBlock({
   const showCurrent =
     current !== "" &&
     (template.visas_required || may("decide_deviation")) &&
-    !(template.deviation === "approved" && current === template.deviation_text);
+    !(template.deviation === "approved" && current === template.deviation_text && printed);
 
   return (
     <section className="pf-ctpl" aria-label={t("contract.template.title")}>

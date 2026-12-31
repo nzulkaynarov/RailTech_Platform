@@ -37,7 +37,6 @@ class ContractAdmin(_ServiceMintedDocAdminMixin, ReadOnlyInspectionMixin, ModelA
     autocomplete_fields = ("deal", "quote", "currency", "client_signer", "manager_signer", "created_by")
     readonly_fields = (
         "number",
-        "notes",  # CONTRACT-TERMS-2: the terms change through the decision of the «Право» zone holder
         "pdf_file",
         "signed_file",
         "client_signer",
@@ -50,6 +49,14 @@ class ContractAdmin(_ServiceMintedDocAdminMixin, ReadOnlyInspectionMixin, ModelA
     )
     list_per_page = 25
     list_select_related = ("deal", "deal__company", "status")
+
+    # CONTRACT-TERMS-2: the admin form of a contract is for looking, also for a superuser. A contract changes through its
+    # actions and is cancelled, not removed; its terms change through the decision of the «Право» zone holder.
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
     @display(
         description=_("Статус"),

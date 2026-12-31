@@ -429,6 +429,26 @@ describe("Проект: карточка", () => {
     expect(block).not.toHaveTextContent("Действуют в договоре");
   });
 
+  it("у договора по шаблону одобренный текст без места в договоре назван непечатаемым", async () => {
+    renderContract("", {
+      ...draft,
+      actions: [],
+      template: { ...templated, deviation: "approved", deviation_text: "Оплата за 45 дней" },
+      extra_terms: {
+        ...extraTerms,
+        deviation: "approved",
+        current: "Оплата за 45 дней",
+        approved: true,
+        printed: false,
+        actions: [],
+      },
+    });
+    const block = await screen.findByRole("region", { name: "Договор по шаблону" });
+    expect(block).toHaveTextContent(
+      "Одобрены «Правом», в договоре не печатаются: Оплата за 45 дней",
+    );
+  });
+
   it("отказ на «Согласен» по замечаниям у договора по шаблону сказан один раз", async () => {
     renderContract("CONTRACT_REMARK_OPEN", {
       ...draft,

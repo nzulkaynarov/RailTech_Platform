@@ -23354,7 +23354,7 @@
             },
             "post": {
                 "operationId": "crm_contracts_create",
-                "description": "Contracts -- generated from approved quotes, double-signed.",
+                "description": "A contract is formed from an accepted quote (`generate-from-quote`): this operation is refused.",
                 "tags": [
                     "crm"
                 ],
@@ -23393,6 +23393,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "409": {
+                        "description": "CONTRACT_FROM_QUOTE_ONLY (code in `detail`)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "$ref": "#/components/responses/BadRequestResponse"
@@ -23586,7 +23596,7 @@
             },
             "delete": {
                 "operationId": "crm_contracts_destroy",
-                "description": "Contracts -- generated from approved quotes, double-signed.",
+                "description": "A contract is not removed, it is cancelled by its action: this operation is refused.",
                 "parameters": [
                     {
                         "in": "path",
@@ -23609,6 +23619,16 @@
                 "responses": {
                     "204": {
                         "description": "No response body"
+                    },
+                    "409": {
+                        "description": "CONTRACT_NOT_DELETABLE (code in `detail`)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/UnauthorizedResponse"
@@ -26483,6 +26503,16 @@
                     },
                     "403": {
                         "description": "ROLE_NOT_PERMITTED: нет права `contract.manage`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "CONTRACT_TERMS_BY_DECISION: непустое `notes` (код в `detail`)",
                         "content": {
                             "application/json": {
                                 "schema": {

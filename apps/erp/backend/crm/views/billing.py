@@ -350,9 +350,27 @@ class ContractViewSet(
 
     test_company_path = "deal__company"
 
+    @extend_schema(
+        description="A contract is formed from an accepted quote (`generate-from-quote`): this operation is refused.",
+        responses={
+            201: ContractSerializer,
+            409: OpenApiResponse(description="CONTRACT_FROM_QUOTE_ONLY (code in `detail`)"),
+        },
+    )
     def create(self, request, *args, **kwargs):
         # CONTRACT-TERMS-2: a contract comes from an accepted quote only (`generate-from-quote`)
         return Response({"detail": "CONTRACT_FROM_QUOTE_ONLY"}, status=409)
+
+    @extend_schema(
+        description="A contract is not removed, it is cancelled by its action: this operation is refused.",
+        responses={
+            204: None,
+            409: OpenApiResponse(description="CONTRACT_NOT_DELETABLE (code in `detail`)"),
+        },
+    )
+    def destroy(self, request, *args, **kwargs):
+        self.get_object()  # another company's contract stays «not found»
+        return Response({"detail": "CONTRACT_NOT_DELETABLE"}, status=409)
 
     def perform_update(self, serializer):
         # CONTRACT-TERMS-2: nothing is saved here; a request that would change something is refused with its code
@@ -436,6 +454,7 @@ class ContractViewSet(
                 description="QUOTE_ID_REQUIRED / CONTRACT_NEEDS_APPROVAL / MEMBER_REQUIRED_FOR_ACTION (код в `detail`)"
             ),
             403: OpenApiResponse(description="ROLE_NOT_PERMITTED: нет права `contract.manage`"),
+            409: OpenApiResponse(description="CONTRACT_TERMS_BY_DECISION: непустое `notes` (код в `detail`)"),
         },
         request=inline_serializer(
             "GenContract",

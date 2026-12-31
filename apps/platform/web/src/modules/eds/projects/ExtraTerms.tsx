@@ -117,10 +117,11 @@ export function TermsInForce({
   terms: Pick<ProjectContractExtraTerms, "current" | "approved" | "printed">;
 }) {
   const { t } = useTranslation("projects");
+  const approved = terms.printed ? "contract.terms.current" : "contract.terms.currentUnprinted";
   const unapproved = terms.printed ? "contract.terms.notes" : "contract.terms.notesUnprinted";
   return (
     <p className="pf-ctpl-text">
-      <b>{t(terms.approved ? "contract.terms.current" : unapproved)}: </b>
+      <b>{t(terms.approved ? approved : unapproved)}: </b>
       {terms.current}
     </p>
   );
@@ -182,7 +183,7 @@ export function ExtraTermsBlock({
               </p>
             </>
           ) : null}
-          {terms.deviation === "approved" ? (
+          {terms.deviation === "approved" && terms.printed ? (
             <p className="pf-hint">{t("contract.terms.approved")}</p>
           ) : null}
           {terms.deviation === "rejected" ? (
