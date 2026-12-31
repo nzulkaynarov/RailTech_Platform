@@ -58,11 +58,11 @@ describe('Мастер загрузки прайса', () => {
     const rows = within(table).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent('Строка 4 · Цена');
-    expect(within(rows[0]).getByText('Цена должна быть числом, например 150.50.')).toBeInTheDocument();
-    expect(rows[1]).toHaveTextContent('Строка 7 · Категория');
-    expect(within(rows[1]).getByText(/Категории «Крепёж» нет в справочнике/)).toBeInTheDocument();
+    expect(within(rows[0]).getByText('Цену нельзя прочитать однозначно. Напишите число без разделителей тысяч, например 1250.50.')).toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent('Строка 7 · Действует с');
+    expect(within(dialog).getByText(/Категорию «Fasteners» не узнали — её укажет наш сотрудник/)).toBeInTheDocument();
     expect(rows[2]).toHaveTextContent('Строка 12 · Валюта');
-    expect(within(rows[2]).getByText(/Валюты «US» нет в справочнике/)).toBeInTheDocument();
+    expect(within(rows[2]).getByText(/Валюту «US» принять нельзя/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Кода ТН ВЭД «8708309999» нет в классификаторе/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Единица «ящ\.» не узнана — карточка без единицы/)).toBeInTheDocument();
     expect(within(dialog).getByText(/карточку нельзя будет опубликовать без дополнений/)).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('Мастер загрузки прайса', () => {
     const { user, dialog } = await openWizard();
     await chooseAndCheck(user, dialog, 'broken.xlsx');
     expect(await within(dialog).findByText('Файл не принят')).toBeInTheDocument();
-    expect(within(dialog).getByText(/В файле нет колонки «Наименование»/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Не нашли колонку с названиями товаров/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Попробовать снова' }));
     expect(await within(dialog).findByRole('button', { name: 'Проверить файл' })).toBeInTheDocument();
   });

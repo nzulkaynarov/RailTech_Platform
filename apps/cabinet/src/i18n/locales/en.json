@@ -1920,7 +1920,7 @@
       "failedTitle": "File not accepted",
       "failedText": "The file could not be processed.",
       "failedCode": {
-        "NAME_COLUMN_NOT_FOUND": "The file has no “Name” column. Download the template and copy your data into it.",
+        "NAME_COLUMN_NOT_FOUND": "We found no column with product names. Name it “Name” or “Item Description”, or download the template — it comes in your profile language.",
         "IMPORT_FAILED": "The file could not be processed. Make sure it is the Excel template and try again."
       },
       "retry": "Try again",
@@ -1949,12 +1949,12 @@
     },
     "issues": {
       "UNKNOWN": "The row was not uploaded. Check the values in this row.",
-      "PRICE_NOT_A_NUMBER": "The price must be a number, for example 150.50.",
+      "PRICE_NOT_A_NUMBER": "The price cannot be read one way only. Write it without thousands separators, for example 1250.50.",
       "PRICE_NOT_POSITIVE": "The price must be greater than zero.",
-      "UNKNOWN_CATEGORY": "The category “{{value}}” is not in the list. Pick one from the second sheet of the template.",
-      "UNKNOWN_DOMAIN": "The type “{{value}}” is not in the list. Pick one from the second sheet of the template.",
-      "UNKNOWN_CURRENCY": "The currency “{{value}}” is not in the list. Use a code such as USD or UZS.",
-      "UNKNOWN_STOCK_STATUS": "The availability “{{value}}” is not in the list. Pick a code from the second sheet of the template.",
+      "UNKNOWN_CATEGORY": "Category “{{value}}” was not recognised — our employee will set it.",
+      "UNKNOWN_DOMAIN": "Direction “{{value}}” was not recognised — our employee will set it.",
+      "UNKNOWN_CURRENCY": "The currency “{{value}}” cannot be used. Give one code, such as USD or UZS.",
+      "UNKNOWN_STOCK_STATUS": "Availability “{{value}}” was not recognised and is not saved. Write, for example, “In stock” or “On order”.",
       "VALID_DATE_INVALID": "The date is invalid. Use DD.MM.YYYY.",
       "OFFER_VALIDITY_RANGE_INVALID": "The “to” date is earlier than the “from” date. Swap them.",
       "HS_CODE_TOO_LONG": "The HS code “{{value}}” is too long and was not saved. Check the code.",
@@ -1963,6 +1963,25 @@
       "UNIT_NOT_RECOGNIZED": "The unit “{{value}}” was not recognised — the card has no unit. Use e.g. pcs, t, m or code H87.",
       "ROW_FAILED": "The row could not be processed. Check its values.",
       "NAME": "The name is missing."
+    },
+    "units": {
+      "H87": "pcs",
+      "SET": "set",
+      "PR": "pair",
+      "MTR": "m",
+      "KMT": "km",
+      "CMT": "cm",
+      "MMT": "mm",
+      "MTK": "m²",
+      "MTQ": "m³",
+      "KGM": "kg",
+      "GRM": "g",
+      "TNE": "t",
+      "LTR": "l",
+      "MLT": "ml",
+      "XPK": "pack",
+      "HUR": "hour",
+      "DAY": "day"
     },
     "cardNumber": "Card no. {{id}}"
   },

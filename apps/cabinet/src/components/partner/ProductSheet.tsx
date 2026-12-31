@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import i18n from '@/i18n';
 import { downloadPartnerProductDocument } from '@/lib/download';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { fieldLabelKey } from '@/lib/partnerProducts';
@@ -70,7 +71,7 @@ export function ProductSheet({ id, onClose }: { id: number | null; onClose: () =
 }
 
 function ProductBody({ product }: { product: PartnerProductDetail }) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n: active } = useTranslation();
   const [showUpload, setShowUpload] = useState(false);
   const deleteDoc = useDeletePartnerProductDocument();
 
@@ -150,7 +151,7 @@ function ProductBody({ product }: { product: PartnerProductDetail }) {
               ? []
               : [
                   { label: t(fieldLabelKey('category')), value: value('category', product.category) },
-                  { label: t(fieldLabelKey('uom')), value: value('uom', product.uom) },
+                  { label: t(fieldLabelKey('uom')), value: value('uom', unitName(t, product.uom)) },
                   { label: t(fieldLabelKey('hs_code')), value: value('hs_code', product.hs_code) },
                   { label: t(fieldLabelKey('description')), value: value('description', product.description) },
                 ]),
@@ -195,7 +196,7 @@ function ProductBody({ product }: { product: PartnerProductDetail }) {
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {doc.number ? `${t('partner.sheet.docNumber')}: ${doc.number} · ` : ''}
                     {doc.valid_until
-                      ? t('partner.sheet.validUntil', { date: formatDate(doc.valid_until, i18n.language) })
+                      ? t('partner.sheet.validUntil', { date: formatDate(doc.valid_until, active.language) })
                       : t('partner.sheet.unlimited')}
                   </p>
                 </div>
@@ -258,8 +259,8 @@ function ProductBody({ product }: { product: PartnerProductDetail }) {
                 <li key={entry.submitted_at} className="rounded-lg border p-3 text-sm">
                   <p className="font-medium">{t(`partner.sheet.decision.${entry.decision}`)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {t('partner.sheet.submittedAt', { date: formatDateTime(entry.submitted_at, i18n.language) })}
-                    {entry.decided_at ? ` · ${t('partner.sheet.decidedAt', { date: formatDateTime(entry.decided_at, i18n.language) })}` : ''}
+                    {t('partner.sheet.submittedAt', { date: formatDateTime(entry.submitted_at, active.language) })}
+                    {entry.decided_at ? ` · ${t('partner.sheet.decidedAt', { date: formatDateTime(entry.decided_at, active.language) })}` : ''}
                   </p>
                   {entry.reason ? <p className="mt-1">{entry.reason}</p> : null}
                   {entry.issues.length > 0 ? (
@@ -280,6 +281,12 @@ function ProductBody({ product }: { product: PartnerProductDetail }) {
       ) : null}
     </>
   );
+}
+
+/** Единица приходит кодом справочника (UN/ECE Rec 20) — показываем названием; незнакомый код — как есть. */
+function unitName(t: (key: string) => string, code: string | null): string | null {
+  if (!code) return null;
+  return i18n.exists(`partner.units.${code}`) ? t(`partner.units.${code}`) : code;
 }
 
 /** Значение поля; если к нему есть замечание сотрудника — рамка и комментарий под значением (подсветка поля). */

@@ -144,7 +144,7 @@ class PartnerPriceTemplateView(BasePortalView):
     required_module = MODULE
 
     def get(self, request):
-        return build_template_response()
+        return build_template_response(request.portal_contact.language)
 
 
 class PartnerPriceListView(BasePortalView):

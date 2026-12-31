@@ -1915,7 +1915,7 @@
       "failedTitle": "Fayl qabul qilinmadi",
       "failedText": "Faylni qayta işlab bölmadi.",
       "failedCode": {
-        "NAME_COLUMN_NOT_FOUND": "Faylda “Nomi” ustuni yöq. Şablonni yuklab oling va maʼlumotlarni unga köçiring.",
+        "NAME_COLUMN_NOT_FOUND": "Tovar nomlari ustuni topilmadi. Uni “Nomi” yoki “Item Description” deb nomlang yoki şablonni yuklab oling: u profilingiz tilida.",
         "IMPORT_FAILED": "Faylni qayta işlab bölmadi. Bu Excel şabloni ekaniga işonç hosil qilib, qayta urinib köring."
       },
       "retry": "Qayta uriniş",
@@ -1944,12 +1944,12 @@
     },
     "issues": {
       "UNKNOWN": "Qator yuklanmadi. Şu qatordagi qiymatlarni tekşiring.",
-      "PRICE_NOT_A_NUMBER": "Narx son bölişi kerak, masalan 150.50.",
+      "PRICE_NOT_A_NUMBER": "Narxni bir xil öqib bölmaydi. Mingliklarni ajratmasdan yozing, masalan 1250.50.",
       "PRICE_NOT_POSITIVE": "Narx noldan katta bölişi kerak.",
-      "UNKNOWN_CATEGORY": "“{{value}}” turkumi röyxatda yöq. Şablonning ikkinçi varağidan tanlang.",
-      "UNKNOWN_DOMAIN": "“{{value}}” yönalişi röyxatda yöq. şablonning ikkinçi varağidan tanlang.",
-      "UNKNOWN_CURRENCY": "“{{value}}” valyutasi röyxatda yöq. USD yoki UZS kabi kod kiriting.",
-      "UNKNOWN_STOCK_STATUS": "“{{value}}” mavjudligi röyxatda yöq. şablonning ikkinçi varağidan kodni tanlang.",
+      "UNKNOWN_CATEGORY": "“{{value}}” turkumi tanilmadi — uni xodimimiz belgilaydi.",
+      "UNKNOWN_DOMAIN": "“{{value}}” yönalişi tanilmadi — uni xodimimiz belgilaydi.",
+      "UNKNOWN_CURRENCY": "“{{value}}” valyutasini qabul qilib bölmaydi. Bitta kod yozing, masalan USD yoki UZS.",
+      "UNKNOWN_STOCK_STATUS": "“{{value}}” mavjudligi tanilmadi va yozilmadi. Masalan: “Omborda bor” yoki “Buyurtma asosida”.",
       "VALID_DATE_INVALID": "Sana notöğri. KK.OO.YYYY körinişida kiriting.",
       "OFFER_VALIDITY_RANGE_INVALID": "“Gaça” muddati “dan” muddatidan oldin. Sanalarni almaştiring.",
       "HS_CODE_TOO_LONG": "“{{value}}” TN VED kodi juda uzun — yozilmadi. Kodni tekşiring.",
@@ -1958,6 +1958,25 @@
       "UNIT_NOT_RECOGNIZED": "“{{value}}” birligi tanilmadi — kartada birlik yöq. Masalan: dona, t, m yoki H87.",
       "ROW_FAILED": "Qatorni qayta işlab bölmadi. Qiymatlarini tekşiring.",
       "NAME": "Nomi körsatilmagan."
+    },
+    "units": {
+      "H87": "dona",
+      "SET": "tüplam",
+      "PR": "juft",
+      "MTR": "m",
+      "KMT": "km",
+      "CMT": "sm",
+      "MMT": "mm",
+      "MTK": "m²",
+      "MTQ": "m³",
+      "KGM": "kg",
+      "GRM": "g",
+      "TNE": "t",
+      "LTR": "l",
+      "MLT": "ml",
+      "XPK": "qadoq",
+      "HUR": "soat",
+      "DAY": "sutka"
     },
     "cardNumber": "{{id}}-raqamli kartoçka"
   },
