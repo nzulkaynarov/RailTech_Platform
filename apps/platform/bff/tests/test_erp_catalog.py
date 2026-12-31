@@ -1358,7 +1358,7 @@ async def test_review_batches_go_to_erp_and_keep_every_refusal(
             {"product_id": 6, "name": None, "error": "SOMETHING_NEW", "missing": []},
         ],
     }
-    cases = (
+    cases: tuple[tuple[str, dict[str, object], dict[str, object]], ...] = (
         ("bulk-category", {"ids": ["4", "5", "6"], "category_id": "3"}, {"category_id": 3}),
         ("bulk-publish", {"ids": ["4", "5", "6"]}, {}),
         ("bulk-return", {"ids": ["4", "5", "6"], "reason": " Фото "}, {"reason": "Фото"}),

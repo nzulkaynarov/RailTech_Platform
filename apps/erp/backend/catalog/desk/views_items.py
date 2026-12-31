@@ -557,7 +557,7 @@ class ItemDeskViewSet(DeskViewSet):
     )
     @action(detail=False, methods=["post"], url_path="bulk-publish")
     def bulk_publish(self, request):
-        return self._batch(request, DeskBulkIdsIn, lambda data: review_batch.publish(data["ids"], request.user))
+        return self._batch(request, DeskBulkIdsIn, lambda data: review_batch.publish_cards(data["ids"], request.user))
 
     @extend_schema(
         operation_id="catalog_items_bulk_return",

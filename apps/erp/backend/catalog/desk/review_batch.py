@@ -70,7 +70,7 @@ def _on_review(product: Product) -> None:
 
 
 @transaction.atomic
-def publish(ids, user) -> dict:
+def publish_cards(ids, user) -> dict:
     letters: list[Product] = []
 
     def act(product: Product) -> None:
