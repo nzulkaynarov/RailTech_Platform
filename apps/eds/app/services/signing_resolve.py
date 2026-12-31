@@ -9,11 +9,11 @@
 1. Полномочие подходит, если оно не отозвано, началось и не кончилось на дату D, вид документа в его списке, сумма не
    больше лимита в той же валюте (сумма в другой валюте не пересчитывается — курс решает не реестр, а человек: такое
    полномочие отклоняется как `currency_mismatch`). Документ без суммы лимит не проверяет. Владелец должен быть активен.
-2. Замещение (период в проекции CRM) **переводит задачу**, но не права. Если держатель на дату D отсутствует, задача
-   идёт его заместителю (цепочка заместителей, петля — отказ); подписать заместитель может, только если у него
-   самого есть подходящее полномочие. Нет — отклонение `deputy_without_authority` с объяснением; держатель сам
-   подписать не может. Такой стоп (`SigningBlock`) каждый отказ называет целиком: почему стоит, кто это исправит
-   и как (SIGN-DEPUTY-2): причина стопа своя у каждого случая; само правило от этого не меняется.
+2. Замещение (период в проекции CRM) **передаёт задачу**, но не права и не отнимает их. Если держатель на дату D
+   отсутствует, задача идёт его заместителю (цепочка заместителей), когда у того есть своё подходящее полномочие; сам
+   держатель подписать по-прежнему вправе (решение владельца 2026-12-31, SIGN-DEPUTY-3). Передать некому (у заместителя
+   нет права, петля) и других подписантов нет — задача остаётся у держателя. Почему открытый шаг не перейдёт
+   заместителю, говорит `SigningBlock` (SIGN-DEPUTY-2).
 3. Ответ — кандидаты по порядку (сначала сами держатели, устав выше приказа, приказ выше доверенности, затем по имени),
    отклонённые с причиной и пошаговое объяснение (по-русски) для экрана и помощника.
 """
@@ -225,24 +225,36 @@ def evaluate(
         steps.append(ResolveStep(code=refusal.reason, crm_user_id=refusal.signer.crm_user_id, text=refusal.message))
 
     covers: dict[int, set[int]] = {}  # кандидат -> за кого получил задачу по замещению (пусто — только за себя)
+    retained: list[int] = []  # отсутствующие держатели: задача не у них, а право подписи остаётся
+    notes: dict[int, RejectedSigner] = {}  # почему задача не у них
     for user_id in eligible:
         holder = people[user_id]
         if not holder.absent_on(on_date):
             covers.setdefault(user_id, set())
             continue
+        retained.append(user_id)
         target = _deputy_target(user_id, people, on_date)
         until = f" по {holder.deputy_to:%d.%m.%Y}" if holder.deputy_to else ""
         if target is None:
-            text = f"{name(user_id)} отсутствует{until}, а цепочка заместителей замкнулась — подписать некому."
-            rejected.append(
-                RejectedSigner(signer=person(user_id), authority_id=None, reason="deputy_loop", message=text)
+            text = (
+                f"{name(user_id)} отсутствует{until}, а цепочка заместителей замкнулась: "
+                f"подписать может только сам {name(user_id)}."
+            )
+            notes[user_id] = RejectedSigner(
+                signer=person(user_id), authority_id=None, reason="deputy_loop", message=text
             )
             steps.append(ResolveStep(code="deputy_loop", crm_user_id=user_id, text=text))
             continue
-        absent_text = f"{name(user_id)} отсутствует{until}: задача подписи переходит к {name(target)}."
-        rejected.append(RejectedSigner(signer=person(user_id), authority_id=None, reason="absent", message=absent_text))
+        passed = target in eligible
+        absent_text = (
+            f"{name(user_id)} отсутствует{until}: задача подписи переходит к {name(target)}. "
+            f"Подписать сам {name(user_id)} тоже может."
+            if passed
+            else f"{name(user_id)} отсутствует{until}: передать задачу подписи некому."
+        )
+        notes[user_id] = RejectedSigner(signer=person(user_id), authority_id=None, reason="absent", message=absent_text)
         steps.append(ResolveStep(code="absent", crm_user_id=user_id, text=absent_text))
-        if target in eligible:
+        if passed:
             covers.setdefault(target, set()).add(user_id)
             continue
         text = (
@@ -252,15 +264,19 @@ def evaluate(
         rejected.append(
             RejectedSigner(signer=person(target), authority_id=None, reason="deputy_without_authority", message=text)
         )
-        fix = " Выдайте заместителю право подписи или снимите замещение."
+        fix = " Чтобы подписывал заместитель, выдайте ему право подписи."
         steps.append(ResolveStep(code="deputy_without_authority", crm_user_id=target, text=text + fix))
 
+    if not covers:  # передать некому и других нет: задача остаётся у самого держателя
+        covers = {user_id: set() for user_id in retained}
+    rejected.extend(note for user_id, note in notes.items() if user_id not in covers)
     candidates = _candidates(eligible, covers, people, person)
+    own_right = _candidates(eligible, {u: set() for u in retained if u not in covers}, people, person)
     for found in candidates:
         steps.append(_candidate_step(found, name(found.signer.crm_user_id)))
     if not candidates:
         steps.append(_none_step(label, amount, currency, on_date, had_grants=bool(by_user)))
-    return SigningResolution(
+    result = SigningResolution(
         kind=kind,
         amount=None if amount is None else f"{amount:.2f}",
         currency=currency,
@@ -270,11 +286,13 @@ def evaluate(
         rejected=rejected,
         explanation=steps,
     )
+    result._own_right = own_right
+    return result
 
 
 @dataclass(frozen=True, slots=True)
 class Stall:
-    """A holder who may sign, is absent on the day and therefore cannot (SIGN-DEPUTY-2)."""
+    """A holder who may sign, is absent on the day and whose deputy will not get the step (SIGN-DEPUTY-2)."""
 
     signer_id: int
     deputy_id: int
@@ -362,58 +380,28 @@ def stalls(
     return result
 
 
-def block_text(block: SigningBlock, *, own: bool = False) -> str:
-    """Why the signature stands, who can fix it and what to do; `own`: said to the replaced signer himself."""
+def block_text(block: SigningBlock) -> str:
+    """Why the step is not the deputy's: said to the others, the signer himself simply signs."""
     signer, deputy = block.signer.full_name, block.deputy.full_name
-    until = f"{block.until:%d.%m.%Y}"
-    head = (
-        f"Вы замещены по {until} и подписать не можете"
-        if own
-        else f"{signer} отсутствует по {until} и подписать не может"
-    )
-    whose = f"вашего заместителя {deputy}" if own else f"заместителя {deputy}"
+    head = f"{signer} замещён по {block.until:%d.%m.%Y}: подписать может только сам {signer}."
     why = {
-        "no_authority": f"а у {whose} нет права подписи",
-        "limit": f"а лимит права подписи {whose} меньше суммы документа",
-        "currency": f"а лимит права подписи {whose} задан в другой валюте, чем документ",
-        "deputy_absent": f"а {'ваш ' if own else ''}заместитель {deputy} тоже отсутствует",
-        "deputy_disabled": f"а учётная запись {whose} отключена",
-        "assigned": f"а шаг подписи назначен лично: заместитель {deputy} его не подпишет",
+        "no_authority": f"У заместителя {deputy} нет права подписи.",
+        "limit": f"Лимит права подписи заместителя {deputy} меньше суммы документа.",
+        "currency": f"Лимит права подписи заместителя {deputy} задан в другой валюте, чем документ.",
+        "deputy_absent": f"Заместитель {deputy} тоже отсутствует.",
+        "deputy_disabled": f"Учётная запись заместителя {deputy} отключена.",
+        "assigned": f"Шаг назначен лично: заместитель {deputy} его не подпишет.",
     }[block.cause]
     who = ", ".join(p.full_name for p in block.grant_by)
     may = f", это может {who}" if who else ""
-    end = (
-        "Изменить или снять замещение можно в «Профиле»."
-        if own
-        else f"Снять или изменить замещение может {signer} в «Профиле»."
-    )
-    if block.deputy_away:  # nothing given to a deputy who is away would help
-        fix = f"Снимите замещение. {end}"
-    elif block.cause == "no_authority":
-        fix = f"Выдайте заместителю право подписи («Настройки → Права подписи»){may}. Или снимите замещение. {end}"
-    elif block.cause in ("limit", "currency"):
-        fix = f"Поднимите лимит заместителя («Настройки → Права подписи»){may}. Или снимите замещение. {end}"
-    elif block.cause == "deputy_absent":
-        fix = f"Снимите одно из двух замещений. {end}"
-    elif block.cause == "deputy_disabled":
-        fix = f"Назначьте другого заместителя. {end}"
-    else:
-        refuse = "Или откажите в подписи" if own else f"Или {signer} откажет в подписи"
-        fix = f"{end} {refuse}: документ отправят снова, и он придёт заместителю."
-    return f"{head}, {why}. {fix}"
-
-
-def short_why(block: SigningBlock) -> str:
-    """The same cause in a few words, for one line of a list or a bell notice."""
-    deputy = block.deputy.full_name
-    return {
-        "no_authority": f"у заместителя {deputy} нет права подписи",
-        "limit": f"лимит заместителя {deputy} меньше суммы",
-        "currency": f"лимит заместителя {deputy} в другой валюте",
-        "deputy_absent": f"заместитель {deputy} тоже отсутствует",
-        "deputy_disabled": f"учётная запись заместителя {deputy} отключена",
-        "assigned": "шаг подписи назначен лично",
-    }[block.cause]
+    fix = ""
+    if block.cause == "assigned":
+        fix = f" Чтобы подписал заместитель, {signer} откажет в подписи: документ отправят снова, и он придёт ему."
+    elif not block.deputy_away and block.cause == "no_authority":
+        fix = f" Чтобы подписал заместитель, выдайте ему право подписи («Настройки → Права подписи»){may}."
+    elif not block.deputy_away and block.cause in ("limit", "currency"):
+        fix = f" Чтобы подписал заместитель, поднимите его лимит («Настройки → Права подписи»){may}."
+    return f"{head} {why}{fix}"
 
 
 def evaluate_off_system(
@@ -739,14 +727,6 @@ async def block_for(
     return next((b for b in found if b.signer.crm_user_id == crm_user_id), None)
 
 
-async def standing_block(
-    session: AsyncSession, *, kind: str, amount: Decimal | None, currency: str | None, on_date: date
-) -> SigningBlock | None:
-    """The block of a document nobody can sign: the first absent holder whose deputy cannot either."""
-    found = await blocks(session, kind=kind, amount=amount, currency=currency, on_date=on_date)
-    return next((b for b in found if b.cause != "assigned"), None)
-
-
 @dataclass(frozen=True, slots=True)
 class Gap:
     """What the chosen deputy will not be able to sign for the holder (a warning, never a ban)."""
@@ -989,7 +969,8 @@ async def check_signer(
 
 
 def signer_check(result: SigningResolution, crm_user_id: int) -> SignerCheck:
-    for item in result.candidates:
+    """Кандидат или отсутствующий держатель (замещение права не отнимает) — вправе; иначе причина отказа."""
+    for item in (*result.candidates, *result._own_right):
         if item.signer.crm_user_id == crm_user_id:
             return SignerCheck(allowed=True, candidate=item, reason=None, message="Вправе подписать.")
     for refusal in result.rejected:

@@ -22,7 +22,7 @@ from app.errors import backend_unavailable
 from app.refusal import RefusalPerson, who_can_of
 from app.schemas_client_receives import ProjectClientReceives
 from app.schemas_do_not_work import DoNotWork
-from app.schemas_signing_block import SigningBlock
+from app.schemas_signing_block import SignatureBar, SigningBlock
 from app.test_tag import TestTagged
 
 ProjectStage = Literal["CONTRACT", "PAYMENT", "DONE"]
@@ -618,8 +618,10 @@ class ProjectAwaiting(BaseModel):
     signing_who: list[ProjectPerson] = Field(default_factory=list)
     #: SIGN-DEPUTY-1: who puts the awaited visa for an absent one of the route's people.
     deputies: list[ProjectPerson] = Field(default_factory=list)
-    #: SIGN-DEPUTY-2: the awaited signature stands because the signer is replaced.
+    #: SIGN-DEPUTY-2: the awaited signature is the replaced signer's alone.
     block: SigningBlock | None = None
+    #: SIGN-DEPUTY-3: the awaited signer may not sign this document.
+    signature_bar: SignatureBar | None = None
 
 
 class ProjectDeputyVisa(BaseModel):

@@ -81,7 +81,7 @@ from app.schemas_eds_documents import (
     QuoteLifecycle,
 )
 from app.schemas_item_ref import item_ref
-from app.schemas_signing_block import to_block
+from app.schemas_signing_block import to_bar, to_block
 
 UUID_RE = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -289,6 +289,7 @@ async def signing_page(proxy: EdsProxy) -> SigningApprovalPage:
                 currency=obj.get("signing_currency"),
                 created_at=item["created_at"],
                 block=to_block(item.get("block")),
+                signature_bar=to_bar(item.get("signature_bar")),
             )
         )
     return SigningApprovalPage(items=rows)

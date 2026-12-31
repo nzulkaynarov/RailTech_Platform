@@ -308,25 +308,60 @@ async def test_signature_row_says_when_the_author_last_edited(web: Web, fb: Feed
     assert "изменено автором" in row["reason"]
 
 
-@pytest.mark.parametrize(
-    ("signer_id", "reason"),
-    [(12, "Мадина Р. отсутствует"), (None, "вы замещены и подписать не можете")],
-)
-async def test_a_stalled_signature_row_promises_no_signing(
-    web: Web, fb: FeedBackends, check: ContractChecker, signer_id: int | None, reason: str
+async def test_the_deputys_row_of_a_replaced_signer_says_who_signs(
+    web: Web, fb: FeedBackends, check: ContractChecker
 ) -> None:
-    """SIGN-DEPUTY-2: neither the title nor the action of the row says «Подписать»."""
+    """SIGN-DEPUTY-3: the replaced signer signs himself; the deputy's row promises nothing."""
     await web.login(["DIRECTOR"])
-    me = int((await web.client.get("/api/v1/me")).json()["id"])
-    signer = {**MADINA, "crm_user_id": signer_id or me}
-    fb.state["signing"] = page(signing_route(block={"signer": signer}))
+    fb.state["signing"] = page(signing_route(block={"signer": MADINA}))
 
     response = await web.client.get("/api/v1/queue")
 
     check(response, "/queue", "get")
     [row] = [i for i in response.json()["items"] if i["kind"] == "sign_document"]
-    assert row["action_label"] == "Открыть"
-    assert row["blocked"] is True
-    assert row["title"] == "Договор CT-2026-014: подписать пока некому"
-    assert reason in row["reason"]
-    assert "Подписать договор" not in row["title"]
+    assert (row["action_label"], row["blocked"]) == ("Открыть", True)
+    assert row["title"] == "Договор CT-2026-014: подписывает только Мадина Р."
+    assert "Мадина Р. отсутствует" in row["reason"]
+
+
+async def test_the_row_of_a_signer_barred_by_his_deputy_visa_offers_no_signing(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    await web.login(["DIRECTOR"])
+    me = int((await web.client.get("/api/v1/me")).json()["id"])
+    bar = {"signer": {"crm_user_id": me, "full_name": "Я"}, "visas_for": [MADINA]}
+    fb.state["signing"] = page(signing_route(signature_bar=bar))
+
+    response = await web.client.get("/api/v1/queue")
+
+    check(response, "/queue", "get")
+    [row] = [i for i in response.json()["items"] if i["kind"] == "sign_document"]
+    assert (row["action_label"], row["blocked"]) == ("Открыть", True)
+    assert row["title"] == "Договор CT-2026-014: вам подписать нельзя"
+    assert "вы поставили визу за Мадина Р.: подписать не можете" in row["reason"]
+
+
+async def test_the_signing_window_gets_why_the_signature_is_not_offered(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    await web.login(["DIRECTOR"])
+    me = int((await web.client.get("/api/v1/me")).json()["id"])
+    person = {"crm_user_id": me, "full_name": "Я"}
+    bar = {
+        "reason": "own_deputy_visa",
+        "signer": person,
+        "visas_for": [MADINA],
+        "own_visa_by": [MADINA],
+        "other_signers": [],
+        "end_replacement_by": [],
+        "grant_by": [person],
+        "message": "",
+    }
+    fb.state["signing"] = page(signing_route(signature_bar=bar))
+
+    response = await web.client.get("/api/v1/eds/signing-approvals")
+
+    check(response, "/eds/signing-approvals", "get")
+    [row] = response.json()["items"]
+    assert row["signature_bar"]["visas_for"] == [{"id": 12, "name": "Мадина Р."}]
+    assert row["signature_bar"]["grant_by"] == [{"id": me, "name": "Я"}]

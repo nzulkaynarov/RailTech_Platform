@@ -90,6 +90,12 @@ async def step_arrived(
         number = str(snap.get("number") or route.id)
         title = (f"Подпишите: {route.title}" if kind == "sign_commercial" else f"Нужна виза: {route.title}")[:200]
         subtitle = step_name(step) if kind == "visa_commercial" else None
+        from app.services import commercial_signing  # взаимная зависимость: маршрут подписи открывает задачи здесь
+
+        if (bar := await commercial_signing.signature_bar(session, route, step)) is not None:  # SIGN-DEPUTY-3
+            names = ", ".join(p.full_name for p in bar.visas_for)
+            title = f"Откройте: {route.title}"[:200]
+            subtitle = f"Вы ставили визу за {names}: подписать не можете"[:200]
     else:
         if document is None:
             return

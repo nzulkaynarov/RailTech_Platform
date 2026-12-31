@@ -1513,6 +1513,7 @@ export * from "./setupStepKey";
 export * from "./setupStepState";
 export * from "./signatureAbout";
 export * from "./signatureAboutKind";
+export * from "./signatureBar";
 export * from "./signatureChoiceIn";
 export * from "./signatureOption";
 export * from "./signaturePreview";

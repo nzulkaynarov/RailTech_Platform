@@ -63,13 +63,8 @@ async def paper_signers(
     kind_label: str | None = None,
 ) -> PaperSignerOptions:
     result = await resolve(session, kind=kind, amount=amount, currency=currency, on_date=on_date, kind_label=kind_label)
-    blocked = await signing_resolve.blocks(session, kind=kind, amount=amount, currency=currency, on_date=on_date)
-    return PaperSignerOptions(
-        kind=kind,
-        on_date=on_date,
-        signers=paper_signers_of(result),
-        blocked=[b for b in blocked if b.cause != "assigned"],
-    )
+    # nobody is stopped by a replacement any more (SIGN-DEPUTY-3): `blocked` of the contract stays empty
+    return PaperSignerOptions(kind=kind, on_date=on_date, signers=paper_signers_of(result))
 
 
 def paper_signer_check(
@@ -83,6 +78,10 @@ def paper_signer_check(
             return PaperSignerCheck(allowed=True, signer=item, reason=None, message="Вправе подписать.")
     if crm_user_id is not None:
         check = signing_resolve.signer_check(result, crm_user_id)
+        if check.candidate is not None:  # an absent holder signed on paper himself: the right is still his
+            return PaperSignerCheck(
+                allowed=True, signer=_account_signer(check.candidate), reason=None, message="Вправе подписать."
+            )
         return PaperSignerCheck(allowed=False, signer=None, reason=check.reason, message=check.message)
     for refusal in result.off_system_rejected:
         if refusal.erp_person_id == erp_person_id:

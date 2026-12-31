@@ -5,11 +5,14 @@
 import type { ProjectAwaitingSigningStep } from "./projectAwaitingSigningStep";
 import type { ProjectAwaitingWaitsFor } from "./projectAwaitingWaitsFor";
 import type { ProjectPerson } from "./projectPerson";
+import type { SignatureBar } from "./signatureBar";
 import type { SigningBlock } from "./signingBlock";
 
 export interface ProjectAwaiting {
-  /** SIGN-DEPUTY-2: ждём подпись, а она стоит из-за замещения; `null` — не стоит */
+  /** SIGN-DEPUTY-2: ждём подпись замещённого, заместителю она не перейдёт; `null` — нечего сказать */
   block?: SigningBlock | null;
+  /** SIGN-DEPUTY-3: ожидаемый подписант подписать не может; `null` — может */
+  signature_bar?: SignatureBar | null;
   waits_for: ProjectAwaitingWaitsFor;
   /** Кто может сделать шаг (по праву роли); у виз и подписи — люди открытого маршрута EDS; пусто у клиента и когда EDS не ответил */
   who: ProjectPerson[];

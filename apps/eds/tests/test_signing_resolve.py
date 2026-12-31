@@ -5,6 +5,7 @@
 """
 
 import uuid
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -208,29 +209,34 @@ def test_absent_director_task_goes_to_deputy_who_has_own_authority() -> None:
     assert "Дилшод Замов" in result.explanation[0].text and "по 20.11.2026" in result.explanation[0].text
 
 
-def test_deputy_without_own_authority_cannot_sign_and_the_absent_one_cannot_either() -> None:
+def test_deputy_without_own_authority_cannot_sign_so_the_task_stays_with_the_absent_one() -> None:
     result = run([grant(DIRECTOR)], staff=absent())
-    assert not result.resolved
-    assert reasons(result) == {DIRECTOR: "absent", DEPUTY: "deputy_without_authority"}
+    assert ids(result) == [DIRECTOR] and result.candidates[0].acting_for == []
+    assert reasons(result) == {DEPUTY: "deputy_without_authority"}
     assert "замещение прав не даёт" in result.explanation[1].text
-    assert [s.code for s in result.explanation] == ["absent", "deputy_without_authority", "no_signer"]
+    assert [s.code for s in result.explanation] == ["absent", "deputy_without_authority", "candidate"]
 
 
 def test_deputy_authority_limited_below_the_amount_does_not_help() -> None:
     held = [grant(DIRECTOR), poa(DEPUTY, limit="1000000.00", currency="UZS")]
     result = run(held, amount="5000000.00", currency="UZS", staff=absent())
-    assert not result.resolved
+    assert ids(result) == [DIRECTOR]
     assert [r.reason for r in result.rejected if r.signer.crm_user_id == DEPUTY] == [
         "limit_exceeded",
         "deputy_without_authority",
     ]
-    assert reasons(result)[DIRECTOR] == "absent"
 
 
 def test_deputy_authority_of_another_kind_does_not_help() -> None:
     held = [grant(DIRECTOR, "contract"), grant(DEPUTY, "letter_out")]
     result = run(held, kind="contract", staff=absent())
-    assert not result.resolved and reasons(result) == {DIRECTOR: "absent", DEPUTY: "deputy_without_authority"}
+    assert ids(result) == [DIRECTOR] and reasons(result) == {DEPUTY: "deputy_without_authority"}
+
+
+def test_the_task_of_the_absent_one_does_not_jump_to_him_while_somebody_else_has_it() -> None:
+    result = run([grant(DIRECTOR), grant(CLERK)], staff=absent())
+    assert ids(result) == [CLERK] and reasons(result)[DIRECTOR] == "absent"
+    assert signer_check(result, DIRECTOR).allowed
 
 
 def test_substitution_period_is_inclusive_and_outside_it_the_holder_signs() -> None:
@@ -255,28 +261,37 @@ def test_chain_of_deputies_reaches_the_first_present_person() -> None:
     assert ids(result) == [CLERK] and [p.crm_user_id for p in result.candidates[0].acting_for] == [DIRECTOR]
 
 
-def test_loop_of_deputies_is_refused() -> None:
+def test_loop_of_deputies_leaves_the_task_with_the_holder() -> None:
     staff = absent()
     staff[DEPUTY] = Holder(DEPUTY, "Дилшод Замов", "Заместитель", True, DIRECTOR, date(2026, 11, 9), date(2026, 11, 20))
     result = run([grant(DIRECTOR)], staff=staff)
-    assert not result.resolved and reasons(result) == {DIRECTOR: "deputy_loop"}
+    assert ids(result) == [DIRECTOR] and result.explanation[0].code == "deputy_loop"
 
 
 def test_deactivated_deputy_cannot_receive_the_task() -> None:
     staff = absent()
     staff[DEPUTY] = Holder(DEPUTY, "Дилшод Замов", "Заместитель", False)
     result = run([grant(DIRECTOR), grant(DEPUTY)], staff=staff)
-    assert not result.resolved and reasons(result)[DEPUTY] in {"holder_inactive", "deputy_without_authority"}
+    assert ids(result) == [DIRECTOR] and reasons(result)[DEPUTY] in {"holder_inactive", "deputy_without_authority"}
+
+
+def test_a_deactivated_holder_keeps_no_right_whatever_his_replacement() -> None:
+    staff = absent()
+    staff[DIRECTOR] = replace(staff[DIRECTOR], is_active=False)
+    result = run([grant(DIRECTOR)], staff=staff)
+    assert not result.resolved and not signer_check(result, DIRECTOR).allowed
 
 
 # --- «может ли подписать этот сотрудник» -----------------------------------------------------------------------------
 
 
-def test_signer_check_allows_a_candidate_and_explains_every_refusal() -> None:
+def test_signer_check_allows_a_candidate_the_replaced_holder_and_explains_every_refusal() -> None:
     result = run([grant(DIRECTOR), grant(DEPUTY, number=None)], staff=absent())
     assert signer_check(result, DEPUTY).allowed
-    absent_one = signer_check(result, DIRECTOR)
-    assert not absent_one.allowed and absent_one.reason == "absent" and "Дилшод Замов" in absent_one.message
+    own = signer_check(result, DIRECTOR)  # SIGN-DEPUTY-3: the replacement takes no right away
+    assert own.allowed and own.candidate is not None and own.candidate.acting_for == []
+    [passed] = [r for r in result.rejected if r.signer.crm_user_id == DIRECTOR]
+    assert passed.reason == "absent" and "Дилшод Замов" in passed.message and "тоже может" in passed.message
     stranger = signer_check(result, MANAGER)
     assert not stranger.allowed and stranger.reason == "no_authority" and "Права подписи" in stranger.message
 

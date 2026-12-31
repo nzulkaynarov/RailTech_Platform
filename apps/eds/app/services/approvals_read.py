@@ -167,11 +167,15 @@ async def present(session: AsyncSession, employee: Employee, route: ApprovalRout
     acting_for: PersonRef | None = None
     if can_decide and current is not None:
         acting_for = await _acting_for(session, employee, route, current, directory)
+    bar = None
+    if route.status == RouteStatus.OPEN.value and current is not None:
+        bar = await commercial_signing.signature_bar(session, route, current)
     allowed: list[Decision] = []
     if can_decide:
         allowed = [Decision.RETURN, Decision.REJECT]
         # Шаг бухгалтера закрывает «Оплачено» (`POST /documents/{id}/payment`), а не «согласовать».
-        if checklist.is_green(items) and not (current is not None and approvals.is_payment_step(route, current)):
+        payment = current is not None and approvals.is_payment_step(route, current)
+        if checklist.is_green(items) and not payment and bar is None:
             allowed.insert(0, Decision.APPROVE)
     return Approval(
         id=route.id,
@@ -188,6 +192,7 @@ async def present(session: AsyncSession, employee: Employee, route: ApprovalRout
         can_decide=can_decide,
         acting_for=acting_for,
         allowed_decisions=allowed,
+        signature_bar=bar,
         outgoing_number=route.outgoing_number,
         approved_late=route.approved_late,
         created_at=route.created_at,
@@ -291,7 +296,12 @@ async def list_page(
     # SIGN-DEPUTY-1: while a deputy covers the caller, a visa row is the deputy's; the caller may still decide
     covered_today = mine and bool(await access.deputies_of(session, Employee.crm_user_id == employee.crm_user_id))
     blocks = {
-        r.id: await commercial_signing.step_block(session, r, step)
+        r.id: await commercial_signing.step_block(session, r, step, employee)
+        for r in page
+        if mine and r.current_step is not None and (step := current_steps.get((r.id, r.current_step))) is not None
+    }
+    bars = {
+        r.id: await commercial_signing.signature_bar(session, r, step)
         for r in page
         if mine and r.current_step is not None and (step := current_steps.get((r.id, r.current_step))) is not None
     }
@@ -316,6 +326,7 @@ async def list_page(
             created_at=r.created_at,
             is_test=r.erp_company_id in tests,
             block=blocks.get(r.id),
+            signature_bar=bars.get(r.id),
             # Only one's OWN visa: a row held for somebody else stays, replacement is not transitive
             handed_to_deputy=covered_today
             and acting.get(r.id) is None

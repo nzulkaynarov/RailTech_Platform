@@ -14963,7 +14963,7 @@ export const getDecideSigningApprovalUrl = (id: string) => {
 };
 
 /**
- * `approve` — подпись при действующем полномочии (409 `no_signing_authority`, если его нет). `reject` — отказ, причина обязательна и видна автору. Решает только назначенный подписант.
+ * `approve` — подпись при действующем полномочии (409 `no_signing_authority`, если его нет; 409 `own_deputy_visa`, если подписант ставил визу этого документа за замещаемого). `reject` — отказ, причина обязательна и видна автору. Решает только назначенный подписант.
  * @summary EDS · Подписать документ или отказать
  */
 export const decideSigningApproval = async (

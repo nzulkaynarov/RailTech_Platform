@@ -50,3 +50,34 @@ def to_block(raw: Any) -> SigningBlock | None:
         )
     except (KeyError, TypeError, ValueError):
         return None
+
+
+class SignatureBar(BaseModel):
+    """SIGN-DEPUTY-3: the signer put a visa of this route for an absent one, so may not sign it."""
+
+    signer: SigningBlockPerson
+    visas_for: list[SigningBlockPerson]
+    #: those of them who can put the visa themselves on a new round
+    own_visa_by: list[SigningBlockPerson]
+    other_signers: list[SigningBlockPerson]
+    #: whose replacement brought the task to the signer
+    end_replacement_by: list[SigningBlockPerson]
+    #: who can give a signing authority to another person
+    grant_by: list[SigningBlockPerson]
+
+
+def to_bar(raw: Any) -> SignatureBar | None:
+    """`SignatureBar` of EDS; `None` or an unexpected shape — no bar (EDS still refuses)."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        return SignatureBar(
+            signer=block_person(raw["signer"]),
+            visas_for=[block_person(p) for p in raw["visas_for"]],
+            own_visa_by=[block_person(p) for p in raw["own_visa_by"]],
+            other_signers=[block_person(p) for p in raw["other_signers"]],
+            end_replacement_by=[block_person(p) for p in raw["end_replacement_by"]],
+            grant_by=[block_person(p) for p in raw["grant_by"]],
+        )
+    except (KeyError, TypeError, ValueError):
+        return None

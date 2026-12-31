@@ -47,7 +47,7 @@ from app.schemas_eds_projects import (
     RawRow,
     parse,
 )
-from app.schemas_signing_block import to_block
+from app.schemas_signing_block import to_bar, to_block
 
 log = structlog.get_logger()
 
@@ -451,6 +451,7 @@ class ErpProjects:
             waiting.signing_approval_id = body.get("approval_id")
             waiting.deputies = [person(raw) for raw in body.get("deputies", [])]
             waiting.block = to_block(body.get("block"))
+            waiting.signature_bar = to_bar(body.get("signature_bar"))
             if step == "visa" and waiting.waits_for in ("sign", "sign_ours", "send_to_client"):
                 waiting.waits_for = "visas"
             elif step == "sign" and waiting.waits_for in ("visas", "send_to_client"):

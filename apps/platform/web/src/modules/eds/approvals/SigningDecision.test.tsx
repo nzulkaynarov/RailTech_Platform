@@ -348,39 +348,36 @@ describe("SIGN-NEXT-1: окно не открывается молча", () => {
     },
   );
 
-  it("отказ из-за замещения (409): окно называет настоящую причину и выход, «Подписать» убирает, список перечитывает", async () => {
-    listWith({ action: "sign", step: "Подписать" });
+  it("виза за другого пришла под открытым окном (409): окно читает строку заново и говорит почему", async () => {
+    let refused = false;
+    const bar = {
+      signer: { id: 3, name: "Демо Директоров" },
+      visas_for: [{ id: 6, name: "Демо Бухгалтеров" }],
+      own_visa_by: [{ id: 6, name: "Демо Бухгалтеров" }],
+      other_signers: [],
+      end_replacement_by: [],
+      grant_by: [{ id: 9, name: "Демо Хранителев" }],
+    };
     documentIs("contract");
     server.use(
-      http.get("*/capabilities/holders", () => HttpResponse.json({ known: true, items: [] })),
-      http.post("*/api/v1/eds/signing-approvals/:id/decision", () =>
-        HttpResponse.json(
-          {
-            code: "CONFLICT",
-            message: "x",
-            details: {
-              reason: "no_signing_authority",
-              block: {
-                signer: { id: 3, name: "Демо Директоров" },
-                deputy: { id: 4, name: "Демо Заместителев" },
-                until: "2026-12-31",
-                cause: "no_authority",
-                grant_by: [{ id: 9, name: "Демо Хранителев" }],
-              },
-            },
-          },
-          { status: 409 },
-        ),
+      http.get("*/api/v1/eds/signing-approvals", () =>
+        HttpResponse.json({
+          items: [
+            { ...ROW, action: "sign", step: "Подписать", signature_bar: refused ? bar : null },
+          ],
+        }),
       ),
+      http.get("*/capabilities/holders", () => HttpResponse.json({ known: true, items: [] })),
+      http.post("*/api/v1/eds/signing-approvals/:id/decision", () => {
+        refused = true;
+        return HttpResponse.json(
+          { code: "CONFLICT", message: "x", details: { reason: "own_deputy_visa" } },
+          { status: 409 },
+        );
+      }),
     );
     const onClose = vi.fn();
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const invalidate = vi.spyOn(client, "invalidateQueries");
-    renderUi(
-      <QueryClientProvider client={client}>
-        <SigningDecision id={ID} onClose={onClose} />
-      </QueryClientProvider>,
-    );
+    renderUi(<SigningDecision id={ID} onClose={onClose} />);
     fireEvent.click(await screen.findByRole("button", { name: "Подписать" }));
     fireEvent.click(
       within(await screen.findByRole("dialog", { name: /^Подписать / })).getByRole("button", {
@@ -388,12 +385,11 @@ describe("SIGN-NEXT-1: окно не открывается молча", () => {
       }),
     );
 
-    const note = await screen.findByTestId("signing-block");
-    expect(note).toHaveTextContent("у заместителя Демо Заместителев нет права подписи");
+    const note = await screen.findByTestId("signature-bar");
+    expect(note).toHaveTextContent("визу за Демо Бухгалтеров");
     expect(screen.queryByRole("button", { name: "Подписать" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/нет действующего полномочия/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Отказать" })).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
-    expect(invalidate).toHaveBeenCalled();
   });
 });
 
@@ -522,7 +518,7 @@ describe("SIGN-NEXT-2: the window held by the project card never stays armed", (
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("подписант замещён (SIGN-DEPUTY-2): заместитель видит, почему стоит, а решать ему нечего", async () => {
+  it("подписант замещён (SIGN-DEPUTY-3): заместитель видит, что подписывает только он, а решать ему нечего", async () => {
     listWith({
       action: "sign",
       step: "Подписать",
@@ -540,7 +536,8 @@ describe("SIGN-NEXT-2: the window held by the project card never stays armed", (
     renderUi(<SigningDecision id={ID} onClose={vi.fn()} />);
 
     const note = await screen.findByTestId("signing-block");
-    expect(note).toHaveTextContent("у заместителя Демо Заместителев нет права подписи");
+    expect(note).toHaveTextContent("Подписать может только Демо Директоров");
+    expect(note).toHaveTextContent("У заместителя Демо Заместителев нет права подписи");
     expect(note).toHaveTextContent("может: Демо Хранителев");
     expect(screen.queryByRole("button", { name: "Подписать" })).not.toBeInTheDocument();
   });

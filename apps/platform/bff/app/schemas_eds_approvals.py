@@ -26,7 +26,7 @@ from app.schemas_eds_documents import (
     QuoteLifecycle,
 )
 from app.schemas_item_ref import ItemRef
-from app.schemas_signing_block import SigningBlock
+from app.schemas_signing_block import SignatureBar, SigningBlock
 
 RouteStatus = Literal["open", "approved", "returned", "rejected"]
 #: КП-СТАТУС: что стало с одобренным КП дальше — одно слово состояния везде (карточка, реестр);
@@ -455,8 +455,10 @@ class SigningApprovalRow(BaseModel):
     amount: str | None
     currency: str | None
     created_at: dt.datetime
-    #: SIGN-DEPUTY-2: the signature stands; the row is the signer's or his deputy's
+    #: SIGN-DEPUTY-2: the step of a replaced signer; the row may be his deputy's
     block: SigningBlock | None = None
+    #: SIGN-DEPUTY-3: the signer may only refuse
+    signature_bar: SignatureBar | None = None
 
 
 class SigningApprovalPage(BaseModel):

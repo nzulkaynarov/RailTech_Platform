@@ -1123,6 +1123,7 @@ export const edsProjectsHandlers = [
         currency: p.contract.total.currency,
         created_at: p.contract.created_at,
         ...(body.awaiting?.block ? { block: body.awaiting.block } : {}),
+        ...(body.awaiting?.signature_bar ? { signature_bar: body.awaiting.signature_bar } : {}),
         deal_number: `ПР-${String(p.year)}-${String(p.id)}`,
         lines: [
           `Contract No. ${number} dated 20.11.2026`,

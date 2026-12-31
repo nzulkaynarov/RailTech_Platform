@@ -224,6 +224,7 @@ async def test_card_passes_what_the_deal_waits_for_and_who_can(
         "signing_who": [],
         "deputies": [],
         "block": None,
+        "signature_bar": None,
     }
     assert body["who_can"]["request_signing"] == shown
     assert body["contract"]["signed_by_us"] is False
