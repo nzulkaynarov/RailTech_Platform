@@ -414,6 +414,8 @@ class ProjectContractExtraTerms(BaseModel):
     deviation: DeviationState
     text: str
     current: str
+    approved: bool = False
+    printed: bool = True
     allowed: bool
     needed: bool
     deciders: list[ProjectPerson] = []

@@ -1626,6 +1626,8 @@ schemas:
       "deviation": {"ref": "DeviationEnum", "required": true}
       "text": {"description": "Последний запрошенный текст", "required": true, "type": "string"}
       "current": {"description": "Действующие условия договора: с них начинается новый запрос", "required": true, "type": "string"}
+      "approved": {"description": "Действующий текст одобрен держателем «Право»", "required": true, "type": "boolean"}
+      "printed": {"description": "В тексте договора есть место для этих условий", "required": true, "type": "boolean"}
       "allowed": {"description": "Настройка компании разрешает дополнительные условия", "required": true, "type": "boolean"}
       "needed": {"description": "Редакция клиента принята, а условия с тех пор не запрашивали", "required": true, "type": "boolean"}
       "deciders": {"description": "Кто решает, пока запрос ждёт решения", "items": {"ref": "Person"}, "required": true, "type": "array"}
@@ -3928,7 +3930,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "quote_id": {"required": true, "type": "integer"}
-      "notes": {"default": "", "min_length": 1, "required": false, "type": "string"}
+      "notes": {"default": "", "description": "Не принимается: непустое значение — 409 `CONTRACT_TERMS_BY_DECISION`. Условия договора добавляют запросом `request-deviation` после формирования.", "min_length": 1, "required": false, "type": "string"}
       "send_to_client": {"default": true, "description": "false (Платформа, D2-5): проект остаётся в DRAFT, клиенту не виден; на согласование его отправляет `send-to-client`. По умолчанию — прежнее поведение (сразу PENDING_CLIENT).", "required": false, "type": "boolean"}
   "GenerateDocumentRequest":
     used_by: {"request": ["crm_generated_documents_generate_create"], "response": []}

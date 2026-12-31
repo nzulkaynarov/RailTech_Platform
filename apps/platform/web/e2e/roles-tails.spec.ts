@@ -68,7 +68,7 @@ test.describe("Роли: хвосты QA (R3-D-1, R3-D-3, R3-D-4)", () => {
     await spaGoto(page, "/admin/org?invite=open&panel=open");
     const panel = page.locator(PANEL);
     await expect(
-      panel.getByRole("heading", { level: 3, name: "Пригласить сотрудника" }),
+      panel.getByRole("heading", { level: 3, name: "Добавить сотрудника" }),
     ).toBeVisible();
     await panel.getByLabel("Имя и фамилия").fill("Демо Новый");
     await panel.getByLabel("Электронная почта").fill("new@demo.example");

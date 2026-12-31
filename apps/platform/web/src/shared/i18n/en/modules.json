@@ -531,7 +531,7 @@
       "personal": "Personal notifications are set in Profile.",
       "profile": "Open Profile"
     },
-    "action": "Invite employee",
+    "action": "Add employee",
     "setup": {
       "title": "First run",
       "subtitle": "Any step can be done later.",
@@ -604,8 +604,8 @@
         },
         "first_employee": {
           "title": "First employee",
-          "text": "Invite a colleague and give them a role. No mail — issue a temporary password.",
-          "action": "Invite an employee"
+          "text": "Add a colleague and give them a role. No mail — issue a temporary password.",
+          "action": "Add employee"
         }
       },
       "listLabel": "Setup steps",
@@ -708,7 +708,7 @@
       "empty": {
         "title": "No employees yet",
         "text": "Roles are granted here: name, position, roles, access, Telegram for notifications, status.",
-        "action": "Invite employee"
+        "action": "Add employee"
       },
       "noMatch": {
         "title": "Nobody found",
@@ -767,7 +767,7 @@
         "selfLosesAdmin": "You will lose access to the Settings section."
       },
       "invite": {
-        "title": "Invite employee",
+        "title": "Add employee",
         "name": "First and last name",
         "email": "Email",
         "position": "Position (optional)",
@@ -787,10 +787,13 @@
         "resendNotSent": "The email was not sent: mail is not connected or unavailable. Connect it in Settings · Connections and try again.",
         "delivery": "How to hand over access",
         "deliveryMail": "By email",
+        "deliveryMailHint": "An email with a sign-in link goes to the person.",
         "deliveryPassword": "With a temporary password, no email",
+        "deliveryPasswordHint": "Nothing is sent: you pass the password on when you decide.",
         "submitPassword": "Create and show the password",
         "created": "Employee created: {{email}}",
         "zone": "Responsibility zone (optional)",
+        "zoneHint": "Responsible from the moment of adding, before the first sign-in.",
         "zonePlaceholder": "Do not assign",
         "zoneFailed": "Employee added, but the zone was not assigned. Assign it in the zone card."
       },

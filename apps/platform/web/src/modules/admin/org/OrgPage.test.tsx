@@ -281,7 +281,7 @@ describe("Admin · Оргструктура (экран целиком на MSW)
     renderAt("/admin/org/u-demo-manager");
 
     await within(await pageEl()).findByRole("heading", { level: 1, name: "Демо Менеджеров" });
-    expect(screen.queryByRole("button", { name: "Пригласить сотрудника" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Добавить сотрудника" })).toBeNull();
     expect(within(await pageEl()).queryAllByRole("checkbox")).toHaveLength(0);
     expect(within(await pageEl()).queryByRole("button", { name: "Сохранить" })).toBeNull();
   });
@@ -347,13 +347,13 @@ describe("Admin · Оргструктура (экран целиком на MSW)
     expect(
       await within(await panelEl()).findByRole("heading", {
         level: 3,
-        name: "Пригласить сотрудника",
+        name: "Добавить сотрудника",
       }),
     ).toBeVisible();
     endSession();
   });
 
-  it("повторное «Пригласить сотрудника» открывает пустую форму (QA-P1-D-3)", async () => {
+  it("повторное «Добавить сотрудника» открывает пустую форму (QA-P1-D-3)", async () => {
     signIn("admin@demo.example");
     const { router } = renderAt("/admin/org?invite=open&panel=open");
     const panel = await panelEl();
@@ -395,7 +395,7 @@ describe("Admin · Оргструктура (экран целиком на MSW)
 
     await screen.findByRole("link", { name: "Открыть карточку: Демо Менеджеров" });
     expect(
-      within(await panelEl()).queryByRole("heading", { level: 3, name: "Пригласить сотрудника" }),
+      within(await panelEl()).queryByRole("heading", { level: 3, name: "Добавить сотрудника" }),
     ).toBeNull();
   });
 });

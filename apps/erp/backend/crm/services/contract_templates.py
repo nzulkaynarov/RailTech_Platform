@@ -479,6 +479,29 @@ def _approvals(contract):
     )
 
 
+def approved_text_in_force(contract) -> bool:
+    """The text in `notes` is the one the holder of the right approved: that of the last approved request."""
+    current = (contract.notes or "").strip()
+    if not current or not contract.deviation_requested_at:
+        return False
+    if deviation_state(contract) == "approved":
+        return current == (contract.deviation_text or "").strip()
+    approval = _approvals(contract).order_by("-id").first()
+    if approval is None:
+        return False
+    request = (
+        ActivityLog.objects.filter(
+            entity_type="contract",
+            entity_id=contract.id,
+            event_code__in=[code for code, _ in _TERMS_EVENTS["requested"]],
+            id__lt=approval.id,
+        )
+        .order_by("-id")
+        .first()
+    )
+    return request is not None and str(request.event_params.get("text", "")).strip() == current
+
+
 def approved_since(contract, moment) -> bool:
     return _approvals(contract).filter(timestamp__gt=moment).exists()
 

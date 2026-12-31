@@ -71,6 +71,17 @@ function fill(label: string, value: string) {
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Отправить приглашение" }));
 
 describe("InviteEmployeeForm: приглашение по почте", () => {
+  it("каждый способ говорит одной строкой, уходит ли что-нибудь человеку", async () => {
+    await setup();
+
+    expect(
+      screen.getByRole("radio", { name: "Временным паролем, без почты" }),
+    ).toHaveAccessibleDescription("Ничего не отправляется: пароль передадите сами, когда решите.");
+    expect(screen.getByRole("radio", { name: "Письмом на почту" })).toHaveAccessibleDescription(
+      "Человеку уходит письмо со ссылкой для входа.",
+    );
+  });
+
   it("пустая форма: тексты у полей и у ролей, запрос не уходит", async () => {
     await setup();
 

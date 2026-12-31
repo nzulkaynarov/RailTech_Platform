@@ -215,7 +215,7 @@ describe("Глобальный поиск", () => {
 
     type(box, "пригласить");
     await waitFor(() => {
-      expect(screen.queryByRole("option", { name: /Пригласить сотрудника/ })).toBeNull();
+      expect(screen.queryByRole("option", { name: /Добавить сотрудника/ })).toBeNull();
     });
   });
 
@@ -380,7 +380,7 @@ describe("Глобальный поиск", () => {
     const box = await searchBox();
 
     type(box, "пригласить");
-    fireEvent.click(await screen.findByRole("option", { name: /Пригласить сотрудника/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /Добавить сотрудника/ }));
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/admin/org");

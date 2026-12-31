@@ -267,7 +267,7 @@
     "actions": {
       "group": "Actions",
       "tag": "Action",
-      "inviteEmployee": "Invite an employee",
+      "inviteEmployee": "Add employee",
       "create": "Create · {{label}}"
     },
     "navGroup": "Sections",

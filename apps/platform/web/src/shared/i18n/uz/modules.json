@@ -531,7 +531,7 @@
       "personal": "Şaxsiy bildirişnomalar — Profilda.",
       "profile": "Profilni oçiş"
     },
-    "action": "Xodimni taklif qiliş",
+    "action": "Xodim qöşiş",
     "setup": {
       "title": "Birinçi işga tuşiriş",
       "subtitle": "Har qanday qadamni keyinroq bajariş mumkin.",
@@ -604,8 +604,8 @@
         },
         "first_employee": {
           "title": "Birinçi xodim",
-          "text": "Hamkasbni taklif qiling va unga rol bering. Poçta yöq bölsa, vaqtinçalik parol bering.",
-          "action": "Xodimni taklif qiliş"
+          "text": "Hamkasbni qöşing va unga rol bering. Poçta yöq bölsa, vaqtinçalik parol bering.",
+          "action": "Xodim qöşiş"
         }
       },
       "listLabel": "Sozlaş qadamlari",
@@ -708,7 +708,7 @@
       "empty": {
         "title": "Hozirça xodimlar yöq",
         "text": "Rollar şu yerda beriladi: ism, lavozim, rollar, kiriş, bildirişnomalar uçun Telegram, holat.",
-        "action": "Xodimni taklif qiliş"
+        "action": "Xodim qöşiş"
       },
       "noMatch": {
         "title": "Heç kim topilmadi",
@@ -767,7 +767,7 @@
         "selfLosesAdmin": "Siz «Sozlamalar» bölimiga kiriş huquqini yöqotasiz."
       },
       "invite": {
-        "title": "Xodimni taklif qiliş",
+        "title": "Xodim qöşiş",
         "name": "Ism va familiya",
         "email": "Elektron poçta",
         "position": "Lavozim (ixtiyoriy)",
@@ -787,10 +787,13 @@
         "resendNotSent": "Xat yuborilmadi: poçta ulanmagan yoki mavjud emas. Uni Sozlamalar · Ulanişlar bölimida ulang va takrorlang.",
         "delivery": "Kirişni qanday beriş",
         "deliveryMail": "Poçtaga xat bilan",
+        "deliveryMailHint": "Odamga kiriş havolasi bilan xat yuboriladi.",
         "deliveryPassword": "Vaqtinçalik parol bilan, poçtasiz",
+        "deliveryPasswordHint": "Heç narsa yuborilmaydi: parolni xohlagan paytda özingiz berasiz.",
         "submitPassword": "Yaratiş va parolni körsatiş",
         "created": "Xodim yaratildi: {{email}}",
         "zone": "Masʼuliyat zonasi (ixtiyoriy)",
+        "zoneHint": "Qöşilgan paytdan masʼul, birinçi kirişdan oldin ham.",
         "zonePlaceholder": "Tayinlanmasin",
         "zoneFailed": "Xodim qöşildi, lekin zona tayinlanmadi. Uni zona kartasida tayinlang."
       },

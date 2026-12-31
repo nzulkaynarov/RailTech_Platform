@@ -235,11 +235,6 @@
       "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
     },
     {
-      "path": "src/features/invite-employee/InviteEmployeeForm.tsx",
-      "count": 2,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
       "path": "src/features/invite-employee/ResendInvite.tsx",
       "count": 1,
       "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"

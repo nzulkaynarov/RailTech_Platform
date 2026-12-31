@@ -104,10 +104,10 @@ test.describe("Оргструктура: приглашение", () => {
     await loginAndWait(page, "admin@demo.example");
     await openOrg(page);
     // Главная кнопка модуля в подменю ведёт к форме в боковом окне
-    await page.getByRole("button", { name: "Пригласить сотрудника" }).click();
+    await page.getByRole("button", { name: "Добавить сотрудника" }).click();
     const panel = page.locator(PANEL);
     await expect(
-      panel.getByRole("heading", { level: 3, name: "Пригласить сотрудника" }),
+      panel.getByRole("heading", { level: 3, name: "Добавить сотрудника" }),
     ).toBeVisible();
 
     await panel.getByRole("button", { name: "Отправить приглашение" }).click();
@@ -167,7 +167,7 @@ test.describe("Оргструктура: директор", () => {
   test("директор читает список и карточки, роли и приглашение недоступны", async ({ page }) => {
     await loginAndWait(page, "director@demo.example");
     await openOrg(page);
-    await expect(page.getByRole("button", { name: "Пригласить сотрудника" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Добавить сотрудника" })).toHaveCount(0);
     await openCard(page, "Демо Менеджеров");
     const panel = page.locator(PERSON);
     await expect(panel.getByRole("checkbox")).toHaveCount(0);
@@ -211,7 +211,7 @@ test.describe("Оргструктура: axe и скриншоты", () => {
 
       await spaGoto(page, "/admin/org?invite=open&panel=open");
       await expect(
-        page.locator(PANEL).getByRole("heading", { level: 3, name: "Пригласить сотрудника" }),
+        page.locator(PANEL).getByRole("heading", { level: 3, name: "Добавить сотрудника" }),
       ).toBeVisible();
       await expectNoViolations(page, `invite ${String(width)}`);
       await settledScreenshot(page, "org-invite-form");
