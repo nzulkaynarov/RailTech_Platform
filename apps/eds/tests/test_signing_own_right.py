@@ -420,6 +420,23 @@ async def test_a_deputy_visa_bars_a_signature_recorded_on_paper(
     assert (await _check(client, director.id))["allowed"] is True
 
 
+async def test_a_replaced_holder_is_named_among_those_who_can_sign_instead(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    director, manager, registrar = staff["director"], staff["manager"], staff["registrar"]
+    await _grant_director(client, staff)
+    await _grant(client, staff, "manager")
+    await _grant(client, staff, "registrar")
+    await cover(container, director.id, registrar.id)
+    await _visa_then_sign(client, container, staff, signer="manager")
+
+    refused = await _check(client, manager.id, document={"object_id": 500, "version": 4})
+
+    others = {p["crm_user_id"] for p in refused["signature_bar"]["other_signers"]}
+    assert others == {director.id, registrar.id}
+    assert director.name in refused["message"]
+
+
 async def test_two_visas_for_others_are_worded_in_the_plural(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
