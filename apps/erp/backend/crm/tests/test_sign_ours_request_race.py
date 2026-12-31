@@ -9,6 +9,7 @@ import time
 
 import pytest
 from django.db import connection
+from documents.models import DocumentTemplateKind
 from integration.models import CommercialSigningRequest, CrmUserMapping
 from rt_bus.django.models import Outbox
 
@@ -16,16 +17,27 @@ from crm.services import contract_original, contract_templates, signing_outbound
 from crm.tests.projects_world import eds_registry, pw  # noqa: F401
 from crm.tests.test_contract_templates import generate, make_template, rules
 
-# transaction=True: настоящие COMMIT в двух соединениях; serialized_rollback: справочники из миграций после очистки
-pytestmark = pytest.mark.django_db(transaction=True, serialized_rollback=True)
+pytestmark = pytest.mark.django_db(transaction=True)
 
 SIGNER = 902
 
 
 @pytest.fixture
 def draft(pw, eds_registry, monkeypatch):  # noqa: F811
+    from crm.constants import ContractStatusCode, DealStageCode, QuoteStatusCode
+    from crm.models import ContractStatus, DealStage, QuoteStatus
     from crm.tasks import render_document_pdf
 
+    # транзакционный тест после себя очищает таблицы: справочники из миграций заводим сами
+    DocumentTemplateKind.objects.get_or_create(code="CONTRACT", defaults={"name": "CONTRACT"})
+    for model, codes in (
+        (QuoteStatus, QuoteStatusCode),
+        (DealStage, DealStageCode),
+        (ContractStatus, ContractStatusCode),
+    ):
+        values = [value for key, value in vars(codes).items() if key.isupper() and isinstance(value, str)]
+        for order, code in enumerate(values):
+            model.objects.get_or_create(code=code, defaults={"name": code, "sort_order": order})
     monkeypatch.setattr(render_document_pdf, "delay", lambda *a, **k: None)
     rules(pw, contract_auto_send=False, contract_sign_before_send=True)
     make_template(pw)
