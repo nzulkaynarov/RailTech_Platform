@@ -25,8 +25,16 @@ SENDERS = {
         ("notifications/signals.py", "notify_new_rfq_by_email"),
         ("notifications/signals.py", "notify_client_manager"),
     ],
-    "partner_card_published": [("portal/services/partner_decision_mail.py", "notify_decision")],
-    "partner_card_returned": [("portal/services/partner_decision_mail.py", "notify_decision")],
+    "partner_card_published": [
+        ("portal/services/partner_decision_mail.py", "notify_decision"),
+        ("portal/services/partner_decision_mail.py", "notify_decisions"),
+        ("portal/services/partner_decision_mail.py", "batch_context"),
+    ],
+    "partner_card_returned": [
+        ("portal/services/partner_decision_mail.py", "notify_decision"),
+        ("portal/services/partner_decision_mail.py", "notify_decisions"),
+        ("portal/services/partner_decision_mail.py", "batch_context"),
+    ],
     "partner_document_sent": [("portal/services/partner_letters.py", "send_letter")],
     "payment_received": [("crm/services/deal_emails.py", "email_payment_received")],
     "portal_notice": [("portal/services/notices.py", "email_context")],

@@ -108,6 +108,12 @@ import type {
   CatalogLookups,
   CatalogMxikPage,
   CatalogOffer,
+  CatalogReviewBulkCategory,
+  CatalogReviewBulkResult,
+  CatalogReviewBulkReturn,
+  CatalogReviewDecisionPreview,
+  CatalogReviewDecisionPreviewIn,
+  CatalogReviewScope,
   CategoryProposalIn,
   CategoryRequest,
   CategoryRequestApproveIn,
@@ -259,6 +265,7 @@ import type {
   GetAiSpendReportParams,
   GetCapabilityHoldersParams,
   GetCatalogItemThumbnailParams,
+  GetCatalogReviewScopeParams,
   GetContactPhotoParams,
   GetCounterpartyLogoParams,
   GetCrmThreadParams,
@@ -71056,6 +71063,670 @@ export const useBulkRestoreCatalogItems = <
   TContext
 > => {
   return useMutation(getBulkRestoreCatalogItemsMutationOptions(options), queryClient);
+};
+
+export const getGetCatalogReviewScopeUrl = (params?: GetCatalogReviewScopeParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/erp/catalog/review-scope?${stringifiedParams}`
+    : `/api/v1/erp/catalog/review-scope`;
+};
+
+/**
+ * ERP `GET catalog/items/review-scope/`. `partners` — кто ждёт решения и сколько карточек (без учёта фильтров), `ids` — все карточки очереди под фильтры `q` и `partner_id`, `can_edit` / `can_publish` — права сотрудника на пакетные действия. Раздел `erp.stock` — чтение.
+ * @summary Каталог · Ждут проверки: партнёры, все id очереди и доступные пакетные действия
+ */
+export const getCatalogReviewScope = async (
+  params?: GetCatalogReviewScopeParams,
+  options?: Parameters<typeof http>[1],
+): Promise<CatalogReviewScope> => {
+  return http<CatalogReviewScope>(getGetCatalogReviewScopeUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCatalogReviewScopeQueryKey = (params?: GetCatalogReviewScopeParams) => {
+  return [`/api/v1/erp/catalog/review-scope`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetCatalogReviewScopeQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCatalogReviewScope>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: GetCatalogReviewScopeParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCatalogReviewScope>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCatalogReviewScopeQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCatalogReviewScope>>> = ({ signal }) =>
+    getCatalogReviewScope(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCatalogReviewScope>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetCatalogReviewScopeQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCatalogReviewScope>>
+>;
+export type GetCatalogReviewScopeQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+
+export function useGetCatalogReviewScope<
+  TData = Awaited<ReturnType<typeof getCatalogReviewScope>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: undefined | GetCatalogReviewScopeParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCatalogReviewScope>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCatalogReviewScope>>,
+          TError,
+          Awaited<ReturnType<typeof getCatalogReviewScope>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCatalogReviewScope<
+  TData = Awaited<ReturnType<typeof getCatalogReviewScope>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: GetCatalogReviewScopeParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCatalogReviewScope>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCatalogReviewScope>>,
+          TError,
+          Awaited<ReturnType<typeof getCatalogReviewScope>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCatalogReviewScope<
+  TData = Awaited<ReturnType<typeof getCatalogReviewScope>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: GetCatalogReviewScopeParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCatalogReviewScope>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Каталог · Ждут проверки: партнёры, все id очереди и доступные пакетные действия
+ */
+
+export function useGetCatalogReviewScope<
+  TData = Awaited<ReturnType<typeof getCatalogReviewScope>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params?: GetCatalogReviewScopeParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCatalogReviewScope>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCatalogReviewScopeQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getBulkCategoryCatalogItemsUrl = () => {
+  return `/api/v1/erp/catalog/items/bulk-category`;
+};
+
+/**
+ * ERP `POST catalog/items/bulk-category/` — право `catalog.manage`; до 500 карточек. Частичный успех: `done` — категория записана, `skipped` — остальные с причиной; чужая карточка — `product_not_found`. Раздел `erp.stock` — полный.
+ * @summary Каталог · Ждут проверки: указать категорию нескольким карточкам
+ */
+export const bulkCategoryCatalogItems = async (
+  catalogReviewBulkCategory: CatalogReviewBulkCategory,
+  options?: Parameters<typeof http>[1],
+): Promise<CatalogReviewBulkResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CatalogReviewBulkResult>(getBulkCategoryCatalogItemsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(catalogReviewBulkCategory),
+  });
+};
+
+export const getBulkCategoryCatalogItemsMutationKey = () => ["bulkCategoryCatalogItems"] as const;
+
+export const getBulkCategoryCatalogItemsMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkCategoryCatalogItems>>,
+    TError,
+    BulkCategoryCatalogItemsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkCategoryCatalogItems>>,
+  TError,
+  BulkCategoryCatalogItemsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getBulkCategoryCatalogItemsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkCategoryCatalogItems>>,
+    BulkCategoryCatalogItemsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkCategoryCatalogItems(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkCategoryCatalogItemsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkCategoryCatalogItems>>
+>;
+export type BulkCategoryCatalogItemsMutationBody = CatalogReviewBulkCategory;
+export type BulkCategoryCatalogItemsMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+export type BulkCategoryCatalogItemsMutationVariables = { data: CatalogReviewBulkCategory };
+
+/**
+ * @summary Каталог · Ждут проверки: указать категорию нескольким карточкам
+ */
+export const useBulkCategoryCatalogItems = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof bulkCategoryCatalogItems>>,
+      TError,
+      BulkCategoryCatalogItemsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof bulkCategoryCatalogItems>>,
+  TError,
+  BulkCategoryCatalogItemsMutationVariables,
+  TContext
+> => {
+  return useMutation(getBulkCategoryCatalogItemsMutationOptions(options), queryClient);
+};
+
+export const getBulkPublishCatalogItemsUrl = () => {
+  return `/api/v1/erp/catalog/items/bulk-publish`;
+};
+
+/**
+ * ERP `POST catalog/items/bulk-publish/` — право `catalog.publish`; до 500 карточек, каждая проверяется как при одиночной публикации. Партнёр получает одно письмо на пакет. Раздел `erp.stock` — полный.
+ * @summary Каталог · Ждут проверки: опубликовать несколько карточек
+ */
+export const bulkPublishCatalogItems = async (
+  catalogItemBulkIds: CatalogItemBulkIds,
+  options?: Parameters<typeof http>[1],
+): Promise<CatalogReviewBulkResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CatalogReviewBulkResult>(getBulkPublishCatalogItemsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(catalogItemBulkIds),
+  });
+};
+
+export const getBulkPublishCatalogItemsMutationKey = () => ["bulkPublishCatalogItems"] as const;
+
+export const getBulkPublishCatalogItemsMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkPublishCatalogItems>>,
+    TError,
+    BulkPublishCatalogItemsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkPublishCatalogItems>>,
+  TError,
+  BulkPublishCatalogItemsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getBulkPublishCatalogItemsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkPublishCatalogItems>>,
+    BulkPublishCatalogItemsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkPublishCatalogItems(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkPublishCatalogItemsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkPublishCatalogItems>>
+>;
+export type BulkPublishCatalogItemsMutationBody = CatalogItemBulkIds;
+export type BulkPublishCatalogItemsMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+export type BulkPublishCatalogItemsMutationVariables = { data: CatalogItemBulkIds };
+
+/**
+ * @summary Каталог · Ждут проверки: опубликовать несколько карточек
+ */
+export const useBulkPublishCatalogItems = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof bulkPublishCatalogItems>>,
+      TError,
+      BulkPublishCatalogItemsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof bulkPublishCatalogItems>>,
+  TError,
+  BulkPublishCatalogItemsMutationVariables,
+  TContext
+> => {
+  return useMutation(getBulkPublishCatalogItemsMutationOptions(options), queryClient);
+};
+
+export const getBulkReturnCatalogItemsUrl = () => {
+  return `/api/v1/erp/catalog/items/bulk-return`;
+};
+
+/**
+ * ERP `POST catalog/items/bulk-return/` — право `catalog.publish`; до 500 карточек с одним общим комментарием. Партнёр получает одно письмо на пакет. Раздел `erp.stock` — полный.
+ * @summary Каталог · Ждут проверки: вернуть партнёру несколько карточек
+ */
+export const bulkReturnCatalogItems = async (
+  catalogReviewBulkReturn: CatalogReviewBulkReturn,
+  options?: Parameters<typeof http>[1],
+): Promise<CatalogReviewBulkResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CatalogReviewBulkResult>(getBulkReturnCatalogItemsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(catalogReviewBulkReturn),
+  });
+};
+
+export const getBulkReturnCatalogItemsMutationKey = () => ["bulkReturnCatalogItems"] as const;
+
+export const getBulkReturnCatalogItemsMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkReturnCatalogItems>>,
+    TError,
+    BulkReturnCatalogItemsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkReturnCatalogItems>>,
+  TError,
+  BulkReturnCatalogItemsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getBulkReturnCatalogItemsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkReturnCatalogItems>>,
+    BulkReturnCatalogItemsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return bulkReturnCatalogItems(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkReturnCatalogItemsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkReturnCatalogItems>>
+>;
+export type BulkReturnCatalogItemsMutationBody = CatalogReviewBulkReturn;
+export type BulkReturnCatalogItemsMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+export type BulkReturnCatalogItemsMutationVariables = { data: CatalogReviewBulkReturn };
+
+/**
+ * @summary Каталог · Ждут проверки: вернуть партнёру несколько карточек
+ */
+export const useBulkReturnCatalogItems = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof bulkReturnCatalogItems>>,
+      TError,
+      BulkReturnCatalogItemsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof bulkReturnCatalogItems>>,
+  TError,
+  BulkReturnCatalogItemsMutationVariables,
+  TContext
+> => {
+  return useMutation(getBulkReturnCatalogItemsMutationOptions(options), queryClient);
+};
+
+export const getPreviewCatalogReviewDecisionUrl = () => {
+  return `/api/v1/erp/catalog/items/bulk-decision-preview`;
+};
+
+/**
+ * ERP `POST catalog/items/bulk-decision-preview/` — право `catalog.publish`; ничего не меняет. `count` — сколько карточек примет решение, `partners` — кому и что уйдёт. Раздел `erp.stock` — полный.
+ * @summary Каталог · Ждут проверки: что получит партнёр от пакетного решения
+ */
+export const previewCatalogReviewDecision = async (
+  catalogReviewDecisionPreviewIn: CatalogReviewDecisionPreviewIn,
+  options?: Parameters<typeof http>[1],
+): Promise<CatalogReviewDecisionPreview> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CatalogReviewDecisionPreview>(getPreviewCatalogReviewDecisionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(catalogReviewDecisionPreviewIn),
+  });
+};
+
+export const getPreviewCatalogReviewDecisionMutationKey = () =>
+  ["previewCatalogReviewDecision"] as const;
+
+export const getPreviewCatalogReviewDecisionMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof previewCatalogReviewDecision>>,
+    TError,
+    PreviewCatalogReviewDecisionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof previewCatalogReviewDecision>>,
+  TError,
+  PreviewCatalogReviewDecisionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPreviewCatalogReviewDecisionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof previewCatalogReviewDecision>>,
+    PreviewCatalogReviewDecisionMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return previewCatalogReviewDecision(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PreviewCatalogReviewDecisionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof previewCatalogReviewDecision>>
+>;
+export type PreviewCatalogReviewDecisionMutationBody = CatalogReviewDecisionPreviewIn;
+export type PreviewCatalogReviewDecisionMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+export type PreviewCatalogReviewDecisionMutationVariables = {
+  data: CatalogReviewDecisionPreviewIn;
+};
+
+/**
+ * @summary Каталог · Ждут проверки: что получит партнёр от пакетного решения
+ */
+export const usePreviewCatalogReviewDecision = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof previewCatalogReviewDecision>>,
+      TError,
+      PreviewCatalogReviewDecisionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof previewCatalogReviewDecision>>,
+  TError,
+  PreviewCatalogReviewDecisionMutationVariables,
+  TContext
+> => {
+  return useMutation(getPreviewCatalogReviewDecisionMutationOptions(options), queryClient);
 };
 
 export const getUploadCatalogItemImageUrl = (id: string) => {

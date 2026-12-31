@@ -486,6 +486,7 @@ class ErpCompany:
         params: dict[str, Any] | None = None,
         content: bytes | None = None,
         content_type: str | None = None,
+        wait_seconds: float | None = None,
     ) -> httpx.Response:
         response = await self._call(
             "erp",
@@ -495,15 +496,25 @@ class ErpCompany:
             params=params,
             content=content,
             content_type=content_type,
+            wait_seconds=wait_seconds,
         )
         if response.status_code >= 400:
             raise erp_error(response)
         return response
 
     async def data(
-        self, method: str, path: str, *, json: Any = None, params: dict[str, Any] | None = None
+        self,
+        method: str,
+        path: str,
+        *,
+        json: Any = None,
+        params: dict[str, Any] | None = None,
+        wait_seconds: float | None = None,
     ) -> Any:
-        return (await self.request(method, path, json=json, params=params)).json()
+        response = await self.request(
+            method, path, json=json, params=params, wait_seconds=wait_seconds
+        )
+        return response.json()
 
     async def pages(self, path: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         """Все строки списка ERP: страницы DRF обходятся до конца, массив отдаётся как есть."""

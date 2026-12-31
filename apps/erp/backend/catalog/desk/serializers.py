@@ -601,6 +601,57 @@ class DeskBulkSkipped(serializers.Serializer):
     )
 
 
+class DeskReviewPartner(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    count = serializers.IntegerField(help_text="Карточек ждут решения.")
+
+
+class DeskReviewScope(serializers.Serializer):
+    partners = DeskReviewPartner(many=True)
+    ids = serializers.ListField(child=serializers.IntegerField(), help_text="Карточки очереди под фильтры, по порядку.")
+    can_edit = serializers.BooleanField(help_text="Право `catalog.manage`.")
+    can_publish = serializers.BooleanField(help_text="Право `catalog.publish`.")
+
+
+class DeskBulkCategoryIn(DeskBulkIdsIn):
+    category_id = serializers.IntegerField()
+
+
+class DeskBulkReturnIn(DeskBulkIdsIn):
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=2000)
+
+
+class DeskDecisionPreviewIn(DeskBulkIdsIn):
+    decision = serializers.ChoiceField(choices=["published", "returned"])
+
+
+class DeskReviewSkipped(serializers.Serializer):
+    product_id = serializers.IntegerField()
+    name = serializers.CharField(allow_null=True, help_text="null — карточки для этого сотрудника нет.")
+    error = serializers.CharField(
+        help_text="PRODUCT_NOT_FOUND, PRODUCT_NOT_ON_REVIEW, PRODUCT_INCOMPLETE, PRODUCT_NOT_YOURS."
+    )
+    missing = serializers.ListField(child=serializers.CharField(), help_text="У PRODUCT_INCOMPLETE — чего не хватает.")
+
+
+class DeskReviewBulkOut(serializers.Serializer):
+    done = serializers.ListField(child=serializers.IntegerField())
+    skipped = DeskReviewSkipped(many=True)
+
+
+class DeskDecisionNotice(serializers.Serializer):
+    partner = DeskRef()
+    count = serializers.IntegerField()
+    client_receives = ClientReceivesSerializer()
+
+
+class DeskDecisionPreview(serializers.Serializer):
+    count = serializers.IntegerField()
+    partners = DeskDecisionNotice(many=True)
+    skipped = DeskReviewSkipped(many=True, help_text="Кто не пройдёт решение и почему.")
+
+
 class DeskBulkOut(serializers.Serializer):
     done = serializers.ListField(child=serializers.IntegerField(), help_text="Id карточек, с которыми сделано.")
     drafted = serializers.ListField(

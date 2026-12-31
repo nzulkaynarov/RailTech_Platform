@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from django.db import transaction
-from django.db.models import Min, Q
+from django.db.models import Exists, Min, OuterRef, Q
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -83,6 +83,27 @@ def waiting_queryset(queryset):
         .annotate(waiting_since=Coalesce("_review_since", "_proposal_since", "updated_at"))
         .order_by("waiting_since", "id")
     )
+
+
+def of_partner(queryset, partner_id: int):
+    """Карточки партнёра в очереди: присланная им карточка на проверке или его открытые предложения к карточке."""
+    proposed = ProductFieldProposal.objects.filter(
+        product=OuterRef("pk"),
+        status=ProductFieldProposal.Status.PENDING,
+        contact__isnull=False,
+        supplier_id=partner_id,
+    )
+    return queryset.filter(Q(status__code=CODE_REVIEW, source_supplier_id=partner_id) | Q(Exists(proposed)))
+
+
+def queue_partners(products) -> list[dict]:
+    """Кто ждёт решения и сколько карточек: `[{id, name, count}]` по названию."""
+    counts: dict[int, dict] = {}
+    for info in queue_info(products).values():
+        partner = info["partner"]
+        if partner:
+            counts.setdefault(partner["id"], {**partner, "count": 0})["count"] += 1
+    return sorted(counts.values(), key=lambda row: (row["name"], row["id"]))
 
 
 def queue_info(products) -> dict[int, dict]:

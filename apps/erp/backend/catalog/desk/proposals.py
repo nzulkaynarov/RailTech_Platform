@@ -8,10 +8,11 @@
 
 from __future__ import annotations
 
+from django.db import transaction
 from django.utils import timezone
 
 from catalog.desk.audit import record
-from catalog.desk.items import ItemError
+from catalog.desk.items import ItemError, locked
 from catalog.models import ProductFieldProposal
 from core import provenance
 from core.models import FieldHow
@@ -41,19 +42,25 @@ def _reference(proposal: ProductFieldProposal):
     return value
 
 
+@transaction.atomic
 def decide(proposal: ProductFieldProposal, accept: bool, actor) -> ProductFieldProposal:
     """Принять или отклонить открытое предложение. Уже решённое — 409 `PROPOSAL_DECIDED`."""
     if proposal.status != ProductFieldProposal.Status.PENDING:
         raise ItemError("PROPOSAL_DECIDED")
-    product = proposal.product
+    product = locked(proposal.product_id)
     if accept:
         before = getattr(product, proposal.field + ("_id" if proposal.field not in TEXT_FIELDS else ""))
         if proposal.field in TEXT_FIELDS:
             setattr(product, proposal.field, proposal.proposed_value)
         else:
             setattr(product, proposal.field, _reference(proposal))
+        # только принятое поле: остальное в карточке могли изменить, пока сотрудник смотрел предложение
+        fields = [proposal.field, "updated_at"]
+        if proposal.field == "domain_type":
+            fields.append("fulfillment_policy")
         provenance.save_changes(
             product,
+            update_fields=fields,
             origin=provenance.Origin.record("catalog.productfieldproposal", proposal.pk),
             author=provenance.Author.employee(actor),
             how=FieldHow.SUGGESTED_ACCEPTED,

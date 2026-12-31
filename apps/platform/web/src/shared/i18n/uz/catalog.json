@@ -1012,7 +1012,9 @@
       "text": "Katalogda yöq pozitsiyalar hisob-kitobga qöşilganda şu yerda paydo böladi."
     },
     "archived": "Arxivda",
-    "archivedCount": "Arxivda · {{count}}"
+    "archivedCount": "Arxivda · {{count}}",
+    "partner": "Hamkor",
+    "anyPartner": "Barça hamkorlar"
   },
   "review": {
     "title": "Kartoçkani tekşiriş",
@@ -1061,6 +1063,42 @@
       "price": "Narx",
       "valid_until": "Narx amal qiliş muddati",
       "other": "Boşqa"
+    },
+    "bulk": {
+      "category": "Toifani körsatiş",
+      "categoryTitle": "Kartoçkalar uçun toifa: {{count}}",
+      "categoryOk": "Körsatiş",
+      "publishTitle": "Kartoçkalarni eʼlon qiliş: {{count}}",
+      "returnTitle": "Hamkorga kartoçkalarni qaytariş: {{count}}",
+      "pickFound": "Barça {{count}} tasini tanlaş",
+      "limit": "Bir martada — {{count}} tadan dastlabki {{limit}} tasi.",
+      "wontPass": "Ötmaydi: {{count}}",
+      "noLetters": "Hamkorlarga heç narsa yuborilmaydi.",
+      "will": {
+        "published": "Eʼlon qilinadi: {{count}}",
+        "returned": "Qaytariladi: {{count}}"
+      },
+      "done": {
+        "category": "Toifa körsatildi: {{count}}",
+        "publish": "Eʼlon qilindi: {{count}}",
+        "return": "Qaytarildi: {{count}}"
+      },
+      "refused": "Ötmadi: {{count}}",
+      "reason": {
+        "product_not_found": "kartoçka yöq yoki sizga oçiq emas",
+        "product_not_on_review": "tekşiruvda emas",
+        "product_incomplete": "hamma maydon töldirilmagan",
+        "product_not_yours": "kartoçka sizniki emas",
+        "product_status_missing": "maʼlumotnomada holat yöq",
+        "refused": "qabul qilinmadi"
+      },
+      "missing": {
+        "name": "nomi yöq",
+        "uom": "ölçov birligi yöq",
+        "category": "toifasi yöq",
+        "hs_code": "tovar kodi yöq",
+        "list_price": "katalog narxi yöq"
+      }
     }
   },
   "brandPicker": {

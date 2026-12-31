@@ -6766,6 +6766,11 @@ paths:
           type: integer
         description: Строк на странице, до 200.
       - in: query
+        name: partner
+        schema:
+          type: integer
+        description: 'Только при `review=waiting`: карточки и правки одного партнёра.'
+      - in: query
         name: proposals
         schema:
           type: string
@@ -6892,6 +6897,133 @@ paths:
                 $ref: '#/components/schemas/ErrorDetail'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/catalog/items/bulk-category/:
+    post:
+      operationId: catalog_items_bulk_category
+      description: Needs `catalog.manage`. До 500 карточек, частичный успех. Неизвестная категория — 400.
+      summary: Set one category on several catalog items
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeskBulkCategoryInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeskBulkCategoryInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeskBulkCategoryInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskReviewBulkOut'
+          description: ''
+        '400':
+          description: 'Отказ проверки: код в `detail` или ошибки полей.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/catalog/items/bulk-decision-preview/:
+    post:
+      operationId: catalog_items_bulk_decision_preview
+      description: Needs `catalog.publish`. Ничего не меняет.
+      summary: What partners receive from a batch decision
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeskDecisionPreviewInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeskDecisionPreviewInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeskDecisionPreviewInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskDecisionPreview'
+          description: ''
+        '400':
+          description: 'Отказ проверки: код в `detail` или ошибки полей.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/catalog/items/bulk-publish/:
+    post:
+      operationId: catalog_items_bulk_publish
+      description: Needs `catalog.publish`. До 500 карточек, частичный успех; каждая проверяется как при одиночной публикации.
+        Партнёру уходит одно письмо на пакет.
+      summary: Publish several partner cards from the review queue
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeskBulkIdsInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeskBulkIdsInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeskBulkIdsInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskReviewBulkOut'
+          description: ''
+        '400':
+          description: 'Отказ проверки: код в `detail` или ошибки полей.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/catalog/items/bulk-restore/:
     post:
       operationId: catalog_items_bulk_restore
@@ -6934,6 +7066,80 @@ paths:
                 $ref: '#/components/schemas/ErrorDetail'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/catalog/items/bulk-return/:
+    post:
+      operationId: catalog_items_bulk_return
+      description: Needs `catalog.publish`. До 500 карточек с одним общим комментарием (обязателен — 400 `REVIEW_REASON_REQUIRED`),
+        частичный успех. Партнёру уходит одно письмо на пакет.
+      summary: Return several partner cards with one reason
+      tags:
+      - Catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeskBulkReturnInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeskBulkReturnInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeskBulkReturnInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskReviewBulkOut'
+          description: ''
+        '400':
+          description: 'Отказ проверки: код в `detail` или ошибки полей.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequest'
+        '403':
+          description: Нет права роли (`ROLE_NOT_PERMITTED`) или закрытое поле (`SUPPLIER_PRICES_REQUIRED`, `CREW_RATES_REQUIRED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/catalog/items/review-scope/:
+    get:
+      operationId: catalog_items_review_scope
+      description: Партнёры очереди (без фильтров), id карточек под `q` и `partner`, права на пакетные действия.
+      summary: 'Review queue: partners, all matching ids and allowed batch actions'
+      parameters:
+      - in: query
+        name: partner
+        schema:
+          type: integer
+        description: 'Только при `review=waiting`: карточки и правки одного партнёра.'
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Поиск по названию и коду.
+      tags:
+      - Catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskReviewScope'
+          description: ''
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
   /api/v1/catalog/items/{id}/:
     get:
       operationId: catalog_items_retrieve
@@ -34107,6 +34313,20 @@ components:
           maxLength: 500
         is_active:
           type: boolean
+    DeskBulkCategoryInRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+          maxItems: 500
+          minItems: 1
+        category_id:
+          type: integer
+      required:
+      - category_id
+      - ids
     DeskBulkIdsInRequest:
       type: object
       properties:
@@ -34140,6 +34360,20 @@ components:
       required:
       - done
       - skipped
+    DeskBulkReturnInRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+          maxItems: 500
+          minItems: 1
+        reason:
+          type: string
+          maxLength: 2000
+      required:
+      - ids
     DeskBulkSkipped:
       type: object
       properties:
@@ -34516,6 +34750,51 @@ components:
       required:
       - amount
       - currency
+    DeskDecisionNotice:
+      type: object
+      properties:
+        partner:
+          $ref: '#/components/schemas/DeskRef'
+        count:
+          type: integer
+        client_receives:
+          $ref: '#/components/schemas/ClientReceives'
+      required:
+      - client_receives
+      - count
+      - partner
+    DeskDecisionPreview:
+      type: object
+      properties:
+        count:
+          type: integer
+        partners:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeskDecisionNotice'
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeskReviewSkipped'
+          description: Кто не пройдёт решение и почему.
+      required:
+      - count
+      - partners
+      - skipped
+    DeskDecisionPreviewInRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+          maxItems: 500
+          minItems: 1
+        decision:
+          $ref: '#/components/schemas/DeskPartnerLetterDecisionEnum'
+      required:
+      - decision
+      - ids
     DeskDoNotWorkInRequest:
       type: object
       properties:
@@ -37304,6 +37583,20 @@ components:
       required:
       - comment
       - field
+    DeskReviewBulkOut:
+      type: object
+      properties:
+        done:
+          type: array
+          items:
+            type: integer
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeskReviewSkipped'
+      required:
+      - done
+      - skipped
     DeskReviewInfo:
       type: object
       description: 'Ожидание решения по карточке партнёра (PART-3): кто прислал, когда и до какого срока ответить.'
@@ -37338,6 +37631,65 @@ components:
       - overdue
       - partner
       - submitted_at
+    DeskReviewPartner:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        count:
+          type: integer
+          description: Карточек ждут решения.
+      required:
+      - count
+      - id
+      - name
+    DeskReviewScope:
+      type: object
+      properties:
+        partners:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeskReviewPartner'
+        ids:
+          type: array
+          items:
+            type: integer
+          description: Карточки очереди под фильтры, по порядку.
+        can_edit:
+          type: boolean
+          description: Право `catalog.manage`.
+        can_publish:
+          type: boolean
+          description: Право `catalog.publish`.
+      required:
+      - can_edit
+      - can_publish
+      - ids
+      - partners
+    DeskReviewSkipped:
+      type: object
+      properties:
+        product_id:
+          type: integer
+        name:
+          type: string
+          nullable: true
+          description: null — карточки для этого сотрудника нет.
+        error:
+          type: string
+          description: PRODUCT_NOT_FOUND, PRODUCT_NOT_ON_REVIEW, PRODUCT_INCOMPLETE, PRODUCT_NOT_YOURS.
+        missing:
+          type: array
+          items:
+            type: string
+          description: У PRODUCT_INCOMPLETE — чего не хватает.
+      required:
+      - error
+      - missing
+      - name
+      - product_id
     DeskRoleState:
       type: object
       description: 'Роль компании и её состояние (КОНТР-1б): единый источник для карточки, списков и «Людей».'
