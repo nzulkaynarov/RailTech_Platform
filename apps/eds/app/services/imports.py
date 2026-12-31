@@ -13,11 +13,12 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from rt_bus.sqlalchemy import AsyncBus
-from sqlalchemy import ColumnElement, Select, delete, func, or_, select, text
+from sqlalchemy import ColumnElement, Select, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
+from app.db import advisory_xact_lock
 from app.errors import conflict, forbidden_reason, invalid_fields, not_found
 from app.models import Employee, FileVersion, Import, ImportLink, ImportPart, StoredFile
 from app.schemas import imports as schema
@@ -267,7 +268,7 @@ async def register(
     _check_source(source)
     new_id = import_id or uuid.uuid4()
     # Параллельные повторы одного import_id встают в очередь: второй увидит запись первого, а не получит ошибку ключа.
-    await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": f"import:{new_id}"})
+    await advisory_xact_lock(session, f"import:{new_id}")
     existing = (await session.execute(select(Import).where(Import.id == new_id))).scalar_one_or_none()
     if existing is not None:
         if not visible_to(employee, existing):
