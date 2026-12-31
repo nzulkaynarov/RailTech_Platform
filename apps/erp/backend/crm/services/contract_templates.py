@@ -726,7 +726,8 @@ def sign_by_company(contract_id: int, user: CustomUser, signer: Optional[dict] =
 
     Подписанта называет нажавший, и он обязан быть в реестре полномочий EDS (вид «договор», сумма договора, сегодня); сам
     нажавший подписантом не записывается — он «кто отметил» в журнале (OBL-1). `signer` — `{crm_user_id}` или
-    `{erp_person_id}`. Новые коды отказа: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED`, `SIGNING_REGISTRY_UNAVAILABLE`.
+    `{erp_person_id}`. Новые коды отказа: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED`,
+    `SIGNER_OWN_DEPUTY_VISA`, `SIGNING_REGISTRY_UNAVAILABLE`.
     """
     from ..models import Contract
     from ..tasks import render_document_pdf

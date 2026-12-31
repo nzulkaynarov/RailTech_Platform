@@ -282,3 +282,48 @@ def test_without_our_signature_the_signer_is_still_required(pw, registry):  # no
     response = _record(pw.accountant, contract)
     assert response.status_code == 400 and response.json()["detail"] == "SIGNER_REQUIRED"
     _untouched(contract, S.ISSUED_EXTERNAL)
+
+
+# --- SIGN-DEPUTY-3: a visa for the replaced person and the signature are different people -----------------------------
+
+WORDS = "Борис Пример не может подписать: сам поставил визу за замещаемого."
+
+
+def test_the_barred_person_cannot_be_recorded_as_the_signer(pw, registry):  # noqa: F811
+    registry.barred[("u", pw.director.id)] = WORDS
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+
+    response = _record(pw.accountant, contract, signer={"signer_crm_user_id": pw.director.id})
+
+    assert response.status_code == 409 and response.json() == {"detail": "SIGNER_OWN_DEPUTY_VISA", "reason": WORDS}
+    _untouched(contract, S.ISSUED_EXTERNAL)
+    asked = registry.documents[-1]  # EDS is asked about exactly this contract and edition
+    assert asked["object_id"] == contract.pk and isinstance(asked["version"], int)
+    # the one who records may name another holder
+    assert _record(pw.accountant, contract, signer={"signer_person_id": PERSON}).status_code == 200
+
+
+def test_a_changed_text_is_asked_about_as_another_edition(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    contract_original.registry_signer(contract, {"signer_person_id": None, "erp_person_id": PERSON}, dt.date.today())
+    contract.notes = "Другие условия"
+    contract.save(update_fields=["notes"])
+    contract_original.registry_signer(contract, {"erp_person_id": PERSON}, dt.date.today())
+
+    first, second = registry.documents[-2:]
+    assert first["version"] != second["version"]
+
+
+def test_the_company_signature_before_sending_has_the_same_rule(pw, registry):  # noqa: F811
+    rules(pw, contract_auto_send=False, contract_sign_before_send=True)
+    make_template(pw)
+    contract, _ = generate(pw)
+    registry.barred[("u", pw.director.id)] = WORDS
+    url = URL.format(id=contract.id, action="sign-ours")
+
+    refused = api(pw.accountant).post(url, {"signer_crm_user_id": pw.director.id}, format="json")
+
+    assert refused.status_code == 409 and refused.json() == {"detail": "SIGNER_OWN_DEPUTY_VISA", "reason": WORDS}
+    contract.refresh_from_db()
+    assert contract.manager_signed_at is None
+    assert api(pw.accountant).post(url, {"signer_person_id": PERSON}, format="json").status_code == 200

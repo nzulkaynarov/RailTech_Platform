@@ -147,18 +147,35 @@ def test_a_named_signer_without_account_is_refused_when_the_registry_is_down(map
     assert _requests(contract) == 0 and not _events()
 
 
-def test_a_replaced_holder_whose_deputy_has_no_authority_is_refused_with_the_way_out(
-    mapped, eds_registry, monkeypatch  # noqa: F811
-):
-    """SIGN-DEPUTY-2: nobody can sign, so the request says why, who can fix it and what to do, and is not sent."""
-    from integration.services import eds_signing
+def _replaced(holder: dict) -> dict:
+    """SIGN-DEPUTY-3: the holder whose task goes to the deputy: may be named, never taken without a name."""
+    holder.update(by_default=False, replaced={"by": {"crm_user_id": CRM_ACCOUNTANT}, "until": "2026-10-26"})
+    return holder
 
-    block = {"message": "Держатель отсутствует, у заместителя нет права подписи. Выдать право может Ведущий."}
-    monkeypatch.setattr(eds_signing, "signing_blocks", lambda *args: [block])
-    contract = contract_in(mapped, S.DRAFT)
 
-    response = _send(mapped, contract)
+def test_a_replaced_holder_adds_no_question_and_can_be_named(mapped, eds_registry):  # noqa: F811
+    _replaced(eds_registry.add_user(CRM_DIRECTOR, "Борис Пример"))
+    eds_registry.add_user(CRM_ACCOUNTANT, "Вера Пример")
+    silent = contract_in(mapped, S.DRAFT)
+    assert _send(mapped, silent).status_code == 201
+    assert _only()["data"]["requested_signer"] is None  # EDS gives the step to the deputy, as before
 
-    assert response.status_code == 409 and response.json()["code"] == "SIGNER_ABSENT"
-    assert response.json()["detail"] == block["message"] and response.json()["block"] == block
-    assert _requests(contract) == 0 and not _events()
+    named = contract_in(mapped, S.DRAFT)
+    assert _send(mapped, named, CRM_DIRECTOR).status_code == 201
+    assert _events()[-1]["data"]["requested_signer"]["crm_user_id"] == CRM_DIRECTOR
+
+
+def test_a_choice_between_others_lists_the_replaced_holder_too(mapped, eds_registry):  # noqa: F811
+    _replaced(eds_registry.add_user(CRM_DIRECTOR, "Борис Пример"))
+    eds_registry.add_user(CRM_ACCOUNTANT, "Вера Пример")
+    eds_registry.add_person(4107, "Анна Пример")
+    response = _send(mapped, contract_in(mapped, S.DRAFT))
+    assert response.status_code == 409 and response.json()["code"] == "SIGNER_CHOICE_REQUIRED"
+    assert "Борис Пример" in {s["full_name"] for s in response.json()["signers"]}
+
+
+def test_an_off_system_default_beside_a_replaced_holder_points_to_the_original(mapped, eds_registry):  # noqa: F811
+    _replaced(eds_registry.add_user(CRM_DIRECTOR, "Борис Пример"))
+    eds_registry.add_person(4107, "Анна Пример")
+    response = _send(mapped, contract_in(mapped, S.DRAFT))
+    assert response.status_code == 409 and response.json()["code"] == "SIGNING_OFF_SYSTEM"

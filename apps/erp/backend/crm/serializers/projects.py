@@ -863,6 +863,13 @@ class ContractPaperSignerSerializer(serializers.Serializer):
     position = serializers.CharField(allow_null=True)
     signs_off_system = serializers.BooleanField(help_text="Нет учётной записи: подписывает вне системы")
     basis_text = serializers.CharField(allow_null=True)
+    by_default = serializers.BooleanField(
+        required=False, help_text="false — можно назвать, но без выбора не берётся (замещён, задача у заместителя)"
+    )
+    replaced = serializers.JSONField(required=False, allow_null=True, help_text="Замещён: `{by, until}`")
+    signature_bar = serializers.JSONField(
+        required=False, allow_null=True, help_text="Подписать этот договор не может: ставил визу за замещаемого"
+    )
 
 
 class ContractPaperSignersSerializer(serializers.Serializer):

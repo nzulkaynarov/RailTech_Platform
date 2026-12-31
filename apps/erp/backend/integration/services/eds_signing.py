@@ -70,16 +70,18 @@ def _call(method: str, path: str, **kwargs: Any) -> dict[str, Any]:
     return dict(response.json())
 
 
-def paper_signers(kind: str, amount: Optional[Decimal], currency: Optional[str], on_date: dt.date) -> list[dict]:
-    """Из кого выбирать подписанта: уполномоченные с учётной записью и без неё (`signs_off_system`)."""
-    params = {"kind": kind, "on_date": on_date.isoformat(), **_money(amount, currency)}
+def paper_signers(
+    kind: str,
+    amount: Optional[Decimal],
+    currency: Optional[str],
+    on_date: dt.date,
+    *,
+    document: Optional[dict] = None,
+) -> list[dict]:
+    """Из кого выбирать подписанта: уполномоченные с учётной записью и без неё (`signs_off_system`). `document`
+    (`{object_id, version}`) — тогда у того, кому подписать его нельзя, есть `signature_bar` (SIGN-DEPUTY-3)."""
+    params = {"kind": kind, "on_date": on_date.isoformat(), **_money(amount, currency), **(document or {})}
     return list(_call("GET", "/paper-signers", params=params)["signers"])
-
-
-def signing_blocks(kind: str, amount: Optional[Decimal], currency: Optional[str], on_date: dt.date) -> list[dict]:
-    """SIGN-DEPUTY-2: holders stopped by a replacement whose deputy has no authority, with the words of the refusal."""
-    params = {"kind": kind, "on_date": on_date.isoformat(), **_money(amount, currency)}
-    return list(_call("GET", "/paper-signers", params=params).get("blocked") or [])
 
 
 def check_paper_signer(
@@ -90,6 +92,7 @@ def check_paper_signer(
     *,
     crm_user_id: Optional[int] = None,
     erp_person_id: Optional[int] = None,
+    document: Optional[dict] = None,
 ) -> dict[str, Any]:
     """Итог проверки: `{allowed, signer, reason, message}` — отказ с причиной словами EDS."""
     body = {
@@ -97,5 +100,6 @@ def check_paper_signer(
         "on_date": on_date.isoformat(),
         **_money(amount, currency),
         "signer": {"crm_user_id": crm_user_id, "erp_person_id": erp_person_id},
+        "document": document,
     }
     return _call("POST", "/paper-signers/check", json=body)
