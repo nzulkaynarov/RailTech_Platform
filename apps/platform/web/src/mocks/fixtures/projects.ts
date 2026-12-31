@@ -1541,6 +1541,24 @@ function cabinetMarks(c: MutableContract | null, writer: boolean) {
   };
 }
 
+/** CONTRACT-TERMS-2, снимки: текст условий у проекта договора — одобренный или без решения «Права». */
+function extraTermsOf(): ProjectContract["extra_terms"] {
+  const notes = window.localStorage.getItem("rt-pf-mock-contract-notes");
+  if (!notes) return null;
+  const text = "Оплата в течение 30 дней после поставки";
+  return {
+    deviation: notes === "approved" ? "approved" : "none",
+    text: notes === "approved" ? text : "",
+    current: text,
+    approved: notes === "approved",
+    printed: notes !== "unprinted",
+    allowed: true,
+    needed: false,
+    deciders: [],
+    actions: ["request_deviation"],
+  };
+}
+
 /** WAY-3, снимки: где находится товар проекта, у которого отгрузки со склада ещё не было. */
 function supplyStage(source: ProjectState): ProjectState {
   let p = source;
@@ -1725,6 +1743,7 @@ export function toCard(
           ),
           actions: contractActions(c, writer),
           template: templateOf(c, writer, approver),
+          extra_terms: extraTermsOf(),
           term: termOf(c, writer),
           remark: remarkOf(c, writer),
           // КЛИЕНТ-ЗАМЕЧАНИЯ: «Записать замечания клиента» — пока договор у клиента и замечаний на согласовании нет

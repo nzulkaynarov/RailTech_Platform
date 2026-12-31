@@ -63,7 +63,6 @@ class _TemplateVariablesUnfilled(Exception):
 def generate_contract_from_quote(
     quote_id: int,
     actor: Optional[CustomUser] = None,
-    notes: str = "",
     send_to_client: bool = True,
     template_id: Optional[int] = None,
 ) -> Tuple[Optional["Contract"], Optional[str]]:  # noqa: F821
@@ -72,7 +71,7 @@ def generate_contract_from_quote(
     Документ с незаполненным местом шаблона не регистрируется: номер не расходуется, договора нет, в журнале сделки —
     запись с перечнем мест (`CONTRACT_TEMPLATE_UNFILLED`)."""
     try:
-        return _generate_contract_from_quote(quote_id, actor, notes, send_to_client, template_id)
+        return _generate_contract_from_quote(quote_id, actor, send_to_client, template_id)
     except _TemplateVariablesUnfilled as exc:
         quote = Quote.objects.select_related("deal").get(pk=quote_id)
         ActivityLog.objects.create(
@@ -92,7 +91,6 @@ def generate_contract_from_quote(
 def _generate_contract_from_quote(
     quote_id: int,
     actor: Optional[CustomUser],
-    notes: str,
     send_to_client: bool,
     template_id: Optional[int],
 ) -> Tuple[Optional["Contract"], Optional[str]]:  # noqa: F821
@@ -165,7 +163,6 @@ def _generate_contract_from_quote(
             # Nullable by design: the template falls back to UZS, the engine's canonical currency.
             currency=quote.quote_currency,
             created_by=actor,
-            notes=notes,
         )
         contract.save()
         if chosen is not None:

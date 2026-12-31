@@ -303,7 +303,7 @@ class Command(BaseCommand):
         info(f"quote status={quote.status.code}")
 
         step(7, "Generate contract, sign by client and manager")
-        contract, err = crm_services.generate_contract_from_quote(quote.id, actor=manager, notes="smoke contract")
+        contract, err = crm_services.generate_contract_from_quote(quote.id, actor=manager)
         if err:
             raise Exception(f"generate_contract_from_quote failed: {err}")
         info(f"contract={contract.number} status={contract.status_code}")
@@ -329,7 +329,7 @@ class Command(BaseCommand):
             ],
             visas_changed_at=timezone.now(),
         )
-        contract, err = crm_services.generate_contract_from_quote(quote.id, actor=manager, notes="smoke contract")
+        contract, err = crm_services.generate_contract_from_quote(quote.id, actor=manager)
         if err:
             raise Exception(f"send contract to client failed: {err}")
         # OUTBOX: проект уходит клиенту только через окно «Отправка» — прогон подтверждает его подписью окна
