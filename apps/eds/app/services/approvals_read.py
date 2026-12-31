@@ -358,7 +358,6 @@ async def list_page(
         )
         for r in page
         # a replaced holder's signature row is of use to his deputy only while it really stands because of that
-        if r.id in handed
-        or not (mine and _others_signature(r, current_steps, employee) and blocks.get(r.id) is None)
+        if r.id in handed or not (mine and _others_signature(r, current_steps, employee) and blocks.get(r.id) is None)
     ]
     return ApprovalPage(items=items, next_cursor=next_cursor)
