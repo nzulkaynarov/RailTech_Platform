@@ -1684,6 +1684,9 @@ schemas:
       "position": {"nullable": true, "required": true, "type": "string"}
       "signs_off_system": {"description": "Нет учётной записи: подписывает вне системы", "required": true, "type": "boolean"}
       "basis_text": {"nullable": true, "required": true, "type": "string"}
+      "by_default": {"description": "false — можно назвать, но без выбора не берётся (замещён, задача у заместителя)", "required": false, "type": "boolean"}
+      "replaced": {"description": "Замещён: `{by, until}`", "nullable": true, "required": false}
+      "signature_bar": {"description": "Подписать этот договор не может: ставил визу за замещаемого", "nullable": true, "required": false}
   "ContractPaperSigners":
     used_by: {"request": [], "response": ["crm_contracts_paper_signers_retrieve"]}
     meta: {"type": "object"}

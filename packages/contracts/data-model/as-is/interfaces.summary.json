@@ -524,12 +524,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 138,
     "openapi_files": 6,
-    "openapi_schemas": 2856,
+    "openapi_schemas": 2858,
     "operations": 1847,
     "operations_with_operation_id": 1847,
-    "properties_all_nested": 15853,
+    "properties_all_nested": 15879,
     "properties_all_nested_events": 816,
-    "properties_with_description": 5531,
+    "properties_with_description": 5549,
     "properties_with_extension": 19,
     "properties_with_max_length": 1494,
     "properties_with_pattern": 434
@@ -648,12 +648,12 @@
       "schemas_with_amount_and_currency": {
         "amount,client_id,currency,expected_close_date,lead_id,owner_user_id,product_key,title": 1,
         "amount,currency": 17,
+        "amount,currency,document,kind,on_date,signer": 1,
         "amount,currency,due_date,erp_document_id,erp_invoice_id,link,number": 1,
         "amount,currency,erp_contract_id,number,reason,sent_to_client,status": 1,
         "amount,currency,erp_deal_id,next_step,number,stage,title,updated_at": 1,
         "amount,currency,erp_deal_id,number,stage,title": 1,
         "amount,currency,expected_close_date,lost_reason,owner_user_id,product_key,stage,title": 1,
-        "amount,currency,kind,on_date,signer": 1,
         "amount,currency,lost_reason": 1,
         "amount,currency,note,paid_on,receipt_file_id": 1,
         "amount,currency,note,purchased_on,rate": 1,
@@ -776,9 +776,9 @@
       "openapi": "3.1.0",
       "operations": 119,
       "operations_with_operation_id": 119,
-      "properties_all_nested": 1045,
-      "properties_top_level": 1040,
-      "schemas": 236
+      "properties_all_nested": 1060,
+      "properties_top_level": 1055,
+      "schemas": 238
     },
     "erp-integration": {
       "extensions": 0,
@@ -794,8 +794,8 @@
       "openapi": "3.0.3",
       "operations": 633,
       "operations_with_operation_id": 633,
-      "properties_all_nested": 4666,
-      "properties_top_level": 4666,
+      "properties_all_nested": 4669,
+      "properties_top_level": 4669,
       "schemas": 863
     },
     "erp-portal": {
@@ -812,8 +812,8 @@
       "openapi": "3.1.0",
       "operations": 674,
       "operations_with_operation_id": 674,
-      "properties_all_nested": 5918,
-      "properties_top_level": 5756,
+      "properties_all_nested": 5926,
+      "properties_top_level": 5764,
       "schemas": 1151
     }
   }

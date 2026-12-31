@@ -815,6 +815,9 @@ def signing_rows(snap: Snapshot, user_id: int, now: datetime, view: View) -> lis
         # SIGN-DEPUTY-1: while I am covered, my visa row is the deputy's (EDS says so)
         if route.get("handed_to_deputy") is True and _acting(route) is None:
             continue
+        # SIGN-DEPUTY-3: what sits with my deputy is their task; I take it from the document itself
+        if route.get("held_by"):
+            continue
         # SIGN-DEPUTY-2: the deputy of a replaced signer sees the step too, though he cannot sign it
         block = _dict(route.get("block"))
         if _acting(route) is None and not wants_signing(view) and not block:

@@ -158,6 +158,11 @@ class ProjectSigner(BaseModel):
     full_name: str
     position: str | None
     signs_off_system: bool
+    #: SIGN-DEPUTY-3: replaced by whom and until when; the right stays theirs
+    replaced_by: str | None = None
+    replaced_until: dt.date | None = None
+    #: may not sign this contract: put a visa for the replaced person
+    signature_bar: SignatureBar | None = None
 
 
 class ProjectSigners(BaseModel):
@@ -660,6 +665,8 @@ class ProjectCard(ProjectRow):
     quote: ProjectQuote | None
     contract: ProjectContract | None
     awaiting: ProjectAwaiting | None = None
+    #: SIGN-DEPUTY-3: why the viewer may not be named as the signer of the contract
+    signer_bar: SignatureBar | None = None
     #: SIGN-DEPUTY-1: visas of this edition that a deputy put («виза: <deputy> за <holder>»).
     deputy_visas: list[ProjectDeputyVisa] = Field(default_factory=list)
     who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)

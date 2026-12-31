@@ -59,7 +59,12 @@ class SignatureBar(BaseModel):
     visas_for: list[SigningBlockPerson]
     #: those of them who can put the visa themselves on a new round
     own_visa_by: list[SigningBlockPerson]
+    #: the replaced holders who keep their own right included
     other_signers: list[SigningBlockPerson]
+    #: holders without an account: they sign on paper
+    off_system_signers: list[str] = []
+    #: false for a signature recorded on paper: there is nothing to refuse
+    refusable: bool = True
     #: whose replacement brought the task to the signer
     end_replacement_by: list[SigningBlockPerson]
     #: who can give a signing authority to another person
@@ -76,6 +81,8 @@ def to_bar(raw: Any) -> SignatureBar | None:
             visas_for=[block_person(p) for p in raw["visas_for"]],
             own_visa_by=[block_person(p) for p in raw["own_visa_by"]],
             other_signers=[block_person(p) for p in raw["other_signers"]],
+            off_system_signers=list(raw.get("off_system_signers") or []),
+            refusable=raw.get("refusable") is not False,
             end_replacement_by=[block_person(p) for p in raw["end_replacement_by"]],
             grant_by=[block_person(p) for p in raw["grant_by"]],
         )

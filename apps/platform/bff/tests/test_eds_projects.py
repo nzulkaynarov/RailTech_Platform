@@ -1370,6 +1370,13 @@ async def test_deviation_needs_text_or_decision_before_the_erp(
     assert erp.posts() == []
 
 
+def _no_route(web: Web) -> None:
+    """A card that offers to name a signer asks EDS who put the visas (SIGN-DEPUTY-3)."""
+    EdsFake(web.be)  # the EDS token exchange
+    route = web.be.router.get(url__regex=r".*/api/v1/signing/waiting.*")
+    route.respond(200, json={"step": None, "people": []})
+
+
 async def test_card_passes_the_template_block_through(
     web: Web, erp: ProjectsFake, check: ContractChecker
 ) -> None:
@@ -1394,6 +1401,7 @@ async def test_card_passes_the_template_block_through(
         lambda _r: httpx.Response(200, json=card(contract=contract_card(template=template))),
     )
     await _as(web, "ACCOUNTANT")
+    _no_route(web)
     response = await web.client.get(f"{BASE}/{NUMBER}")
     check(response, "/eds/projects/{ref}", "get")
     body = response.json()["contract"]["template"]
@@ -1761,6 +1769,7 @@ async def test_card_shows_what_was_entered_on_paper(web: Web, erp: ProjectsFake)
     erp.cards[DEAL] = card(
         contract=contract_card(original_actions=["record_original"], paper_original=entered)
     )
+    _no_route(web)
     contract = (await web.client.get(f"{BASE}/{NUMBER}")).json()["contract"]
     assert contract["original_actions"] == ["record_original"]
     assert contract["paper_original"]["visas_skipped"] is True
@@ -1963,30 +1972,100 @@ async def test_the_open_signing_route_decides_the_step(
     assert [p["name"] for p in awaiting["signing_who"]] == ([] if named == "Person" else ["Person"])
 
 
-async def test_signing_refused_because_of_a_replacement_says_who_and_why(
+async def test_a_barred_signer_named_on_paper_is_refused_with_the_words(
     web: Web, erp: ProjectsFake
 ) -> None:
-    """SIGN-DEPUTY-2: the words of EDS reach the screen together with who can fix it."""
+    """SIGN-DEPUTY-3: the whole words of EDS reach the screen."""
     await _as(web, "ACCOUNTANT")
-    person = {"crm_user_id": 3, "full_name": "Демо Директоров"}
-    block = {
-        "signer": person,
-        "deputy": {"crm_user_id": 4, "full_name": "Демо Заместителев"},
-        "until": "2026-12-31",
-        "cause": "no_authority",
-        "grant_by": [{"crm_user_id": 9, "full_name": "Демо Хранителев"}],
-        "message": "Подписать некому: причина и что сделать.",
-    }
+    words = "Борис Пример не может подписать: сам поставил визу за замещаемого."
     erp.answer(
         "POST",
-        rf"contracts/{CONTRACT_ID}/request-signing/",
-        httpx.Response(409, json={"code": "SIGNER_ABSENT", "detail": "x", "block": block}),
+        rf"contracts/{CONTRACT_ID}/sign-ours/",
+        httpx.Response(409, json={"detail": "SIGNER_OWN_DEPUTY_VISA", "reason": words}),
     )
-    body = {"kind": "contract", "document_id": CONTRACT_ID}
-    response = await web.send("POST", f"{BASE}/{NUMBER}/signing", json=body)
+    body = {"action": "sign_ours", "signer_crm_user_id": 41}
+    response = await web.send("POST", f"{BASE}/{NUMBER}/contract", json=body)
     assert response.status_code == 409, response.text
-    assert response.json()["message"] == block["message"]
-    details = response.json()["details"]
-    assert details["reason"] == "signer_absent"
-    assert details["block"]["deputy"] == {"id": 4, "name": "Демо Заместителев"}
-    assert details["block"]["grant_by"] == [{"id": 9, "name": "Демо Хранителев"}]
+    assert response.json()["message"] == words
+    assert response.json()["details"]["reason"] == "signer_own_deputy_visa"
+
+
+def _bar(me: int) -> dict[str, Any]:
+    person = {"crm_user_id": me, "full_name": "Я"}
+    return {
+        "reason": "own_deputy_visa",
+        "signer": person,
+        "visas_for": [{"crm_user_id": 12, "full_name": "Мадина Р."}],
+        "own_visa_by": [],
+        "other_signers": [],
+        "off_system_signers": [],
+        "refusable": False,
+        "end_replacement_by": [],
+        "grant_by": [person],
+        "message": "",
+    }
+
+
+async def test_the_card_says_why_the_signature_is_not_offered(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    await _as(web, "DIRECTOR")
+    erp.cards[DEAL] = card(awaiting={"waits_for": "sign", "who": []})
+    route = web.be.router.get(url__regex=r".*/api/v1/signing/waiting.*")
+    EdsFake(web.be)  # the EDS token exchange
+    people = [{"crm_user_id": 5, "full_name": "Person"}]
+    route.respond(200, json={"step": "sign", "people": people, "signature_bar": _bar(5)})
+
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+
+    check(response, "/eds/projects/{ref}", "get")
+    bar = response.json()["awaiting"]["signature_bar"]
+    assert bar["visas_for"] == [{"id": 12, "name": "Мадина Р."}]
+
+
+@pytest.mark.parametrize("another_may", [True, False])
+async def test_whoever_put_a_visa_for_another_is_not_offered_as_the_signer(
+    web: Web, erp: ProjectsFake, check: ContractChecker, another_may: bool
+) -> None:
+    await _as(web, "DIRECTOR")
+    me = int((await web.client.get("/api/v1/me")).json()["id"])
+    contract = contract_card(original_actions=["record_original"], signed_by_us=False)
+    erp.cards[DEAL] = card(contract=contract)
+    visa = {
+        "permission": "approvals.visa_finance",
+        "by": {"crm_user_id": me, "full_name": "Я"},
+        "on_behalf_of": {"crm_user_id": 12, "full_name": "Мадина Р."},
+    }
+    route = web.be.router.get(url__regex=r".*/api/v1/signing/waiting.*")
+    EdsFake(web.be)  # the EDS token exchange
+    route.respond(200, json={"step": None, "people": [], "visas": [visa]})
+    mine = {**HOLDERS[0], "crm_user_id": me, "signature_bar": _bar(me)}
+    holders = [mine, HOLDERS[1]] if another_may else [mine]
+    erp.answer(
+        "GET",
+        rf"contracts/{CONTRACT_ID}/paper-signers/",
+        httpx.Response(200, json={"signers": holders}),
+    )
+
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+
+    check(response, "/eds/projects/{ref}", "get")
+    body = response.json()
+    assert body["signer_bar"]["refusable"] is False
+    assert body["contract"]["original_actions"] == (["record_original"] if another_may else [])
+
+
+async def test_the_holders_list_marks_who_is_replaced(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    replaced = {"by": {"crm_user_id": 12, "full_name": "Мадина Р."}, "until": "2026-12-31"}
+    erp.answer(
+        "GET",
+        rf"contracts/{CONTRACT_ID}/paper-signers/",
+        httpx.Response(200, json={"signers": [{**HOLDERS[0], "replaced": replaced}]}),
+    )
+    response = await web.client.get(f"{BASE}/{NUMBER}/contract/signers")
+    check(response, "/eds/projects/{ref}/contract/signers", "get")
+    [item] = response.json()["items"]
+    assert (item["replaced_by"], item["replaced_until"]) == ("Мадина Р.", "2026-12-31")

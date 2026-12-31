@@ -22023,8 +22023,8 @@ components:
         (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку.
         OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только
         человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх
-        `details.signers` — уполномоченные (`ProjectSigner`). SIGN-DEPUTY-2: `signer_absent` (подписать некому из-за замещения) —
-        `details.block` (`SigningBlock`), в `message` причина словами
+        `details.signers` — уполномоченные (`ProjectSigner`). SIGN-DEPUTY-3: `signer_own_deputy_visa` (названный ставил визу
+        за замещаемого) — в `message` причина словами
       content:
         application/json:
           schema:
@@ -26438,6 +26438,11 @@ components:
         full_name: {type: string}
         position: {type: [string, 'null']}
         signs_off_system: {type: boolean, description: 'Без учётной записи: подписывает вне системы'}
+        replaced_by: {type: [string, 'null'], description: 'SIGN-DEPUTY-3: замещён этим сотрудником; право остаётся у него'}
+        replaced_until: {type: [string, 'null'], format: date}
+        signature_bar:
+          description: 'SIGN-DEPUTY-3: подписать этот договор не может; `null` — может'
+          oneOf: [{$ref: '#/components/schemas/SignatureBar'}, {type: 'null'}]
     ProjectSigners:
       type: object
       additionalProperties: false
@@ -27613,6 +27618,9 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ProjectAwaiting'
             - type: 'null'
+        signer_bar:
+          description: 'SIGN-DEPUTY-3: почему зрителя нельзя назвать подписантом договора; `null` — можно'
+          oneOf: [{$ref: '#/components/schemas/SignatureBar'}, {type: 'null'}]
         deputy_visas:
           description: >-
             SIGN-DEPUTY-1: визы этой редакции договора, поставленные заместителем («виза: <заместитель> за <держателя>»)
@@ -29907,6 +29915,11 @@ components:
         other_signers:
           type: array
           items: {$ref: '#/components/schemas/SigningBlockPerson'}
+        off_system_signers:
+          type: array
+          description: 'Держатели без учётной записи: подписывают на бумаге'
+          items: {type: string}
+        refusable: {type: boolean, description: 'false — подпись вносится вне маршрута: отказывать нечего'}
         end_replacement_by:
           type: array
           items: {$ref: '#/components/schemas/SigningBlockPerson'}
@@ -29965,6 +29978,12 @@ components:
         signature_bar:
           description: 'SIGN-DEPUTY-3: подписать нельзя, открыт только отказ; `null` — можно'
           oneOf: [{$ref: '#/components/schemas/SignatureBar'}, {type: 'null'}]
+        held_by:
+          type: [string, 'null']
+          description: 'SIGN-DEPUTY-3: шаг у этого заместителя вызывающего, подписать можно и самому'
+        visa_bars_signature:
+          type: boolean
+          description: 'SIGN-DEPUTY-3: после этой визы вызывающий не сможет подписать документ'
     SigningDocument:
       type: object
       required: [kind, number, client_name, deal_number]

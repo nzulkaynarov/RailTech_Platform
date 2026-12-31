@@ -25,4 +25,11 @@ export interface SigningApprovalRow {
   block?: SigningBlock | null;
   /** SIGN-DEPUTY-3: подписать нельзя, открыт только отказ; `null` — можно */
   signature_bar?: SignatureBar | null;
+  /**
+   * SIGN-DEPUTY-3: шаг у этого заместителя вызывающего, подписать можно и самому
+   * @nullable
+   */
+  held_by?: string | null;
+  /** SIGN-DEPUTY-3: после этой визы вызывающий не сможет подписать документ */
+  visa_bars_signature?: boolean;
 }

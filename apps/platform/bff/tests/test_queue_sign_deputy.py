@@ -365,3 +365,20 @@ async def test_the_signing_window_gets_why_the_signature_is_not_offered(
     [row] = response.json()["items"]
     assert row["signature_bar"]["visas_for"] == [{"id": 12, "name": "Мадина Р."}]
     assert row["signature_bar"]["grant_by"] == [{"id": me, "name": "Я"}]
+
+
+async def test_what_sits_with_my_deputy_is_their_task_and_the_window_still_gets_it(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    """SIGN-DEPUTY-3: the replaced signer may take it from the document; no row and no count."""
+    await web.login(["DIRECTOR"])
+    deputy = {"crm_user_id": 12, "full_name": "Мадина Р."}
+    fb.state["signing"] = page(signing_route(held_by=deputy, visa_bars_signature=True))
+
+    rows = (await web.client.get("/api/v1/queue")).json()["items"]
+    response = await web.client.get("/api/v1/eds/signing-approvals")
+
+    assert [i for i in rows if i["kind"] == "sign_document"] == []
+    check(response, "/eds/signing-approvals", "get")
+    [row] = response.json()["items"]
+    assert (row["held_by"], row["visa_bars_signature"]) == ("Мадина Р.", True)

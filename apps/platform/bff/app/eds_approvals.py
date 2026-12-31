@@ -290,6 +290,8 @@ async def signing_page(proxy: EdsProxy) -> SigningApprovalPage:
                 created_at=item["created_at"],
                 block=to_block(item.get("block")),
                 signature_bar=to_bar(item.get("signature_bar")),
+                held_by=(item.get("held_by") or {}).get("full_name"),
+                visa_bars_signature=item.get("visa_bars_signature") is True,
             )
         )
     return SigningApprovalPage(items=rows)

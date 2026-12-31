@@ -459,6 +459,10 @@ class SigningApprovalRow(BaseModel):
     block: SigningBlock | None = None
     #: SIGN-DEPUTY-3: the signer may only refuse
     signature_bar: SignatureBar | None = None
+    #: SIGN-DEPUTY-3: the step sits with this deputy of the caller, who may take it over
+    held_by: str | None = None
+    #: the visa the caller puts for another takes this document's signature from them
+    visa_bars_signature: bool = False
 
 
 class SigningApprovalPage(BaseModel):

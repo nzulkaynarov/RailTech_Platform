@@ -13,6 +13,10 @@ export interface SignatureBar {
   /** Кто из них может поставить визу сам на новом круге */
   own_visa_by: SigningBlockPerson[];
   other_signers: SigningBlockPerson[];
+  /** Держатели без учётной записи: подписывают на бумаге */
+  off_system_signers?: string[];
+  /** false — подпись вносится вне маршрута: отказывать нечего */
+  refusable?: boolean;
   end_replacement_by: SigningBlockPerson[];
   grant_by: SigningBlockPerson[];
 }

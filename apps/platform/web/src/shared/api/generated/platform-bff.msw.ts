@@ -4867,6 +4867,13 @@ export const getGetEdsProjectResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -5672,6 +5679,7 @@ export const getGetEdsProjectResponseMock = (
     { ...getGetEdsProjectResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([{ ...getGetEdsProjectResponseSignatureBarMock() }, null]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -6098,6 +6106,13 @@ export const getCreateEdsProjectContractResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -6918,6 +6933,10 @@ export const getCreateEdsProjectContractResponseMock = (
     { ...getCreateEdsProjectContractResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getCreateEdsProjectContractResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -7371,6 +7390,13 @@ export const getActEdsProjectContractResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -8191,6 +8217,10 @@ export const getActEdsProjectContractResponseMock = (
     { ...getActEdsProjectContractResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getActEdsProjectContractResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -8687,6 +8717,13 @@ export const getScanEdsProjectContractResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -9507,6 +9544,10 @@ export const getScanEdsProjectContractResponseMock = (
     { ...getScanEdsProjectContractResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getScanEdsProjectContractResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -9889,6 +9930,54 @@ export const getScanEdsProjectContractResponseMock = (
   ...overrideResponse,
 });
 
+export const getListEdsProjectContractSignersResponseSignatureBarMock = (
+  overrideResponse: Partial<SignatureBar> = {},
+): SignatureBar => ({
+  ...{
+    signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+    visas_for: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+    own_visa_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+    other_signers: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => ({
+      id: faker.number.int(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    end_replacement_by: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => ({
+      id: faker.number.int(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    })),
+    grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
 export const getListEdsProjectContractSignersResponseMock = (
   overrideResponse: Partial<Extract<ProjectSigners, object>> = {},
 ): ProjectSigners => ({
@@ -9901,6 +9990,18 @@ export const getListEdsProjectContractSignersResponseMock = (
       null,
     ]),
     signs_off_system: faker.datatype.boolean(),
+    replaced_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    replaced_until: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    signature_bar: faker.helpers.arrayElement([
+      { ...getListEdsProjectContractSignersResponseSignatureBarMock() },
+      null,
+    ]),
   })),
   ...overrideResponse,
 });
@@ -9973,6 +10074,13 @@ export const getRecordEdsProjectContractOriginalResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -10793,6 +10901,10 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
     { ...getRecordEdsProjectContractOriginalResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractOriginalResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -11246,6 +11358,13 @@ export const getRecordEdsProjectContractRemarksResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -12066,6 +12185,10 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
     { ...getRecordEdsProjectContractRemarksResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectContractRemarksResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -12519,6 +12642,13 @@ export const getUploadEdsProjectContractRemarksFileResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -13339,6 +13469,10 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
     { ...getUploadEdsProjectContractRemarksFileResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getUploadEdsProjectContractRemarksFileResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -13792,6 +13926,13 @@ export const getRequestEdsProjectSigningResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -14612,6 +14753,10 @@ export const getRequestEdsProjectSigningResponseMock = (
     { ...getRequestEdsProjectSigningResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getRequestEdsProjectSigningResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -15040,6 +15185,13 @@ export const getListSigningApprovalsResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -15084,6 +15236,11 @@ export const getListSigningApprovalsResponseMock = (
       { ...getListSigningApprovalsResponseSignatureBarMock() },
       null,
     ]),
+    held_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    visa_bars_signature: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   ...overrideResponse,
 });
@@ -15200,6 +15357,13 @@ export const getCreateEdsProjectInvoiceResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -16020,6 +16184,10 @@ export const getCreateEdsProjectInvoiceResponseMock = (
     { ...getCreateEdsProjectInvoiceResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getCreateEdsProjectInvoiceResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -16473,6 +16641,13 @@ export const getCancelEdsProjectInvoiceResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -17293,6 +17468,10 @@ export const getCancelEdsProjectInvoiceResponseMock = (
     { ...getCancelEdsProjectInvoiceResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getCancelEdsProjectInvoiceResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -17746,6 +17925,13 @@ export const getActEdsProjectActResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -18554,6 +18740,10 @@ export const getActEdsProjectActResponseMock = (
     { ...getActEdsProjectActResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getActEdsProjectActResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -19038,6 +19228,13 @@ export const getScanEdsProjectActResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -19855,6 +20052,10 @@ export const getScanEdsProjectActResponseMock = (
     { ...getScanEdsProjectActResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getScanEdsProjectActResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -20299,6 +20500,13 @@ export const getMarkEdsProjectDeliveryResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -21119,6 +21327,10 @@ export const getMarkEdsProjectDeliveryResponseMock = (
     { ...getMarkEdsProjectDeliveryResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getMarkEdsProjectDeliveryResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -21569,6 +21781,13 @@ export const getRecordEdsProjectDeliveryClientResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -22389,6 +22608,10 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
     { ...getRecordEdsProjectDeliveryClientResponseProjectAwaitingMock() },
     null,
   ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getRecordEdsProjectDeliveryClientResponseSignatureBarMock() },
+    null,
+  ]),
   deputy_visas: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       visa: faker.helpers.arrayElement(["finance", "legal"] as const),
@@ -22842,6 +23065,13 @@ export const getAcceptEdsProjectActResponseSignatureBarMock = (
       id: faker.number.int(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     })),
+    off_system_signers: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      undefined,
+    ]),
+    refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
       (_, i) => i + 1,
@@ -23660,6 +23890,10 @@ export const getAcceptEdsProjectActResponseMock = (
   ]),
   awaiting: faker.helpers.arrayElement([
     { ...getAcceptEdsProjectActResponseProjectAwaitingMock() },
+    null,
+  ]),
+  signer_bar: faker.helpers.arrayElement([
+    { ...getAcceptEdsProjectActResponseSignatureBarMock() },
     null,
   ]),
   deputy_visas: faker.helpers.arrayElement([
