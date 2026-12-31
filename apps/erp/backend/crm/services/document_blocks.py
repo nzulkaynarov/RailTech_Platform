@@ -437,6 +437,36 @@ def _contract_delivery_terms(quote) -> str:
     return phrase
 
 
+def place_approved_terms(contract) -> list:
+    """Approved additional conditions are printed: once, at the approval, a text with no `{{doc.notes}}` of its own
+    gets one before the requisites and is kept on the contract. Nothing is added at render time, so what was signed or
+    sent earlier prints as it did. Returns the changed fields."""
+    from core.seeds.documents import CONTRACT_BODY
+    from crm.services.document_placeholders import extract_placeholders
+    from crm.services.documents import rt_documents
+    from crm.services.quotes import _quote_seller_company
+
+    body = contract.frozen_template_body
+    if not body:
+        # the same seller as the print looks the template up by: no seller, no own-company text
+        supplier = _quote_seller_company(contract.quote) if contract.quote_id else None
+        template = company_template_for(supplier, "CONTRACT")
+        body = template.body_html if template is not None else ""
+        if not body and rt_documents.enabled("contract"):
+            body = CONTRACT_BODY
+    # no text at all: the print from code shows the conditions itself
+    if not body or "doc.notes" in extract_placeholders(body):
+        return []
+    for anchor in ("{{doc.requisites_and_signatures}}", "{{doc.signatures}}"):
+        if anchor in body:
+            body = body.replace(anchor, "{{doc.notes}}" + anchor, 1)
+            break
+    else:
+        body += "{{doc.notes}}"
+    contract.frozen_template_body = body
+    return ["frozen_template_body"]
+
+
 def render_contract_body(
     contract, items, totals, ccy: str, template, *, seller=None, seller_profile=None, body_html=None, draft=False
 ) -> str:

@@ -1,12 +1,16 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.165.0
+  version: 0.166.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.166.0 (CONTRACT-TERMS-1) — добавление: `ProjectContract.extra_terms`** (дополнительные условия редакции:
+    запрос, решение, действующий текст; у договора без шаблона — с действиями) и `returned` (проект вернули в работу
+    после отправки клиенту). Действия `request_deviation` / `decide_deviation` открыты договору без шаблона.
 
     **0.165.0 (SIGN-ORDER-2) — добавление: `ProjectContract.agreed_remark`** (принятая редакция клиента, по которой
     готовится новая), действие `revise` в `actions` из этого состояния; коды `signing_refusal`
@@ -27079,6 +27083,14 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ProjectContractRemark'
             - type: 'null'
+        extra_terms:
+          description: 'CONTRACT-TERMS-1: дополнительные условия редакции; `null` — договор не черновик и их не запрашивали'
+          oneOf:
+            - $ref: '#/components/schemas/ProjectContractExtraTerms'
+            - type: 'null'
+        returned:
+          description: 'CONTRACT-TERMS-1: черновик, который клиент уже получал: его вернули в работу'
+          type: boolean
         agreed_remark:
           description: 'SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая; отвечать по ней нечего (`actions` пуст). `null` — такой нет'
           oneOf:
@@ -27143,6 +27155,38 @@ components:
           type: array
       required: [id, number, status, sent_to_client, total, created_at, client_agreed_at, signed_at, has_pdf, has_scan, actions, history]
       additionalProperties: false
+    ProjectContractExtraTerms:
+      type: object
+      additionalProperties: false
+      description: 'CONTRACT-TERMS-1: дополнительные условия редакции договора. Текст и права считает ERP.'
+      properties:
+        deviation:
+          enum: [none, requested, approved, rejected]
+          type: string
+        text:
+          description: 'Последний запрошенный текст'
+          type: string
+        current:
+          description: 'Действующие условия: с них начинается новый запрос'
+          type: string
+        allowed:
+          description: 'Настройка компании разрешает дополнительные условия'
+          type: boolean
+        needed:
+          description: 'Редакция клиента принята, а условия с тех пор не запрашивали'
+          type: boolean
+        deciders:
+          description: 'Кто решает, пока запрос ждёт решения'
+          items:
+            $ref: '#/components/schemas/ProjectPerson'
+          type: array
+        actions:
+          description: 'Только у договора без шаблона; по шаблону — `template.actions`'
+          items:
+            enum: [request_deviation, decide_deviation]
+            type: string
+          type: array
+      required: [deviation, text, current, allowed, needed, deciders, actions]
     ProjectContractRemark:
       type: object
       additionalProperties: false

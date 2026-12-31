@@ -53142,6 +53142,18 @@
                         ],
                         "nullable": true
                     },
+                    "extra_terms": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ContractExtraTerms"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "returned": {
+                        "type": "boolean",
+                        "description": "Проект вернули в работу после отправки клиенту; новой редакции он ещё не получал"
+                    },
                     "term": {
                         "allOf": [
                             {
@@ -53369,6 +53381,62 @@
                 ],
                 "type": "string",
                 "description": "* `block` - Не создавать новые КП и сделки\n* `warn` - Только предупреждать"
+            },
+            "ContractExtraTerms": {
+                "type": "object",
+                "description": "CONTRACT-TERMS-1: дополнительные условия редакции: у договора без шаблона — с кнопками, по шаблону — только факты.",
+                "properties": {
+                    "deviation": {
+                        "$ref": "#/components/schemas/DeviationEnum"
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "Последний запрошенный текст"
+                    },
+                    "current": {
+                        "type": "string",
+                        "description": "Действующие условия договора: с них начинается новый запрос"
+                    },
+                    "allowed": {
+                        "type": "boolean",
+                        "description": "Настройка компании разрешает дополнительные условия"
+                    },
+                    "needed": {
+                        "type": "boolean",
+                        "description": "Редакция клиента принята, а условия с тех пор не запрашивали"
+                    },
+                    "deciders": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Person"
+                        },
+                        "description": "Кто решает, пока запрос ждёт решения"
+                    },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ContractExtraTermsActionsEnum"
+                        },
+                        "description": "Только у договора без шаблона; по шаблону — `template.actions`"
+                    }
+                },
+                "required": [
+                    "actions",
+                    "allowed",
+                    "current",
+                    "deciders",
+                    "deviation",
+                    "needed",
+                    "text"
+                ]
+            },
+            "ContractExtraTermsActionsEnum": {
+                "enum": [
+                    "request_deviation",
+                    "decide_deviation"
+                ],
+                "type": "string",
+                "description": "* `request_deviation` - request_deviation\n* `decide_deviation` - decide_deviation"
             },
             "ContractFlow": {
                 "type": "object",

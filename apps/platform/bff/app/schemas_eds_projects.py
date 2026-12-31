@@ -408,6 +408,18 @@ class ProjectContractRemark(BaseModel):
     on_behalf: ClientOnBehalfSource | None = None
 
 
+class ProjectContractExtraTerms(BaseModel):
+    """CONTRACT-TERMS-1: дополнительные условия редакции (ERP, тот же механизм, что отступление)."""
+
+    deviation: DeviationState
+    text: str
+    current: str
+    allowed: bool
+    needed: bool
+    deciders: list[ProjectPerson] = []
+    actions: list[Literal["request_deviation", "decide_deviation"]] = []
+
+
 class ProjectContract(ProjectContractRef):
     @model_validator(mode="before")
     @classmethod
@@ -428,6 +440,8 @@ class ProjectContract(ProjectContractRef):
     remark: ProjectContractRemark | None = None
     # SIGN-ORDER-2: принятая редакция клиента, по которой готовится новая
     agreed_remark: ProjectContractRemark | None = None
+    extra_terms: ProjectContractExtraTerms | None = None
+    returned: bool = False
     # КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента»
     record_actions: list[Literal["record_remark"]] = []
     # OBL-1: `record_original` — «Внести подписанный оригинал»; `paper_original` — что уже внесено

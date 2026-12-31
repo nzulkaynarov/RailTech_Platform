@@ -271,7 +271,8 @@ def test_deviation_blocks_until_decision_and_visas_apply_only_to_it(pw, approver
     contract.refresh_from_db()
     assert svc.deviation_state(contract) == "requested" and svc.visas_required(contract)
 
-    assert post(pw.accountant, contract, "sign-ours").status_code == 200  # подпись есть, а отправки нет
+    held = post(pw.accountant, contract, "sign-ours")  # the text is not settled: nothing is signed or sent
+    assert held.status_code == 409 and held.json()["detail"] == "CONTRACT_DEVIATION_PENDING"
     contract.refresh_from_db()
     assert contract.status.code == S.DRAFT
     blocked = post(pw.accountant, contract, "send-to-client")
@@ -287,6 +288,7 @@ def test_deviation_blocks_until_decision_and_visas_apply_only_to_it(pw, approver
     no_visas = post(pw.accountant, contract, "send-to-client")  # одобренное отступление идёт по виз-маршруту (Х-1)
     assert no_visas.status_code == 409 and no_visas.json()["detail"] == "CONTRACT_VISAS_REQUIRED"
     collect_visas(contract)
+    assert post(pw.accountant, contract, "sign-ours").status_code == 200
     assert post(pw.accountant, contract, "send-to-client").status_code == 200
 
 
@@ -295,11 +297,11 @@ def test_rejected_deviation_returns_the_contract_to_the_normal_path(pw, approver
     make_template(pw)
     contract, _ = generate(pw)
     post(pw.accountant, contract, "request-deviation", {"text": "Особый пункт"})
-    post(pw.director, contract, "sign-ours")
     assert post(approver, contract, "decide-deviation", {"approve": False}).status_code == 200
     contract.refresh_from_db()
     assert contract.deviation_decision == "rejected" and "Особый пункт" not in contract.notes
     assert contract.status.code == S.DRAFT and not svc.visas_required(contract)  # OUTBOX: дальше — из окна
+    assert post(pw.director, contract, "sign-ours").status_code == 200
     assert post(pw.accountant, contract, "send-to-client").status_code == 200
 
 
@@ -425,14 +427,14 @@ def test_card_hides_send_while_deviation_is_requested(pw, approver):  # noqa: F8
     make_template(pw)
     contract, _ = generate(pw)
     assert post(pw.accountant, contract, "request-deviation", {"text": "Оплата 30 дней"}).status_code == 200
-    post(pw.director, contract, "sign-ours")
-    contract.refresh_from_db()
-    assert svc.deviation_state(contract) == "requested"
+    assert svc.deviation_state(Contract.objects.get(pk=contract.pk)) == "requested"
     assert "send_to_client" not in contract_flow.allowed_actions(contract, pw.accountant)
     post(approver, contract, "decide-deviation", {"approve": True})
     contract.refresh_from_db()
     assert "send_to_client" not in contract_flow.allowed_actions(contract, pw.accountant)  # одобрено: нужны визы Х-1
     collect_visas(contract)
+    post(pw.director, contract, "sign-ours")
+    contract.refresh_from_db()
     assert "send_to_client" in contract_flow.allowed_actions(contract, pw.accountant)
 
 
@@ -531,7 +533,6 @@ def test_a_deviation_awaiting_the_decision_has_its_own_reason_before_the_visas(p
     make_template(pw)
     contract, _ = generate(pw)
     post(pw.accountant, contract, "request-deviation", {"text": "Оплата 30 дней"})
-    post(pw.director, contract, "sign-ours")
     contract.refresh_from_db()
     collect_visas(contract)  # даже собранные визы не снимают ожидание решения
     assert _blocker_code(contract) == "CONTRACT_DEVIATION_PENDING"
