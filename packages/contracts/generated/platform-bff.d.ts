@@ -14970,6 +14970,10 @@ export interface components {
       text: string;
       /** @description Действующие условия: с них начинается новый запрос */
       current: string;
+      /** @description Действующий текст одобрен держателем «Право» */
+      approved: boolean;
+      /** @description В тексте договора есть место для этих условий */
+      printed: boolean;
       /** @description Настройка компании разрешает дополнительные условия */
       allowed: boolean;
       /** @description Редакция клиента принята, а условия с тех пор не запрашивали */

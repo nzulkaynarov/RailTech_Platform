@@ -421,6 +421,8 @@ function ContractBody({
             objectId={objectId}
             template={contract.template}
             current={contract.extra_terms?.current ?? ""}
+            approved={contract.extra_terms?.approved ?? false}
+            printed={contract.extra_terms?.printed ?? true}
             busy={busy}
             pending={pending}
             send={send}

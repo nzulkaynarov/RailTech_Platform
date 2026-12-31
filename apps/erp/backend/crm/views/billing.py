@@ -350,6 +350,36 @@ class ContractViewSet(
 
     test_company_path = "deal__company"
 
+    @extend_schema(
+        description="A contract is formed from an accepted quote (`generate-from-quote`): this operation is refused.",
+        responses={
+            201: ContractSerializer,
+            409: OpenApiResponse(description="CONTRACT_FROM_QUOTE_ONLY (code in `detail`)"),
+        },
+    )
+    def create(self, request, *args, **kwargs):
+        # CONTRACT-TERMS-2: a contract comes from an accepted quote only (`generate-from-quote`)
+        return Response({"detail": "CONTRACT_FROM_QUOTE_ONLY"}, status=409)
+
+    @extend_schema(
+        description="A contract is not removed, it is cancelled by its action: this operation is refused.",
+        responses={
+            204: None,
+            409: OpenApiResponse(description="CONTRACT_NOT_DELETABLE (code in `detail`)"),
+        },
+    )
+    def destroy(self, request, *args, **kwargs):
+        self.get_object()  # another company's contract stays «not found»
+        return Response({"detail": "CONTRACT_NOT_DELETABLE"}, status=409)
+
+    def perform_update(self, serializer):
+        # CONTRACT-TERMS-2: nothing is saved here; a request that would change something is refused with its code
+        from crm.services.contract_general_write import ContractWriteRefused, general_update_refusal
+
+        refusal = general_update_refusal(serializer.instance, serializer.validated_data)
+        if refusal:
+            raise ContractWriteRefused(refusal)
+
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Contract.objects.none()
@@ -424,12 +454,20 @@ class ContractViewSet(
                 description="QUOTE_ID_REQUIRED / CONTRACT_NEEDS_APPROVAL / MEMBER_REQUIRED_FOR_ACTION (код в `detail`)"
             ),
             403: OpenApiResponse(description="ROLE_NOT_PERMITTED: нет права `contract.manage`"),
+            409: OpenApiResponse(description="CONTRACT_TERMS_BY_DECISION: непустое `notes` (код в `detail`)"),
         },
         request=inline_serializer(
             "GenContract",
             fields={
                 "quote_id": drf_serializers.IntegerField(),
-                "notes": drf_serializers.CharField(required=False, default=""),
+                "notes": drf_serializers.CharField(
+                    required=False,
+                    default="",
+                    help_text=(
+                        "Не принимается: непустое значение — 409 `CONTRACT_TERMS_BY_DECISION`. Условия договора "
+                        "добавляют запросом `request-deviation` после формирования."
+                    ),
+                ),
                 "send_to_client": drf_serializers.BooleanField(
                     required=False,
                     default=True,
@@ -451,6 +489,8 @@ class ContractViewSet(
         quote_id = request.data.get("quote_id")
         if not quote_id:
             return Response({"detail": "QUOTE_ID_REQUIRED"}, status=400)
+        if str(request.data.get("notes") or "").strip():
+            return Response({"detail": "CONTRACT_TERMS_BY_DECISION"}, status=409)
         try:
             quote_id = int(quote_id)
             raw_template = request.data.get("template_id") or None
@@ -460,7 +500,6 @@ class ContractViewSet(
         contract, err = crm_services.generate_contract_from_quote(
             quote_id,
             actor=request.user,
-            notes=request.data.get("notes", ""),
             send_to_client=str(request.data.get("send_to_client", "true")).lower() not in ("false", "0"),
             template_id=template_id,
         )

@@ -12178,7 +12178,7 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
     post:
       operationId: crm_contracts_create
-      description: Contracts -- generated from approved quotes, double-signed.
+      description: 'A contract is formed from an accepted quote (`generate-from-quote`): this operation is refused.'
       tags:
       - crm
       requestBody:
@@ -12202,6 +12202,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Contract'
           description: ''
+        '409':
+          description: CONTRACT_FROM_QUOTE_ONLY (code in `detail`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
         '400':
           $ref: '#/components/responses/BadRequestResponse'
         '401':
@@ -12244,6 +12250,12 @@ paths:
                 $ref: '#/components/schemas/BadRequest'
         '403':
           description: 'ROLE_NOT_PERMITTED: нет права `contract.manage`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '409':
+          description: 'CONTRACT_TERMS_BY_DECISION: непустое `notes` (код в `detail`)'
           content:
             application/json:
               schema:
@@ -12361,7 +12373,7 @@ paths:
           $ref: '#/components/responses/NotFoundResponse'
     delete:
       operationId: crm_contracts_destroy
-      description: Contracts -- generated from approved quotes, double-signed.
+      description: 'A contract is not removed, it is cancelled by its action: this operation is refused.'
       parameters:
       - in: path
         name: id
@@ -12376,6 +12388,12 @@ paths:
       responses:
         '204':
           description: No response body
+        '409':
+          description: CONTRACT_NOT_DELETABLE (code in `detail`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
@@ -32236,6 +32254,12 @@ components:
         current:
           type: string
           description: 'Действующие условия договора: с них начинается новый запрос'
+        approved:
+          type: boolean
+          description: Действующий текст одобрен держателем «Право»
+        printed:
+          type: boolean
+          description: В тексте договора есть место для этих условий
         allowed:
           type: boolean
           description: Настройка компании разрешает дополнительные условия
@@ -32255,10 +32279,12 @@ components:
       required:
       - actions
       - allowed
+      - approved
       - current
       - deciders
       - deviation
       - needed
+      - printed
       - text
     ContractExtraTermsActionsEnum:
       enum:
@@ -39507,6 +39533,8 @@ components:
           type: string
           minLength: 1
           default: ''
+          description: 'Не принимается: непустое значение — 409 `CONTRACT_TERMS_BY_DECISION`. Условия договора добавляют запросом
+            `request-deviation` после формирования.'
         send_to_client:
           type: boolean
           default: true

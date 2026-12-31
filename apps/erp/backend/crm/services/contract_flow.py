@@ -585,7 +585,7 @@ def _after_signed(contract) -> None:
 
 
 @transaction.atomic
-def create_project_contract(quote_id: int, actor: Optional[CustomUser], *, notes: str = ""):
+def create_project_contract(quote_id: int, actor: Optional[CustomUser]):
     """«Сформировать проект договора» из принятого КП: договор в статусе `DRAFT`, клиенту не отправляется.
 
     Обёртка над `generate_contract_from_quote(send_to_client=False)`: те же проверки (сотрудник компании-владельца,
@@ -594,4 +594,4 @@ def create_project_contract(quote_id: int, actor: Optional[CustomUser], *, notes
     """
     from .contracts import generate_contract_from_quote
 
-    return generate_contract_from_quote(quote_id, actor=actor, notes=notes, send_to_client=False)
+    return generate_contract_from_quote(quote_id, actor=actor, send_to_client=False)
