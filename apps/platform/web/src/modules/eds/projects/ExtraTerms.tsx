@@ -110,6 +110,23 @@ export function TermsForm({
   );
 }
 
+/** The conditions in force are called so only when the right's holder approved them (CONTRACT-TERMS-2). */
+export function TermsInForce({
+  terms,
+}: {
+  terms: Pick<ProjectContractExtraTerms, "current" | "approved" | "printed">;
+}) {
+  const { t } = useTranslation("projects");
+  const approved = terms.printed ? "contract.terms.current" : "contract.terms.currentUnprinted";
+  const unapproved = terms.printed ? "contract.terms.notes" : "contract.terms.notesUnprinted";
+  return (
+    <p className="pf-ctpl-text">
+      <b>{t(terms.approved ? approved : unapproved)}: </b>
+      {terms.current}
+    </p>
+  );
+}
+
 /**
  * CONTRACT-TERMS-1: what stands next to the client's accepted edition and, for a contract outside templates, the
  * additional conditions themselves. A contract with a template keeps its request in `ContractTemplateBlock`.
@@ -152,12 +169,7 @@ export function ExtraTermsBlock({
           {!terms.allowed && !terms.needed ? (
             <p className="pf-hint">{t("contract.terms.off")}</p>
           ) : null}
-          {terms.current ? (
-            <p className="pf-ctpl-text">
-              <b>{t("contract.terms.current")}: </b>
-              {terms.current}
-            </p>
-          ) : null}
+          {terms.current ? <TermsInForce terms={terms} /> : null}
           {terms.deviation === "requested" ? (
             <>
               <p className="pf-ctpl-text">
@@ -171,7 +183,7 @@ export function ExtraTermsBlock({
               </p>
             </>
           ) : null}
-          {terms.deviation === "approved" ? (
+          {terms.deviation === "approved" && terms.printed ? (
             <p className="pf-hint">{t("contract.terms.approved")}</p>
           ) : null}
           {terms.deviation === "rejected" ? (

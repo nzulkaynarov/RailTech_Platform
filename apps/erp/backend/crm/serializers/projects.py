@@ -409,6 +409,8 @@ class ContractExtraTermsSerializer(serializers.Serializer):
     current = serializers.CharField(
         allow_blank=True, help_text="Действующие условия договора: с них начинается новый запрос"
     )
+    approved = serializers.BooleanField(help_text="Действующий текст одобрен держателем «Право»")
+    printed = serializers.BooleanField(help_text="В тексте договора есть место для этих условий")
     allowed = serializers.BooleanField(help_text="Настройка компании разрешает дополнительные условия")
     needed = serializers.BooleanField(help_text="Редакция клиента принята, а условия с тех пор не запрашивали")
     deciders = PersonSerializer(many=True, help_text="Кто решает, пока запрос ждёт решения")

@@ -2543,6 +2543,8 @@ schemas:
       "deviation": {"enum": ["none", "requested", "approved", "rejected"], "required": true, "type": "string"}
       "text": {"description": "Последний запрошенный текст", "required": true, "type": "string"}
       "current": {"description": "Действующие условия: с них начинается новый запрос", "required": true, "type": "string"}
+      "approved": {"description": "Действующий текст одобрен держателем «Право»", "required": true, "type": "boolean"}
+      "printed": {"description": "В тексте договора есть место для этих условий", "required": true, "type": "boolean"}
       "allowed": {"description": "Настройка компании разрешает дополнительные условия", "required": true, "type": "boolean"}
       "needed": {"description": "Редакция клиента принята, а условия с тех пор не запрашивали", "required": true, "type": "boolean"}
       "deciders": {"description": "Кто решает, пока запрос ждёт решения", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
