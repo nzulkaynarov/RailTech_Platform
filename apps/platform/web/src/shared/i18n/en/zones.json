@@ -55,6 +55,7 @@
     "curator": "Curator",
     "pick": "Choose an employee",
     "noStaff": "No employees",
+    "addEmployee": "Add employee",
     "basis": "Basis",
     "basisPlaceholder": "Order No. … dated …",
     "validFrom": "Assigned from",

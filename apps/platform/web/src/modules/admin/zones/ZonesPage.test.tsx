@@ -57,6 +57,36 @@ describe("Настройки · Зоны ответственности (ЕВ-З
     expect(screen.getByText(/уведомления и согласования они не направляют/)).toBeInTheDocument();
   });
 
+  it("администратору у зоны без ответственного виден выход: «Добавить сотрудника»", async () => {
+    signInAs("admin@demo.example");
+    renderApp("/admin/zones");
+    await heading();
+    const panel = await openZone("Финансы");
+    expect(within(panel).getByRole("link", { name: "Добавить сотрудника" })).toHaveAttribute(
+      "href",
+      "/admin/org?invite=open&panel=open",
+    );
+    await chooseOption(
+      within(panel).getByRole("combobox", { name: "Ответственный" }),
+      "Демо Бухгалтеров",
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "Сохранить" }));
+    const row = await rowOf("Финансы");
+    await waitFor(() => {
+      expect(row).toHaveTextContent("Демо Бухгалтеров");
+    });
+    const again = await openZone("Финансы");
+    expect(within(again).queryByRole("link", { name: "Добавить сотрудника" })).toBeNull();
+  });
+
+  it("директор сотрудников не заводит — ссылки «Добавить сотрудника» нет", async () => {
+    signInAs("director@demo.example");
+    renderApp("/admin/zones");
+    await heading();
+    const panel = await openZone("Финансы");
+    expect(within(panel).queryByRole("link", { name: "Добавить сотрудника" })).toBeNull();
+  });
+
   it("директор назначает человека и основание: строка и проблема меняются по фактам", async () => {
     signInAs("director@demo.example");
     renderApp("/admin/zones");

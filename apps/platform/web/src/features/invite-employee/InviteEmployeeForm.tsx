@@ -86,6 +86,9 @@ export function InviteEmployeeForm({
   const [notSent, setNotSent] = useState<{ id: string; crmDown: boolean } | null>(null);
   const [delivery, setDelivery] = useState<Delivery>("mail");
   const deliveryId = useId();
+  const mailHintId = useId();
+  const passwordHintId = useId();
+  const zoneHintId = useId();
   const [credentials, setCredentials] = useState<EmployeeCredentials | null>(null);
   const stepUp = useStepUp();
   const create = useCreateEmployeeWithPassword();
@@ -262,9 +265,23 @@ export function InviteEmployeeForm({
               setDelivery(event.target.value as Delivery);
             }}
           >
-            <Space direction="vertical" size={4}>
-              <Radio value="mail">{t("admin.org.invite.deliveryMail")}</Radio>
-              <Radio value="password">{t("admin.org.invite.deliveryPassword")}</Radio>
+            <Space direction="vertical" size={8}>
+              <div>
+                <Radio value="mail" aria-describedby={mailHintId}>
+                  {t("admin.org.invite.deliveryMail")}
+                </Radio>
+                <div id={mailHintId} className="pf-hint pf-radio-hint">
+                  {t("admin.org.invite.deliveryMailHint")}
+                </div>
+              </div>
+              <div>
+                <Radio value="password" aria-describedby={passwordHintId}>
+                  {t("admin.org.invite.deliveryPassword")}
+                </Radio>
+                <div id={passwordHintId} className="pf-hint pf-radio-hint">
+                  {t("admin.org.invite.deliveryPasswordHint")}
+                </div>
+              </div>
             </Space>
           </Radio.Group>
         </div>
@@ -291,10 +308,14 @@ export function InviteEmployeeForm({
               value={zoneId}
               options={zoneOptions}
               placeholder={t("admin.org.invite.zonePlaceholder")}
+              aria-describedby={zoneHintId}
               onChange={(value: string | undefined) => {
                 setZoneId(value);
               }}
             />
+            <div id={zoneHintId} className="pf-hint">
+              {t("admin.org.invite.zoneHint")}
+            </div>
           </div>
         ) : null}
         {notSent !== null ? (
@@ -322,15 +343,13 @@ export function InviteEmployeeForm({
         {fieldError ? (
           <Alert type="error" showIcon role="alert" message={employeeErrorText(t, failed.error)} />
         ) : null}
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <Button type="primary" htmlType="submit" block loading={failed.isPending}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <Button type="primary" htmlType="submit" loading={failed.isPending}>
             {delivery === "password"
               ? t("admin.org.invite.submitPassword")
               : t("admin.org.invite.submit")}
           </Button>
-          <Button block onClick={onCancel}>
-            {t("admin.org.invite.cancel")}
-          </Button>
+          <Button onClick={onCancel}>{t("admin.org.invite.cancel")}</Button>
         </div>
       </Form>
       {stepUp.dialog}

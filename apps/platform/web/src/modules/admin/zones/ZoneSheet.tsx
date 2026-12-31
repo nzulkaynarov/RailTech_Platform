@@ -2,6 +2,7 @@ import { App, Form, Input, Select, Alert, Button } from "antd";
 import type { TFunction } from "i18next";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { grantDeniedText } from "../../../entities/employee/errors";
 import { ApiError } from "../../../shared/api/errors";
@@ -190,8 +191,19 @@ function EditSheet({
     }
   };
 
+  // Выбрать можно только заведённых: у зоны без ответственного — путь к заведению человека (право как в «Сотрудниках»).
+  const addEmployee =
+    !zone.responsible && !readOnly && canManage ? (
+      <Link to="/admin/org?invite=open&panel=open">{t("sheet.addEmployee")}</Link>
+    ) : undefined;
+
   const picker = (name: "responsible" | "deputy" | "curator") => (
-    <Form.Item name={name} label={t(`sheet.${name}`)} htmlFor={`${formId}-${name}`}>
+    <Form.Item
+      name={name}
+      label={t(`sheet.${name}`)}
+      htmlFor={`${formId}-${name}`}
+      extra={name === "responsible" ? addEmployee : undefined}
+    >
       <PersonField
         id={`${formId}-${name}`}
         options={options}
