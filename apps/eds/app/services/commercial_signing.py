@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import clock
 from app.bus.erp_snapshots import SigningRequestedEvent, SigningWithdrawnEvent
 from app.config import get_settings
+from app.db import advisory_xact_lock
 from app.errors import conflict
 from app.models import ApprovalRoute, ApprovalStep, Employee, JournalEntry
 from app.schemas.approvals import ApprovalTemplate, Decision, DecisionIn, RouteStatus
@@ -339,10 +340,17 @@ def _request_key(kind: str, erp_id: int) -> str:
     return f"{kind}:{erp_id}"
 
 
+async def _lock_object(session: AsyncSession, kind: str, erp_id: int) -> None:
+    """A request and its withdrawal may be processed at once, and `_routes_of` locks only the rows that already exist:
+    both take this lock first, so the one that comes second sees what the first has done (SIGN-ORDER-3)."""
+    await advisory_xact_lock(session, f"signing:{_request_key(kind, erp_id)}")
+
+
 async def withdraw_request(session: AsyncSession, data: SigningWithdrawnEvent, *, bus: AsyncBus | None = None) -> int:
     """ERP took back its request: only the route of that edition closes. A newer edition has another version, a signed
     route is not touched, a redelivery finds nothing open. Returns how many routes were closed."""
     obj = data.object
+    await _lock_object(session, obj.kind, obj.object_id)
     routes = [
         route
         for route in await _routes_of(session, {"kind": obj.kind, "object_id": obj.object_id})
@@ -413,6 +421,7 @@ async def handle_signing_request(
         "requested_by": data.requested_by.crm_user_id,
         "requested_at": asked_at.isoformat(),
     }
+    await _lock_object(session, obj.kind, obj.object_id)
     routes = await _routes_of(session, snap)
     if _overtaken(routes, asked_at):
         log.info("commercial_signing_overtaken", kind=obj.kind, number=obj.number, version=obj.version)
