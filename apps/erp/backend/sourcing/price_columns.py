@@ -1,10 +1,12 @@
 """Price list header → logical field, for the three template languages and usual English supplier layouts.
 
-Resolution, in this order:
-1. exact template headers in English and Uzbek (`TEMPLATE_HEADERS`);
-2. per field, in `COLUMN_ALIASES` order: Russian / legacy substrings, then English word patterns; a field skips the
-   headers listed in `_EXCLUDE` (Latin words only, so Russian files resolve as they always did);
-3. `name` alone has a last fallback (`_NAME_FALLBACKS`) used when no header is recognised as a name.
+The rule of the module: **a column the plain substring parser (`COLUMN_ALIASES`) chose is never taken from its field**
+— a file that loaded before loads the same way. Everything newer only fills fields that parser left empty. Two
+exceptions, where its choice was never usable: a price header taken as the unit of measure ("Unit Price"), and a brand
+or supplier header taken as the name while the file has a goods-description column.
+
+A file in which the plain parser finds no name column was rejected before, so there the newer rules decide alone:
+exact template headers, English word patterns, exclusions, then `_NAME_FALLBACKS`.
 """
 
 import re
@@ -130,42 +132,51 @@ COLUMN_ALIASES = {
 
 _PART_NO = r"part\s*(?:no\b|no\.|number\b|num\b|#)"
 
+# No bare "pn": next to "DN" it is the nominal pressure of a valve, not a part number.
 _PATTERNS = {
-    "mpn": rf"\b{_PART_NO}|\bp\s*/\s*n\b|\bpn\b",
+    "mpn": rf"\b{_PART_NO}|\bp\s*/\s*n\b",
     "supplier_sku": rf"\b(?:supplier|vendor|seller)(?:'s)?\s*(?:{_PART_NO}|sku\b|code\b|item\s*(?:no\b|code\b))|\bsku\b",
     "brand": r"\bmake\b",
-    "price": r"\brate\b|\bunit\s*cost\b",
     "stock": r"\bavailability\b",
     "lead": r"\bdelivery\b",
     "moq": r"\bmin(?:imum|\.)?\s*(?:order|qty|quantity)",
     "hs_code": r"\bhsn?\b",
 }
 
+#: Headers a field never takes through the newer rules.
 _EXCLUDE = {
     "name": r"\b(?:brand|make|maker|manufacturer|supplier|vendor|category|currency)\b",
     "mpn": r"\b(?:supplier|vendor|seller|our|your)\b",
     # "Unit Price" is a price, "Unit Weight" is not a unit of measure
     "uom": r"\b(?:price|rate|cost|value|amount|weight)\b",
     # A total is not a unit price
-    "price": r"\b(?:total|amount|extended|currency|delivery|freight|shipping)\b",
+    "price": r"\b(?:total|amount|extended)\b",
     "stock": r"\bstock\s*(?:no\b|no\.|number\b|code\b)",
     "lead": r"\b(?:terms?|basis|address|place|charges?|cost|price)\b",
 }
 
+#: A price column that only mentions these ("Price (incl. delivery)") is taken when there is no other price column.
+_LAST_CHOICE_PRICE = r"\b(?:currency|delivery|freight|shipping)\b"
+
 #: A unit price wins over any other price column.
 _UNIT_PRICE = r"\bunit\s*(?:price|rate|cost)\b|\b(?:price|rate)\s*(?:per|/)\s*(?:unit|pc|piece|each)\b"
 
-#: Whole headers (parentheses dropped) that name the goods when there is no name column, best first.
-_NAME_FALLBACKS = (
+#: "Rate" is a price only as a header of these words: a GST, VAT, flow, discount or exchange rate is not.
+_RATE_WORDS = frozenset("rate unit cost per piece pc pcs each nos net basic in usd eur rub uzs cny gbp inr".split())
+
+#: Whole headers (parentheses dropped) that describe the goods.
+_DESCRIPTIVE_NAMES = (
     "item description",
     "description of goods",
     "description of item",
     "goods description",
     "product description",
     "material description",
-    "product",
-    "item",
 )
+#: Headers that name a company or a brand, never the goods.
+_NOT_GOODS_NAMES = ("brand name", "manufacturer name", "maker name", "make name", "supplier name", "vendor name")
+#: Names of the goods when there is no name column, best first.
+_NAME_FALLBACKS = (*_DESCRIPTIVE_NAMES, "product", "item", "description")
 
 
 def _words(column: str) -> str:
@@ -176,13 +187,24 @@ def _bare(column: str) -> str:
     return _words(re.sub(r"\([^)]*\)", " ", column)).strip(" .:*")
 
 
-def _matches(logical: str, column: str) -> bool:
+def _is_rate(column: str) -> bool:
+    words = set(re.findall(r"[^\W\d_]+", _words(column)))
+    return words <= _RATE_WORDS and ("rate" in words or {"unit", "cost"} <= words)
+
+
+def _is_price_header(column: str) -> bool:
+    return bool(re.search(r"\bprice\b", _words(column))) or _is_rate(column)
+
+
+def _matches(logical: str, column: str, columns) -> bool:
     text = _words(column)
     excluded = _EXCLUDE.get(logical)
     if excluded and re.search(excluded, text):
         return False
     if any(alias in column for alias in COLUMN_ALIASES[logical]):
         return True
+    if logical == "price":
+        return _is_rate(column) and not any(re.search(r"price|цена|стоимость|narx", other) for other in columns)
     pattern = _PATTERNS.get(logical)
     return bool(pattern and re.search(pattern, text))
 
@@ -192,57 +214,85 @@ def _numbers_only(values) -> bool:
     return bool(filled) and all(re.fullmatch(r"\d+(?:\.0*)?\.?", value) for value in filled)
 
 
-def _name_fallback(columns, claimed: set, values_of):
-    """ "Item Description" and the like; an "Item" column of bare numbers is a row counter, then "Description" is it."""
-    rejected = False
-    for wanted in _NAME_FALLBACKS:
-        for column in columns:
-            if column in claimed or _bare(column) != wanted:
-                continue
-            if values_of is not None and _numbers_only(values_of(column)):
-                rejected = True
-                continue
-            return column
-    if rejected:
-        return next((column for column in columns if _bare(column) == "description"), None)
-    return None
+def _plain(columns) -> dict:
+    """The parser as it was: substrings, in `COLUMN_ALIASES` order, each column claimed once."""
+    resolved, claimed = {}, set()
+    for logical, aliases in COLUMN_ALIASES.items():
+        found = next((c for c in columns if c not in claimed and any(alias in c for alias in aliases)), None)
+        resolved[logical] = found
+        if found is not None:
+            claimed.add(found)
+    return resolved
 
 
-def _exact_template(columns) -> dict:
+def _exact_template(columns, resolved: dict) -> None:
     by_header = {
         header.lower(): logical
         for language in ("en", "uz")
         for logical, header in zip(FIELDS, TEMPLATE_HEADERS[language])
     }
-    found: dict = {}
     for column in columns:
         logical = by_header.get(_words(column))
-        if logical and logical not in found:
-            found[logical] = column
-    return found
+        if logical and resolved.get(logical) is None and column not in resolved.values():
+            resolved[logical] = column
+
+
+def _goods_name(columns, resolved: dict, wanted_headers, values_of):
+    """The first column of `wanted_headers` that is free or only taken as a description, and holds more than numbers."""
+    claimed = {column for logical, column in resolved.items() if column and logical != "description"}
+    for wanted in wanted_headers:
+        for column in columns:
+            if column in claimed or _bare(column) != wanted:
+                continue
+            if values_of is None or not _numbers_only(values_of(column)):
+                return column
+    return None
+
+
+def _take_name(resolved: dict, column: str) -> None:
+    if resolved.get("description") == column:
+        resolved["description"] = None
+    resolved["name"] = column
+
+
+def _fill(columns, resolved: dict, logical: str) -> None:
+    free = [column for column in columns if column not in resolved.values()]
+    if logical == "price":
+        free.sort(  # stable: a unit price first, a "delivery price" last
+            key=lambda c: (bool(re.search(_LAST_CHOICE_PRICE, _words(c))), not re.search(_UNIT_PRICE, _words(c)))
+        )
+    resolved[logical] = next((column for column in free if _matches(logical, column, columns)), None)
 
 
 def resolve_columns(columns, values_of=None) -> dict:
     """Map each logical field to an actual column (lower-cased headers), claiming each column once.
 
-    `values_of(column)` gives the column's cells; without it the name fallback trusts the header.
+    `values_of(column)` gives the column's cells; without it a name fallback trusts the header.
     """
-    resolved = _exact_template(columns)
-    if any(re.search(_UNIT_PRICE, _words(column)) for column in columns):
-        resolved.pop("price", None)  # "Price" next to "Unit Price": the unit price is the price
-    claimed = set(resolved.values())
+    resolved = _plain(columns)
+    if resolved["name"] is None:
+        resolved = dict.fromkeys(COLUMN_ALIASES)
+        _exact_template(columns, resolved)
+    else:
+        # A price header read as the unit of measure ("unit price" holds "unit") is the supplier's price.
+        unit = resolved["uom"]
+        if unit and _is_price_header(unit):
+            resolved["uom"] = None
+            price = resolved["price"]
+            if price is None or re.search(_EXCLUDE["price"], _words(price)):
+                resolved["price"] = unit
+        name = resolved["name"]
+        if re.search(_EXCLUDE["name"], _words(name)):
+            wanted = _NAME_FALLBACKS if _bare(name) in _NOT_GOODS_NAMES else _DESCRIPTIVE_NAMES
+            goods = _goods_name(columns, resolved, wanted, values_of)
+            if goods:
+                _take_name(resolved, goods)
+        _exact_template(columns, resolved)
     for logical in COLUMN_ALIASES:
-        if logical in resolved:
-            continue
-        free = [column for column in columns if column not in claimed]
-        if logical == "price":
-            free.sort(key=lambda column: not re.search(_UNIT_PRICE, _words(column)))  # stable: unit price first
-        found = next((column for column in free if _matches(logical, column)), None)
-        if found is None and logical == "name":
-            found = _name_fallback(columns, claimed, values_of)
-        resolved[logical] = found
-        if logical == "name" and found is not None and resolved.get("description") == found:
-            del resolved["description"]  # the exact "Description" header turned out to be the name
-        if found is not None:
-            claimed.add(found)
+        if resolved.get(logical) is None:
+            _fill(columns, resolved, logical)
+            if logical == "name" and resolved[logical] is None:
+                goods = _goods_name(columns, resolved, _NAME_FALLBACKS, values_of)
+                if goods:
+                    _take_name(resolved, goods)
     return resolved

@@ -23,6 +23,7 @@ from app.deps import Authed, Rule, require_any
 from app.eds_documents import API as EDS_API
 from app.eds_documents import EdsProxy
 from app.errors import PlatformError
+from app.feeds.lang import lang_var
 from app.rbac import allows
 from app.schemas_erp_import_review import (
     CardProvenance,
@@ -203,7 +204,13 @@ def _body(model: BaseModel) -> dict[str, Any]:
 async def price_template(authed: StockReader) -> Response:
     """Шаблон xlsx прайса (колонки, которые движок читает без модели): окно «Импорт» отдаёт его до
     загрузки."""
-    response = await authed.call("erp", "GET", "/api/v1/sourcing/catalog-template/", stream=True)
+    response = await authed.call(
+        "erp",
+        "GET",
+        "/api/v1/sourcing/catalog-template/",
+        stream=True,
+        headers={"Accept-Language": lang_var.get()},  # the template comes in the interface language
+    )
     if response.status_code != 200:
         try:
             await response.aread()

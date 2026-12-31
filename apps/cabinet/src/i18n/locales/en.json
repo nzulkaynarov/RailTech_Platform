@@ -1920,7 +1920,7 @@
       "failedTitle": "File not accepted",
       "failedText": "The file could not be processed.",
       "failedCode": {
-        "NAME_COLUMN_NOT_FOUND": "We found no column with product names. Name it “Name” or “Item Description”, or download the template — it comes in your profile language.",
+        "NAME_COLUMN_NOT_FOUND": "We found no column with product names. Name it “Name” or “Item Description”, or download the template — it comes in the language you are using now.",
         "IMPORT_FAILED": "The file could not be processed. Make sure it is the Excel template and try again."
       },
       "retry": "Try again",
@@ -1949,7 +1949,10 @@
     },
     "issues": {
       "UNKNOWN": "The row was not uploaded. Check the values in this row.",
-      "PRICE_NOT_A_NUMBER": "The price cannot be read one way only. Write it without thousands separators, for example 1250.50.",
+      "PRICE_NOT_A_NUMBER": "The price “{{value}}” is not one number. Write it without thousands separators, for example 1250.50.",
+      "PRICE_PER_QUANTITY": "The price in the file is for {{value}} units. Enter the price of one and remove the number from the header.",
+      "NO_PRICE": "The price was not saved: no unit price column was found. Name it “Price”.",
+      "MOQ_NOT_READ": "The minimum order “{{value}}” could not be read — 1 was saved. Enter a whole number.",
       "PRICE_NOT_POSITIVE": "The price must be greater than zero.",
       "UNKNOWN_CATEGORY": "Category “{{value}}” was not recognised — our employee will set it.",
       "UNKNOWN_DOMAIN": "Direction “{{value}}” was not recognised — our employee will set it.",

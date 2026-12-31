@@ -1,4 +1,5 @@
 import type { components, paths } from './portal.d';
+import i18n from '@/i18n';
 
 /**
  * Клиент портального API ERP `/api/portal/v1` (CONTRACTS §4) — единственный источник данных Cabinet.
@@ -112,9 +113,15 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 async function send(
   path: string,
-  { method = 'GET', body, accept = 'application/json' }: { method?: Method; body?: unknown; accept?: string },
+  {
+    method = 'GET',
+    body,
+    accept = 'application/json',
+    language,
+  }: { method?: Method; body?: unknown; accept?: string; language?: string },
 ): Promise<Response> {
   const headers: Record<string, string> = { Accept: accept };
+  if (language) headers['Accept-Language'] = language.slice(0, 2);
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (method === 'POST') headers['Idempotency-Key'] = newIdempotencyKey();
 
@@ -592,7 +599,7 @@ const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 /** Шаблон прайса — тот же файл, что у сотрудника; в браузере сохраняется как `price-template.xlsx`. */
 export async function getPriceTemplate(): Promise<Blob> {
-  const response = await send('/partner/price-template', { accept: XLSX_TYPE });
+  const response = await send('/partner/price-template', { accept: XLSX_TYPE, language: i18n.language });
   return response.blob();
 }
 

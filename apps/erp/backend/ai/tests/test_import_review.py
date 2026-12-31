@@ -209,8 +209,8 @@ def test_apply_creates_cards_and_prices_with_import_origin_and_is_idempotent(cli
 
 
 def test_apply_names_the_reason_for_each_skipped_row(client, supplier):
-    """G5: строка с неизвестной валютой пропущена, а в ответе `apply` есть её номер и настоящая причина (код и значение)."""
-    make_draft(row(mpn="S-1"), row(mpn="S-2", **{"Валюта": "XXX"}))
+    """G5: строка с неизвестным наличием пропущена, а в ответе `apply` есть её номер и настоящая причина (код и значение)."""
+    make_draft(row(mpn="S-1"), row(mpn="S-2", **{"Наличие": "нет такого статуса"}))
     client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
 
     body = client.post(url("apply/")).json()
@@ -218,8 +218,8 @@ def test_apply_names_the_reason_for_each_skipped_row(client, supplier):
     assert body["state"] == "applied"
     assert body["result"]["skipped"] == 1 and body["result"]["created"] == 1
     [error] = body["result"]["errors"]
-    assert error["row"] and error["message"].startswith("UNKNOWN_CURRENCY:")
-    assert "XXX" in error["message"]
+    assert error["row"] and error["message"].startswith("UNKNOWN_STOCK_STATUS:")
+    assert "НЕТ ТАКОГО СТАТУСА" in error["message"]
 
 
 @pytest.fixture
@@ -248,7 +248,7 @@ def start(client, kind):
 def test_check_names_the_reason_per_row_before_apply_and_writes_nothing(client, admin, supplier, queue):
     """Gap 5: «Проверить» называет причину по строке окна (id строки), годные строки не блокирует; ни карточек, ни цен, ни
     состояния черновика (мутация: убрать `dry_run=True` — карточки появятся, тест краснеет)."""
-    draft = make_draft(row(mpn="S-1"), row(mpn="S-2", **{"Валюта": "XXX"}))
+    draft = make_draft(row(mpn="S-1"), row(mpn="S-2", **{"Наличие": "нет такого статуса"}))
     client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
 
     start(client, "check")
@@ -258,7 +258,7 @@ def test_check_names_the_reason_per_row_before_apply_and_writes_nothing(client, 
     body = outcome["payload"]
     bad = draft.rows.get(position=2)
     [found] = body["rows"]
-    assert found["row_id"] == str(bad.pk) and found["errors"][0].startswith("UNKNOWN_CURRENCY:")
+    assert found["row_id"] == str(bad.pk) and found["errors"][0].startswith("UNKNOWN_STOCK_STATUS:")
     assert body["report"]["dry_run"] is True and body["report"]["created"] == 1 and body["report"]["skipped"] == 1
     assert Product.objects.count() == 0 and SupplierOffer.objects.count() == 0
     draft.refresh_from_db()
@@ -943,7 +943,7 @@ def test_progress_counts_rows_looked_at_including_failed_ones(client, admin, sup
     """Прайс, где почти все строки ошибочные, тоже отмечает ход (раньше — только по успешным строкам)."""
     from ai.services import import_jobs
 
-    make_draft(*[row(name=f"Реле {n}", mpn=f"S-{n}", **{"Валюта": "XXX"}) for n in range(1100)])
+    make_draft(*[row(name=f"Реле {n}", mpn=f"S-{n}", **{"Наличие": "нет такого статуса"}) for n in range(1100)])
     client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
 
     class Task:

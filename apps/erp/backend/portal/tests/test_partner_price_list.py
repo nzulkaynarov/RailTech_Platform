@@ -54,7 +54,7 @@ class TestUpload:
         result = body["report"]
         assert result["dry_run"] is True and result["created"] == 1
         assert result["error_count"] == 1
-        assert result["errors"] == [{"row": 3, "field": "price", "code": "PRICE_NOT_A_NUMBER", "value": None}]
+        assert result["errors"] == [{"row": 3, "field": "price", "code": "PRICE_NOT_A_NUMBER", "value": "abc"}]
         assert (Product.objects.count(), SupplierOffer.objects.count()) == before
 
     def test_real_upload_creates_draft_owned_by_us_sourced_by_partner_with_confirmed_price(self, partner_world, broker):

@@ -300,7 +300,7 @@ export function taskView(taskId: string, task: Task, items: Product[]): Schemas[
     report.error_count = 3;
     report.offers_created = 2;
     report.errors = [
-      { row: 4, field: 'price', code: 'PRICE_NOT_A_NUMBER', value: null },
+      { row: 4, field: 'price', code: 'PRICE_NOT_A_NUMBER', value: '1,250' },
       { row: 7, field: 'valid_from', code: 'VALID_DATE_INVALID', value: null },
       { row: 12, field: 'currency', code: 'UNKNOWN_CURRENCY', value: 'US' },
     ];

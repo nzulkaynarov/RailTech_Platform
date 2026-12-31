@@ -108,7 +108,7 @@ def test_item_column_of_numbers_is_a_counter_not_a_name():
         (["Name", "HS"], "hs_code", "hs"),
         (["Name", "Rate"], "price", "rate"),
         (["Name", "Price per Unit"], "price", "price per unit"),
-        (["Name", "Price", "Unit Price"], "price", "unit price"),
+        (["Name", "Price", "Unit Price"], "price", "price"),
         (["Name", "Lead Time"], "lead", "lead time"),
         (["Name", "Brand Name"], "brand", "brand name"),
     ],
@@ -117,7 +117,7 @@ def test_english_headers(headers, field, column):
     assert _resolved(headers)[field] == column
 
 
-@pytest.mark.parametrize("header", ["Qty", "Quantity", "Total Price", "Amount"])
+@pytest.mark.parametrize("header", ["Qty", "Quantity", "Amount"])
 def test_quantities_and_totals_are_not_the_price(header):
     assert "price" not in _resolved(["Name", header])
 
@@ -140,8 +140,8 @@ def test_unit_price_is_not_the_unit():
         ("1.250.000", "1250000", None),
         ("12,5", "12.5", None),
         ("150.50", "150.50", None),
-        ("1.125", "1.125", None),
-        ("0,500", "0.500", None),
+        ("1.12", "1.12", None),
+        ("1.2500", "1.2500", None),
         ("USD 12.5", "12.5", "USD"),
         ("12.5 USD", "12.5", "USD"),
         ("$12.50", "12.50", "USD"),
@@ -155,7 +155,22 @@ def test_price_cell(text, value, currency):
 
 @pytest.mark.parametrize(
     "text",
-    ["1,250", "1.250", "150.000", "1,25,000", "1.250,000.5", "12.50.1", "¥100", "12 per box", "abc", "USD"],
+    [
+        "1,250",
+        "1.250",
+        "1.255",
+        "0,500",
+        "€1.255",
+        "1.255 EUR",
+        "150.000",
+        "1,25,000",
+        "1.250,000.5",
+        "12.50.1",
+        "¥100",
+        "12 per box",
+        "abc",
+        "USD",
+    ],
 )
 def test_price_cell_that_can_be_read_two_ways_is_refused(text):
     with pytest.raises(ValueError, match="PRICE_NOT_A_NUMBER"):
@@ -169,7 +184,6 @@ def test_header_currency_and_small_cells():
     assert lead_text("delivery (weeks)", "4") == "4 weeks"
     assert lead_text("delivery (weeks)", "4 days") == "4 days"
     assert lead_text("срок поставки", "4") == "4"
-    assert parse_quantity("1,000", 1) == 1000 and parse_quantity("10", 1) == 10 and parse_quantity("x", 1) == 1
 
 
 # ── the file itself ──────────────────────────────────────────────────────────────────────
@@ -232,16 +246,12 @@ def test_stock_words(world, seller, word, code):
     assert SupplierOffer.objects.get(supplier=seller).stock_status.code == code
 
 
-def test_unknown_stock_word_keeps_the_row_and_the_earlier_status(world, seller):
-    from catalog.models import SupplierOffer
+def test_an_employee_upload_still_stops_on_an_unknown_stock_word(world, seller):
+    row = {"Name": "Valve", "Price": "10", "Availability": "Soon"}
+    result = run_catalog_import(_xlsx([row]), supplier_company_id=seller.id)
 
-    row = {"Name": "Valve", "Manufacturer part number": "V-1", "Brand": "ACME", "Price": "10"}
-    run_catalog_import(_xlsx([{**row, "Availability": "In stock"}]), supplier_company_id=seller.id)
-    result = run_catalog_import(_xlsx([{**row, "Availability": "Soon"}]), supplier_company_id=seller.id)
-
-    assert result["skipped"] == 0
-    assert result["warnings"] == [{"row": 2, "message": "UNKNOWN_STOCK_STATUS:SOON"}]
-    assert SupplierOffer.objects.get(supplier=seller).stock_status.code == "IN_STOCK"
+    assert result["skipped"] == 1
+    assert result["errors"] == [{"row": 2, "message": "UNKNOWN_STOCK_STATUS:SOON"}]
 
 
 @pytest.mark.parametrize(
@@ -322,3 +332,194 @@ def test_employee_gets_the_template_in_the_interface_language(db, client, header
     response = api.get("/api/v1/sourcing/catalog-template/", **headers)
 
     assert load_workbook(BytesIO(response.content)).sheetnames[0] == sheet
+
+
+# ── a column the old parser chose stays chosen ───────────────────────────────────────────
+
+#: The aliases as they were before CATALOG-INTL-1, frozen: plain substrings, each column claimed once, in this order.
+OLD_ALIASES = {
+    "category": ["категор", "category"],
+    "name": ["name", "наименование", "товар", "название", "изделие"],
+    "mpn": ["артикул производителя", "mpn", "part number", "part_no", "заводской", "номер детали"],
+    "gost": ["гост", "gost", "чертеж", "drawing"],
+    "supplier_sku": ["артикул поставщика", "supplier sku", "ваш артикул", "артикул продавца", "артикул"],
+    "brand": ["бренд", "brand", "производитель", "manufacturer", "марка"],
+    "description": ["описание", "desc", "примечание"],
+    "uom": ["ед", "изм", "uom", "unit"],
+    "price": ["цена", "price", "стоимость"],
+    "currency": ["валюта", "currency"],
+    "stock": ["наличие", "склад", "stock"],
+    "lead": ["срок", "lead", "поставк"],
+    "moq": ["мин", "moq", "минимальн"],
+    "hs_code": ["тн вэд", "тнвэд", "тн-вэд", "hs code", "hs_code", "hs-code", "hscode"],
+    "domain_type": ["направление", "домен", "domain"],
+}
+
+HEADER_ROWS = [
+    list(TEMPLATE_HEADERS["ru"]),
+    ["Наименование", "Производитель", "DN", "PN", "Цена"],
+    ["Наименование", "Производитель", "PN", "Part No.", "Цена"],
+    ["Наименование", "Артикул", "Ед. изм.", "Цена, сум", "Количество", "Сумма"],
+    ["Наименование товара", "Артикул производителя", "Ставка НДС", "Цена без НДС", "Срок поставки", "Склад"],
+    ["Name", "GST Rate", "Price (USD)"],
+    ["Name", "Flow Rate", "Price (USD)"],
+    ["Name", "VAT rate", "Цена"],
+    ["Name", "Price (incl. delivery)"],
+    ["Name", "Price incl. freight"],
+    ["Product name (supplier)", "Price"],
+    ["Product Name / Brand", "Price"],
+    ["Name", "Total Amount", "Price"],
+    ["Name", "Stock No.", "Price"],
+    ["Name", "Delivery terms", "Price"],
+    ["Name", "Brand", "Part number", "Unit", "Price", "Currency", "Lead time", "MOQ"],
+]
+
+
+def _old(columns):
+    resolved, claimed = {}, set()
+    for logical, aliases in OLD_ALIASES.items():
+        found = next((c for c in columns if c not in claimed and any(alias in c for alias in aliases)), None)
+        if found is not None:
+            resolved[logical] = found
+            claimed.add(found)
+    return resolved
+
+
+@pytest.mark.parametrize("headers", HEADER_ROWS, ids=lambda headers: " | ".join(headers)[:60])
+def test_a_column_the_old_parser_chose_is_kept(headers):
+    old = _old([header.lower() for header in headers])
+    assert {logical: _resolved(headers).get(logical) for logical in old} == old
+
+
+@pytest.mark.parametrize(
+    ("headers", "price"),
+    [
+        (["Item Description", "GST Rate", "Price (USD)"], "price (usd)"),
+        (["Name", "Flow Rate", "Price (USD)"], "price (usd)"),
+        (["Name", "VAT rate", "Цена"], "цена"),
+        (["Name", "Price (USD)", "Rate"], "price (usd)"),
+        (["Name", "Rate (USD)"], "rate (usd)"),
+        (["Name", "Price (incl. delivery)"], "price (incl. delivery)"),
+        (["Item", "Price incl. freight"], "price incl. freight"),
+        (["Item", "Delivery price", "Unit Price"], "unit price"),
+    ],
+)
+def test_price_column(headers, price):
+    assert _resolved(headers)["price"] == price
+
+
+@pytest.mark.parametrize(
+    "header", ["GST Rate", "VAT rate", "Tax Rate", "Flow Rate", "Discount Rate", "Exchange Rate", "Rate of Tax"]
+)
+def test_a_rate_of_something_else_is_never_the_price(header):
+    assert "price" not in _resolved(["Item", header])
+
+
+def test_nominal_pressure_is_not_a_part_number(world, seller):
+    from catalog.models import Product
+
+    columns = ["Наименование", "Производитель", "DN", "PN", "Цена"]
+    records = [[f"Задвижка DN{dn}", "ACME", dn, 16, price] for dn, price in ((50, 100), (80, 200), (100, 300))]
+    result = run_catalog_import(_xlsx(records, columns), supplier_company_id=seller.id)
+
+    assert (result["created"], result["updated"]) == (3, 0), result["errors"]
+    assert not Product.objects.filter(manufacturer_part_number="16").exists()
+    assert "mpn" not in _resolved(["Name", "DN", "PN"])
+    assert _resolved(["Name", "PN", "Part No."])["mpn"] == "part no."
+
+
+def test_description_names_the_goods_beside_an_item_number():
+    resolved = _resolved(["Item No.", "Description", "Unit Price"], {"item no.": ["1"], "description": ["Valve"]})
+    assert (resolved["name"], resolved["price"]) == ("description", "unit price")
+
+
+@pytest.mark.parametrize(
+    ("headers", "field", "column"),
+    [
+        (["Supplier Name", "Item Description"], "name", "item description"),
+        (["Brand Name", "Item Description"], "name", "item description"),
+        (["Item No.", "Description", "Brand Name"], "name", "description"),
+        (["Item No.", "Description", "Brand Name"], "brand", "brand name"),
+    ],
+)
+def test_a_supplier_or_brand_header_is_not_the_goods(headers, field, column):
+    assert _resolved(headers)[field] == column
+
+
+# one test per rule that only fills an empty field
+@pytest.mark.parametrize(
+    ("headers", "field"),
+    [
+        (["Vendor Product"], "name"),
+        (["Item", "Stock No."], "uom"),
+    ],
+)
+def test_rules_leave_these_alone(headers, field):
+    assert field not in _resolved(headers)
+
+
+def test_excluded_headers():
+    assert "stock" not in _resolved(["Item", "Availability stock code"])
+    assert _resolved(["Item", "Availability"])["stock"] == "availability"
+    assert "lead" not in _resolved(["Item", "Delivery terms"])
+    assert "lead" not in _resolved(["Item", "Delivery address"])
+    assert _resolved(["Item", "Delivery"])["lead"] == "delivery"
+    assert "name" not in _resolved(["Brand", "Category", "Price"])
+    assert _resolved(["Item", "Min order qty"])["moq"] == "min order qty"
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [("1,25,000.00", None), ("12,50,000", None), ("1,250,000.00", "1250000.00"), ("1.250.000,50", "1250000.50")],
+)
+def test_groups_of_three(text, value):
+    if value is None:
+        with pytest.raises(ValueError, match="PRICE_NOT_A_NUMBER"):
+            parse_price(text)
+    else:
+        assert parse_price(text)[0] == Decimal(value)
+
+
+def test_currencies_that_cannot_be_taken():
+    with pytest.raises(ValueError, match="UNKNOWN_CURRENCY:EUR/USD"):
+        parse_price("$ 10 EUR")
+    assert header_currencies("price usd/eur") == {"USD", "EUR"}
+    with pytest.raises(ValueError, match="PRICE_NOT_A_NUMBER"):
+        parse_price("10 XAU")
+    assert parse_price("10 XAU", ["XAU"]) == (Decimal("10"), "XAU")
+
+
+def test_a_numeric_cell_is_not_ambiguous(world, seller):
+    from catalog.models import SupplierOffer
+
+    columns = ["Name", "Part number", "Price", "Currency"]
+    records = [["Pipe", "A-1", 1.255, "USD"], ["Pipe", "A-2", "1.255", "USD"]]
+    result = run_catalog_import(_xlsx(records, columns), supplier_company_id=seller.id)
+
+    assert (result["offers_created"], result["skipped"]) == (1, 1)
+    assert "PRICE_NOT_A_NUMBER:1.255" in str(result["errors"])
+    assert SupplierOffer.objects.get().base_price == Decimal("1.26")
+
+
+def test_two_currencies_in_a_header_refuse_the_row(world, seller):
+    result = run_catalog_import(_xlsx([["Pipe", "10"]], ["Name", "Price USD/EUR"]), supplier_company_id=seller.id)
+    assert "UNKNOWN_CURRENCY:EUR/USD" in str(result["errors"])
+
+
+def test_price_per_hundred_is_not_a_unit_price(world, seller):
+    result = run_catalog_import(_xlsx([["Washer", 12]], ["Name", "Price per 100 pcs"]), supplier_company_id=seller.id)
+    assert result["skipped"] == 1 and "PRICE_PER_QUANTITY:100" in str(result["errors"])
+
+
+@pytest.mark.parametrize(
+    ("text", "moq"), [("10", 10), ("10.0", 10), ("10 pcs", 10), ("1,000", 1000), ("1.000", None), ("2 boxes", None)]
+)
+def test_minimum_order(text, moq):
+    assert parse_quantity(text) == moq
+
+
+def test_unread_minimum_order_is_said(world, seller):
+    result = run_catalog_import(
+        _xlsx([["Washer", "10", "1.000"]], ["Name", "Price", "MOQ"]), supplier_company_id=seller.id
+    )
+    assert "MOQ_NOT_READ:1.000" in str(result["warnings"])

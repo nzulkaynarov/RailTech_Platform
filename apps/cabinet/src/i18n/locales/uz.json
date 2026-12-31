@@ -1915,7 +1915,7 @@
       "failedTitle": "Fayl qabul qilinmadi",
       "failedText": "Faylni qayta işlab bölmadi.",
       "failedCode": {
-        "NAME_COLUMN_NOT_FOUND": "Tovar nomlari ustuni topilmadi. Uni “Nomi” yoki “Item Description” deb nomlang yoki şablonni yuklab oling: u profilingiz tilida.",
+        "NAME_COLUMN_NOT_FOUND": "Tovar nomlari ustuni topilmadi. Uni “Nomi” yoki “Item Description” deb nomlang yoki şablonni yuklab oling: u hozir tanlangan tilda.",
         "IMPORT_FAILED": "Faylni qayta işlab bölmadi. Bu Excel şabloni ekaniga işonç hosil qilib, qayta urinib köring."
       },
       "retry": "Qayta uriniş",
@@ -1944,7 +1944,10 @@
     },
     "issues": {
       "UNKNOWN": "Qator yuklanmadi. Şu qatordagi qiymatlarni tekşiring.",
-      "PRICE_NOT_A_NUMBER": "Narxni bir xil öqib bölmaydi. Mingliklarni ajratmasdan yozing, masalan 1250.50.",
+      "PRICE_NOT_A_NUMBER": "«{{value}}» narxi bitta son emas. Minglik ajratgichsiz yozing, masalan 1250.50.",
+      "PRICE_PER_QUANTITY": "Fayldagi narx {{value}} birlik uchun. Bir birlik narxini yozing va sarlavhadagi sonni olib tashlang.",
+      "NO_PRICE": "Narx yozilmadi: birlik narxi ustuni topilmadi. Uni «Narx» deb nomlang.",
+      "MOQ_NOT_READ": "Minimal buyurtma «{{value}}» öqilmadi — 1 deb yozildi. Butun son kiriting.",
       "PRICE_NOT_POSITIVE": "Narx noldan katta bölişi kerak.",
       "UNKNOWN_CATEGORY": "“{{value}}” turkumi tanilmadi — uni xodimimiz belgilaydi.",
       "UNKNOWN_DOMAIN": "“{{value}}” yönalişi tanilmadi — uni xodimimiz belgilaydi.",

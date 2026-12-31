@@ -34,6 +34,7 @@ Business logic lives here (Rule 8); the Celery task is a thin wrapper.
 """
 
 import logging
+import re
 from dataclasses import dataclass, field
 from io import BytesIO
 
@@ -50,7 +51,7 @@ from core.units import unit_resolver
 from .price_columns import COLUMN_ALIASES  # noqa: F401 — the aliases are part of this module's surface
 from .price_columns import resolve_columns as _resolve_columns
 from .price_names import DOMAIN_NAMES
-from .price_values import STOCK_WORDS, header_currencies, lead_text, parse_price, parse_quantity
+from .price_values import STOCK_WORDS, header_currencies, lead_text, parse_price, parse_quantity, price_per_quantity
 
 logger = logging.getLogger(__name__)
 
@@ -129,6 +130,12 @@ class ImportResult:
             # Backward-compatible key consumed by the existing frontend.
             "items_processed": self.created + self.updated,
         }
+
+
+def _raw(row, column):
+    """The cell as the workbook holds it (a number stays a number); None for no column or an empty cell."""
+    value = row.get(column) if column else None
+    return None if value is None or value != value else value
 
 
 def _cell(row, column) -> str:
@@ -217,6 +224,10 @@ class _Ctx:
     applied: object = None
     #: Окно проверки импорта называет повтор строки и «нет цены» (DUPLICATE_ROW, NO_PRICE); Кабинет партнёра и прочие входы — без них.
     row_notes: bool = False
+    #: A header looks like a price ("Total Price") but none was taken: each row without a price says so.
+    unread_price: bool = False
+    #: Cards of a partner upload whose category word was not recognised: an employee sets it, the report does not ask.
+    category_left_to_us: set = field(default_factory=set)
 
 
 def _resolve_brand(ctx: _Ctx, name: str):
@@ -558,9 +569,9 @@ def _row_validity(ctx: _Ctx, row, columns: dict):
     return valid_from, valid_until
 
 
-def _unknown_taxonomy(ctx: _Ctx, warnings: list, message: str) -> None:
-    """A partner cannot edit the card in the Cabinet, so the row is loaded and an employee sets the value; a staff
-    upload is still stopped — the employee fixes the file or the row in place."""
+def _soft_for_partner(ctx: _Ctx, warnings: list, message: str) -> None:
+    """A partner cannot edit the card in the Cabinet, so the row is loaded with a remark and an employee sets the value;
+    a staff upload is still stopped — the employee fixes the file or the row in place."""
     if ctx.contact is None:
         raise ValueError(message)
     warnings.append(message)
@@ -570,7 +581,7 @@ def _row_taxonomy(ctx: _Ctx, row, columns: dict):
     """Категория / код ТН ВЭД / направление строки. Возвращает `(значения, предупреждения)`.
 
     Категория и направление СТРОГИЕ: слова, которого нет в справочнике, молча не глотаем — у сотрудника это ошибка
-    строки, у партнёра замечание (`_unknown_taxonomy`). Категорию импорт только ЧИТАЕТ: таксономия
+    строки, у партнёра замечание (`_soft_for_partner`). Категорию импорт только ЧИТАЕТ: таксономия
     платформенная, продавец в неё не пишет (это продуктовое решение, а не недосмотр).
 
     Код ТН ВЭД, наоборот, МЯГКИЙ (PRODUCT RULE 2): классификатор может быть ещё не загружен, а
@@ -580,12 +591,12 @@ def _row_taxonomy(ctx: _Ctx, row, columns: dict):
     category_name = _cell(row, columns["category"])
     category = ctx.category_by_name.get(category_name.lower()) if category_name else None
     if category_name and category is None:
-        _unknown_taxonomy(ctx, warnings, f"UNKNOWN_CATEGORY:{category_name}")
+        _soft_for_partner(ctx, warnings, f"UNKNOWN_CATEGORY:{category_name}")
 
     domain_text = _cell(row, columns["domain_type"])
     domain = ctx.domain_by_key.get(domain_text.lower()) if domain_text else None
     if domain_text and domain is None:
-        _unknown_taxonomy(ctx, warnings, f"UNKNOWN_DOMAIN:{domain_text}")
+        _soft_for_partner(ctx, warnings, f"UNKNOWN_DOMAIN:{domain_text}")
 
     hs_code = _hs_digits(_cell(row, columns["hs_code"]))
     if hs_code and len(hs_code) > ctx.hs_code_max_length:
@@ -614,7 +625,8 @@ def _stock_index(statuses) -> dict:
 
 
 def _row_commercials(ctx: _Ctx, row, columns: dict):
-    """Currency / stock / price of a row, plus the remarks. `stock` is False when the word is not in the directory.
+    """Currency / stock / price of a row, plus the remarks. `stock` is False when a partner's word is not in the
+    directory.
 
     Currency: the row's column, else the one written in the price cell, else the one in the price header, else the
     supplier's default (CAT-1).
@@ -629,10 +641,14 @@ def _row_commercials(ctx: _Ctx, row, columns: dict):
     # code or name from the directory (G5), else the usual words
     stock = (ctx.stock.get(stock_code) or ctx.stock.get(STOCK_WORDS.get(stock_code))) if stock_code else None
     if stock_code and not stock:
-        warnings.append(f"UNKNOWN_STOCK_STATUS:{stock_code}")
+        _soft_for_partner(ctx, warnings, f"UNKNOWN_STOCK_STATUS:{stock_code}")
         stock = False
 
-    price, written = parse_price(_cell(row, columns["price"]), ctx.currency)
+    raw_price = _raw(row, columns["price"])
+    per = price_per_quantity(columns["price"])
+    if per and raw_price is not None:
+        raise ValueError(f"PRICE_PER_QUANTITY:{per}")
+    price, written = parse_price(raw_price, ctx.currency)
     if price is not None and columns["price"]:
         named = header_currencies(columns["price"], ctx.currency)
         if written and not currency_code and named and written not in named:
@@ -673,6 +689,11 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
         # Строка загружается, но карточка без единицы не опубликуется — об этом говорим сразу, а не молчим.
         warnings.append(f"UNIT_NOT_RECOGNIZED:{uom_text}")
 
+    moq_text = _cell(row, columns["moq"])
+    moq = parse_quantity(moq_text) if moq_text else None
+    if moq_text and moq is None:
+        warnings.append(f"MOQ_NOT_READ:{moq_text[:40]}")
+
     product, created, proposals = _apply_product(
         ctx,
         {
@@ -699,7 +720,7 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
                 "stock": stock,
                 "supplier_sku": supplier_sku,
                 "lead": lead_text(columns["lead"], _cell(row, columns["lead"])),
-                "moq": parse_quantity(_cell(row, columns["moq"]), 1),
+                "moq": 1 if moq is None else moq,
                 "valid_from": valid_from,
                 "valid_until": valid_until,
                 "item_name": name,
@@ -828,12 +849,16 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
         first = ctx.first_row_of.setdefault(outcome["product"].pk, row_number)
         if ctx.row_notes and first != row_number:
             outcome["warnings"].append(f"DUPLICATE_ROW:{first}")  # повтор строки: запись сольёт её с первой
-        if ctx.row_notes and ctx.supplier and columns["price"] and outcome["offer"] is None:
+        if ctx.unread_price and outcome["offer"] is None:
+            outcome["warnings"].append("NO_PRICE")  # the file has a price-like column that is not a unit price
+        elif ctx.row_notes and ctx.supplier and columns["price"] and outcome["offer"] is None:
             outcome["warnings"].append("NO_PRICE")  # в файле есть цены, а у этой строки нет: карточка будет без цены
         for message in outcome["warnings"]:
             result.add_warning(row_number, message)
         if ctx.applied is not None:
             _note_applied(ctx, outcome)
+        if any(message.startswith("UNKNOWN_CATEGORY:") for message in outcome["warnings"]):
+            ctx.category_left_to_us.add(outcome["product"].pk)
         if not _hidden_from_contact(ctx, outcome["product"]):
             # Полноту чужой неопубликованной карточки в отчёт партнёра не считаем (PART-2)
             ctx.touched_products[outcome["product"].pk] = outcome["product"]
@@ -885,15 +910,15 @@ def _read_rows(file_content: bytes):
     узнавал, что остальные строки его прайса система просто не читала. Читаем на одну строку
     больше предела — лишняя строка и есть признак переполнения.
 
-    `dtype=str` — НЕ косметика. Без него pandas выводит тип колонки сам, и колонка кодов ТН ВЭД
+    `dtype=object` — НЕ косметика: ячейка остаётся такой, как в книге (число — числом, что важно для цены: «1.255»
+    текстом и числом читаются по-разному). Без него pandas выводит тип колонки сам, и колонка кодов ТН ВЭД
     из текстовой становится числовой: `0101210000` превращается в `101210000`, теряя ведущий
     ноль. Продавец получал замечание «кода нет в справочнике» на совершенно верный код, а в
     карточку писался испорченный — при том что нули начинают целые группы классификатора
     (01–09). Ловится только глазами: файл разбирается «успешно», просто цифра пропадает.
-    Ячейки и так разбираются нашими парсерами из строк, поэтому чтение всего как текста ничего
-    больше не меняет.
+    Остальные ячейки разбираются нашими парсерами из строк (`_cell`).
     """
-    data_frame = pd.read_excel(BytesIO(file_content), nrows=MAX_EXCEL_ROWS + 1, dtype=str)
+    data_frame = pd.read_excel(BytesIO(file_content), nrows=MAX_EXCEL_ROWS + 1, dtype=object)
     if len(data_frame) <= MAX_EXCEL_ROWS:
         return data_frame, 0
     return data_frame.head(MAX_EXCEL_ROWS), max(0, _count_file_rows(file_content) - MAX_EXCEL_ROWS)
@@ -922,7 +947,9 @@ def _summarize_publishability(ctx: _Ctx, result: ImportResult) -> None:
     """Дописать в отчёт, сколько карточек НЕ пройдут порог публикации и чего им не хватает."""
     from catalog.completeness import summarize_completeness
 
-    summary = summarize_completeness(ctx.touched_products.values())
+    summary = summarize_completeness(
+        ctx.touched_products.values(), waived={pk: {"category"} for pk in ctx.category_left_to_us}
+    )
     result.unpublishable = summary["unpublishable"]
     result.missing_breakdown = summary["missing_breakdown"]
 
@@ -978,6 +1005,8 @@ def run_catalog_import_frame(
         author=author,
         applied=applied,
         row_notes=row_notes,
+        unread_price=columns["price"] is None
+        and any(re.search(r"price|\brate\b|cost|amount|цена", column) for column in data_frame.columns),
         owner=Company.objects.filter(id=owner_company_id).first() if owner_company_id else supplier,
         valid_from=_as_date(valid_from),
         valid_until=_as_date(valid_until),

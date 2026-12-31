@@ -70,32 +70,32 @@ def split_currency(text: str, known_codes=()) -> tuple[str, set]:
     return rest, found
 
 
-def parse_number(text: str) -> Decimal:
-    """A written number → Decimal, or ValueError("PRICE_NOT_A_NUMBER") when it cannot be read one way only.
+def parse_number(cell) -> Decimal:
+    """A number cell → Decimal, or ValueError("PRICE_NOT_A_NUMBER") when it cannot be read one way only.
 
-    Spaces (any kind) only group digits. With both "," and ".", the last one is the decimal mark and the other must
-    stand between groups of three: "1,250.00", "1.250,50". One mark repeated groups thousands: "1.250.000". A single
-    comma is a decimal mark ("12,5") unless exactly three digits follow one to three digits ("1,250": 1250 or 1.25?)
-    — that is refused. A single dot is a decimal mark, as spreadsheet numbers arrive; "1.250" and "150.000" are
-    refused too: a numeric cell never keeps a trailing zero, so this was typed and may mean thousands.
+    A numeric cell of the workbook is taken as it is. A typed cell: spaces only group digits. With both "," and ".",
+    the last one is the decimal mark and the other stands between groups of three ("1,250.00", "1.250,50"). One mark
+    repeated groups thousands ("1.250.000"). One mark followed by exactly three digits ("1,250", "1.255") may be
+    thousands or decimals and is refused; otherwise it is the decimal mark ("12,5", "150.50").
     """
-    value = re.sub(r"[\s  ]", "", text)
-    commas, dots = value.count(","), value.count(".")
-    if commas and dots:
-        mark, group = (",", ".") if value.rfind(",") > value.rfind(".") else (".", ",")
-        if not re.fullmatch(rf"-?\d{{1,3}}(?:{re.escape(group)}\d{{3}})+{re.escape(mark)}\d+", value):
+    if isinstance(cell, (int, float, Decimal)) and not isinstance(cell, bool):
+        value = str(cell)
+    else:
+        value = re.sub(r"\s", "", str(cell))
+        commas, dots = value.count(","), value.count(".")
+        if commas and dots:
+            mark, group = (",", ".") if value.rfind(",") > value.rfind(".") else (".", ",")
+            if not re.fullmatch(rf"-?\d{{1,3}}(?:{re.escape(group)}\d{{3}})+{re.escape(mark)}\d+", value):
+                raise ValueError("PRICE_NOT_A_NUMBER")
+            value = value.replace(group, "").replace(mark, ".")
+        elif commas > 1 or dots > 1:
+            if not re.fullmatch(r"-?[1-9]\d{0,2}([.,])\d{3}(?:\1\d{3})+", value):
+                raise ValueError("PRICE_NOT_A_NUMBER")
+            value = value.replace(",", "").replace(".", "")
+        elif re.fullmatch(r"-?\d+[.,]\d{3}", value):
             raise ValueError("PRICE_NOT_A_NUMBER")
-        value = value.replace(group, "").replace(mark, ".")
-    elif commas > 1 or dots > 1:
-        if not re.fullmatch(r"-?[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3})+", value):
-            raise ValueError("PRICE_NOT_A_NUMBER")
-        value = value.replace(",", "").replace(".", "")
-    elif commas:
-        if re.fullmatch(r"-?[1-9]\d{0,2},\d{3}", value):
-            raise ValueError("PRICE_NOT_A_NUMBER")
-        value = value.replace(",", ".")
-    elif re.fullmatch(r"-?[1-9]\d{0,2}\.\d{2}0", value):
-        raise ValueError("PRICE_NOT_A_NUMBER")
+        else:
+            value = value.replace(",", ".")
     if not _PLAIN.fullmatch(value):
         raise ValueError("PRICE_NOT_A_NUMBER")
     try:
@@ -104,20 +104,40 @@ def parse_number(text: str) -> Decimal:
         raise ValueError("PRICE_NOT_A_NUMBER")
 
 
-def parse_price(text: str, known_codes=()) -> tuple:
+def _quoted(code: str, cell) -> ValueError:
+    return ValueError(f"{code}:{str(cell).strip()[:40]}")
+
+
+def parse_price(cell, known_codes=()) -> tuple:
     """A price cell → `(Decimal | None, currency code | None)`; a blank cell is `(None, None)`.
 
-    Two different currencies in one cell are an UNKNOWN_CURRENCY error; zero and below are not a price (M3).
+    A cell with a currency in it is typed text. Two different currencies are an UNKNOWN_CURRENCY error; what is not one
+    number is PRICE_NOT_A_NUMBER with the cell quoted; zero and below are not a price (M3).
     """
-    if not text:
-        return None, None
-    number, currencies = split_currency(text, known_codes)
+    if isinstance(cell, (int, float, Decimal)) and not isinstance(cell, bool):
+        if cell != cell:  # NaN: an empty cell
+            return None, None
+        number, currencies = cell, set()
+    else:
+        text = "" if cell is None else str(cell).strip()
+        if not text or text.lower() == "nan":
+            return None, None
+        number, currencies = split_currency(text, known_codes)
     if len(currencies) > 1:
         raise ValueError(f"UNKNOWN_CURRENCY:{'/'.join(sorted(currencies))}")
-    value = parse_number(number)
+    try:
+        value = parse_number(number)
+    except ValueError:
+        raise _quoted("PRICE_NOT_A_NUMBER", cell) from None
     if value <= 0:
         raise ValueError("PRICE_NOT_POSITIVE")
     return value, next(iter(currencies), None)
+
+
+def price_per_quantity(header: str) -> int | None:
+    """ "Price per 100 pcs", "Rate/1000", "Цена за 10 шт" — the number the price is given for, when it is not one."""
+    found = re.search(r"(?:\bper\b|/|\bза\b)\s*(\d+)", header or "")
+    return int(found.group(1)) if found and int(found.group(1)) > 1 else None
 
 
 def header_currencies(header: str, known_codes=()) -> set:
@@ -137,14 +157,15 @@ def lead_text(header: str, cell: str) -> str:
     return cell
 
 
-def parse_quantity(text: str, default: int) -> int:
-    """Minimum order: "1,000" is a thousand pieces, anything unreadable is the default."""
-    if not text:
-        return default
-    value = re.sub(r"[\s  ]", "", text)
+_UNIT_WORD = r"(?:pcs?|nos?|units?|ea|sets?|kg|m|t|l|шт|штук|компл|dona)\.?"
+
+
+def parse_quantity(text: str) -> int | None:
+    """Minimum order: "10", "10 pcs", "1,000" (a thousand pieces); None when it cannot be read one way only."""
+    value = re.sub(r"\s", "", text).lower()
+    value = re.sub(rf"(?<=\d){_UNIT_WORD}$", "", value)
     if re.fullmatch(r"[1-9]\d{0,2}(?:,\d{3})+", value):
         return int(value.replace(",", ""))
-    try:
+    if re.fullmatch(r"\d+(?:[.,](?:\d{1,2}|\d{4,}))?", value):
         return int(float(value.replace(",", ".")))
-    except (ValueError, TypeError, OverflowError):
-        return default
+    return None

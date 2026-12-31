@@ -426,7 +426,9 @@
     "skipped": "Пропущено строк: {{count}}. Они не попали в каталог.",
     "skippedRow": "Строка {{row}}: {{reason}}",
     "skipReason": {
-      "PRICE_NOT_A_NUMBER": "цена не число",
+      "PRICE_NOT_A_NUMBER": "цена не число: «{{value}}» — напишите без разделителей тысяч, например 1250.50",
+      "PRICE_PER_QUANTITY": "цена указана за {{value}} единиц: напишите цену за одну",
+      "MOQ_NOT_READ": "минимальный заказ «{{value}}» не прочитан: записано 1",
       "PRICE_NOT_POSITIVE": "цена не больше нуля",
       "UNKNOWN_CATEGORY": "неизвестная категория «{{value}}»",
       "UNKNOWN_DOMAIN": "неизвестное направление «{{value}}»",

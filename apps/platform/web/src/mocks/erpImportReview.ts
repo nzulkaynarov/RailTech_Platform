@@ -863,7 +863,7 @@ function analyze(draft: Draft, dryRun: boolean) {
     const first = seen.get(key);
     const errors =
       raw !== "" && (price === null || price <= 0)
-        ? [price === null ? "PRICE_NOT_A_NUMBER" : "PRICE_NOT_POSITIVE"]
+        ? [price === null ? `PRICE_NOT_A_NUMBER:${raw}` : "PRICE_NOT_POSITIVE"]
         : [];
     if (errors.length === 0) seen.set(key, first ?? draft.raw.indexOf(row) + 1);
     const warnings = [

@@ -15,6 +15,8 @@ export function useCheckNote(rowId: string): ImportCheckRow | undefined {
 const REASON_CODES = new Set([
   "PRICE_NOT_A_NUMBER",
   "PRICE_NOT_POSITIVE",
+  "PRICE_PER_QUANTITY",
+  "MOQ_NOT_READ",
   "UNKNOWN_CATEGORY",
   "UNKNOWN_DOMAIN",
   "UNKNOWN_CURRENCY",

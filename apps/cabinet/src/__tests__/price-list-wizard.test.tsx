@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 
+import i18n from '@/i18n';
 import { renderApp, signedIn } from '@/test/render';
 import { expectNoAxeViolations, heading, requestLog } from '@/test/screens';
 
@@ -58,7 +60,7 @@ describe('Мастер загрузки прайса', () => {
     const rows = within(table).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent('Строка 4 · Цена');
-    expect(within(rows[0]).getByText('Цену нельзя прочитать однозначно. Напишите число без разделителей тысяч, например 1250.50.')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('Цена «1,250» — не одно число. Напишите без разделителей тысяч, например 1250.50.')).toBeInTheDocument();
     expect(rows[1]).toHaveTextContent('Строка 7 · Действует с');
     expect(within(dialog).getByText(/Категорию «Fasteners» не узнали — её укажет наш сотрудник/)).toBeInTheDocument();
     expect(rows[2]).toHaveTextContent('Строка 12 · Валюта');
@@ -115,5 +117,20 @@ describe('Мастер загрузки прайса', () => {
     await user.clear(until);
     await user.type(until, '31122027');
     expect(within(dialog).getByRole('button', { name: 'Проверить файл' })).toBeEnabled();
+  });
+});
+
+describe('Язык шаблона', () => {
+  it('шаблон просят на языке интерфейса, а не профиля', async () => {
+    const { user, dialog } = await openWizard();
+    const fetched = vi.spyOn(globalThis, 'fetch');
+    await i18n.changeLanguage('en');
+    await user.click(within(dialog).getByRole('button', { name: 'Download template' }));
+    await waitFor(() => {
+      const call = fetched.mock.calls.find(([url]) => String(url).includes('/partner/price-template'));
+      expect(new Headers(call?.[1]?.headers).get('Accept-Language')).toBe('en');
+    });
+    fetched.mockRestore();
+    await i18n.changeLanguage('ru');
   });
 });

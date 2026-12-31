@@ -6,7 +6,7 @@
 """
 
 from django.http import HttpResponse
-from django.utils import translation
+from django.utils.translation.trans_real import parse_accept_lang_header
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
@@ -111,11 +111,17 @@ def build_template_response(language: str | None = None):
     return response
 
 
+def accepted_language(header: str) -> str | None:
+    """The first of ru / uz / en in an `Accept-Language` header; None when there is none."""
+    for code, _quality in parse_accept_lang_header((header or "").lower()):
+        if code.split("-")[0] in LANGUAGES:
+            return code.split("-")[0]
+    return None
+
+
 def request_language(request) -> str:
     """The employee's interface language: `Accept-Language` when the client sends it, else the saved preference."""
-    if request.META.get("HTTP_ACCEPT_LANGUAGE"):
-        return (translation.get_language() or "ru")[:2]
-    return resolve_user_language(request.user)
+    return accepted_language(request.META.get("HTTP_ACCEPT_LANGUAGE", "")) or resolve_user_language(request.user)
 
 
 @extend_schema(
