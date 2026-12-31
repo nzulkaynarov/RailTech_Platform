@@ -151,6 +151,10 @@ class ApprovalListItem(BaseModel):
     block: SigningBlock | None = None
     # SIGN-DEPUTY-3: the signer put a visa of this route for an absent one, so only a refusal is open to them
     signature_bar: SignatureBar | None = None
+    #: SIGN-DEPUTY-3: the step sits with this deputy of the caller, who may take it over
+    held_by: PersonRef | None = None
+    #: the visa the caller puts for another takes this document's signature from them
+    visa_bars_signature: bool = False
     created_at: dt.datetime
     #: ТЕСТ-2: маршрут тестовой компании; `true` только при `?test=all` (метка «Тестовая»)
     is_test: bool = False
@@ -175,6 +179,10 @@ class Approval(BaseModel):
     acting_for: PersonRef | None = None  # СЦ-9 P11: текущий шаг решается за замещаемого
     allowed_decisions: list[Decision]
     signature_bar: SignatureBar | None = None  # SIGN-DEPUTY-3: why `approve` is not offered
+    #: SIGN-DEPUTY-3: the step sits with this deputy of the caller, who may take it over
+    held_by: PersonRef | None = None
+    #: the visa the caller puts for another takes this document's signature from them
+    visa_bars_signature: bool = False
     outgoing_number: str | None
     approved_late: bool
     created_at: dt.datetime

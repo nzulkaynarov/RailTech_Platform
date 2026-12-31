@@ -115,6 +115,10 @@ async def get_visible(session: AsyncSession, employee: Employee, route_id: uuid.
     """Маршрут, если сотрудник автор объекта, участник (в т. ч. держатель права шага) или у него `registry.read`."""
     stmt = select(ApprovalRoute).where(ApprovalRoute.id == route_id, access.route_visible(employee))
     route = (await session.execute(stmt)).scalar_one_or_none()
+    if route is None:  # SIGN-DEPUTY-3: the replaced signer sees what they may take over
+        found = await session.get(ApprovalRoute, route_id)
+        if found is not None and await commercial_signing.held_by(session, found, employee) is not None:
+            route = found
     if route is None:
         raise not_found("Маршрут не найден.")
     return route
@@ -157,7 +161,10 @@ async def present(session: AsyncSession, employee: Employee, route: ApprovalRout
     if is_quote:
         items = checklist.build(route.quote_snapshot or {}, await checklist.resolution_threshold(session, route))
     current = next((s for s in steps if s.index == route.current_step), None)
-    can_decide = (
+    handed = None
+    if route.status == RouteStatus.OPEN.value and current is not None and current.assignee_permission is None:
+        handed = await commercial_signing.held_by(session, route, employee)
+    can_decide = handed is not None or (
         route.status == RouteStatus.OPEN.value
         and current is not None
         and await approvals.may_decide(session, employee, route.id, current.index)
@@ -165,11 +172,11 @@ async def present(session: AsyncSession, employee: Employee, route: ApprovalRout
         and (current.assignee_crm_user_id == employee.crm_user_id or await access.may_call_decision(session, employee))
     )
     acting_for: PersonRef | None = None
-    if can_decide and current is not None:
+    if can_decide and handed is None and current is not None:
         acting_for = await _acting_for(session, employee, route, current, directory)
     bar = None
     if route.status == RouteStatus.OPEN.value and current is not None:
-        bar = await commercial_signing.signature_bar(session, route, current)
+        bar = await commercial_signing.signature_bar(session, route, current, employee.crm_user_id if handed else None)
     allowed: list[Decision] = []
     if can_decide:
         allowed = [Decision.RETURN, Decision.REJECT]
@@ -193,6 +200,9 @@ async def present(session: AsyncSession, employee: Employee, route: ApprovalRout
         acting_for=acting_for,
         allowed_decisions=allowed,
         signature_bar=bar,
+        held_by=handed,
+        visa_bars_signature=acting_for is not None
+        and await commercial_signing.visa_bars_signature(session, route, current, employee),
         outgoing_number=route.outgoing_number,
         approved_late=route.approved_late,
         created_at=route.created_at,
@@ -224,6 +234,7 @@ async def list_page(
     limit: int,
     test: str | None = None,
 ) -> ApprovalPage:
+    handed: dict[uuid.UUID, PersonRef] = {}
     stmt = select(ApprovalRoute)
     wanted = test_companies.scope(ApprovalRoute.erp_company_id, test)  # ТЕСТ-1: очередь без тестовых компаний
     if wanted is not None:
@@ -254,7 +265,9 @@ async def list_page(
                 )
             ),
         )
-        stmt = stmt.where(ApprovalRoute.status == RouteStatus.OPEN.value, or_(waiting, stalled))
+        handed = await commercial_signing.takeable_routes(session, employee)
+        taken = ApprovalRoute.id.in_(handed)
+        stmt = stmt.where(ApprovalRoute.status == RouteStatus.OPEN.value, or_(waiting, stalled, taken))
     else:
         stmt = stmt.where(access.route_visible(employee))
     if decided:  # SIGN-DEPUTY-1: routes on which the caller has already made a decision
@@ -295,13 +308,17 @@ async def list_page(
     newer = await newer_versions(session, page)
     # SIGN-DEPUTY-1: while a deputy covers the caller, a visa row is the deputy's; the caller may still decide
     covered_today = mine and bool(await access.deputies_of(session, Employee.crm_user_id == employee.crm_user_id))
+    handed = handed if mine else {}
     blocks = {
         r.id: await commercial_signing.step_block(session, r, step, employee)
         for r in page
-        if mine and r.current_step is not None and (step := current_steps.get((r.id, r.current_step))) is not None
+        if mine
+        and r.id not in handed
+        and r.current_step is not None
+        and (step := current_steps.get((r.id, r.current_step))) is not None
     }
     bars = {
-        r.id: await commercial_signing.signature_bar(session, r, step)
+        r.id: await commercial_signing.signature_bar(session, r, step, employee.crm_user_id if r.id in handed else None)
         for r in page
         if mine and r.current_step is not None and (step := current_steps.get((r.id, r.current_step))) is not None
     }
@@ -327,6 +344,11 @@ async def list_page(
             is_test=r.erp_company_id in tests,
             block=blocks.get(r.id),
             signature_bar=bars.get(r.id),
+            held_by=handed.get(r.id),
+            visa_bars_signature=acting.get(r.id) is not None
+            and await commercial_signing.visa_bars_signature(
+                session, r, current_steps.get((r.id, r.current_step or 0)), employee
+            ),
             # Only one's OWN visa: a row held for somebody else stays, replacement is not transitive
             handed_to_deputy=covered_today
             and acting.get(r.id) is None
@@ -336,6 +358,7 @@ async def list_page(
         )
         for r in page
         # a replaced holder's signature row is of use to his deputy only while it really stands because of that
-        if not (mine and _others_signature(r, current_steps, employee) and blocks.get(r.id) is None)
+        if r.id in handed
+        or not (mine and _others_signature(r, current_steps, employee) and blocks.get(r.id) is None)
     ]
     return ApprovalPage(items=items, next_cursor=next_cursor)

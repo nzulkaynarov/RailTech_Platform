@@ -222,13 +222,9 @@ async def step_block(
     )
 
 
-async def signature_bar(session: AsyncSession, route: ApprovalRoute, step: ApprovalStep) -> SignatureBar | None:
-    """SIGN-DEPUTY-3, the one rule behind the refusal, the card, the queue row and the notice: whoever put a visa of
-    this route for an absent holder does not sign it. A visa by one's own right is no bar; a new round starts clean."""
-    signer_id = step.assignee_crm_user_id
-    if route.template != ApprovalTemplate.SIGNING.value or step.assignee_permission is not None or signer_id is None:
-        return None
-    replaced = dict(v.on_behalf_of for v in await _deputy_visas(session, route) if v.by[0] == signer_id)
+async def _bar(session: AsyncSession, route: ApprovalRoute, signer_id: int, *, refusable: bool) -> SignatureBar | None:
+    visas = await _deputy_visas(session, route)
+    replaced = dict(v.on_behalf_of for v in visas if v.by[0] == signer_id)
     if not replaced:
         return None
     snap = route.signing_snapshot or {}
@@ -245,7 +241,10 @@ async def signature_bar(session: AsyncSession, route: ApprovalRoute, step: Appro
         )
     )
     visas_for = [PersonRef(crm_user_id=i, full_name=name) for i, name in replaced.items()]
-    others = [c.signer for c in result.candidates if c.signer.crm_user_id != signer_id]
+    holders = [*result.candidates, *result._own_right]
+    barred = {v.by[0] for v in visas}  # whoever put a deputy visa here may not sign either
+    others = [c.signer for c in holders if c.signer.crm_user_id not in barred]
+    off_system = [o.full_name for o in result.off_system]
     end_by = [p for c in result.candidates if c.signer.crm_user_id == signer_id for p in c.acting_for]
     directory = await load_directory(session, [signer_id])
     bar = SignatureBar(
@@ -253,11 +252,49 @@ async def signature_bar(session: AsyncSession, route: ApprovalRoute, step: Appro
         visas_for=visas_for,
         own_visa_by=[p for p in visas_for if p.crm_user_id in active],
         other_signers=others,
-        end_replacement_by=end_by,
-        grant_by=[] if others else await signing_resolve.grant_managers(session),
+        off_system_signers=off_system,
+        end_replacement_by=end_by if refusable else [],
+        grant_by=[] if others or off_system else await signing_resolve.grant_managers(session),
+        refusable=refusable,
         message="",
     )
     return bar.model_copy(update={"message": bar_text(bar, own=False)})
+
+
+async def signature_bar(
+    session: AsyncSession, route: ApprovalRoute, step: ApprovalStep, signer_id: int | None = None
+) -> SignatureBar | None:
+    """SIGN-DEPUTY-3, the one rule behind the refusal, the card, the queue row and the notice: whoever put a visa of
+    this route for an absent holder does not sign it. A visa by one's own right is no bar; a new round starts clean.
+    `signer_id`: the replaced holder who takes the step over from the deputy it sits with."""
+    signer_id = signer_id or step.assignee_crm_user_id
+    if route.template != ApprovalTemplate.SIGNING.value or step.assignee_permission is not None or signer_id is None:
+        return None
+    return await _bar(session, route, signer_id, refusable=True)
+
+
+async def _last_route(session: AsyncSession, kind: str, erp_id: int) -> ApprovalRoute | None:
+    return await session.scalar(
+        select(ApprovalRoute)
+        .where(
+            ApprovalRoute.template == ApprovalTemplate.SIGNING.value,
+            ApprovalRoute.signing_snapshot["kind"].astext == kind,
+            ApprovalRoute.signing_snapshot["object_id"].astext == str(erp_id),
+        )
+        .order_by(ApprovalRoute.round.desc())
+        .limit(1)
+    )
+
+
+async def paper_bar(
+    session: AsyncSession, kind: str, erp_id: int, version: int | None, signer_id: int
+) -> SignatureBar | None:
+    """The same rule for a signature recorded outside the route (on paper, by the company before sending): the visas of
+    the last round of this edition. Another edition starts clean."""
+    route = await _last_route(session, kind, erp_id)
+    if route is None or (version is not None and (route.signing_snapshot or {}).get("version") != version):
+        return None
+    return await _bar(session, route, signer_id, refusable=False)
 
 
 def bar_text(bar: SignatureBar, *, own: bool) -> str:
@@ -272,34 +309,106 @@ def bar_text(bar: SignatureBar, *, own: bool) -> str:
         else f"{bar.signer.full_name} не может подписать: сам поставил визу за {names(bar.visas_for)}."
     )
     rule = " Визу за замещаемого и подпись ставят разные люди."
-    refuse = "Откажите в подписи" if own else f"Пусть {bar.signer.full_name} откажет в подписи"
-    ways = []
-    if bar.own_visa_by:
-        ways.append(f"визу поставит сам {names(bar.own_visa_by)}")
-    if bar.other_signers:
-        ways.append(f"подписантом можно выбрать: {names(bar.other_signers)}")
-    fix = f" {refuse}, документ отправят на подпись снова"
-    fix += f": {' или '.join(ways)}." if ways else "."
-    if bar.end_replacement_by:
-        fix += f" Или {names(bar.end_replacement_by)} снимет замещение в «Профиле»."
-    if not bar.other_signers:
+    who_else = [*(p.full_name for p in bar.other_signers), *bar.off_system_signers]
+    fix = ""
+    if bar.refusable:
+        refuse = "Откажите в подписи" if own else f"Пусть {bar.signer.full_name} откажет в подписи"
+        ways = []
+        if len(bar.own_visa_by) == 1:
+            ways.append(f"визу поставит сам {names(bar.own_visa_by)}")
+        elif bar.own_visa_by:
+            ways.append(f"визы поставят сами {names(bar.own_visa_by)}")
+        if who_else:
+            ways.append(f"подписантом можно выбрать: {', '.join(who_else)}")
+        fix = f" {refuse}, документ отправят на подпись снова"
+        fix += f": {' или '.join(ways)}." if ways else "."
+        if bar.end_replacement_by:
+            verb = "снимет" if len(bar.end_replacement_by) == 1 else "снимут"
+            fix += f" Или {names(bar.end_replacement_by)} {verb} замещение в «Профиле»."
+    elif who_else:
+        fix = f" Подписантом можно выбрать: {', '.join(who_else)}."
+    if not who_else:
         may = f", это может {names(bar.grant_by)}" if bar.grant_by else ""
         fix += f" Другого человека с правом подписи сейчас выбрать нельзя; выдать его можно в «Правах подписи»{may}."
     return head + rule + fix
 
 
-async def waiting_on(session: AsyncSession, viewer: Employee, kind: str, erp_id: int) -> Waiting:
-    """No open route: nobody is expected; the visas a deputy put on the last round stay."""
-    route = await session.scalar(
+async def visa_bars_signature(
+    session: AsyncSession, route: ApprovalRoute, step: ApprovalStep | None, employee: Employee
+) -> bool:
+    """SIGN-DEPUTY-3: this visa, put for another, will take the signature of the same document from `employee`."""
+    if route.template != ApprovalTemplate.SIGNING.value or step is None:
+        return False
+    if step.assignee_permission not in VISA_PERMISSIONS:
+        return False
+    snap = route.signing_snapshot or {}
+    result = await signing_resolve.resolve(
+        session,
+        kind=snap["kind"],
+        amount=_amount(snap),
+        currency=snap.get("currency"),
+        on_date=clock.company_date(clock.now()),
+    )
+    return any(c.signer.crm_user_id == employee.crm_user_id for c in [*result.candidates, *result._own_right])
+
+
+async def held_by(session: AsyncSession, route: ApprovalRoute, employee: Employee) -> PersonRef | None:
+    """SIGN-DEPUTY-3: the «Sign» step sits with a deputy because `employee` is replaced; returns that deputy. The
+    replaced holder keeps the right and may take the signature themself."""
+    today = clock.company_date(clock.now())
+    absent = (
+        employee.deputy_crm_user_id is not None
+        and employee.deputy_from is not None
+        and employee.deputy_to is not None
+        and employee.deputy_from <= today <= employee.deputy_to
+    )
+    if route.template != ApprovalTemplate.SIGNING.value or not absent:
+        return None
+    steps = await approvals.load_steps(session, route.id)
+    step = next((s for s in steps if s.assignee_permission is None), None)
+    if step is None or step.assignee_crm_user_id in (None, employee.crm_user_id):
+        return None
+    snap = route.signing_snapshot or {}
+    result = await signing_resolve.resolve(
+        session, kind=snap["kind"], amount=_amount(snap), currency=snap.get("currency"), on_date=today
+    )
+    holder = next((c for c in result.candidates if c.signer.crm_user_id == step.assignee_crm_user_id), None)
+    if holder is None or all(p.crm_user_id != employee.crm_user_id for p in holder.acting_for):
+        return None
+    return holder.signer
+
+
+async def is_takeable(session: AsyncSession, employee: Employee, route_id: object) -> bool:
+    try:
+        route = await session.get(ApprovalRoute, uuid.UUID(str(route_id)))
+    except ValueError:
+        return False
+    return route is not None and await held_by(session, route, employee) is not None
+
+
+async def takeable_routes(session: AsyncSession, employee: Employee) -> dict[uuid.UUID, PersonRef]:
+    """Open routes whose signature the replaced `employee` may take from the deputy (the signing window reads them)."""
+    holders = await signing_resolve.load_holders(session, {employee.crm_user_id})
+    target = signing_resolve.deputy_target(employee.crm_user_id, holders, clock.company_date(clock.now()))
+    if target is None:
+        return {}
+    rows = await session.scalars(
         select(ApprovalRoute)
+        .join(ApprovalStep, ApprovalStep.approval_id == ApprovalRoute.id)
         .where(
             ApprovalRoute.template == ApprovalTemplate.SIGNING.value,
-            ApprovalRoute.signing_snapshot["kind"].astext == kind,
-            ApprovalRoute.signing_snapshot["object_id"].astext == str(erp_id),
+            ApprovalRoute.status == RouteStatus.OPEN.value,
+            ApprovalStep.index == ApprovalRoute.current_step,
+            ApprovalStep.assignee_crm_user_id == target,
         )
-        .order_by(ApprovalRoute.round.desc())
-        .limit(1)
     )
+    found = {route.id: await held_by(session, route, employee) for route in rows}
+    return {route_id: deputy for route_id, deputy in found.items() if deputy is not None}
+
+
+async def waiting_on(session: AsyncSession, viewer: Employee, kind: str, erp_id: int) -> Waiting:
+    """No open route: nobody is expected; the visas a deputy put on the last round stay."""
+    route = await _last_route(session, kind, erp_id)
     if route is None:
         return Waiting()
     visas = await _deputy_visas(session, route)
@@ -328,13 +437,14 @@ async def waiting_on(session: AsyncSession, viewer: Employee, kind: str, erp_id:
     mine = await approvals.may_decide(session, viewer, route.id, step.index) and (
         step.assignee_crm_user_id == viewer.crm_user_id or await access.may_call_decision(session, viewer)
     )
+    taken = word == "sign" and await held_by(session, route, viewer) is not None
     return Waiting(
         step=word,
         people=people,
         deputies=tuple(sorted(deputies.items(), key=lambda d: (d[1], d[0]))),
-        approval_id=route.id if mine else None,
-        block=await step_block(session, route, step, viewer),
-        bar=await signature_bar(session, route, step),
+        approval_id=route.id if mine or taken else None,
+        block=None if taken else await step_block(session, route, step, viewer),
+        bar=await signature_bar(session, route, step, viewer.crm_user_id if taken else None),
         visas=visas,
     )
 
@@ -660,7 +770,7 @@ async def decide(
         await _publish_rejected(session, bus, snap, signer, body.comment or "Отказ", employee.crm_user_id)
         return result
 
-    if (bar := await signature_bar(session, route, current)) is not None:
+    if (bar := await signature_bar(session, route, current, employee.crm_user_id)) is not None:
         words = bar_text(bar, own=True)
         bar = bar.model_copy(update={"message": words})
         raise conflict(bar.reason, words, signature_bar=bar.model_dump(mode="json"))

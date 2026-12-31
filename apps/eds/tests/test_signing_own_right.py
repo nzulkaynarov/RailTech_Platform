@@ -9,9 +9,10 @@ from sqlalchemy import text
 
 from app.container import Container
 from tests.conftest import FakeClock
-from tests.domain import Person, deliver_erp, outbox
+from tests.domain import Person, deliver_erp, outbox, validate
 from tests.test_commercial_signing import URL_AUTHORITIES, _grant_director, _open_ids, _pass_visas, _request
 from tests.test_deputy_acting import EXPIRED, cover
+from tests.test_obl1_off_system_signer import SERVICE, _options
 
 pytestmark = pytest.mark.pg
 
@@ -168,10 +169,13 @@ async def _visa_then_sign(
     *,
     signer: str,
     replaced: str = "accountant",
+    version: int = 4,
 ) -> str:
     """`signer` puts the visa of the absent `replaced`, the lawyer his own; the signature is then `signer`'s."""
     await cover(container, staff[replaced].id, staff[signer].id)
-    await deliver_erp(client, container, _request(staff))
+    request = _request(staff)
+    request["data"]["object"]["version"] = version
+    await deliver_erp(client, container, request)
     [approval_id] = await _open_ids(client, staff)
     await _pass_visas(client, {**staff, replaced: staff[signer]}, approval_id)
     return str(approval_id)
@@ -282,3 +286,167 @@ async def test_a_new_round_starts_clean(
 
     assert (await _waiting(client, director))["signature_bar"] is None
     assert (await _decide(client, director, approval_id)).status_code == 200
+
+
+# --- sent while the signer is already replaced -----------------------------------------------------------------------
+
+
+async def _sent_during_replacement(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], *, signer: str | None = None
+) -> str:
+    request = {**_request(staff), "time": "2026-10-26T08:00:00Z"}
+    if signer is None:
+        del request["data"]["requested_signer"]
+    else:
+        who = staff[signer]
+        request["data"]["requested_signer"] = {"crm_user_id": who.id, "name": who.name, "position": "Директор"}
+    await deliver_erp(client, container, request)
+    [approval_id] = await _open_ids(client, staff)
+    await _pass_visas(client, staff, approval_id)
+    return str(approval_id)
+
+
+async def _check(client: httpx.AsyncClient, crm_user_id: int, **extra: Any) -> dict[str, Any]:
+    body = {"kind": "contract", "signer": {"crm_user_id": crm_user_id}, **extra}
+    response = await client.post("/api/v1/service/signing/paper-signers/check", json=body, headers=SERVICE)
+    assert response.status_code == 200, response.text
+    validate("SigningPaperSignerCheck", response.json())
+    return dict(response.json())
+
+
+async def _paper(client: httpx.AsyncClient, **params: Any) -> list[dict[str, Any]]:
+    return list((await _options(client, **params))["signers"])
+
+
+@pytest.mark.parametrize("others", ["deputy_with_authority", "third_holder", "nobody"])
+async def test_the_replaced_signer_is_offered_and_can_be_named(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], others: str
+) -> None:
+    director, deputy, third = staff["director"], staff["registrar"], staff["manager"]
+    await _grant_director(client, staff)
+    if others != "nobody":
+        await _grant(client, staff, "registrar" if others == "deputy_with_authority" else "manager")
+    await cover(container, director.id, deputy.id)
+
+    listed = {s["crm_user_id"]: s for s in await _paper(client, on_date="2026-10-26")}
+
+    mine = listed[director.id]
+    assert mine["by_default"] is (others == "nobody")
+    assert (mine["replaced"]["by"]["crm_user_id"], mine["replaced"]["until"]) == (deputy.id, "2026-10-26")
+    assert [i for i, s in listed.items() if s["by_default"]] == [
+        {"deputy_with_authority": deputy.id, "third_holder": third.id, "nobody": director.id}[others]
+    ]
+    checked = await _check(client, director.id, on_date="2026-10-26")
+    assert checked["allowed"] is True
+
+    approval_id = await _sent_during_replacement(client, container, staff, signer="director")
+
+    [row] = await _rows(client, director)
+    assert row["id"] == approval_id and row["held_by"] is None
+    assert (await _decide(client, director, approval_id)).status_code == 200
+    assert await _signed_by(container) == [("signed", director.id)]
+
+
+@pytest.mark.parametrize("first", ["director", "registrar"])
+async def test_the_replaced_signer_takes_the_signature_that_sits_with_the_deputy(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], first: str
+) -> None:
+    director, deputy = staff["director"], staff["registrar"]
+    second = "registrar" if first == "director" else "director"
+    await _grant_director(client, staff)
+    await _grant(client, staff, "registrar")
+    await cover(container, director.id, deputy.id)
+    approval_id = await _sent_during_replacement(client, container, staff)
+
+    [theirs] = await _rows(client, deputy)
+    assert theirs["current_step"]["assignee"]["crm_user_id"] == deputy.id  # the default is unchanged
+    [row] = await _rows(client, director)
+    assert row["held_by"]["crm_user_id"] == deputy.id and row["block"] is None
+    card = await _card(client, director, approval_id)
+    assert card["can_decide"] and "approve" in card["allowed_decisions"]
+    assert (await _waiting(client, director))["approval_id"] == approval_id
+
+    assert (await _decide(client, staff[first], approval_id)).status_code == 200
+    late = await _decide(client, staff[second], approval_id)
+
+    assert late.status_code == 409, late.text
+    assert late.json()["message"] == f"Документ уже подписал {staff[first].name}."
+    assert await _signed_by(container) == [("signed", staff[first].id)]
+
+
+async def test_nobody_else_takes_a_signature_over(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    director, deputy, other = staff["director"], staff["registrar"], staff["manager"]
+    await _grant_director(client, staff)
+    await _grant(client, staff, "registrar")
+    await _grant(client, staff, "manager")
+    await cover(container, director.id, deputy.id)
+    approval_id = await _sent_during_replacement(client, container, staff, signer="manager")
+
+    assert await _rows(client, director) == []  # named `other`: the step is not the deputy's
+    assert (await _waiting(client, director))["approval_id"] is None
+    assert (await _decide(client, director, approval_id)).status_code in (403, 404)
+    assert (await _decide(client, other, approval_id)).status_code == 200
+
+
+# --- a signature recorded outside the route --------------------------------------------------------------------------
+
+
+async def test_a_deputy_visa_bars_a_signature_recorded_on_paper(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    director, manager, accountant = staff["director"], staff["manager"], staff["accountant"]
+    await _grant_director(client, staff)
+    await _grant(client, staff, "manager")
+    await _visa_then_sign(client, container, staff, signer="director")
+    same = {"object_id": 500, "version": 4}
+
+    refused = await _check(client, director.id, document=same)
+
+    assert refused["allowed"] is False and refused["reason"] == "own_deputy_visa"
+    bar = refused["signature_bar"]
+    assert bar["refusable"] is False and [p["crm_user_id"] for p in bar["visas_for"]] == [accountant.id]
+    assert [p["crm_user_id"] for p in bar["other_signers"]] == [manager.id]
+    assert f"Подписантом можно выбрать: {manager.name}." in refused["message"]
+    assert "Откажите" not in refused["message"] and "откажет" not in refused["message"]
+    listed = {s["crm_user_id"]: s for s in await _paper(client, **same)}
+    assert listed[director.id]["signature_bar"] == bar and listed[manager.id]["signature_bar"] is None
+
+    # another holder, another edition, no document named
+    assert (await _check(client, manager.id, document=same))["allowed"] is True
+    newer = {"object_id": 500, "version": 5}
+    assert (await _check(client, director.id, document=newer))["allowed"] is True
+    assert (await _check(client, director.id))["allowed"] is True
+
+
+async def test_two_visas_for_others_are_worded_in_the_plural(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    director = staff["director"]
+    await _grant_director(client, staff)
+    await cover(container, staff["accountant"].id, director.id)
+    await cover(container, staff["lawyer"].id, director.id)
+    await deliver_erp(client, container, _request(staff))
+    [approval_id] = await _open_ids(client, staff)
+    await _pass_visas(client, {**staff, "accountant": director, "lawyer": director}, approval_id)
+
+    message = (await _waiting(client, staff["manager"]))["signature_bar"]["message"]
+
+    assert f"визы поставят сами {staff['accountant'].name}, {staff['lawyer'].name}" in message
+
+
+async def test_the_deputy_who_may_sign_is_warned_before_the_visa(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    director = staff["director"]
+    await _grant_director(client, staff)
+    await cover(container, staff["accountant"].id, director.id)
+    await deliver_erp(client, container, _request(staff))
+    [approval_id] = await _open_ids(client, staff)
+
+    [row] = await _rows(client, director)
+    assert row["visa_bars_signature"] is True
+    assert (await _card(client, director, approval_id))["visa_bars_signature"] is True
+    [own] = await _rows(client, staff["accountant"])
+    assert own["visa_bars_signature"] is False

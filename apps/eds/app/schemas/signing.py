@@ -142,6 +142,13 @@ class ResolvedAuthority(BaseModel):
     limit_currency: Currency | None
 
 
+class SignerReplacement(BaseModel):
+    """SIGN-DEPUTY-3: the holder is replaced on the day: who by and until when. The right stays theirs."""
+
+    by: PersonRef
+    until: dt.date
+
+
 class SignerCandidate(BaseModel):
     """Кто вправе подписать: полномочие всегда своё. `acting_for` — отсутствующие держатели, чья задача подписи
     пришла этому человеку по замещению (пусто — он подписывает как держатель)."""
@@ -220,6 +227,8 @@ class SigningResolution(BaseModel):
     explanation: list[ResolveStep]
     #: absent holders who keep their own right to sign while the task is with a deputy; not part of the API
     _own_right: list[SignerCandidate] = PrivateAttr(default_factory=list)
+    #: every absent holder with an own right: who replaces them and until when
+    _replaced: dict[int, "SignerReplacement"] = PrivateAttr(default_factory=dict)
 
 
 class SignerCheck(BaseModel):
@@ -244,12 +253,20 @@ class PaperSignerIn(Strict):
         return self
 
 
+class SignedDocumentRef(Strict):
+    """The ERP document and its edition a paper or company signature is recorded on (`kind` is the check's own)."""
+
+    object_id: int = Field(ge=1)
+    version: int | None = None
+
+
 class PaperSignerCheckIn(Strict):
     kind: KindCode
     amount: Amount | None = None
     currency: Currency | None = None
     on_date: dt.date | None = None
     signer: PaperSignerIn
+    document: SignedDocumentRef | None = None
 
 
 class PaperSigner(BaseModel):
@@ -262,13 +279,19 @@ class PaperSigner(BaseModel):
     signs_off_system: bool
     authority: ResolvedAuthority
     basis_text: str | None
+    #: false: may be named, but is never taken without a name (the replaced holder whose task goes to the deputy)
+    by_default: bool = True
+    replaced: SignerReplacement | None = None
+    #: filled when the document is named: this person may not sign it (`own_deputy_visa`)
+    signature_bar: "SignatureBar | None" = None
 
 
 class PaperSignerCheck(BaseModel):
     allowed: bool
     signer: PaperSigner | None
-    reason: RejectReason | Literal["no_authority"] | None
+    reason: RejectReason | Literal["no_authority", "own_deputy_visa"] | None
     message: str
+    signature_bar: "SignatureBar | None" = None
 
 
 class PaperSignerOptions(BaseModel):
@@ -324,8 +347,12 @@ class SignatureBar(BaseModel):
     visas_for: list[PersonRef]
     #: those of them who can put the visa themselves on a new round
     own_visa_by: list[PersonRef]
-    #: who else the sender may name as the signer
+    #: who else may be named as the signer, the replaced holders who keep their own right included
     other_signers: list[PersonRef]
+    #: holders without an account: they sign on paper
+    off_system_signers: list[str] = Field(default_factory=list)
+    #: false for a signature recorded on paper: there is no step the barred signer could refuse
+    refusable: bool = True
     #: whose replacement brought the task to the signer: ending it sends the document to them
     end_replacement_by: list[PersonRef]
     #: who can give a signing authority to another person; empty when `other_signers` is not

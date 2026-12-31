@@ -1,7 +1,5 @@
-"""SIGN-DEPUTY-2: a replaced signer whose deputy has no authority stops the signature (the rule is unchanged).
-
-Every place where a person meets that state says why it stands, who can fix it and what to do.
-"""
+"""SIGN-DEPUTY-2, -3: the signer is replaced and the deputy has no authority. The signer signs himself; the others are
+told why the step does not pass to the deputy, who can change that and how."""
 
 from datetime import UTC, datetime
 from typing import Any

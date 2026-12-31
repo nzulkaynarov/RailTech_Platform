@@ -40,6 +40,7 @@ from app.schemas.signing import (
     ResolveStep,
     SignerCandidate,
     SignerCheck,
+    SignerReplacement,
     SigningBlock,
     SigningBlockCause,
     SigningResolution,
@@ -233,7 +234,7 @@ def evaluate(
             covers.setdefault(user_id, set())
             continue
         retained.append(user_id)
-        target = _deputy_target(user_id, people, on_date)
+        target = deputy_target(user_id, people, on_date)
         until = f" по {holder.deputy_to:%d.%m.%Y}" if holder.deputy_to else ""
         if target is None:
             text = (
@@ -287,6 +288,11 @@ def evaluate(
         explanation=steps,
     )
     result._own_right = own_right
+    result._replaced = {
+        user_id: SignerReplacement(by=person(holder.deputy_id), until=holder.deputy_to)
+        for user_id in retained
+        if (holder := people[user_id]).deputy_id is not None and holder.deputy_to is not None
+    }
     return result
 
 
@@ -334,7 +340,7 @@ def _deputy_cause(
     """What stops the one who got the task of the absent `holder`; `grants` are those of the kind. «End either
     replacement» is offered only when the deputy could sign this very document himself."""
     immediate = holder.deputy_id or holder.crm_user_id
-    target = _deputy_target(holder.crm_user_id, people, on_date)
+    target = deputy_target(holder.crm_user_id, people, on_date)
     if target in eligible:  # a new request goes to him, a step already assigned does not move
         return target or immediate, "assigned", False
     if immediate in eligible:
@@ -474,7 +480,7 @@ def evaluate_off_system(
     return found, rejected
 
 
-def _deputy_target(user_id: int, people: Mapping[int, Holder], day: date) -> int | None:
+def deputy_target(user_id: int, people: Mapping[int, Holder], day: date) -> int | None:
     """Кто фактически получает задачу отсутствующего: заместитель, его заместитель и так далее; петля — `None`."""
     seen = {user_id}
     current = user_id

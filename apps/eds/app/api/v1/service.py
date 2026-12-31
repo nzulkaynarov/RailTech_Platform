@@ -30,7 +30,7 @@ from app.errors import conflict, invalid_fields, not_found, unauthorized
 from app.models import Document, DocumentRender, Employee, FileVersion, Letter, StoredFile
 from app.schemas.common import Amount, Currency
 from app.schemas.letters import LetterParty
-from app.schemas.signing import KindCode, PaperSignerCheck, PaperSignerCheckIn, PaperSignerOptions
+from app.schemas.signing import KindCode, PaperSignerCheck, PaperSignerCheckIn, PaperSignerOptions, SignedDocumentRef
 from app.services import files, renders, signing_paper, signing_registry
 from app.services.storage import ObjectStorage
 
@@ -225,6 +225,8 @@ async def list_paper_signers(
     amount: Annotated[Amount | None, Query()] = None,
     currency: Annotated[Currency | None, Query()] = None,
     on_date: Annotated[dt.date | None, Query()] = None,
+    object_id: Annotated[int | None, Query(ge=1)] = None,
+    version: Annotated[int | None, Query()] = None,
 ) -> PaperSignerOptions:
     """OBL-1: из кого ERP предлагает выбрать подписанта бумажного оригинала договора (вид, сумма, дата)."""
     _validate_amount(amount, currency)
@@ -235,6 +237,7 @@ async def list_paper_signers(
             amount=None if amount is None else Decimal(amount),
             currency=currency,
             on_date=on_date or signing_registry.today(),
+            document=None if object_id is None else SignedDocumentRef(object_id=object_id, version=version),
         )
 
 
@@ -256,6 +259,7 @@ async def check_paper_signer(body: PaperSignerCheckIn, request: Request) -> Pape
             amount=None if body.amount is None else Decimal(body.amount),
             currency=body.currency,
             on_date=body.on_date or signing_registry.today(),
+            document=body.document,
         )
 
 
