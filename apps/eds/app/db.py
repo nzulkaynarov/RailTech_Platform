@@ -19,6 +19,11 @@ def create_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSessi
     return async_sessionmaker(engine, expire_on_commit=False)
 
 
+async def advisory_xact_lock(session: AsyncSession, key: str) -> None:
+    """Serialise transactions that share `key`, rows or no rows yet; released on commit or rollback."""
+    await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": key})
+
+
 async def ping(engine: AsyncEngine) -> None:
     """Проверка доступности БД; бросает исключение при ошибке."""
     async with engine.connect() as conn:

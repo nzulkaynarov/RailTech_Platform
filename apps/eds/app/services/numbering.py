@@ -20,11 +20,12 @@ import re
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import exists, or_, select, text
+from sqlalchemy import exists, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clock import company_year
+from app.db import advisory_xact_lock
 from app.errors import invalid_fields
 from app.models import ApprovalRoute, Document, Import, Letter, NumberCounter, NumberLabel
 
@@ -178,7 +179,7 @@ async def allocate(session: AsyncSession, kind: NumberKind, moment: datetime) ->
 async def _issued(session: AsyncSession, number: str) -> bool:
     """Есть ли номер в реестре, включая прежние (до перенумерации). Блокировка на саму строку номера держится до конца
     транзакции: вид, только что получивший обозначение другого, дождётся его незафиксированной выдачи."""
-    await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": f"number:{number}"})
+    await advisory_xact_lock(session, f"number:{number}")
     columns = (
         Letter.number,
         Letter.previous_number,
@@ -205,7 +206,7 @@ async def apply_erp_registry(
     События обрабатываются параллельно, поэтому вся копия применяется под одной блокировкой до конца транзакции
     (занятость обозначения сверяется между видами, блокировки строк мало), а запись строки дополнительно сверяет
     `source_at`."""
-    await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('numbering.registry', 0))"))
+    await advisory_xact_lock(session, "numbering.registry")
     current = await labels(session)
     rows = {row.kind: row for row in (await session.execute(select(NumberLabel))).scalars()}
     sent_labels: dict[NumberKind, str] = {}
