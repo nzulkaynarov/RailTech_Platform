@@ -12,6 +12,8 @@ const terms = (over: Partial<ProjectContractExtraTerms>): ProjectContractExtraTe
   deviation: "none",
   text: "",
   current: "",
+  approved: false,
+  printed: true,
   allowed: true,
   needed: false,
   deciders: [],
@@ -37,6 +39,18 @@ describe("Дополнительные условия договора без ш
     fireEvent.click(screen.getByRole("button", { name: "Отправить «Праву»" }));
 
     expect(send).toHaveBeenCalledWith("request_deviation", { text: "Оплата 30 дней" });
+  });
+
+  it.each([
+    [true, true, "Действуют в договоре:"],
+    [false, true, "Примечания договора — решения «Права» не было:"],
+    [false, false, "Примечания договора — решения «Права» не было, в договоре не печатаются:"],
+  ])("действующий текст: одобрен %s, есть место в тексте %s", (approved, printed, caption) => {
+    show(terms({ current: "Доставка силами поставщика", approved, printed }));
+
+    expect(screen.getByText("Доставка силами поставщика", { exact: false })).toHaveTextContent(
+      `${caption} Доставка силами поставщика`,
+    );
   });
 
   it("пока запрос ждёт, названы те, кто решает", () => {

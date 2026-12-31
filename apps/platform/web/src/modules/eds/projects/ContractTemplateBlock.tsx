@@ -9,7 +9,7 @@ import type {
 } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { TermsForm } from "./ExtraTerms";
+import { TermsForm, TermsInForce } from "./ExtraTerms";
 import { SignerPickDialog } from "./SignerDialogs";
 import { useIsMain } from "./mainAction";
 
@@ -32,6 +32,8 @@ export function ContractTemplateBlock({
   objectId,
   template,
   current,
+  approved,
+  printed,
   busy,
   pending,
   send,
@@ -42,6 +44,8 @@ export function ContractTemplateBlock({
   template: ProjectContractTemplate;
   /** The conditions in force: a new request starts from them. */
   current: string;
+  approved: boolean;
+  printed: boolean;
   busy: boolean;
   pending: string | null;
   send: Send;
@@ -101,12 +105,7 @@ export function ContractTemplateBlock({
         </p>
       ) : null}
 
-      {showCurrent ? (
-        <p className="pf-ctpl-text">
-          <b>{t("contract.terms.current")}: </b>
-          {current}
-        </p>
-      ) : null}
+      {showCurrent ? <TermsInForce terms={{ current, approved, printed }} /> : null}
 
       {may("sign_ours") ? (
         <ActionRow>

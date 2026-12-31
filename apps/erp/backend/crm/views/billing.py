@@ -350,6 +350,18 @@ class ContractViewSet(
 
     test_company_path = "deal__company"
 
+    def create(self, request, *args, **kwargs):
+        # CONTRACT-TERMS-2: a contract comes from an accepted quote only (`generate-from-quote`)
+        return Response({"detail": "CONTRACT_FROM_QUOTE_ONLY"}, status=409)
+
+    def perform_update(self, serializer):
+        # CONTRACT-TERMS-2: nothing is saved here; a request that would change something is refused with its code
+        from crm.services.contract_general_write import ContractWriteRefused, general_update_refusal
+
+        refusal = general_update_refusal(serializer.instance, serializer.validated_data)
+        if refusal:
+            raise ContractWriteRefused(refusal)
+
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Contract.objects.none()
@@ -429,7 +441,14 @@ class ContractViewSet(
             "GenContract",
             fields={
                 "quote_id": drf_serializers.IntegerField(),
-                "notes": drf_serializers.CharField(required=False, default=""),
+                "notes": drf_serializers.CharField(
+                    required=False,
+                    default="",
+                    help_text=(
+                        "Не принимается: непустое значение — 409 `CONTRACT_TERMS_BY_DECISION`. Условия договора "
+                        "добавляют запросом `request-deviation` после формирования."
+                    ),
+                ),
                 "send_to_client": drf_serializers.BooleanField(
                     required=False,
                     default=True,
@@ -451,6 +470,8 @@ class ContractViewSet(
         quote_id = request.data.get("quote_id")
         if not quote_id:
             return Response({"detail": "QUOTE_ID_REQUIRED"}, status=400)
+        if str(request.data.get("notes") or "").strip():
+            return Response({"detail": "CONTRACT_TERMS_BY_DECISION"}, status=409)
         try:
             quote_id = int(quote_id)
             raw_template = request.data.get("template_id") or None
@@ -460,7 +481,6 @@ class ContractViewSet(
         contract, err = crm_services.generate_contract_from_quote(
             quote_id,
             actor=request.user,
-            notes=request.data.get("notes", ""),
             send_to_client=str(request.data.get("send_to_client", "true")).lower() not in ("false", "0"),
             template_id=template_id,
         )

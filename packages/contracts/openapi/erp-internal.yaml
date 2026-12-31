@@ -32236,6 +32236,12 @@ components:
         current:
           type: string
           description: 'Действующие условия договора: с них начинается новый запрос'
+        approved:
+          type: boolean
+          description: Действующий текст одобрен держателем «Право»
+        printed:
+          type: boolean
+          description: В тексте договора есть место для этих условий
         allowed:
           type: boolean
           description: Настройка компании разрешает дополнительные условия
@@ -32255,10 +32261,12 @@ components:
       required:
       - actions
       - allowed
+      - approved
       - current
       - deciders
       - deviation
       - needed
+      - printed
       - text
     ContractExtraTermsActionsEnum:
       enum:
@@ -39507,6 +39515,8 @@ components:
           type: string
           minLength: 1
           default: ''
+          description: 'Не принимается: непустое значение — 409 `CONTRACT_TERMS_BY_DECISION`. Условия договора добавляют запросом
+            `request-deviation` после формирования.'
         send_to_client:
           type: boolean
           default: true

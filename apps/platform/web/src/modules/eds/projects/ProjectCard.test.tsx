@@ -341,6 +341,8 @@ describe("Проект: карточка", () => {
     deviation: "none",
     text: "",
     current: "",
+    approved: false,
+    printed: true,
     allowed: true,
     needed: false,
     deciders: [],
@@ -397,6 +399,7 @@ describe("Проект: карточка", () => {
         ...extraTerms,
         deviation: "rejected",
         current: "Оплата за 45 дней",
+        approved: true,
         actions: [],
       },
     });
@@ -404,6 +407,26 @@ describe("Проект: карточка", () => {
     expect(screen.queryByText("По шаблону · без отступлений")).toBeNull();
     const block = screen.getByRole("region", { name: "Договор по шаблону" });
     expect(block).toHaveTextContent("Действуют в договоре: Оплата за 45 дней");
+  });
+
+  it("у договора по шаблону текст без решения «Права» не называют действующим", async () => {
+    renderContract("", {
+      ...draft,
+      actions: [],
+      template: { ...templated, deviation: "requested", actions: ["decide_deviation"] },
+      extra_terms: {
+        ...extraTerms,
+        deviation: "requested",
+        current: "Набрано вручную",
+        printed: false,
+        actions: [],
+      },
+    });
+    const block = await screen.findByRole("region", { name: "Договор по шаблону" });
+    expect(block).toHaveTextContent(
+      "Примечания договора — решения «Права» не было, в договоре не печатаются: Набрано вручную",
+    );
+    expect(block).not.toHaveTextContent("Действуют в договоре");
   });
 
   it("отказ на «Согласен» по замечаниям у договора по шаблону сказан один раз", async () => {

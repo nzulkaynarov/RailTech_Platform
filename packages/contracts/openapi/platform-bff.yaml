@@ -1,12 +1,15 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.166.0
+  version: 0.167.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.167.0 (CONTRACT-TERMS-2) — добавление: `ProjectContract.extra_terms.approved` и `.printed`** (действующий текст
+    одобрен держателем «Право»; в тексте договора для него есть место). Условия договора меняются только этим решением.
 
     **0.166.0 (CONTRACT-TERMS-1) — добавление: `ProjectContract.extra_terms`** (дополнительные условия редакции:
     запрос, решение, действующий текст; у договора без шаблона — с действиями) и `returned` (проект вернули в работу
@@ -27011,6 +27014,12 @@ components:
         current:
           description: 'Действующие условия: с них начинается новый запрос'
           type: string
+        approved:
+          description: 'Действующий текст одобрен держателем «Право»'
+          type: boolean
+        printed:
+          description: 'В тексте договора есть место для этих условий'
+          type: boolean
         allowed:
           description: 'Настройка компании разрешает дополнительные условия'
           type: boolean
@@ -27028,7 +27037,7 @@ components:
             enum: [request_deviation, decide_deviation]
             type: string
           type: array
-      required: [deviation, text, current, allowed, needed, deciders, actions]
+      required: [deviation, text, current, approved, printed, allowed, needed, deciders, actions]
     ProjectContractRemark:
       type: object
       additionalProperties: false

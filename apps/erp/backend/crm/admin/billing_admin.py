@@ -37,6 +37,7 @@ class ContractAdmin(_ServiceMintedDocAdminMixin, ReadOnlyInspectionMixin, ModelA
     autocomplete_fields = ("deal", "quote", "currency", "client_signer", "manager_signer", "created_by")
     readonly_fields = (
         "number",
+        "notes",  # CONTRACT-TERMS-2: the terms change through the decision of the «Право» zone holder
         "pdf_file",
         "signed_file",
         "client_signer",

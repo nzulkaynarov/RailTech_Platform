@@ -5214,6 +5214,8 @@ export const getGetEdsProjectResponseProjectContractExtraTermsMock = (
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -6401,6 +6403,8 @@ export const getCreateEdsProjectContractResponseProjectContractExtraTermsMock = 
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -7627,6 +7631,8 @@ export const getActEdsProjectContractResponseProjectContractExtraTermsMock = (
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -8896,6 +8902,8 @@ export const getScanEdsProjectContractResponseProjectContractExtraTermsMock = (
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -10135,6 +10143,8 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractExtraTerm
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -11361,6 +11371,8 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractExtraTerms
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -12587,6 +12599,8 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractExtraT
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -13813,6 +13827,8 @@ export const getRequestEdsProjectSigningResponseProjectContractExtraTermsMock = 
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -15129,6 +15145,8 @@ export const getCreateEdsProjectInvoiceResponseProjectContractExtraTermsMock = (
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -16355,6 +16373,8 @@ export const getCancelEdsProjectInvoiceResponseProjectContractExtraTermsMock = (
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -17578,6 +17598,8 @@ export const getActEdsProjectActResponseProjectContractExtraTermsMock = (
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -18826,6 +18848,8 @@ export const getScanEdsProjectActResponseProjectContractExtraTermsMock = (
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -20040,6 +20064,8 @@ export const getMarkEdsProjectDeliveryResponseProjectContractExtraTermsMock = (
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -21263,6 +21289,8 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractExtraTermsM
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -22489,6 +22517,8 @@ export const getAcceptEdsProjectActResponseProjectContractExtraTermsMock = (
     deviation: faker.helpers.arrayElement(["none", "requested", "approved", "rejected"] as const),
     text: faker.string.alpha({ length: { min: 10, max: 20 } }),
     current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    approved: faker.datatype.boolean(),
+    printed: faker.datatype.boolean(),
     allowed: faker.datatype.boolean(),
     needed: faker.datatype.boolean(),
     deciders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
