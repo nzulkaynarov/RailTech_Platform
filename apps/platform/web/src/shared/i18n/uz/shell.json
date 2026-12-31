@@ -267,7 +267,7 @@
     "actions": {
       "group": "Amallar",
       "tag": "Amal",
-      "inviteEmployee": "Xodimni taklif qiliş",
+      "inviteEmployee": "Xodim qöşiş",
       "create": "Yaratiş · {{label}}"
     },
     "navGroup": "Bölimlar",

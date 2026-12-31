@@ -92,9 +92,7 @@ async function createCompany(page: Page): Promise<void> {
 async function inviteWithoutMail(page: Page, email: string): Promise<string> {
   await spaGoto(page, "/admin/org?invite=open&panel=open");
   const panel = page.locator(PANEL);
-  await expect(
-    panel.getByRole("heading", { level: 3, name: "Пригласить сотрудника" }),
-  ).toBeVisible();
+  await expect(panel.getByRole("heading", { level: 3, name: "Добавить сотрудника" })).toBeVisible();
   await panel.getByRole("radio", { name: "Временным паролем, без почты" }).check();
   await panel.getByLabel("Имя и фамилия").fill("Тест Без Почты");
   await panel.getByLabel("Электронная почта").fill(email);
@@ -297,7 +295,7 @@ test.describe("Первый запуск: полный путь", () => {
     await spaGoto(page, "/admin/org?view=list");
     await expect(page.getByRole("heading", { level: 1, name: "Сотрудники" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Настройка Платформы" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Пригласить сотрудника" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Добавить сотрудника" })).toHaveCount(0);
 
     await openAvatarMenu(page);
     await page.getByRole("menuitem", { name: "Выйти" }).click();

@@ -267,7 +267,7 @@
     "actions": {
       "group": "Действия",
       "tag": "Действие",
-      "inviteEmployee": "Пригласить сотрудника",
+      "inviteEmployee": "Добавить сотрудника",
       "create": "Создать · {{label}}"
     },
     "navGroup": "Разделы",
