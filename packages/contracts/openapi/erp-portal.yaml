@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Portal API (Cabinet → ERP)
-  version: 0.34.0
+  version: 0.35.0
   summary: Пространство `/api/portal/v1/` — вызывает Cabinet SPA от имени клиента.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §4 и ADR-0004 (Cabinet без бэкенда). Версия 0 (M0-INF-02):
@@ -21,7 +21,7 @@ info:
     Ссылка входа из письма ведёт на Cabinet `/auth/magic#token=<токен>`: токен во фрагменте не попадает в журналы
     серверов и прокси, Cabinet обменивает его через `POST /auth/magic` (FIX-20).
 
-    0.34.0 (CAB-SUBMIT-ALL-1): отправка всех черновиков `{all: true}`; отказы `PRODUCT_CARD_INVALID` и `PRODUCT_SET_ASIDE`;
+    0.35.0 (CAB-SUBMIT-ALL-1): отправка всех черновиков `{all: true}`; отказы `PRODUCT_CARD_INVALID` и `PRODUCT_SET_ASIDE`;
     поле `confirm` у списка «Моих товаров»; новый статус карточки `set_aside` с названием `status_name`.
 
     0.33.0 (COUNTRY-LIST-1): `PortalCountry` — `name_uz` и `name_en`: список стран на языке посетителя. Заявка «Стать партнёром»
