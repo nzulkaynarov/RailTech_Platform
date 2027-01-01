@@ -36,6 +36,7 @@
     "transition_not_allowed": "The order is already in another status: refresh the screen.",
     "order_not_draft": "Lines, partner and the comment to the partner can only be changed in a draft.",
     "order_closed": "The order is closed: it cannot be changed.",
+    "expected_date_by_action": "The date of a sent order is changed with “Change expected date”: it asks for the date and the reason.",
     "expected_date_past": "The new date has already passed: pick today or later.",
     "expected_date_unchanged": "The order already has this date: pick another one.",
     "reason_required": "Give the reason.",

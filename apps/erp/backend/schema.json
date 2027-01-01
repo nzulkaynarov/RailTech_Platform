@@ -44445,8 +44445,8 @@
             },
             "patch": {
                 "operationId": "stock_order_update",
-                "description": "GET/PATCH /api/v1/stock/orders/<id>/ — карточка заказа; правка (состав — только в черновике).",
-                "summary": "Изменить заказ (состав — в черновике; ожидаемая дата и примечание — пока заказ не закрыт)",
+                "description": "Дата отправленного или подтверждённого заказа меняется только POST …/expected-date/ (409 `EXPECTED_DATE_BY_ACTION`).",
+                "summary": "Изменить заказ (состав и ожидаемая дата — в черновике; примечание — пока заказ не закрыт)",
                 "parameters": [
                     {
                         "in": "path",
@@ -79225,6 +79225,10 @@
                     "status": {
                         "type": "string",
                         "description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать; ship_project: in_transit или delivered — товар уже отгружен, ждёт этой отметки"
+                    },
+                    "needs_supplier": {
+                        "type": "boolean",
+                        "description": "send_order: у черновика не выбран поставщик — сначала выбрать его"
                     },
                     "acting_for": {
                         "type": "integer",

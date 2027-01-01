@@ -1682,6 +1682,32 @@ def supply_task_rows() -> list[dict[str, Any]]:
     ]
 
 
+async def test_a_draft_without_a_supplier_asks_to_choose_one(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    fb.state["supply_tasks"] = {
+        "results": [
+            {
+                "kind": "send_order",
+                "id": 43,
+                "number": "ЗП-2026-043",
+                "supplier_name": "Поставщик не выбран",
+                "since": "2027-01-09T10:00:00+05:00",
+                "status": "auto",
+                "needs_supplier": True,
+            }
+        ]
+    }
+    await web.login(["SUPPLY"])
+    response = await web.client.get("/api/v1/queue")
+    check(response, "/queue", "get")
+    [row] = [i for i in response.json()["items"] if i["kind"] == "send_supplier_order"]
+    assert row["title"] == "Выбрать поставщика для заказа ЗП-2026-043"
+    assert row["action_label"] == "Выбрать поставщика"
+    assert row["subtitle"] == "черновик создан системой"
+    assert row["object"]["path"] == "/erp/stock/" + quote("ЗП-2026-043", safe="")
+
+
 async def test_supply_tasks_are_queue_rows(
     web: Web, fb: FeedBackends, check: ContractChecker
 ) -> None:

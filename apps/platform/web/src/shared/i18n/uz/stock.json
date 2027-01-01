@@ -36,6 +36,7 @@
     "transition_not_allowed": "Buyurtma allaqaçon boşqa holatda: ekranni yangilang.",
     "order_not_draft": "Tarkib, hamkor va hamkorga izohni faqat qoralamada özgartiriş mumkin.",
     "order_closed": "Buyurtma yopilgan: uni özgartirib bölmaydi.",
+    "expected_date_by_action": "Yuborilgan buyurtma sanasi «Kutilayotgan sanani özgartiriş» tugmasi bilan özgartiriladi: u yerda sana va sabab kiritiladi.",
     "expected_date_past": "Yangi sana ötib ketgan: bugun yoki keyingi kunni tanlang.",
     "expected_date_unchanged": "Bu sana buyurtmada allaqaçon turibdi: boşqasini tanlang.",
     "reason_required": "Sababni körsating.",

@@ -448,6 +448,9 @@ class SupplyTaskSerializer(serializers.Serializer):
         "order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать; ship_project: in_transit или delivered — "
         "товар уже отгружен, ждёт этой отметки",
     )
+    needs_supplier = serializers.BooleanField(
+        required=False, help_text="send_order: у черновика не выбран поставщик — сначала выбрать его"
+    )
     acting_for = serializers.IntegerField(
         required=False,
         help_text="Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё",

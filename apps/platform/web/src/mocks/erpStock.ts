@@ -1603,7 +1603,16 @@ export const erpStockHandlers = [
       );
     }
     if (body.supplier_id !== undefined) order.supplierId = Number(body.supplier_id);
-    if ("expected_date" in body) order.expectedDate = body.expected_date ?? null;
+    if ("expected_date" in body) {
+      const next = body.expected_date ?? null;
+      if (order.status !== "draft" && next !== order.expectedDate) {
+        return conflict(
+          "expected_date_by_action",
+          "Дату отправленного заказа меняют кнопкой «Изменить ожидаемую дату»: там дата и причина.",
+        );
+      }
+      order.expectedDate = next;
+    }
     if (body.note !== undefined) order.note = body.note;
     if (body.partner_note !== undefined) order.partnerNote = body.partner_note;
     if (body.lines) {

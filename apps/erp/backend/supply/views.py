@@ -204,7 +204,8 @@ class OrderView(RoleGatedViewMixin, APIView):
 
     @extend_schema(
         operation_id="stock_order_update",
-        summary="Изменить заказ (состав — в черновике; ожидаемая дата и примечание — пока заказ не закрыт)",
+        summary="Изменить заказ (состав и ожидаемая дата — в черновике; примечание — пока заказ не закрыт)",
+        description="Дата отправленного или подтверждённого заказа меняется только POST …/expected-date/ (409 `EXPECTED_DATE_BY_ACTION`).",
         tags=TAGS,
         request=OrderPatchInSerializer,
         responses={200: OrderDetailSerializer, **ERRORS},

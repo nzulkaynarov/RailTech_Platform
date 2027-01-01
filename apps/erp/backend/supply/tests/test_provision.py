@@ -443,7 +443,7 @@ def test_a_draft_without_supplier_keeps_the_task_list_and_refuses_price_request(
     tasks = supply.get(f"{STOCK}tasks/")
     assert tasks.status_code == 200, tasks.content
     rows = [r for r in tasks.json()["results"] if r["kind"] == "send_order" and r["id"] == order.pk]
-    assert rows and rows[0]["supplier_name"] == "Поставщик не выбран"
+    assert rows and rows[0]["supplier_name"] == "Поставщик не выбран" and rows[0]["needs_supplier"] is True
 
     refused = supply.post(f"{STOCK}orders/{order.pk}/price-request/", {"to_email": "x@example.com"}, format="json")
     assert refused.status_code == 409 and refused.json() == {"detail": "SUPPLIER_REQUIRED"}

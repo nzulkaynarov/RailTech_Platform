@@ -7779,6 +7779,7 @@ schemas:
       "note": {"description": "Причина переноса, накладная отгрузки, трек отгруженного проекта (когда он один) или номера проектов черновика, созданного автоматически", "nullable": true, "required": false, "type": "string"}
       "shipment_count": {"description": "ship_project с отметкой: у проекта несколько отгрузок — их число (`note` пуст)", "required": false, "type": "integer"}
       "status": {"description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать; ship_project: in_transit или delivered — товар уже отгружен, ждёт этой отметки", "required": false, "type": "string"}
+      "needs_supplier": {"description": "send_order: у черновика не выбран поставщик — сначала выбрать его", "required": false, "type": "boolean"}
       "acting_for": {"description": "Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё", "required": false, "type": "integer"}
       "shipped_by_viewer": {"description": "ship_project с отметкой: отгрузил сам смотрящий", "required": false, "type": "boolean"}
   "SupplyTaskKindEnum":

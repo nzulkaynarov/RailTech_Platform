@@ -160,3 +160,16 @@ def test_the_partner_sees_the_new_date_without_the_reason_and_gets_no_message(wo
     assert seen["expected_date"] == day(10)
     assert "plant is late" not in str(seen)
     assert mail.outbox == []
+
+
+@pytest.mark.parametrize("status", ["sent", "confirmed"])
+def test_order_editing_is_not_a_second_door_for_the_date(world, status):
+    order = _order(world, status=status)
+    url = f"{STOCK}orders/{order.pk}/"
+    for value in (day(10).isoformat(), day(-10).isoformat(), None):
+        response = api(world["supply"]).patch(url, {"expected_date": value}, format="json")
+        assert (response.status_code, response.json()["detail"]) == (409, "EXPECTED_DATE_BY_ACTION")
+    order.refresh_from_db()
+    assert order.expected_date == day(-3)
+    same = api(world["supply"]).patch(url, {"expected_date": day(-3).isoformat(), "note": "n"}, format="json")
+    assert same.status_code == 200, same.json()

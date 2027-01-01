@@ -102,6 +102,9 @@ _CONFLICTS = {
     "SHIPMENT_NOTICE_DUPLICATE": "Эта накладная уже записана.",
     "CANCEL_REASON_REQUIRED": "Укажите причину отмены.",
     "EXPECTED_DATE_REQUIRED": "Укажите ожидаемую дату поставки.",
+    "EXPECTED_DATE_BY_ACTION": (
+        "Дату отправленного заказа меняют кнопкой «Изменить ожидаемую дату»: там дата и причина."
+    ),
     "EXPECTED_DATE_PAST": "Новая дата уже прошла: выберите сегодня или позже.",
     "EXPECTED_DATE_UNCHANGED": "Эта дата уже стоит в заказе: выберите другую.",
     "REASON_REQUIRED": "Укажите причину.",

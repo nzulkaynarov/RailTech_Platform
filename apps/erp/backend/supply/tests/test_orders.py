@@ -432,17 +432,15 @@ def test_only_allowed_transitions_and_the_expected_date_gate(world):
     assert api(world["supply"]).patch(f"{STOCK}orders/{order_id}/", {"note": "x"}, format="json").status_code == 409
 
 
-def test_edit_of_a_sent_order_is_limited_to_the_date_and_note(world):
+def test_edit_of_a_sent_order_is_limited_to_the_note(world):
     order_id = _create(world).json()["id"]
     _act(world, order_id, "send")
     lines_refused = api(world["supply"]).patch(
         f"{STOCK}orders/{order_id}/", {"lines": [_line(world["rail"], 1)]}, format="json"
     )
     assert lines_refused.status_code == 409 and lines_refused.json()["detail"] == "ORDER_NOT_DRAFT"
-    ok = api(world["supply"]).patch(
-        f"{STOCK}orders/{order_id}/", {"expected_date": _tomorrow(), "note": "Перенесли"}, format="json"
-    )
-    assert ok.status_code == 200 and ok.json()["expected_date"] == _tomorrow()
+    ok = api(world["supply"]).patch(f"{STOCK}orders/{order_id}/", {"note": "Перенесли"}, format="json")
+    assert ok.status_code == 200 and ok.json()["note"] == "Перенесли"
 
 
 # ── приёмка ─────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -63950,7 +63950,7 @@ export const getUpdateSupplierOrderUrl = (orderNumber: string) => {
 };
 
 /**
- * ERP `PATCH /stock/orders/{id}/`: состав и поставщик — только в черновике (409 `details.reason = order_not_draft`), ожидаемая дата и примечание — пока заказ не закрыт. Раздел `erp.stock` — полный.
+ * ERP `PATCH /stock/orders/{id}/`: состав, поставщик и ожидаемая дата — в черновике (409 `details.reason = order_not_draft`; дата отправленного заказа — только POST …/expected-date, 409 `expected_date_by_action`), примечание — пока заказ не закрыт. Раздел `erp.stock` — полный.
  * @summary Склад · Изменить заказ
  */
 export const updateSupplierOrder = async (
