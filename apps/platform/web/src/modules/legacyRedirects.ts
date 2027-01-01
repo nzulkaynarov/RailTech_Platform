@@ -14,6 +14,11 @@ export interface LegacyRedirect {
   listOnly?: boolean;
   /** С карточкой `/<path>/<id>` тоже: `id` — сегмент пути */
   withId?: boolean;
+  /**
+   * Старые адреса, которые ловит строка, в виде образцов для карты маршрутов (`packages/contracts/web-routes`): серверы
+   * таких ссылок не строят. `:id` — сегмент пути, `?k` — любой параметр `k`, `?k=v` — параметр с этим значением.
+   */
+  retired: readonly string[];
   /** Новый адрес или `undefined`, если запрос не старый (например, другой фильтр) */
   to: (query: URLSearchParams, id?: string) => string | undefined;
   /** Дата ISO (включительно): после неё строку удаляют */
@@ -26,11 +31,17 @@ const enc = encodeURIComponent;
 
 export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   // Главная · Проекты — реестр проектов Документов (ЕВ-3а)
-  { path: "/dashboard/projects", to: () => "/eds/projects", removeAfter: REMOVE_AFTER },
+  {
+    path: "/dashboard/projects",
+    retired: ["/dashboard/projects"],
+    to: () => "/eds/projects",
+    removeAfter: REMOVE_AFTER,
+  },
   // Очередь переписок стала видом «Ждут ответа» списка лидов (ЛИД-2); с номером лида — его карточка на «Переписке» (ЛИД-3)
   {
     path: "/crm/messages",
     withId: true,
+    retired: ["/crm/messages", "/crm/messages/:id"],
     to: (query, id) => {
       const lead = id ?? query.get("lead");
       return lead
@@ -44,6 +55,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   {
     path: "/crm/leads",
     withId: true,
+    retired: ["/crm/leads/:id"],
     to: (query, id) => {
       if (!id) return undefined;
       const next = new URLSearchParams(query);
@@ -63,6 +75,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   {
     path: "/crm/leads",
     listOnly: true,
+    retired: ["/crm/leads?scope", "/crm/leads?chat", "/crm/leads?lead&tab=card"],
     to: (query) => {
       const search = legacyLeadsSearch(query);
       return search === undefined ? undefined : `/crm/leads${search}`;
@@ -70,12 +83,23 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     removeAfter: REMOVE_AFTER,
   },
   // Заявки — в «Операциях», подключение бота — в настройках Telegram
-  { path: "/crm/requests", to: () => "/erp/requests", removeAfter: REMOVE_AFTER },
-  { path: "/crm/channels", to: () => "/admin/telegram", removeAfter: REMOVE_AFTER },
+  {
+    path: "/crm/requests",
+    retired: ["/crm/requests"],
+    to: () => "/erp/requests",
+    removeAfter: REMOVE_AFTER,
+  },
+  {
+    path: "/crm/channels",
+    retired: ["/crm/channels"],
+    to: () => "/admin/telegram",
+    removeAfter: REMOVE_AFTER,
+  },
   // Реестр исходящих — «Исходящие»; КП открывается своей карточкой
   {
     path: "/eds/outbox",
     withId: true,
+    retired: ["/eds/outbox", "/eds/outbox/:id"],
     to: (query, id) => {
       const search = query.toString();
       return id
@@ -88,16 +112,24 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   {
     path: "/eds/drafts",
     listOnly: true,
+    retired: ["/eds/drafts"],
     to: (query) => {
       const quote = query.get("quote");
       return quote ? `/eds/drafts/${enc(quote)}` : "/eds/documents?box=outgoing&kind=quote";
     },
     removeAfter: REMOVE_AFTER,
   },
-  { path: "/eds/tasks", listOnly: true, to: () => "/dashboard/queue", removeAfter: REMOVE_AFTER },
+  {
+    path: "/eds/tasks",
+    listOnly: true,
+    retired: ["/eds/tasks"],
+    to: () => "/dashboard/queue",
+    removeAfter: REMOVE_AFTER,
+  },
   {
     path: "/eds/approvals",
     listOnly: true,
+    retired: ["/eds/approvals"],
     to: (query) => {
       const memo = query.get("memo");
       return memo ? `/eds/approvals/${enc(memo)}` : "/eds/documents?box=internal";
@@ -108,6 +140,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   {
     path: "/erp/calc",
     listOnly: true,
+    retired: ["/erp/calc"],
     to: () => "/erp/requests?mine=1",
     removeAfter: REMOVE_AFTER,
   },
@@ -115,6 +148,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   {
     path: "/eds/payments",
     listOnly: true,
+    retired: ["/eds/payments?show=bank_changes"],
     to: (query) => (query.get("show") === "bank_changes" ? "/crm/clients?view=waiting" : undefined),
     removeAfter: REMOVE_AFTER,
   },
@@ -122,6 +156,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   {
     path: "/erp/catalog",
     listOnly: true,
+    retired: ["/erp/catalog?part=applications", "/erp/catalog?part=suppliers"],
     to: (query) => {
       const part = query.get("part");
       if (part === "applications") return "/crm/clients?view=waiting";
@@ -137,6 +172,7 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   {
     path: "/chats",
     listOnly: true,
+    retired: ["/chats?scope=internal", "/chats?scope=external"],
     to: (query) => {
       const scope = query.get("scope");
       if (scope === "internal") return "/chats";

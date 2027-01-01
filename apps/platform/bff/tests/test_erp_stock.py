@@ -1682,7 +1682,7 @@ async def test_supply_tasks_are_queue_rows(
     assert rows["partner_application"]["object"] == {
         "kind": "partner_application",
         "number": "ООО Завод Металл",
-        "path": "/crm/clients?kind=applications",
+        "path": "/crm/clients?view=waiting",
     }
 
 

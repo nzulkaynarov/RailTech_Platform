@@ -94,6 +94,7 @@ async def _steps_for(session: AsyncSession, employee: Employee) -> list[OrphanSt
     return [
         OrphanStepItem(
             id=route.id,
+            document_id=route.document_id,
             title=route.title,
             label=step.label,
             person=PersonRef(crm_user_id=step.assignee_crm_user_id or 0, full_name=name or ""),

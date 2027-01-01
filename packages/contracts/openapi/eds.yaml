@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — EDS API (электронный документооборот)
-  version: 0.34.0
+  version: 0.35.0
   summary: Пространство `/api/v1/` сервиса EDS — вызывает BFF Платформы от имени сотрудника.
   description: |
     Контракт сервиса EDS (`apps/eds`, ADR-0015; `docs/history/runbooks/wave12-eds-c1.md` §2). EDS — владелец реестра документов и
@@ -7087,10 +7087,14 @@ components:
     OrphanStepItem:
       type: object
       additionalProperties: false
-      required: [kind, id, title, label, person]
+      required: [kind, id, document_id, title, label, person]
       properties:
         kind: {type: string, enum: [approval], default: approval}
         id: {type: string, format: uuid, description: Маршрут согласования}
+        document_id:
+          type: [string, 'null']
+          format: uuid
+          description: Документ маршрута; пусто у КП — его экран открывается по id маршрута
         title: {type: string}
         label: {type: string, description: Название шага}
         person:

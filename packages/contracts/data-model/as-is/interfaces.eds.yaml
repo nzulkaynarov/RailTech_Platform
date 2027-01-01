@@ -1466,6 +1466,7 @@ schemas:
     properties:
       "kind": {"default": "approval", "enum": ["approval"], "required": true, "type": "string"}
       "id": {"description": "Маршрут согласования", "format": "uuid", "required": true, "type": "string"}
+      "document_id": {"description": "Документ маршрута; пусто у КП — его экран открывается по id маршрута", "format": "uuid", "nullable": true, "required": true, "type": "string"}
       "title": {"required": true, "type": "string"}
       "label": {"description": "Название шага", "required": true, "type": "string"}
       "person": {"ref": "PersonRef", "required": true}

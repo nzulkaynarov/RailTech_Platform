@@ -26,7 +26,7 @@ ConsoleKey = Literal["erp"]
 # LiteLLM сюда не входит: его кука `token` (ключ админа шлюза) видна скриптам на Path=/ общего
 # домена (DECISIONS 2026-11-03) — модели и расходы ведутся экранами Платформы.
 CONSOLE_URLS: Final[dict[str, str]] = {
-    "erp": "/console/erp/admin/",
+    "erp": "/console/erp/admin/",  # web-links: ignore (the ERP console, served by Caddy)
 }
 # Одно «открытие» — первый запрос к консоли за полчаса сессии: Caddy спрашивает на каждый файл.
 AUDIT_WINDOW_SECONDS: Final = 30 * 60

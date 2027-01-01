@@ -16,18 +16,8 @@ import { AboutPanel } from "../about/AboutPanel";
 import { Glossary, Hotkeys, News, PathGuide, Roadmap, StartGuide } from "./HelpSections";
 
 import "./help.css";
+import { TABS } from "./tabs";
 
-const TABS = [
-  "start",
-  "path",
-  "glossary",
-  "articles",
-  "keys",
-  "news",
-  "roadmap",
-  "about",
-  "requests",
-] as const;
 type Tab = (typeof TABS)[number];
 
 const isTab = (value: string | undefined): value is Tab => TABS.some((tab) => tab === value);

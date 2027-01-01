@@ -4027,6 +4027,11 @@ export interface components {
        * @description Маршрут согласования
        */
       id: string;
+      /**
+       * Format: uuid
+       * @description Документ маршрута; пусто у КП — его экран открывается по id маршрута
+       */
+      document_id: string | null;
       title: string;
       /** @description Название шага */
       label: string;

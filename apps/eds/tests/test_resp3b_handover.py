@@ -181,6 +181,8 @@ async def test_a_personal_visa_goes_only_to_someone_who_may_approve_and_is_not_t
     listed = (await client.get("/api/v1/orphans", headers=manager.headers)).json()
     assert [s["id"] for s in listed["steps"]] == [approval_id]
     assert listed["steps"][0]["person"]["crm_user_id"] == 3
+    # LINKS-1: the row opens the document, not the route id
+    assert listed["steps"][0]["document_id"] == doc["id"]
     # чужой без права списка не видит
     assert (await client.get("/api/v1/orphans", headers=staff["registrar"].headers)).json()["steps"] == []
 

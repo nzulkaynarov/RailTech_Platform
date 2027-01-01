@@ -114,7 +114,7 @@ async def test_reply_is_in_the_interface_language_with_a_platform_button(
     assert text == expected
     button = markup.inline_keyboard[0][0]
     assert button.text == rules.DM_BUTTON[language]
-    assert button.url == "https://platform.example/dashboard/summary"
+    assert button.url == "https://platform.example/"
 
 
 async def test_reply_is_not_repeated_inside_the_window() -> None:

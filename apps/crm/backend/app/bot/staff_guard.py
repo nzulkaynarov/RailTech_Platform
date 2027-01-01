@@ -159,7 +159,7 @@ class StaffSenderGuard(BaseMiddleware):
             return
         button = InlineKeyboardButton(
             text=rules.text(rules.DM_BUTTON, sender.language),
-            url=(await settings.links()).dashboard(),
+            url=(await settings.links()).home(),
         )
         try:
             await bot.send_message(

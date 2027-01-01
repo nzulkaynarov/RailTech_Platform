@@ -28,7 +28,7 @@ Reader = Annotated[Authed, Depends(require("admin", "read"))]
 Admin = Annotated[Authed, Depends(require("admin", "full"))]
 Assigner = Annotated[Authed, Depends(require("company.settings", "full"))]
 ZoneId = Annotated[str, Path(pattern=r"^[1-9][0-9]*$")]
-ADMIN_ZONES = "/admin/responsibility-zones"
+ADMIN_ZONES = "/admin/responsibility-zones"  # web-links: ignore (a CRM API path)
 # Поля людей в контракте BFF -> поля CRM (id сотрудника CRM — число).
 _PEOPLE = {
     "responsible_id": "responsible_user_id",

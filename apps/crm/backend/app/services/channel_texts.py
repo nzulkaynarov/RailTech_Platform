@@ -150,7 +150,7 @@ REPORT_GAPS: Final = "• открытых пробелов базы знани�
 REPORT_TOP_GAPS: Final = "• чаще всего не нашёл ответ: {items}"
 REPORT_COST: Final = "💵 Стоимость моделей за {day}: {cost}"
 REPORT_COST_LIMIT: Final = "{spent} из {limit}"
-REPORT_DASHBOARD: Final = '<a href="{url}">Открыть дашборд</a>'
+REPORT_PLATFORM: Final = '<a href="{url}">Открыть Платформу</a>'
 
 # Алерты монитора (личка админам, запасной путь — канал)
 ALERT_FIRE: Final = "⚠️ {title}: {detail}"

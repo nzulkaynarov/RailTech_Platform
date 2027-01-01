@@ -927,7 +927,7 @@ def _stored_name(disposition: str) -> str:
 
 
 @router.post(
-    "/calc/{number}/parse-request-file/{file_id}",
+    "/calc/{number}/parse-request-file/{file_id}",  # web-links: ignore (an ERP API path)
     response_model=CalcParseJob,
     status_code=status.HTTP_202_ACCEPTED,
     response_model_exclude_unset=True,
@@ -945,7 +945,7 @@ async def parse_request_file(
     без нового импорта."""
     erp = _erp(authed)
     deal_id = await erp.deal_id(number)
-    path = f"{deal_id}/parse-request-file/{file_id}/"
+    path = f"{deal_id}/parse-request-file/{file_id}/"  # web-links: ignore (an ERP API path)
     # Разбор файла идёт или готов под живым импортом (второе окно, повтор, возврат): отдаём его
     # задание и импорт; нового импорта, копии файла и повторного вызова модели нет
     state = await erp.call_calc("GET", path)
