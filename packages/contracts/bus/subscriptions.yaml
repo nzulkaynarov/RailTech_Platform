@@ -27,6 +27,8 @@ subscribers:
       - uz.railtech.erp.contact.telegram_test_requested.v1
       # FX-4: уведомление безопасности (смена банковских реквизитов) — бот CRM пишет контакту.
       - uz.railtech.erp.contact.security_notice_requested.v1
+      # Вход в кабинет с нового устройства — бот CRM пишет контакту и называет раздел, доступный получателю.
+      - uz.railtech.erp.contact.new_device_notice_requested.v1
       # ДК-4: код и ссылка документа по личной ссылке — бот CRM пишет получателю с привязанным Telegram.
       - uz.railtech.erp.document_link.telegram_requested.v1
       # D2-5: contract.status_changed адресован EDS (проекция реестра) — CRM его не получает (NOT_FOR_CRM).

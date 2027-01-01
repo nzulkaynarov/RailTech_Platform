@@ -35,6 +35,8 @@ TARGETS: dict[str, tuple[str, ...]] = {
     "apps/crm/backend/app/services/erp_bot_messages.py": (CABINET,),
     # bells and Telegram messages of Cabinet users
     "apps/erp/backend/portal/services/notice_sources.py": (CABINET,),
+    # which module opens which Cabinet screen, and where a notice leads instead
+    "apps/erp/backend/portal/services/doors.py": (CABINET,),
 }
 #: A one-off string that is no link: say why on its own line, `# web-links: ignore (reason)`.
 MARKER = "web-links: ignore ("

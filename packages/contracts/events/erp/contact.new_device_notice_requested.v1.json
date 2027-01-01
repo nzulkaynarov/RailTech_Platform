@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/erp/contact.new_device_notice_requested.v1.json",
+  "title": "Сообщение контакту в Telegram о входе с нового устройства",
+  "description": "Тип uz.railtech.erp.contact.new_device_notice_requested.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP в Telegram не пишет (бот принадлежит CRM): о входе в кабинет с нового устройства бот CRM присылает администраторам и основному контакту компании короткое сообщение на язык контакта на его привязанный Telegram. Раздел, где завершить сеанс, ERP выбирает по модулям кабинета компании получателя (payload.place): сообщение не называет раздел, который получатель открыть не может. Публикуется только контакту с привязанным Telegram и сопоставлением с CRM; имени вошедшего, устройства и IP в событии нет. Итог доставки не возвращается.",
+  "type": "object",
+  "required": [
+    "erp_company_id",
+    "crm_client_id",
+    "actor",
+    "payload"
+  ],
+  "properties": {
+    "erp_company_id": {
+      "type": "integer",
+      "description": "Компания контакта в ERP"
+    },
+    "crm_client_id": {
+      "type": "integer",
+      "description": "Клиент в CRM; CRM сверяет, что контакт принадлежит этому клиенту"
+    },
+    "actor": {
+      "$ref": "_defs.v1.json#/$defs/Actor"
+    },
+    "payload": {
+      "$ref": "_defs.v1.json#/$defs/ContactNewDeviceNoticeRequested"
+    }
+  },
+  "additionalProperties": false
+}

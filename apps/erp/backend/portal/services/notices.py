@@ -35,8 +35,8 @@ from parties.models import Contact, active_contact_q
 from core.currency import BASE_CURRENCY
 
 from ..models import NoticeChannel, NoticeEmailState, PortalNotice
-from . import partner_letters
-from .access import company_has_cabinet_access
+from . import doors, partner_letters
+from .access import company_access, company_has_cabinet_access
 
 logger = logging.getLogger(__name__)
 
@@ -298,6 +298,8 @@ def notify(
     text_params = {key: "" if value is None else str(value) for key, value in (params or {}).items()}
     now = timezone.now()
     created: list[PortalNotice] = []
+    modules = company_access(company.pk)[1] if company is not None else []
+    link = doors.door(kind_code, link, modules)
     plans = plan_notices(
         kind_code,
         company=company,
@@ -334,7 +336,7 @@ def notify(
         if was_created:
             created.append(notice)
             if plan.telegram_target is not None:
-                _request_security_telegram(contact, plan.telegram_target, kind.code)
+                _request_security_telegram(contact, plan.telegram_target, kind.code, modules)
     immediate = [n.pk for n in created if n.channel == NoticeChannel.EMAIL]
     if immediate:
         transaction.on_commit(lambda: _enqueue_emails(immediate))
@@ -351,11 +353,16 @@ def _security_telegram_target(kind: NoticeKind, contact: Contact) -> Optional[in
 
 
 @transaction.atomic
-def _request_security_telegram(contact: Contact, crm_contact_id: int, kind_code: str) -> None:
+def _request_security_telegram(contact: Contact, crm_contact_id: int, kind_code: str, modules: Iterable[str]) -> None:
     """ERP в Telegram не пишет: запрос боту CRM в outbox транзакции уведомления (откат — без сообщения)."""
     from integration.services import events
 
-    events.publish_contact_security_notice_requested(contact, crm_contact_id, kind_code)
+    if kind_code == doors.NEW_DEVICE_KIND:
+        events.publish_contact_new_device_notice_requested(
+            contact, crm_contact_id, doors.security_place(modules, contact.is_admin)
+        )
+    else:
+        events.publish_contact_security_notice_requested(contact, crm_contact_id, kind_code)
 
 
 def _pending_delayed(contact, kind: NoticeKind) -> bool:
@@ -675,8 +682,10 @@ def email_context(notice: PortalNotice) -> dict:
     # Бренд письма — своя компания (продавец), как в письмах КП; не настроена — заголовок платформы.
     seller = Company.objects.filter(pk=own_id).first() if own_id else None
     params = notice.params or {}
+    modules = company_access(notice.company_id)[1]
     return {
         "kind": notice.kind,
+        "place": doors.security_place(modules, notice.contact.is_admin),
         "contact_name": notice.contact.name,
         "company_name": notice.company.name,
         "number": params.get("number") or notice.object_number,
@@ -692,7 +701,7 @@ def email_context(notice: PortalNotice) -> dict:
         "device": params.get("device", ""),
         "until": _email_date(params.get("until")),
         "count": params.get("count", ""),
-        "open_url": f"{base}{notice.link}",
+        "open_url": f"{base}{doors.door(notice.kind, notice.link, modules)}",
         "settings_url": f"{base}{NOTIFICATION_SETTINGS_PATH}",
         **email_brand(seller),
     }

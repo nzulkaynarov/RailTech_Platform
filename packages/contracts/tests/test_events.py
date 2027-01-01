@@ -45,7 +45,7 @@ ASYNCAPI = yaml.safe_load((EVENTS / "asyncapi.yaml").read_text(encoding="utf-8")
 def test_types_present() -> None:
     domains = {t.domain for t in TYPES}
     assert {"erp", "crm", "identity", "eds"} <= domains
-    assert len([t for t in TYPES if t.domain == "erp"]) == 45
+    assert len([t for t in TYPES if t.domain == "erp"]) == 46
     # + import.parsed (ИМП-1б), import.applied (ИМП-1б-2), import.cancelled (IMP-UNDO),
     # contract.status_changed (D2-5), mail.requested (W18A-P1),
     # letterhead.updated (W18A-P4), FX-4, CHAT-1,
@@ -170,6 +170,7 @@ ERP_EVENTS_NOTIFY = {
     "contact.telegram_unlink_requested",
     "contact.telegram_test_requested",
     "contact.security_notice_requested",
+    "contact.new_device_notice_requested",
     "document_link.telegram_requested",
 }
 #: CHAT-1 (ADR-0023): сообщение контакта в чат кабинета — CRM кладёт его в беседу канала cabinet.

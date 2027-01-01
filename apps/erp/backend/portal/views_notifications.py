@@ -7,7 +7,7 @@
 
 from portal.exceptions import PortalValidationError
 from portal.permissions import HasPortalModule, IsPortalAuthenticated
-from portal.services import notices
+from portal.services import doors, notices
 from portal.views import BasePortalView
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -35,9 +35,12 @@ class PortalNotificationSerializer(serializers.Serializer):
     action = serializers.CharField()
     text_key = serializers.CharField()
     params = serializers.DictField(child=serializers.CharField(allow_blank=True))
-    link = serializers.CharField()
+    link = serializers.SerializerMethodField()
     created_at = serializers.DateTimeField()
     read_at = serializers.DateTimeField(allow_null=True)
+
+    def get_link(self, notice) -> str:
+        return doors.door(notice.kind, notice.link, self.context["modules"])
 
 
 class NotificationReadMarkSerializer(serializers.Serializer):
@@ -85,7 +88,14 @@ class NotificationListView(BasePortalView):
             before_id=before_id,
             limit=limit,
         )
-        return Response({"items": PortalNotificationSerializer(items, many=True).data, "has_more": has_more})
+        return Response(
+            {
+                "items": PortalNotificationSerializer(
+                    items, many=True, context={"modules": request.portal_modules}
+                ).data,
+                "has_more": has_more,
+            }
+        )
 
 
 class NotificationReadView(BasePortalView):

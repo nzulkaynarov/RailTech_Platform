@@ -399,6 +399,41 @@ export const HELP_ARTICLES: HelpArticle[] = [
       ],
     },
   },
+  {
+    id: 'security-journal',
+    category: 'profile',
+    routePatterns: ['/profile', '/company'],
+    title: {
+      ru: 'Вход с нового устройства: как завершить вход',
+      uz: 'Yangi qurilmadan kiriş: kirişni qanday tugatiş',
+      en: 'A sign-in from a new device: how to end it',
+    },
+    summary: {
+      ru: 'Где посмотреть входы с новых устройств и кнопка «Завершить вход».',
+      uz: 'Yangi qurilmalardan kirişlarni qayerdan körişga va «Kirişni tugatiş» tugmasi.',
+      en: 'Where to find sign-ins from new devices, and the “End sign-in” button.',
+    },
+    content: {
+      ru: [
+        'Когда кто-то из компании входит в кабинет с нового устройства, администраторы и основной контакт получают уведомление.',
+        'Администратор видит весь журнал безопасности: «Компания» → «Журнал безопасности», а когда пункта «Компания» в меню нет — «Профиль» → «Безопасность».',
+        'Основной контакт без прав администратора видит там же только «Входы с новых устройств».',
+        'Это не ваш сотрудник — нажмите «Завершить вход» у записи «Новое устройство»: на том устройстве кабинет закроется.',
+      ],
+      uz: [
+        'Kompaniyadan kimdir kabinetga yangi qurilmadan kirsa, administratorlar va asosiy kontakt bildirişnoma oladi.',
+        'Administrator butun xavfsizlik jurnalini köradi: «Kompaniya» → «Xavfsizlik jurnali», menyuda «Kompaniya» bölmasa — «Profil» → «Xavfsizlik».',
+        'Administrator huquqi bölmagan asosiy kontakt şu yerda faqat «Yangi qurilmalardan kirişlar» röyxatini köradi.',
+        'Bu sizning xodimingiz bölmasa, «Yangi qurilma» yozuvidagi «Kirişni tugatiş» tugmasini bosing: u qurilmada kabinet yopiladi.',
+      ],
+      en: [
+        'When someone from the company signs in from a new device, the administrators and the primary contact get a notice.',
+        'The administrator sees the whole security log: Company → Security log, or Profile → Security if the menu has no “Company”.',
+        'A primary contact without administrator rights sees only “New device sign-ins” in the same place.',
+        'If this is not your colleague, press “End sign-in” on the “New device” record: the account closes on that device.',
+      ],
+    },
+  },
 ];
 
 export function getArticlesForRoute(pathname: string): HelpArticle[] {

@@ -71,7 +71,7 @@ describe('Wave J7 & J2-audit: Статус отношений, архив док
       await expectNoAxeViolations();
 
       await user.click(within(secList).getByRole('button', { name: 'Завершить вход' }));
-      expect(await screen.findByText('Сеанс завершён')).toBeInTheDocument();
+      expect(await screen.findByText('Вход завершён')).toBeInTheDocument();
       await waitFor(() => {
         expect(within(secList).queryByRole('button', { name: 'Завершить вход' })).toBeNull();
       });

@@ -358,6 +358,9 @@ MY_PRODUCTS_PATHS = {
     "/partner/finance",
 }
 
+#: Журнал безопасности открыт не модулем, а человеком: администратору и основному контакту любой компании кабинета.
+SECURITY_PATHS = {"/company/security-log", "/company/security-log/{id}/end-session"}
+
 
 def _client_operations(only=None, exclude=None):
     operations = OpenApiContract("erp-portal.yaml").operations()
@@ -391,7 +394,7 @@ class TestEndpointsFollowModules:
         assert CATALOG_REQUESTS_PATHS <= paths
         assert MY_PRODUCTS_PATHS <= paths
 
-    @pytest.mark.parametrize(("method", "path"), _client_operations(exclude=MY_PRODUCTS_PATHS))
+    @pytest.mark.parametrize(("method", "path"), _client_operations(exclude=MY_PRODUCTS_PATHS | SECURITY_PATHS))
     def test_partner_without_modules_gets_403_on_every_operation(self, partner_client, supplier_company, method, path):
         _only_my_products(supplier_company)
         response = getattr(partner_client, method.lower())(_concrete(path), {}, format="json")
@@ -405,7 +408,9 @@ class TestEndpointsFollowModules:
         response = getattr(partner_client, method.lower())(_concrete(path).replace("/1", "/999999"), {}, format="json")
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
-    @pytest.mark.parametrize(("method", "path"), _client_operations(exclude=CATALOG_REQUESTS_PATHS | MY_PRODUCTS_PATHS))
+    @pytest.mark.parametrize(
+        ("method", "path"), _client_operations(exclude=CATALOG_REQUESTS_PATHS | MY_PRODUCTS_PATHS | SECURITY_PATHS)
+    )
     def test_default_partner_never_reaches_client_documents(self, partner_client, method, path):
         """Партнёр с модулями по умолчанию: КП, договоры, счета, акты, поставки, документы, команда — только клиенту."""
         response = getattr(partner_client, method.lower())(_concrete(path), {}, format="json")
@@ -423,6 +428,13 @@ class TestEndpointsFollowModules:
     def test_client_company_never_reaches_my_products(self, portal_client, method, path):
         response = getattr(portal_client, method.lower())(_concrete(path), {}, format="json")
         assert response.status_code == status.HTTP_403_FORBIDDEN and response.json() == {"detail": "MODULE_REQUIRED"}
+
+    @pytest.mark.parametrize(("method", "path"), _client_operations(only=SECURITY_PATHS))
+    def test_security_journal_follows_the_person_not_the_module(self, partner_client, supplier_company, method, path):
+        """Обычному контакту — 403 `ADMIN_REQUIRED` при любых модулях."""
+        _only_my_products(supplier_company)
+        response = getattr(partner_client, method.lower())(_concrete(path), {}, format="json")
+        assert response.status_code == status.HTTP_403_FORBIDDEN and response.json() == {"detail": "ADMIN_REQUIRED"}
 
     def test_default_partner_reads_catalog_and_requests(self, partner_client):
         for url in ("/catalog", "/catalog/categories", "/requests"):
