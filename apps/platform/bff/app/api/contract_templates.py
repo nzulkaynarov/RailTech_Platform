@@ -12,6 +12,8 @@ from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 from app.api.admin_company import _erp
 from app.deps import Authed, require, require_any
 from app.errors import PlatformError
+from app.feeds.feed import Feed
+from app.feeds.snapshot import CONTRACT_TEMPLATES_PATH
 from app.rbac import allows
 from app.schemas_company import DocumentTemplate, to_document_template
 from app.schemas_contract_templates import (
@@ -28,7 +30,8 @@ from app.schemas_contract_templates import (
 
 router = APIRouter(tags=["templates"])
 
-# Читают и готовят те, кто ведёт договоры и настройки; утверждает держатель «Право» (решает ERP).
+# Читают те, кто ведёт договоры и настройки, и утверждающий; готовят только первые две группы;
+# утверждает держатель «Право» (решает ERP).
 Reader = Annotated[
     Authed,
     Depends(
@@ -38,12 +41,7 @@ Reader = Annotated[
     ),
 ]
 Writer = Annotated[
-    Authed,
-    Depends(
-        require_any(
-            ("eds.projects", "full"), ("company.settings", "full"), ("eds.visa.legal", "full")
-        )
-    ),
+    Authed, Depends(require_any(("eds.projects", "full"), ("company.settings", "full")))
 ]
 # Утверждает и возвращает держатель «Шаблоны договоров: решать»: тот же код проверяет ERP
 Approver = Annotated[Authed, Depends(require("eds.visa.legal", "full"))]
@@ -136,6 +134,13 @@ async def submit(id: ItemId, authed: Writer) -> ContractTemplate:
     return to_contract_template(await _erp(authed).data("POST", f"{BASE}/{id}/submit/"))
 
 
+async def _decided(authed: Authed, path: str) -> ContractTemplate:
+    """Решение или отзыв: строка «Задач» того, кто нажал, не ждёт конца срока кэша ленты."""
+    row = await _erp(authed).data("POST", path)
+    await Feed(authed).invalidate("erp", CONTRACT_TEMPLATES_PATH)
+    return to_contract_template(row)
+
+
 @router.post(
     "/document-templates/contracts/{id}/recall",
     response_model=ContractTemplate,
@@ -143,7 +148,7 @@ async def submit(id: ItemId, authed: Writer) -> ContractTemplate:
 )
 async def recall(id: ItemId, authed: Writer) -> ContractTemplate:
     """Отозвать с утверждения, пока решения нет; кто вправе и не поздно ли — решает ERP."""
-    return to_contract_template(await _erp(authed).data("POST", f"{BASE}/{id}/recall/"))
+    return await _decided(authed, f"{BASE}/{id}/recall/")
 
 
 @router.post(
@@ -152,7 +157,7 @@ async def recall(id: ItemId, authed: Writer) -> ContractTemplate:
     operation_id="approveContractTemplate",
 )
 async def approve(id: ItemId, authed: Approver) -> ContractTemplate:
-    return to_contract_template(await _erp(authed).data("POST", f"{BASE}/{id}/approve/"))
+    return await _decided(authed, f"{BASE}/{id}/approve/")
 
 
 @router.post(
@@ -161,7 +166,7 @@ async def approve(id: ItemId, authed: Approver) -> ContractTemplate:
     operation_id="returnContractTemplateToDraft",
 )
 async def return_to_draft(id: ItemId, authed: Approver) -> ContractTemplate:
-    return to_contract_template(await _erp(authed).data("POST", f"{BASE}/{id}/return-to-draft/"))
+    return await _decided(authed, f"{BASE}/{id}/return-to-draft/")
 
 
 # --- ШАБЛ-1: Word ---------------------------------------------------------------------

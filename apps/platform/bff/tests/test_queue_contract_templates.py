@@ -2,9 +2,11 @@
 
 from typing import Any
 
+import httpx
 import pytest
 
 from tests.conftest import ContractChecker, Web
+from tests.consts import ERP_URL
 from tests.feeds_support import FeedBackends, Moments
 
 
@@ -63,3 +65,19 @@ async def test_nobody_else_is_notified(web: Web, fb: FeedBackends, roles: list[s
     assert (await web.login(roles)).status_code == 200  # type: ignore[arg-type]
     assert await queue(web) == []
     assert fb.calls(fb.erp["contract_templates"]) == 0
+
+
+@pytest.mark.parametrize("decision", ["approve", "return-to-draft"])
+async def test_the_row_leaves_at_once_after_the_decision(
+    web: Web, fb: FeedBackends, decision: str
+) -> None:
+    web.be.router.post(f"{ERP_URL}/api/v1/crm/document-templates/12/{decision}/").mock(
+        return_value=httpx.Response(200, json=template(12, "draft"))
+    )
+    fb.state["contract_templates"] = [template(12, "on_approval")]
+    assert (await web.login(["LAWYER"])).status_code == 200
+    assert len(await queue(web)) == 1
+    fb.state["contract_templates"] = [template(12, "draft")]
+    response = await web.send("POST", f"/api/v1/document-templates/contracts/12/{decision}")
+    assert response.status_code == 200, response.text
+    assert await queue(web) == []

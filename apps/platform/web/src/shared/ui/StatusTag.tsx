@@ -31,6 +31,9 @@ export type StatusTagProps =
       status?: never;
     };
 
+/** До стольких знаков метка в карточке телефона остаётся в одну строку; длиннее — уступает место названию. */
+const SHORT_LABEL = 15;
+
 /** Текст тега для подсказки: строки и числа (в том числе списком, как «Оплачена · 01.11.2026»); разметка — без подсказки. */
 function plainText(node: ReactNode): string | undefined {
   if (typeof node === "string" || typeof node === "number") return String(node);
@@ -70,7 +73,13 @@ export function StatusTag(props: StatusTagProps) {
   });
   // В узкой колонке таблицы тег обрезается многоточием (platform-frontend.md §4.2): полный текст — в подсказке.
   return (
-    <Tag ref={ref} bordered data-tone={tone} style={{ ...style, margin: 0, whiteSpace: "nowrap" }}>
+    <Tag
+      ref={ref}
+      bordered
+      data-tone={tone}
+      data-short={full && full.length <= SHORT_LABEL ? "" : undefined}
+      style={{ ...style, margin: 0, whiteSpace: "nowrap" }}
+    >
       {content}
     </Tag>
   );

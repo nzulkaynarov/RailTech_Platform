@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MODULES } from "../modules/registry";
 import type { AccessRule } from "../modules/types";
 import type { Me } from "../shared/api/generated/model";
-import { canSee } from "./access";
+import { canList, canSee } from "./access";
 import { canRead } from "./gates";
 import PAGE_READS from "./pageReads.json";
 import { RESOURCES } from "./rbac.generated";
@@ -68,13 +68,26 @@ const KNOWN: Readonly<Record<string, { side: readonly ("wider" | "narrower")[]; 
     },
     "eds.documents": {
       side: ["wider"],
-      reason: "страница открыта с `eds.inbox.register`, реестр документов BFF с ним не отдаёт",
+      reason:
+        "menu item leads to a refusal with a personal grant of `eds.inbox.register`; task GATES-KNOWN-1",
     },
     "eds.imports": {
       side: ["narrower", "wider"],
-      reason: "правило раздела и охранник списка импортов разошлись по разделам и уровням",
+      reason:
+        "menu item leads to a refusal with a personal grant of `erp.stock: read`; task GATES-KNOWN-1",
     },
   };
+
+/** Пункт меню показан, а страница или её список отвечают отказом: раздел → чем это достигается. */
+const MENU_REFUSED: Readonly<Record<string, string>> = {
+  "eds.documents":
+    "menu item leads to a refusal with a personal grant of `eds.inbox.register`; task GATES-KNOWN-1",
+  "eds.imports":
+    "menu item leads to a refusal with a personal grant of `erp.stock: read`; task GATES-KNOWN-1",
+  "admin.forms": "personal grant of `admin.system` without `admin`: bot settings answer 403",
+  "chats.all": "mockup: personal grant of `chats.internal` only, the server list answers 403",
+  "dashboard.summary": "personal grant of `dashboard.summary` without `dashboard.queue`",
+};
 
 /** Уровни раздела по каталогу: «читать» у раздела только с полным доступом не бывает. */
 function levelsOf(resource: string): (undefined | "read" | "full")[] {
@@ -150,6 +163,27 @@ describe("ворота страницы = ворота сервера", () => {
       }
     }
     expect(actual).toEqual(expected);
+  });
+
+  it("пункт меню показан только тому, у кого страница открывается и первый запрос разрешён", () => {
+    const actual: Record<string, string> = {};
+    for (const { ref, section } of sections) {
+      const operations = reads[ref];
+      if (!operations || section.hidden) continue;
+      const menu = section.menuAccess ? resourcesOf(section.menuAccess, []) : [];
+      const resources = [...new Set([...resourcesOf(section.access, operations), ...menu])];
+      for (const me of people(resources)) {
+        if (!canList(me, section)) continue;
+        const opens = canSee(me, section.access);
+        const served = operations.some((operation) => canRead(me, operation as ReadOperation));
+        if (opens && served) continue;
+        actual[ref] = JSON.stringify(me.resources);
+        break;
+      }
+    }
+    expect(Object.keys(actual).sort(), JSON.stringify(actual)).toEqual(
+      Object.keys(MENU_REFUSED).sort(),
+    );
   });
 
   it("прежнее правило «Шаблонов» — только настройки компании — было бы уже сервера", () => {

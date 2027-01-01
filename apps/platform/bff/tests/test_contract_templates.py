@@ -277,8 +277,58 @@ async def test_without_either_right_the_refusal_says_who_can(web: Web, be: Backe
     be.crm_holders.mock(
         return_value=httpx.Response(200, json=[{"id": 5, "full_name": "Вера Правова"}])
     )
-    be.profile["personal_access"] = {"dashboard.queue": "full"}
+    be.profile["personal_access"] = {
+        "access": {"dashboard.queue": "full"},
+        "restricted_fields": [],
+        "version": 1,
+    }
     assert (await web.login(["SUPPLY"])).status_code == 200
     response = await web.client.get("/api/v1/document-templates/contracts")
     assert response.status_code == 403
     assert response.json()["who_can"] == [{"name": "Вера Правова"}]
+
+
+ONLY_APPROVES = {"access": {"eds.visa.legal": "full"}, "restricted_fields": [], "version": 1}
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("POST", "contracts", {"name": "Новый", "counterparty": "client", "subject": "supply"}),
+        ("PATCH", "contracts/12/base-role", {"base_role": None}),
+        ("POST", "contracts/12/new-edition", None),
+        ("POST", "contracts/12/submit", None),
+        ("POST", "contracts/12/recall", None),
+        ("DELETE", "document-templates/12", None),
+    ],
+)
+async def test_the_right_to_approve_alone_does_not_prepare(
+    web: Web, be: Backends, method: str, path: str, body: dict[str, Any] | None
+) -> None:
+    be.profile["personal_access"] = ONLY_APPROVES
+    erp = be.router.route(url__startswith=f"{ERP}/").mock(return_value=httpx.Response(200))
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    url = (
+        f"/api/v1/admin/company/{path}"
+        if method == "DELETE"
+        else f"/api/v1/document-templates/{path}"
+    )
+    response = await web.send(method, url, json=body)
+    assert response.status_code == 403, response.text
+    assert erp.call_count == 0
+
+
+async def test_the_right_to_approve_alone_reads_and_decides(web: Web, be: Backends) -> None:
+    be.profile["personal_access"] = ONLY_APPROVES
+    be.router.get(f"{ERP}/contracts/").mock(return_value=httpx.Response(200, json=[erp_row()]))
+    for decision in ("approve", "return-to-draft"):
+        be.router.post(f"{ERP}/12/{decision}/").mock(
+            return_value=httpx.Response(200, json=erp_row())
+        )
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    listed = await web.client.get("/api/v1/document-templates/contracts")
+    assert listed.status_code == 200
+    assert listed.json()["can_approve"] is True
+    for decision in ("approve", "return-to-draft"):
+        url = f"/api/v1/document-templates/contracts/12/{decision}"
+        assert (await web.send("POST", url)).status_code == 200
