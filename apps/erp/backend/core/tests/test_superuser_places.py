@@ -7,7 +7,7 @@ calculation, quote, contract, payment, card) asks for a right of his roles, as f
 A place is «file :: function :: statement». `superuser_places.txt` lists them all: a new, moved or reworded place fails
 here and is written down in the same PR (`python core/tests/test_superuser_places.py` rewrites the file; read the diff).
 
-Not caught: an exception made under another name (`is_staff`, a role code), a helper that itself asks (its callers are
+Not caught: an exception made under another name (`is_staff`, a role code; only a record's `.get("admin")` is), a helper that itself asks (its callers are
 not listed), and a move between two identical statements of one function.
 """
 
@@ -29,6 +29,13 @@ def _asks(node: ast.AST) -> bool:
         return node.id in NAMES
     if isinstance(node, ast.Constant):
         return node.value == "is_superuser"  # getattr(user, "is_superuser", …), update_fields
+    if isinstance(node, ast.Call):  # the same flag kept on a record under another name: vote.get("admin")
+        first = node.args[0] if node.args else None
+        return (
+            isinstance(node.func, ast.Attribute)
+            and node.func.attr == "get"
+            and (isinstance(first, ast.Constant) and first.value == "admin")
+        )
     if isinstance(node, ast.keyword):
         return bool(node.arg) and (node.arg == "is_superuser" or node.arg.endswith("__is_superuser"))
     return False

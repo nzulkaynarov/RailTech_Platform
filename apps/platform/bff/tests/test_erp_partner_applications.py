@@ -721,15 +721,38 @@ async def test_remarks_with_file_go_to_erp_as_multipart(
 
 
 @pytest.mark.parametrize(
-    ("role", "allowed"), [("LAWYER", True), ("DIRECTOR", True), ("ADMIN", False), ("SUPPLY", False)]
+    ("roles", "allowed"),
+    [
+        (["LAWYER"], True),
+        (["ADMIN"], False),
+        (["DIRECTOR"], False),
+        (["MANAGER"], False),
+        (["ACCOUNTANT"], False),
+        # the owner after giving himself the capability
+        (["ADMIN", "LAWYER"], True),
+    ],
 )
-async def test_contract_decision_opens_by_the_capability_erp_checks(
-    web: Web, be: Any, role: str, allowed: bool
+async def test_contract_decision_opens_only_by_the_legal_capability(
+    web: Web, be: Any, roles: list[str], allowed: bool
 ) -> None:
-    """RESP-OWNER-1: «Право» или подпись («Проекты»), а не раздел администратора."""
-    await web.login([role])
+    """RESP-OWNER-1: the circle of deciders is not widened; the button follows the same gate."""
+    await web.login(roles)
     route = mock(be).post(f"{API}/catalog/partner-applications/15/contract-decision/")
     route.mock(return_value=httpx.Response(200, json=APPLICATION_RAW))
     response = await call(web, "POST", f"{BASE}/15/contract-decision", {"decision": "approve"})
     assert (response.status_code != 403) is allowed, response.text
     assert route.called is allowed
+
+
+@pytest.mark.parametrize(("roles", "shown"), [(["LAWYER"], True), (["DIRECTOR"], False)])
+async def test_decide_button_is_said_only_to_those_the_gate_lets_in(
+    web: Web, be: Any, roles: list[str], shown: bool
+) -> None:
+    await web.login(roles)
+    raw = {**APPLICATION_RAW, "contract_approval": "requested", "can_decide_contract": True}
+    mock(be).get(f"{API}/catalog/partner-applications/").mock(
+        return_value=httpx.Response(200, json={"items": [raw], "pending_count": 1})
+    )
+    response = await call(web, "GET", BASE)
+    assert response.status_code == 200, response.text
+    assert response.json()["items"][0]["can_decide_contract"] is shown

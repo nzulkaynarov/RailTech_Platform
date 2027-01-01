@@ -1131,6 +1131,7 @@
     "on_request": "Sörov böyiça"
   },
   "partnerApplications": {
+    "decideBy": "Hamkor şartnomasi böyiça hamkorlar arizalarini hal qiliş imkoniyatiga ega xodim qaror qiladi.",
     "title": "Hamkorlik arizalari navbati",
     "filterLabel": "Arizalar filtri",
     "filter": {

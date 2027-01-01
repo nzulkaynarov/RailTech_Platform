@@ -295,4 +295,24 @@ describe("Договор кандидата в партнёры (ПД-1)", () =>
     expect(screen.queryByRole("button", { name: "Записать замечания партнёра" })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "Записать замечания партнёра" })).toBeNull();
   });
+
+  it("без возможности решать сказано, кто может; владельцу — ссылка выдать себе (RESP-OWNER-1)", async () => {
+    await openApplications("supply@demo.example");
+    const note = screen.getByTestId("decide-who");
+    expect(note).toHaveTextContent("решать по заявкам партнёров");
+    expect(within(note).queryByRole("link", { name: /выдать её себе/ })).toBeNull();
+  });
+
+  it("владельцу без возможности — ссылка на свою карточку (RESP-OWNER-1)", async () => {
+    await openApplications("all@demo.example");
+    const link = within(screen.getByTestId("decide-who")).getByRole("link", {
+      name: /выдать её себе/,
+    });
+    expect(link.getAttribute("href")).toMatch(/^\/admin\/org\//);
+  });
+
+  it("у кого возможность есть, подсказки нет", async () => {
+    await openApplications("lawyer@demo.example");
+    expect(screen.queryByTestId("decide-who")).toBeNull();
+  });
 });

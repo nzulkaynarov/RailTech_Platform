@@ -14,6 +14,7 @@ from app.api.erp_docs import _read_limited
 from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
 from app.errors import PlatformError
+from app.rbac import allows
 from app.schemas_partner_applications import (
     PartnerApplicationApproveRequest,
     PartnerApplicationCreateRequest,
@@ -36,11 +37,9 @@ router = APIRouter(tags=["erp-catalog"])
 # Читает снабжение и держатель зоны «Право» (ему нужен договор для решения); действия — снабжение
 Reader = Annotated[Authed, Depends(require_any(("erp.stock", "read"), ("eds.visa.legal", "read")))]
 Writer = Annotated[Authed, Depends(require("erp.stock", "full"))]
-# Решение по договору — кому ERP это разрешает: «Право» (`contract.approve_template`) или подпись
-# (`contract.sign`, раздел «Проекты»); само право и разделение обязанностей проверяет ERP
-Decider = Annotated[
-    Authed, Depends(require_any(("eds.visa.legal", "full"), ("eds.projects", "full")))
-]
+# Решение по договору — только «Право»; право и разделение обязанностей проверяет ERP.
+# Кнопку экран получает по тому же правилу (`_shown`)
+Decider = Annotated[Authed, Depends(require("eds.visa.legal", "full"))]
 ApplicationId = Annotated[str, Path(pattern=r"^[0-9]+$")]
 
 
@@ -61,6 +60,13 @@ def _path(id: str, tail: str = "") -> str:
     return f"catalog/partner-applications/{id}/{tail}"
 
 
+def _shown(item: PartnerApplicationItem, authed: Authed) -> PartnerApplicationItem:
+    if not allows(authed.access, "eds.visa.legal", "full"):
+        item.can_decide_contract = False
+        item.decision_needs_confirmation = False
+    return item
+
+
 @router.get(
     "/erp/catalog/partner-applications",
     response_model=PartnerApplicationListResponse,
@@ -74,7 +80,9 @@ async def list_partner_applications(
 ) -> PartnerApplicationListResponse:
     params = {"status": status} if status else {}
     raw = await _erp(authed).data("GET", "catalog/partner-applications/", params=params)
-    return to_partner_applications_list(raw)
+    listed = to_partner_applications_list(raw)
+    listed.items = [_shown(item, authed) for item in listed.items]
+    return listed
 
 
 @router.post(
@@ -88,7 +96,7 @@ async def create_partner_application(
 ) -> PartnerApplicationItem:
     """План 1.9: заявка кандидата по входящему письму; право решает ERP (`supply.manage`)."""
     raw = await _erp(authed).data("POST", "catalog/partner-applications/", json=body.sent())
-    return to_partner_application(raw)
+    return _shown(to_partner_application(raw), authed)
 
 
 @router.post(
@@ -105,7 +113,7 @@ async def send_contract_partner_application(
     if json_body.get("company_id"):
         json_body["company_id"] = int(json_body["company_id"])
     raw = await _erp(authed).data("POST", _path(id, "send-contract/"), json=json_body)
-    return to_partner_application(raw)
+    return _shown(to_partner_application(raw), authed)
 
 
 @router.post(
@@ -122,7 +130,7 @@ async def approve_partner_application(
     if sent.get("company_id"):
         sent["company_id"] = int(sent["company_id"])
     raw = await _erp(authed).data("POST", _path(id, "approve/"), json=sent)
-    return to_partner_application(raw)
+    return _shown(to_partner_application(raw), authed)
 
 
 @router.post(
@@ -137,7 +145,7 @@ async def invite_candidate(
 ) -> PartnerApplicationItem:
     """«Пригласить в Кабинет» позже (ПК-1): договор отправлен без почты, теперь адрес есть."""
     raw = await _erp(authed).data("POST", _path(id, "invite/"), json=body.sent() if body else {})
-    return to_partner_application(raw)
+    return _shown(to_partner_application(raw), authed)
 
 
 @router.post(
@@ -175,7 +183,7 @@ async def reject_partner_application(
     authed: Writer,
 ) -> PartnerApplicationItem:
     raw = await _erp(authed).data("POST", _path(id, "reject/"), json=body.sent())
-    return to_partner_application(raw)
+    return _shown(to_partner_application(raw), authed)
 
 
 @router.get(
@@ -201,7 +209,7 @@ async def prepare_contract(
     if sent.get("template_id"):
         sent["template_id"] = int(sent["template_id"])
     raw = await _erp(authed).data("POST", _path(id, "prepare-contract/"), json=sent)
-    return to_partner_application(raw)
+    return _shown(to_partner_application(raw), authed)
 
 
 @router.post(
@@ -217,7 +225,7 @@ async def record_remarks(
     Право `supply.manage` проверяет ERP.
     """
     raw = await _erp(authed).data("POST", _path(id, "remarks/"), json=body.for_erp())
-    return to_partner_application(raw)
+    return _shown(to_partner_application(raw), authed)
 
 
 @router.post(
@@ -302,7 +310,7 @@ async def decide_contract(
 ) -> PartnerApplicationItem:
     """Решение по договору кандидата; право проверяет ERP."""
     raw = await _erp(authed).data("POST", _path(id, "contract-decision/"), json=body.sent())
-    return to_partner_application(raw)
+    return _shown(to_partner_application(raw), authed)
 
 
 @router.get(

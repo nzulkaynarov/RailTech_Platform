@@ -171,6 +171,7 @@ notifications/mail_failure.py :: notify_sender :: advice = advice_for(code, can_
 notifications/views.py :: HasEmailTemplatePermission.has_permission :: if user.is_superuser
 notifications/views.py :: NotificationViewSet._audience :: if user.is_superuser
 portal/desk/service_bank_changes.py :: can_read :: return bool(user.is_superuser or staff_has_permission(user, FINANCE_READ))
+portal/desk/service_partner_contract.py :: _resolve :: admin_votes = [v for v in votes if v.get('admin')]
 portal/desk/service_partner_contract.py :: decide_contract :: 'admin': bool(getattr(user, 'is_superuser', False))
 portal/desk/views_legal.py :: _allowed :: return bool(user.is_superuser or staff_has_permission(user, EDIT))
 sourcing/ai_jobs.py :: AIJobStatusView.get :: if not request.user.is_superuser
