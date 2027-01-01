@@ -511,14 +511,11 @@ class ItemDeskViewSet(DeskViewSet):
     @action(detail=False, methods=["get"], url_path="review-scope", url_name="review-scope")
     def review_scope(self, request):
         params = request.query_params
-        everyone = list(items.list_queryset({"review": "waiting"}, request.user))
-        narrowed = items.list_queryset(
-            {"review": "waiting", "q": params.get("q"), "partner": params.get("partner")}, request.user
-        )
+        narrowed = items.waiting_cards(request.user, params.get("q"), params.get("partner"))
         return Response(
             {
-                "partners": queue_partners(everyone),
-                "ids": [product.pk for product in narrowed],
+                "partners": queue_partners(items.waiting_cards(request.user)),
+                "ids": list(narrowed.values_list("pk", flat=True)),
                 "can_edit": _holds(request.user, "catalog.manage"),
                 "can_publish": _holds(request.user, "catalog.publish"),
             }

@@ -5,11 +5,13 @@
 
 import threading
 import time
+from datetime import timedelta
 
 import pytest
 from django.core import mail
 from django.db import connection, transaction
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from parties.models import Company, CompanyRelationship
 from portal.tests.conftest import LOCMEM_BACKEND
 
@@ -96,6 +98,46 @@ class TestScopeAndFilter:
         scope = desk["api"].get(f"{ITEMS}review-scope/", {"partner": desk["b"].pk}).json()
         assert card.pk in scope["ids"]
         assert {p["name"]: p["count"] for p in scope["partners"]}["Завод Юг"] == 2
+
+    def test_the_scope_keeps_the_order_and_the_search_of_the_list(self, desk):
+        for params in ({}, {"q": desk["cards"]["review"].name}, {"partner": desk["a"].pk}):
+            rows = desk["api"].get(ITEMS, {"review": "waiting", **params}).json()["results"]
+            scope = desk["api"].get(f"{ITEMS}review-scope/", params).json()
+            assert scope["ids"] == [row["id"] for row in rows] and rows
+
+    def test_the_oldest_open_question_sets_the_place_in_the_queue(self, desk):
+        """Место карточки — по первой открытой правке партнёра и по открытой проверке; решённая проверка не считается."""
+        cards, start = desk["cards"], timezone.now() - timedelta(days=30)
+        for day, card in ((3, desk["bare"]), (9, cards["returned"]), (10, cards["b_only"]), (11, cards["review"])):
+            ProductReview.objects.filter(product=card, decision="pending").update(
+                submitted_at=start + timedelta(days=day)
+            )
+        decided = ProductReview.objects.create(
+            product=cards["returned"], decision="published", decided_at=timezone.now()
+        )
+        ProductReview.objects.filter(pk=decided.pk).update(submitted_at=start)
+        for day, field in ((20, "name"), (5, "hs_code")):
+            proposal = ProductFieldProposal.objects.create(
+                product=cards["published"],
+                field=field,
+                proposed_value=HS,
+                supplier=desk["a"],
+                contact=desk["a_contact"],
+            )
+            ProductFieldProposal.objects.filter(pk=proposal.pk).update(created_at=start + timedelta(days=day))
+        expected = [desk["bare"], cards["published"], cards["returned"], cards["b_only"], cards["review"]]
+        assert desk["api"].get(f"{ITEMS}review-scope/").json()["ids"] == [card.pk for card in expected]
+
+    def test_the_scope_does_not_count_the_whole_catalog(self, desk):
+        """Вся очередь без чисел списка: группировка по каталогу не укладывалась в ожидание Платформы (3 с)."""
+        with CaptureQueriesContext(connection) as queries:
+            assert desk["api"].get(f"{ITEMS}review-scope/").status_code == 200
+        assert not [q["sql"] for q in queries if "GROUP BY" in q["sql"] and "catalog_product" in q["sql"]]
+
+    def test_the_database_does_not_compile_list_queries(self):
+        with connection.cursor() as cursor:
+            cursor.execute("SHOW jit")
+            assert cursor.fetchone() == ("off",)
 
 
 class TestCategory:

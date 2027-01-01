@@ -37,6 +37,10 @@ _DB_POOL_OPTIONS = {
     "PRE_PING": True,
 }
 
+# JIT of PostgreSQL pays off on long analytical queries; here it spent up to 1.6 s compiling list queries that run
+# for 0.1 s, and the Platform gives an ERP answer 3 s (CATALOG-QUEUE-SPEED-1).
+_DB_SESSION = "-c jit=off"
+
 if os.environ.get("DATABASE_URL"):
     tmpPostgres = urlparse(os.environ.get("DATABASE_URL"))
     DATABASES = {
@@ -55,6 +59,7 @@ if os.environ.get("DATABASE_URL"):
     }
     # Enforce TLS to the managed DB unless the URL already pins an sslmode.
     DATABASES["default"]["OPTIONS"].setdefault("sslmode", os.environ.get("DB_SSLMODE", "require"))
+    DATABASES["default"]["OPTIONS"].setdefault("options", _DB_SESSION)
 else:
     DATABASES = {
         "default": {
@@ -68,6 +73,6 @@ else:
             "CONN_HEALTH_CHECKS": True,
             "POOL_OPTIONS": dict(_DB_POOL_OPTIONS),
             # 'prefer' keeps local docker-postgres (no TLS) working; set DB_SSLMODE=require in prod.
-            "OPTIONS": {"sslmode": os.environ.get("DB_SSLMODE", "prefer")},
+            "OPTIONS": {"sslmode": os.environ.get("DB_SSLMODE", "prefer"), "options": _DB_SESSION},
         }
     }
