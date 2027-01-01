@@ -43396,7 +43396,7 @@
         "/api/v1/sourcing/catalog-template/": {
             "get": {
                 "operationId": "sourcing_catalog_template_retrieve",
-                "description": "Returns an .xlsx with the exact headers the importer recognizes, one example row, and a reference sheet of allowed currency / stock / unit codes (read live from the database).",
+                "description": "Returns an .xlsx in the caller's language with headers the importer recognizes, one example row, and a reference sheet of allowed currency / stock / unit codes (read live from the database).",
                 "summary": "Download catalog import template",
                 "tags": [
                     "Sourcing"

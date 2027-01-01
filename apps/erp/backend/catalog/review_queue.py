@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from django.db import transaction
-from django.db.models import Exists, Min, OuterRef, Q
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -68,17 +68,19 @@ def is_overdue(submitted_at: datetime, now: datetime | None = None) -> bool:
     return (now or timezone.now()) > due_at(submitted_at)
 
 
-_PARTNER_PROPOSAL = Q(
-    field_proposals__status=ProductFieldProposal.Status.PENDING, field_proposals__contact__isnull=False
-)
-
-
 def waiting_queryset(queryset):
     """Карточки очереди с `waiting_since` — временем отправки (старые сверху): открытая проверка, иначе первое предложение партнёра."""
-    since = Min("reviews__submitted_at", filter=Q(reviews__decision=ProductReview.Decision.PENDING))
-    proposal_since = Min("field_proposals__created_at", filter=_PARTNER_PROPOSAL)
+    # подзапросы, а не Min по соединениям: список позиций уже считает предложения, документы и правки, ещё два соединения
+    # умножали бы строки, а группировка шла бы по всему каталогу ради нескольких карточек очереди (CATALOG-QUEUE-SPEED-1)
+    review = ProductReview.objects.filter(product=OuterRef("pk"), decision=ProductReview.Decision.PENDING)
+    proposal = ProductFieldProposal.objects.filter(
+        product=OuterRef("pk"), status=ProductFieldProposal.Status.PENDING, contact__isnull=False
+    )
     return (
-        queryset.annotate(_review_since=since, _proposal_since=proposal_since)
+        queryset.annotate(
+            _review_since=Subquery(review.order_by("submitted_at").values("submitted_at")[:1]),
+            _proposal_since=Subquery(proposal.order_by("created_at").values("created_at")[:1]),
+        )
         .filter(Q(status__code=CODE_REVIEW) | Q(_proposal_since__isnull=False))
         .annotate(waiting_since=Coalesce("_review_since", "_proposal_since", "updated_at"))
         .order_by("waiting_since", "id")

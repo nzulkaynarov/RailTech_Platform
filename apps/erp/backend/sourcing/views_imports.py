@@ -19,7 +19,7 @@ from .tasks import process_catalog_import, process_excel_import
 
 # Шаблон импорта вынесен в views_templates.py (файл перерос предел 500 строк, R5b);
 # ре-экспорт сохраняет прежние точки импорта (тесты, фасад sourcing/views.py).
-from .views_templates import CATALOG_TEMPLATE_EXAMPLE, CATALOG_TEMPLATE_HEADERS, CatalogTemplateView  # noqa: F401
+from .views_templates import CATALOG_TEMPLATE_HEADERS, CatalogTemplateView  # noqa: F401
 
 logger = logging.getLogger(__name__)
 

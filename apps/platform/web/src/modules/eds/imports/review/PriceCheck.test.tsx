@@ -58,7 +58,7 @@ describe("Прайс: проверка до записи (ИМП-6, прежни
       expect(document.querySelector('[data-check="error"]')).not.toBeNull();
     });
     expect(document.querySelector('[data-check="error"]')).toHaveTextContent(
-      "Не попадёт в каталог: цена не число",
+      "Не попадёт в каталог: цена не число или читается двояко: «abc»",
     );
     // та же причина у строки названа один раз: прежняя «цена не число или не больше нуля» под ней не повторяется
     await waitFor(() => {

@@ -61,6 +61,36 @@ def _stocked_offer(today):
     )
 
 
+def _matching(queryset, text):
+    """Поиск списка: название, артикулы и чертёж."""
+    text = (text or "").strip()
+    if not text:
+        return queryset
+    return queryset.filter(
+        Q(name__icontains=text)
+        | Q(sku__icontains=text)
+        | Q(previous_sku__icontains=text)
+        | Q(gost_drawing__icontains=text)
+        | Q(manufacturer_part_number__icontains=text)
+    )
+
+
+def _waiting(queryset, partner=None):
+    """PART-3: очередь проверки партнёров — старые отправки сверху (`catalog.review_queue`)."""
+    from catalog.review_queue import of_partner, waiting_queryset
+
+    partner = str(partner or "")
+    if partner.isdigit():
+        queryset = of_partner(queryset, int(partner))
+    return waiting_queryset(queryset.select_related("source_supplier"))
+
+
+def waiting_cards(user, q=None, partner=None):
+    """Вся очередь под фильтры без чисел списка (предложения, документы, правки): для «Выбрать все» и списка партнёров."""
+    base = scope_products(Product.objects.exclude(status__code="ARCHIVED"), user).select_related("status")
+    return _waiting(_matching(base, q), partner)
+
+
 def list_queryset(params, user=None):
     """Позиции с поиском и фильтрами; без запросов на строку (агрегаты одним запросом).
 
@@ -84,15 +114,7 @@ def list_queryset(params, user=None):
             proposals_count=Count("field_proposals", filter=Q(field_proposals__status="pending"), distinct=True),
         )
     )
-    text = (params.get("q") or "").strip()
-    if text:
-        queryset = queryset.filter(
-            Q(name__icontains=text)
-            | Q(sku__icontains=text)
-            | Q(previous_sku__icontains=text)
-            | Q(gost_drawing__icontains=text)
-            | Q(manufacturer_part_number__icontains=text)
-        )
+    queryset = _matching(queryset, params.get("q"))
     kind = params.get("kind")
     if kind in SERVICE_KINDS:
         queryset = queryset.filter(domain_type__code=SERVICES_DOMAIN, fulfillment_policy=SERVICE_KINDS[kind].value)
@@ -114,13 +136,7 @@ def list_queryset(params, user=None):
             .order_by("-demand_count", "-last_requested_at", "name", "id")
         )
     if params.get("review") == "waiting":
-        # PART-3: очередь проверки партнёров — старые отправки сверху (`catalog.review_queue`).
-        from catalog.review_queue import of_partner, waiting_queryset
-
-        partner = str(params.get("partner") or "")
-        if partner.isdigit():
-            queryset = of_partner(queryset, int(partner))
-        return waiting_queryset(queryset.select_related("source_supplier"))
+        return _waiting(queryset, params.get("partner"))
     return queryset.order_by(*ordering_terms(params.get("ordering")))
 
 

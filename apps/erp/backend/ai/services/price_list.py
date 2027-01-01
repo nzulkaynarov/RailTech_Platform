@@ -28,6 +28,7 @@ import pandas as pd
 from django.conf import settings
 
 from sourcing.catalog_import import MAX_EXCEL_ROWS, _resolve_columns
+from sourcing.price_rows import json_cell, template_rows
 from sourcing.views_templates import CATALOG_TEMPLATE_HEADERS
 
 from .gateway import JsonCall, call_json, text_block
@@ -80,17 +81,19 @@ def _rows_from_template_xlsx(file_bytes: bytes) -> list[dict] | None:
     """Бесплатный путь: .xlsx, чью шапку понимает штатный разбор → строки без единого токена.
 
     None означает «это не наш формат» (шапка не распозналась или файл не читается как Excel) —
-    вызывающий уходит на ИИ-путь. Ключи строк здесь — ОРИГИНАЛЬНЫЕ заголовки файла: раз шапка
-    уже распозналась, `run_catalog_import_frame` разберёт их ровно как штатный импорт.
+    вызывающий уходит на ИИ-путь. Колонки, которые узнал штатный разбор, приходят уже под заголовками шаблона
+    (`sourcing.price_rows`): окно проверки показывает, правит и записывает одни и те же значения. Числовые ячейки
+    остаются числами.
     """
     try:
-        data_frame = pd.read_excel(BytesIO(file_bytes), nrows=MAX_EXCEL_ROWS, dtype=str)
+        data_frame = pd.read_excel(BytesIO(file_bytes), nrows=MAX_EXCEL_ROWS, dtype=object)
     except (ValueError, OSError, KeyError, zipfile.BadZipFile):
         return None
     columns = _resolve_columns([str(column).lower().strip() for column in data_frame.columns])
     if not columns["name"]:
         return None
-    return data_frame.to_dict(orient="records")
+    records = data_frame.astype(object).where(data_frame.notna(), "").to_dict(orient="records")
+    return [{key: json_cell(value) for key, value in row.items()} for row in template_rows(records)]
 
 
 def _normalize_ai_rows(raw_rows: list) -> list[dict]:

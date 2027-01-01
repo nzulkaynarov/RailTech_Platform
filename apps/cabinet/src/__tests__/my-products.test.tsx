@@ -272,6 +272,20 @@ describe('Мои товары: права и пустой раздел', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/requests'));
   });
 
+  it.each([
+    ['ru', 'Единица измерения', 'шт'],
+    ['en', 'Unit of measure', 'pcs'],
+  ])('единица в карточке названа словом, а не кодом (%s)', async (language, label, unit) => {
+    window.localStorage.setItem('cabinet.language', language);
+    await i18n.changeLanguage(language);
+    signedIn('actor', 'demo', PARTNER);
+    renderApp('/my-products?card=9005');
+    const dialog = await screen.findByRole('dialog');
+    const term = await within(dialog).findByText(label);
+    expect(term.parentElement).toHaveTextContent(unit);
+    expect(within(dialog).queryByText('H87')).not.toBeInTheDocument();
+  });
+
   it('английский: заголовок, вкладки, статусы и кнопки без русских подписей', async () => {
     window.localStorage.setItem('cabinet.language', 'en'); // явный выбор перекрывает язык контакта из /me
     await i18n.changeLanguage('en'); // сбрасывается на ru перед каждым тестом (setup.ts)
