@@ -39,14 +39,16 @@ for (const [width, height] of [
     // MSW живёт в service worker — `page.route` его ответы не видит, поэтому подменяем fetch страницы
     await page.addInitScript(`(() => {
       const original = window.fetch.bind(window);
-      window.fetch = (input, init) => {
+      window.fetch = async (input, init) => {
         const url = input instanceof Request ? input.url : String(input);
-        return /\\/eds\\/signing\\/setup-hint/.test(url)
-          ? Promise.resolve(new Response(
-              JSON.stringify({ code: "FORBIDDEN", message: "forbidden", source: "eds" }),
-              { status: 403, headers: { "content-type": "application/json" } },
-            ))
-          : original(input, init);
+        const response = await original(input, init);
+        if (!/\\/setup\\/checklist/.test(url)) return response;
+        const body = await response.json();
+        body.wizard.complete = false;
+        for (const step of body.wizard.steps) {
+          if (step.key === "signing") Object.assign(step, { state: "unknown", ready: false });
+        }
+        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
       };
     })()`);
     await page.setViewportSize({ width, height });

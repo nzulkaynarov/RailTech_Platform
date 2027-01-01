@@ -15,6 +15,9 @@ import {
   startFreshSetup,
 } from "../../mocks/setupState";
 import { ERP_RECHECK } from "../../entities/setup/recheck";
+import { mockChecklist } from "../../mocks/setupHandlers";
+import { resetSigningMock } from "../../mocks/signing";
+import { withWizard } from "../../mocks/setupWizard";
 import { overviewWith } from "../../mocks/statusScenarios";
 import i18n from "../../shared/i18n";
 import { hideBanner, resetBannerHidden, startOfTomorrow } from "./hidden";
@@ -30,6 +33,7 @@ function secret(prefix: string): string {
 beforeEach(() => {
   window.localStorage.clear();
   resetSetup();
+  resetSigningMock();
   resetExtraUsers();
   resetEmployees();
   resetRoles();
@@ -218,7 +222,7 @@ describe("Баннер настройки и мастер", () => {
     expect(main).not.toHaveAttribute("aria-busy");
   });
 
-  it("чек-лист завис — через 1200 мс рабочая область всё равно видна, баннер придёт позже (UX-1c, предел ожидания)", async () => {
+  it("чек-лист завис — через 1200 мс рабочая область видна, а поздний баннер не вставляется: он на следующем экране", async () => {
     let answer: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
       answer = resolve;
@@ -230,7 +234,7 @@ describe("Баннер настройки и мастер", () => {
       }),
     );
     signInAs("admin@demo.example");
-    renderApp("/admin/org");
+    const app = renderApp("/admin/org");
     const main = await screen.findByRole("main", { hidden: true });
     expect(main).toHaveStyle({ visibility: "hidden" });
     const started = Date.now();
@@ -244,8 +248,15 @@ describe("Баннер настройки и мастер", () => {
     expect(main).not.toHaveAttribute("aria-busy");
     expect(screen.queryByRole("region", { name: "Настройка Платформы" })).toBeNull();
 
-    // Ответ пришёл позже — баннер показывается (один сдвиг допустим как исключение)
+    // Ответ пришёл позже — на этом экране баннера нет (ни сверху, ни под содержимым)
     answer();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    });
+    expect(screen.queryByRole("region", { name: "Настройка Платформы" })).toBeNull();
+    await act(async () => {
+      await app.router.navigate("/admin/roles");
+    });
     expect(await screen.findByRole("region", { name: "Настройка Платформы" })).toBeVisible();
   });
 
@@ -288,16 +299,19 @@ describe("Баннер настройки и мастер", () => {
       }),
     );
     // службы подтверждены проверкой: «Готово» шага службы — «Работает» из обзора «Сервисов», а не просто сохранённые настройки
+    server.use(http.get("*/admin/integrations", () => HttpResponse.json(overviewWith())));
+    window.localStorage.setItem("rt-pf-mock-signing", "[]");
     server.use(
-      http.get("*/admin/integrations", () => HttpResponse.json(overviewWith())),
-      http.get("*/eds/signing/setup-hint", () =>
-        HttpResponse.json({
-          has_authorities: false,
-          signatory_name: null,
-          signatory_position: null,
-          director: null,
-        }),
-      ),
+      http.get("*/setup/checklist", () => {
+        const body = mockChecklist();
+        // все службы проверка подтвердила: несделанными остаются только права подписи
+        body.wizard.steps = body.wizard.steps.map((step) => ({
+          ...step,
+          ready: step.state === "done",
+        }));
+        body.wizard.done = body.wizard.steps.filter((step) => step.ready).length;
+        return HttpResponse.json(body);
+      }),
     );
     signInAs("admin@demo.example");
     renderApp("/admin/org");
@@ -523,19 +537,21 @@ describe("Баннер настройки и мастер", () => {
   it("ERP подключена, но не ответила: «Проверить снова» вместо тупика", async () => {
     server.use(
       http.get("*/setup/checklist", () =>
-        HttpResponse.json({
-          steps: [
-            { key: "erp", state: "done" },
-            { key: "bot", state: "todo" },
-            { key: "mail", state: "todo" },
-            { key: "models", state: "todo" },
-            { key: "first_employee", state: "todo" },
-          ],
-          done: 1,
-          total: 5,
-          company: null,
-          company_blocker: "erp_unavailable",
-        }),
+        HttpResponse.json(
+          withWizard({
+            steps: [
+              { key: "erp", state: "done" },
+              { key: "bot", state: "todo" },
+              { key: "mail", state: "todo" },
+              { key: "models", state: "todo" },
+              { key: "first_employee", state: "todo" },
+            ],
+            done: 1,
+            total: 5,
+            company: null,
+            company_blocker: "erp_unavailable",
+          }),
+        ),
       ),
     );
     signInAs("admin@demo.example");
@@ -564,19 +580,21 @@ describe("Баннер настройки и мастер", () => {
         ),
       ),
       http.get("*/setup/checklist", () =>
-        HttpResponse.json({
-          steps: [
-            { key: "erp", state: "todo" },
-            { key: "bot", state: "todo" },
-            { key: "mail", state: "todo" },
-            { key: "models", state: "todo" },
-            { key: "first_employee", state: "todo" },
-          ],
-          done: 0,
-          total: 5,
-          company: null,
-          company_blocker: "erp_not_connected",
-        }),
+        HttpResponse.json(
+          withWizard({
+            steps: [
+              { key: "erp", state: "todo" },
+              { key: "bot", state: "todo" },
+              { key: "mail", state: "todo" },
+              { key: "models", state: "todo" },
+              { key: "first_employee", state: "todo" },
+            ],
+            done: 0,
+            total: 5,
+            company: null,
+            company_blocker: "erp_not_connected",
+          }),
+        ),
       ),
     );
     fill("Название компании", "ООО Демо");
@@ -622,19 +640,21 @@ describe("Баннер настройки и мастер", () => {
       ),
       http.get("*/setup/checklist", () => {
         checklistCalls += 1;
-        return HttpResponse.json({
-          steps: [
-            { key: "erp", state: "done" },
-            { key: "bot", state: "todo" },
-            { key: "mail", state: "todo" },
-            { key: "models", state: "todo" },
-            { key: "first_employee", state: "todo" },
-          ],
-          done: 1,
-          total: 5,
-          company: { required: true, can_setup: true },
-          company_blocker: null,
-        });
+        return HttpResponse.json(
+          withWizard({
+            steps: [
+              { key: "erp", state: "done" },
+              { key: "bot", state: "todo" },
+              { key: "mail", state: "todo" },
+              { key: "models", state: "todo" },
+              { key: "first_employee", state: "todo" },
+            ],
+            done: 1,
+            total: 5,
+            company: { required: true, can_setup: true, bank_details_ready: true },
+            company_blocker: null,
+          }),
+        );
       }),
     );
     fill("Название компании", "ООО Демо");
@@ -714,19 +734,21 @@ describe("Баннер настройки и мастер", () => {
       http.get("*/setup/checklist", () => {
         calls += 1;
         const waiting = calls < 4;
-        return HttpResponse.json({
-          steps: [
-            { key: "erp", state: "done" },
-            { key: "bot", state: "todo" },
-            { key: "mail", state: "todo" },
-            { key: "models", state: "todo" },
-            { key: "first_employee", state: "todo" },
-          ],
-          done: 1,
-          total: 5,
-          company: waiting ? null : { required: true, can_setup: true },
-          company_blocker: waiting ? "erp_unavailable" : null,
-        });
+        return HttpResponse.json(
+          withWizard({
+            steps: [
+              { key: "erp", state: "done" },
+              { key: "bot", state: "todo" },
+              { key: "mail", state: "todo" },
+              { key: "models", state: "todo" },
+              { key: "first_employee", state: "todo" },
+            ],
+            done: 1,
+            total: 5,
+            company: waiting ? null : { required: true, can_setup: true, bank_details_ready: true },
+            company_blocker: waiting ? "erp_unavailable" : null,
+          }),
+        );
       }),
     );
     try {
@@ -752,19 +774,21 @@ describe("Баннер настройки и мастер", () => {
     server.use(
       http.get("*/setup/checklist", () => {
         calls += 1;
-        return HttpResponse.json({
-          steps: [
-            { key: "erp", state: "done" },
-            { key: "bot", state: "todo" },
-            { key: "mail", state: "todo" },
-            { key: "models", state: "todo" },
-            { key: "first_employee", state: "todo" },
-          ],
-          done: 1,
-          total: 5,
-          company: null,
-          company_blocker: "erp_unavailable",
-        });
+        return HttpResponse.json(
+          withWizard({
+            steps: [
+              { key: "erp", state: "done" },
+              { key: "bot", state: "todo" },
+              { key: "mail", state: "todo" },
+              { key: "models", state: "todo" },
+              { key: "first_employee", state: "todo" },
+            ],
+            done: 1,
+            total: 5,
+            company: null,
+            company_blocker: "erp_unavailable",
+          }),
+        );
       }),
     );
     try {

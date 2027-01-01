@@ -11,6 +11,7 @@ ERP: `setup/status/` и `setup/company/` токеном администрато
 """
 
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -31,7 +32,6 @@ from app.schemas_setup import (
     CompanyBlocker,
     SetupCabinet,
     SetupCabinetCheck,
-    SetupChecklist,
     SetupCompanyStatus,
     SetupStep,
 )
@@ -230,7 +230,16 @@ def _crm_item_done(checklist: crm.SetupChecklist | None, key: str) -> bool | Non
     return item.done
 
 
-async def build_checklist(call: Call) -> SetupChecklist:
+@dataclass(frozen=True)
+class ChecklistFacts:
+    """Что о шагах сказали CRM и ERP; мастер «кто и что может» собирает `api/setup.py`."""
+
+    steps: list[SetupStep]
+    company: SetupCompanyStatus | None
+    company_blocker: CompanyBlocker | None
+
+
+async def build_checklist(call: Call) -> ChecklistFacts:
     """Свод состояния пяти шагов и шага «своя компания». BFF не оценивает: все пять шагов приносит
     CRM `/setup/checklist` (W13C-F1, Q-W13-A4-2: ключи `bot`, `erp`, `mail`, `models`,
     `first_employee`). Что CRM не отдала — `unknown`; CRM не ответила совсем — 503.
@@ -259,13 +268,7 @@ async def build_checklist(call: Call) -> SetupChecklist:
                 can_setup=status.can_setup,
                 bank_details_ready=status.bank_details_ready,
             )
-    return SetupChecklist(
-        steps=steps,
-        done=sum(1 for s in steps if s.state == "done"),
-        total=len(steps),
-        company=company,
-        company_blocker=blocker,
-    )
+    return ChecklistFacts(steps=steps, company=company, company_blocker=blocker)
 
 
 # --- своя компания (ERP) ------------------------------------------------------------------------

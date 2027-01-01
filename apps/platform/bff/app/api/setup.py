@@ -10,6 +10,7 @@ from typing import Annotated, Any
 import structlog
 from fastapi import APIRouter, Depends, Request, Response, status
 
+from app.api import setup_wizard
 from app.client_ip import UNKNOWN
 from app.clients import crm_setup
 from app.clients.operator_brand import fetch_operator_logo
@@ -154,10 +155,24 @@ async def create_first_admin(
     return build_session(data)
 
 
-@router.get("/setup/checklist", response_model=SetupChecklist, operation_id="getSetupChecklist")
+@router.get(
+    "/setup/checklist",
+    response_model=SetupChecklist,
+    # у человека без должности ключа `position` нет вовсе (схема `RefusalPerson`)
+    response_model_exclude_unset=True,
+    operation_id="getSetupChecklist",
+)
 async def get_setup_checklist(authed: Admin, response: Response) -> SetupChecklist:
     response.headers["Cache-Control"] = "no-store"
-    return await crm_setup.build_checklist(authed.call)
+    facts = await crm_setup.build_checklist(authed.call)
+    return SetupChecklist(
+        steps=facts.steps,
+        done=sum(1 for s in facts.steps if s.state == "done"),
+        total=len(facts.steps),
+        company=facts.company,
+        company_blocker=facts.company_blocker,
+        wizard=await setup_wizard.build_wizard(authed, facts),
+    )
 
 
 @router.post(

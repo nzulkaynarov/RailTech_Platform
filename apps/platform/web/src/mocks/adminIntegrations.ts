@@ -161,7 +161,7 @@ const COMPONENT_SERVICE: Record<string, string> = {
   s3: "s3",
 };
 
-function overview(state: IntegrationsMock): IntegrationsOverview {
+export function overview(state: IntegrationsMock): IntegrationsOverview {
   const services = state.services.map(withState);
   const by = (keys: (key: string) => boolean) => services.filter((s) => keys(s.key));
   const problems = (list: ExternalService[]) =>

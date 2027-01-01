@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, delay, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -10,7 +10,7 @@ import { renderApp, signInAs } from "../../test/renderApp";
 import { server } from "../../test/server";
 import { setViewportWidth } from "../../test/viewport";
 
-/** HOME-SHIFT-1: полосы над «Что ждёт вас» — успели к показу сверху, опоздали под содержимым. */
+/** HOME-SHIFT-1: сообщения над «Что ждёт вас» — успели к показу сверху, опоздали — со следующего перехода. */
 const SIGNAL =
   "Сигнал о новом запросе с сайта не доходит в Telegram тому, кто должен его получить.";
 const NUDGE =
@@ -28,10 +28,13 @@ afterEach(() => {
   endSession();
 });
 
-function strips(wait: number) {
+/** `later` — задержка повторных чтений: кэш теста не держит ответ между экранами. */
+function strips(wait: number, later = wait) {
+  const calls = { signal: 0, settings: 0 };
   server.use(
     http.get("*/admin/telegram/web-lead-signal", async () => {
-      await delay(wait);
+      calls.signal += 1;
+      await delay(calls.signal === 1 ? wait : later);
       return HttpResponse.json({
         web_lead_reaches_nobody: true,
         recipients: 1,
@@ -39,7 +42,8 @@ function strips(wait: number) {
       });
     }),
     http.get("*/me/notification-settings", async () => {
-      await delay(wait);
+      calls.settings += 1;
+      await delay(calls.settings === 1 ? wait : later);
       return HttpResponse.json({ telegram_linked: false, notify_leads: true, notify_system: true });
     }),
   );
@@ -69,12 +73,35 @@ describe("Полосы «Главной» и поздний ответ", () => {
     expect(follows(nudge, title)).toBe(true);
   });
 
-  it("ответы позже предела: экран показан без них, полосы встают под очередью", async () => {
-    strips(SETUP_WAIT_MS + 800);
-    const { title, signal, nudge } = await home();
-    expect(follows(title, signal)).toBe(true);
-    expect(follows(signal, nudge)).toBe(true);
-  }, 15_000);
+  it("ответы позже предела: на показанном экране полос нет, на следующем переходе — над очередью", async () => {
+    strips(SETUP_WAIT_MS + 800, 50);
+    signInAs("all@demo.example");
+    const { router } = renderApp("/dashboard/queue");
+    await screen.findByRole("heading", { level: 2, name: "Что ждёт вас" }, { timeout: 5000 });
+    // сначала экран открывается без них (вне `act`: внутри него React не перерисовывает до конца ожидания)
+    await waitFor(
+      () => {
+        expect(document.querySelector(".pf-queue-page.pf-held")).toBeNull();
+      },
+      { timeout: 5000 },
+    );
+    // ответы уже пришли, а на открытый экран ничего не вставлено — ни сверху, ни под очередью
+    await act(async () => {
+      // дольше задержки ответов: заголовок в jsdom виден сразу, а не после ожидания оболочки
+      await new Promise((resolve) => setTimeout(resolve, SETUP_WAIT_MS + 1600));
+    });
+    expect(screen.queryByText(SIGNAL)).toBeNull();
+    expect(screen.queryByText(NUDGE)).toBeNull();
+    await act(async () => {
+      await router.navigate("/me");
+    });
+    await act(async () => {
+      await router.navigate("/dashboard/queue");
+    });
+    const signal = await screen.findByText(SIGNAL, undefined, { timeout: 5000 });
+    const title = await screen.findByRole("heading", { level: 2, name: "Что ждёт вас" });
+    expect(follows(signal, title)).toBe(true);
+  }, 20_000);
 
   it("первый ответ полный, повторный частичный: плашка о неполных данных стоит над списком", async () => {
     let calls = 0;

@@ -16,21 +16,34 @@ describe("мастер первого запуска: шаги чек-листа
               key: "bot",
               state: "done",
               verdict: "done",
+              can: true,
+              whoCan: null,
               to: "/admin/setup?step=bot&panel=open",
             },
             {
               key: "models",
               state: "unknown",
               verdict: "unknown",
+              can: true,
+              whoCan: null,
               to: "/admin/setup?step=models&panel=open",
             },
             {
               key: "mail",
               state: "todo",
               verdict: "todo",
+              can: false,
+              whoCan: [{ name: "Анна Демова" }],
               to: "/admin/setup?step=mail&panel=open",
             },
-            { key: "signing", state: "todo", verdict: "todo", to: "/admin/signing" },
+            {
+              key: "signing",
+              state: "todo",
+              verdict: "todo",
+              can: true,
+              whoCan: null,
+              to: "/admin/signing",
+            },
           ]}
         />
       </MemoryRouter>,
@@ -43,6 +56,10 @@ describe("мастер первого запуска: шаги чек-листа
     expect(within(models).queryByText("Готово")).toBeNull();
     const bot = items.find((li) => li.getAttribute("data-step") === "bot");
     expect(within(bot as HTMLElement).getByText("Готово")).toBeVisible();
+    // SETUP-BANNER-1: чужой шаг — без кнопки, с теми, кто может
+    const mail = items.find((li) => li.getAttribute("data-step") === "mail") as HTMLElement;
+    expect(within(mail).queryByRole("link")).toBeNull();
+    expect(within(mail).getByTestId("who-can")).toHaveTextContent("Анна Демова");
     // СЦ-3: права подписи — строка с переходом на «Права подписи»
     const signing = items.find((li) => li.getAttribute("data-step") === "signing");
     expect(within(signing as HTMLElement).getByText("Права подписи")).toBeVisible();

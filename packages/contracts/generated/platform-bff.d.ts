@@ -258,6 +258,8 @@ export interface paths {
     /**
      * Чек-лист первого запуска из пяти шагов
      * @description Раздел `admin` — полный (директору — 403: CRM отдаёт чек-лист только с правом записи настроек, а все шаги ведут на экраны администратора). Состояние шагов приносит CRM (`/setup/checklist`: бот, модели ИИ, ERP — коннектор задан, почта — SMTP задан, первый сотрудник — есть кроме администратора активный сотрудник), BFF их только сводит; шаг, которого CRM не назвала, — `unknown`; CRM не ответила — 503. `company` — шаг мастера «своя компания» (ERP `setup/status`); ERP спрашивается только после сопряжения. `null`, если ERP не сопряжена (`company_blocker = erp_not_connected`) или не ответила либо у администратора нет сессии ERP (`erp_unavailable`).
+     *
+     *     SETUP-BANNER-1: `wizard` — шаги так, как их показывает мастер, и единый счёт «готово N из M» для баннера, мастера, окна шага и «Состояния». По каждому шагу сервер говорит, может ли его сделать именно этот сотрудник (`can` — по тому же охраннику, что у операции шага), и называет тех, кто может (`who_can`). `ready` у шагов служб (ERP, бот, почта, модели) — только когда проверка службы отвечает «Работает». `complete = false` — какой-то источник счёта не ответил: `done` тогда занижен, и экран показывает прежнее число или не показывает никакого.
      */
     get: operations["getSetupChecklist"];
     put?: never;
@@ -14241,7 +14243,41 @@ export interface components {
       /** @description Шаг «Реквизиты для счетов» (D26G-6, СЦ-3): у своей компании есть ИНН, юридический адрес и расчётный счёт — без них ERP не выставит счёт (ERP `setup/status` `bank_details_ready`; компании нет — `true`) */
       bank_details_ready: boolean;
     };
+    /**
+     * @description Шаг мастера «Первый запуск» в порядке выполнения; `signing` есть только у того, кто ведёт права подписи
+     * @enum {string}
+     */
+    SetupWizardStepKey:
+      | "admin"
+      | "erp"
+      | "company"
+      | "bank"
+      | "cabinet"
+      | "bot"
+      | "mail"
+      | "models"
+      | "first_employee"
+      | "signing";
+    SetupWizardStep: {
+      key: components["schemas"]["SetupWizardStepKey"];
+      state: components["schemas"]["SetupStepState"];
+      /** @description Шаг входит в «готово»; сохранённый, но не работающий шаг службы — `false` */
+      ready: boolean;
+      /** @description Этот сотрудник может сделать шаг сейчас; `false` — нет права или шаг ждёт другого шага */
+      can: boolean;
+      /** @description Кто может сделать шаг, который сотруднику не сделать из-за права; `null` — не нужно или список не прочитался */
+      who_can: components["schemas"]["RefusalPerson"][] | null;
+    };
+    SetupWizard: {
+      steps: components["schemas"]["SetupWizardStep"][];
+      /** @description Сколько шагов `ready` */
+      done: number;
+      total: number;
+      /** @description Все источники ответили; `false` — `done` нельзя показывать как счёт */
+      complete: boolean;
+    };
     SetupChecklist: {
+      wizard: components["schemas"]["SetupWizard"];
       /** @description Всегда пять шагов в порядке `SetupStepKey` */
       steps: components["schemas"]["SetupStep"][];
       done: number;

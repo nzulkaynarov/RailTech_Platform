@@ -103,7 +103,7 @@
         "tax_label": 1,
         "tax_placeholder": 1,
         "tax_regex": 1,
-        "total": 72,
+        "total": 73,
         "total_amount": 6,
         "total_excl_vat": 2,
         "total_incl_vat": 6,
@@ -122,7 +122,7 @@
         "won_without_amount": 1,
         "zones_total": 2
       },
-      "occurrences": 507,
+      "occurrences": 508,
       "pattern": "(.*_)?(amount|sum|total|price|cost|summa|margin|balance|fee|tax|vat|debt|paid)(_.*)?"
     },
     "comment": {
@@ -469,14 +469,14 @@
         "stage": 21,
         "stage_code": 8,
         "stage_name": 2,
-        "state": 52,
+        "state": 53,
         "status": 229,
         "status_code": 9,
         "status_name": 12,
         "stock_status": 10,
         "to_stage": 1
       },
-      "occurrences": 399,
+      "occurrences": 400,
       "pattern": "(.*_)?(status|state|stage)(_.*)?"
     },
     "unit": {
@@ -524,12 +524,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 138,
     "openapi_files": 6,
-    "openapi_schemas": 2878,
+    "openapi_schemas": 2881,
     "operations": 1861,
     "operations_with_operation_id": 1861,
-    "properties_all_nested": 15961,
+    "properties_all_nested": 15971,
     "properties_all_nested_events": 824,
-    "properties_with_description": 5595,
+    "properties_with_description": 5600,
     "properties_with_extension": 19,
     "properties_with_max_length": 1499,
     "properties_with_pattern": 435
@@ -537,7 +537,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 1012,
+      "lower": 1013,
       "mixed": 10,
       "other": 5
     },
@@ -569,7 +569,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 455,
+        "lower": 456,
         "mixed": 10,
         "other": 1
       }
@@ -577,7 +577,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3842,
+      "lower": 3852,
       "other": 60
     }
   },
@@ -625,7 +625,7 @@
         "allOf": 22,
         "anyOf": 3,
         "boolean": 9,
-        "integer": 56,
+        "integer": 57,
         "number": 18,
         "number/double": 1,
         "oneOf": 4,
@@ -812,9 +812,9 @@
       "openapi": "3.1.0",
       "operations": 681,
       "operations_with_operation_id": 681,
-      "properties_all_nested": 5960,
-      "properties_top_level": 5798,
-      "schemas": 1161
+      "properties_all_nested": 5970,
+      "properties_top_level": 5808,
+      "schemas": 1164
     }
   }
 }

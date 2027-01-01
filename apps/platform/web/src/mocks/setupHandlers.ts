@@ -19,6 +19,7 @@ import { registerUser } from "./fixtures/users";
 import { buildSession, startSession } from "./mockSession";
 import { type SetupMock, readSetup, writeSetup } from "./setupState";
 import { DEMO_COMPANY_NAME } from "./fixtures/kb";
+import { wizardOf } from "./setupWizard";
 
 const STEPS: readonly SetupStepKey[] = ["erp", "bot", "mail", "models", "first_employee"];
 
@@ -63,6 +64,30 @@ function demoProductName(): string {
   } catch {
     return DEMO_COMPANY_NAME;
   }
+}
+
+/** Чек-лист по состоянию мока; тесты меняют из него только нужное. */
+export function mockChecklist(): SetupChecklist {
+  const state = readSetup();
+  const steps = STEPS.map((key) => ({
+    key,
+    state: !state.fresh || state.done[key] ? ("done" as const) : ("todo" as const),
+  }));
+  const body: Omit<SetupChecklist, "wizard"> = {
+    steps,
+    done: steps.filter((s) => s.state === "done").length,
+    total: 5,
+    company: erpNotConnected()
+      ? null
+      : {
+          required: !state.companyCreated,
+          can_setup: !state.companyCreated,
+          // D26G-6: своей компании нет — предупреждать не о чем (как ERP `setup/status`)
+          bank_details_ready: !state.companyCreated || companyBankReady(),
+        },
+    company_blocker: erpNotConnected() ? "erp_not_connected" : null,
+  };
+  return { ...body, wizard: wizardOf(body, cabinetOf(state).url) };
 }
 
 /** Моки `/setup/*` (W13-A4): те же отказы, что у BFF, состояние — в `setupState`. */
@@ -135,30 +160,7 @@ export const setupHandlers = [
     return session ? HttpResponse.json(session) : failure(500, "INTERNAL_ERROR", "Нет сессии");
   }),
 
-  http.get("*/setup/checklist", () => {
-    const denied = guard("full");
-    if (denied) return denied;
-    const state = readSetup();
-    const steps = STEPS.map((key) => ({
-      key,
-      state: !state.fresh || state.done[key] ? ("done" as const) : ("todo" as const),
-    }));
-    const body: SetupChecklist = {
-      steps,
-      done: steps.filter((s) => s.state === "done").length,
-      total: 5,
-      company: erpNotConnected()
-        ? null
-        : {
-            required: !state.companyCreated,
-            can_setup: !state.companyCreated,
-            // D26G-6: своей компании нет — предупреждать не о чем (как ERP `setup/status`)
-            bank_details_ready: !state.companyCreated || companyBankReady(),
-          },
-      company_blocker: erpNotConnected() ? "erp_not_connected" : null,
-    };
-    return HttpResponse.json(body);
-  }),
+  http.get("*/setup/checklist", () => guard("full") ?? HttpResponse.json(mockChecklist())),
 
   // D17G-3: адрес кабинета клиента — из настроек, иначе «с сервера»; проверка: адрес с «unreachable» не открывается
   http.get("*/setup/cabinet", () => {

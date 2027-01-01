@@ -3,7 +3,7 @@ import { Alert, App, Button, Form, Input } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../../shared/api/errors";
-import { STEP_TARGET } from "../../../entities/setup/steps";
+import { STEP_TARGET, type VisibleStep } from "../../../entities/setup/steps";
 import type { SetupChecklist, SetupCompanyIn } from "../../../shared/api/generated/model";
 import {
   createOwnCompany,
@@ -12,6 +12,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { withTimeout } from "../../../shared/api/timeout";
 import { LinkButton } from "../../../shared/ui/LinkButton";
+import { StepRefusal } from "./StepRefusal";
 
 interface Values {
   name: string;
@@ -57,7 +58,10 @@ export function CompanyStep({
   onRetry,
   retrying,
   waiting = false,
+  erp,
 }: {
+  /** Шаг «ERP»: кнопка на него — только тому, кто может его сделать */
+  erp: VisibleStep | undefined;
   company: SetupChecklist["company"];
   blocker: SetupChecklist["company_blocker"];
   onRetry: () => void;
@@ -115,6 +119,8 @@ export function CompanyStep({
   });
 
   if (company === null && blocker === "erp_not_connected") {
+    // Чужой шаг ERP: «сначала подключите» — не ему, остаётся строка о тех, кто может
+    if (erp?.can === false) return <StepRefusal whoCan={erp.whoCan} />;
     return (
       <div className="pf-panel-stack">
         <Alert

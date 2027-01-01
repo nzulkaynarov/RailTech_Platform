@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import type { SigningAuthority } from "../../../shared/api/generated/model";
 import {
+  getGetSetupChecklistQueryKey,
   getGetSigningSetupHintQueryKey,
   getListSigningAuthoritiesQueryKey,
   useGetSigningSetupHint,
@@ -61,6 +62,7 @@ export function SigningPage() {
     void queryClient.invalidateQueries({ queryKey: getListSigningAuthoritiesQueryKey() });
     // Плашка «никто не вправе подписывать» и строка мастера «Права подписи» обновляются сразу (СЦ-3).
     void queryClient.invalidateQueries({ queryKey: getGetSigningSetupHintQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getGetSetupChecklistQueryKey() });
   };
   const director = hint.data?.director ?? null;
   const showHint = hint.data !== undefined && !hint.data.has_authorities;

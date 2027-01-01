@@ -21,10 +21,14 @@ function useSignalState() {
   return { isAdmin, state };
 }
 
-/** Ответ, от которого зависит строка, ещё не пришёл (`useLateOnPath`: куда её ставить). */
-export function useTelegramSignalPending(): boolean {
+/** Для места строки (`useHeldBack`): ответ ещё идёт и показать уже есть что. */
+export function useTelegramSignalState(): { pending: boolean; present: boolean } {
   const { isAdmin, state } = useSignalState();
-  return isAdmin && state.isPending;
+  const data = state.data;
+  return {
+    pending: isAdmin && state.isPending,
+    present: isAdmin && Boolean(data && (data.no_responsible || data.web_lead_reaches_nobody)),
+  };
 }
 
 /**

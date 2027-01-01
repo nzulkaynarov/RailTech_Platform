@@ -14,8 +14,10 @@ import type { SectionConfig } from "../../modules/types";
 import { useImportCounter } from "../../modules/eds/imports/useImportCounter";
 import { SetupBanner } from "../../features/first-run/SetupBanner";
 import { MaintenanceBanner } from "../../features/maintenance/MaintenanceBanner";
-import { useLateSetupBanner, useSetupKnown } from "../../features/first-run/useSetupKnown";
-import { useScreenSettled } from "../../shared/lib/useLateArrival";
+import { WIZARD_PATH } from "../../entities/setup/steps";
+import { useSetupBanner } from "../../features/first-run/useSetupBanner";
+import { NoticeReportContext, NoticeSlotContext, useNoticeGate } from "./noticeSlot";
+import { useHeldBack } from "../../shared/lib/useLateArrival";
 import { GlobalSearch } from "../../features/global-search/GlobalSearch";
 import { HelpDrawer } from "../../features/help/HelpDrawer";
 import { WhatsNewNotice } from "../../features/help/WhatsNewNotice";
@@ -196,9 +198,17 @@ export function AppShell() {
     tabs: visibleTabs,
     tab: effectivePanelTab(forcedPanels.tab, visibleTabs),
   };
-  const setupKnown = useSetupKnown();
-  const setupBannerLate = useLateSetupBanner(setupKnown);
-  const screenSettled = useScreenSettled(setupBannerLate);
+  const setupBanner = useSetupBanner();
+  const setupKnown = setupBanner.known;
+  const setupBannerHeld = useHeldBack(setupKnown, setupBanner.view === null);
+  // На мастере и на индексе Настроек (там свой чек-лист «Первый запуск», SET-IA) баннер не нужен.
+  const setupView =
+    setupBannerHeld ||
+    setupBanner.hidden ||
+    [WIZARD_PATH, SETTINGS_HOME].includes(location.pathname)
+      ? null
+      : setupBanner.view;
+  const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null);
   const { attach: attachPanelSlot, claimed: panelClaimed } = usePanelSlotHost(panels.tab);
   const panelWidthPx = panels.panelWidth === "wide" ? PANEL_WIDE : PANEL_DEFAULT;
   const dockFits = useDockFits(!viewport.mobile && panels.menuOpen, panelWidthPx);
@@ -217,6 +227,7 @@ export function AppShell() {
 
   // Счётчики меню и уведомления открыты разделом «Моя очередь» (как в BFF): без него запросов нет.
   const hasQueue = canSee(me, { resource: "dashboard.queue" });
+  const notices = useNoticeGate(hasQueue);
   const poll = usePollQuery();
   const counters = useGetMenuCounters({ query: { ...poll, enabled: hasQueue } });
   // Поток подсказок BFF (SSE): события шины обновляют колокольчик, бейджи и очередь без ожидания опроса.
@@ -680,8 +691,8 @@ export function AppShell() {
             className="pf-main"
             aria-busy={setupKnown ? undefined : true}
             style={{
-              // Баннер настройки не вставляется над готовым экраном: до ответа чек-листа администратора область скрыта
-              // и держит место, экран под ней уже грузится (UX-1c, S10; `useSetupKnown`).
+              // Баннер настройки не вставляется над готовым экраном: пока о нём ничего не известно, область скрыта
+              // и держит место, экран под ней уже грузится (UX-1c, S10; `useSetupBanner`).
               visibility: setupKnown ? undefined : "hidden",
               overflow: "auto",
               // Полоса прокрутки не съедает ширину при появлении (Windows, 15 px; аудит 2026-10-30, S15). На телефоне
@@ -702,16 +713,20 @@ export function AppShell() {
                 : "16px",
             }}
           >
-            {setupBannerLate ? null : <SetupBanner />}
+            {/* Сообщения экрана — над баннером настройки (`ShellNotice`); пустое место не занимает высоты */}
+            <div ref={setNoticeSlot} className="pf-shell-notices" />
+            {setupView ? <SetupBanner view={setupView} held={notices.pending} /> : null}
             {sectionTabs && tabsSlot ? createPortal(sectionTabs, tabsSlot) : sectionTabs}
-            <PageTabsSlotContext.Provider value={tabsSlotValue}>
-              {/* другая запись по адресу — новый экран (`recordRouteKey`) */}
-              <Fragment key={recordRouteKey(location.pathname, location.search)}>
-                <Outlet />
-              </Fragment>
-            </PageTabsSlotContext.Provider>
-            {/* Чек-лист ответил после показа экрана — баннер под экраном, готовый экран не сдвигается (UX-2b) */}
-            {setupBannerLate && screenSettled ? <SetupBanner /> : null}
+            <NoticeReportContext.Provider value={notices.report}>
+              <NoticeSlotContext.Provider value={noticeSlot}>
+                <PageTabsSlotContext.Provider value={tabsSlotValue}>
+                  {/* другая запись по адресу — новый экран (`recordRouteKey`) */}
+                  <Fragment key={recordRouteKey(location.pathname, location.search)}>
+                    <Outlet />
+                  </Fragment>
+                </PageTabsSlotContext.Provider>
+              </NoticeSlotContext.Provider>
+            </NoticeReportContext.Provider>
           </Layout.Content>
           {!viewport.mobile && hasPanel ? (
             <ContextPanel open={panels.panelOpen} docked={panelDocked} {...panelProps} />

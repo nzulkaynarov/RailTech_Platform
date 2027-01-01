@@ -616,6 +616,10 @@
       },
       "listLabel": "Sozlaş qadamlari",
       "banner": {
+        "titlePlain": "Platformani sozlaş tugallanmagan",
+        "titleShort": "Sozlaş: {{done}} / {{total}}",
+        "titlePlainShort": "Sozlaş",
+        "openShort": "Davom etiş",
         "label": "Platformani sozlaş",
         "title": "Platformani sozlaş: tayyor {{done}} / {{total}}",
         "company": "Kompaniyangiz ERP'da hali yöq.",
@@ -646,7 +650,7 @@
       "bankTitle": "Hisob uçun rekvizitlar",
       "bankDone": "STIR, yuridik manzil va hisob raqam kiritilgan: mijozga hisob çiqariladi.",
       "bankTodo": "STIR, yuridik manzil va hisob raqamsiz mijozga hisob çiqarib bölmaydi. Ularni «Sozlamalar · Rekvizitlar va blank»da kiriting.",
-      "bankWaitCompany": "Avval kompaniyangizni yarating: rekvizitlar uning kartasida kiritiladi.",
+      "bankWaitCompany": "Rekvizitlar kompaniya yaratilgaç, uning kartasida kiritiladi.",
       "bankUnknown": "Hali maʼlumot yöq — rekvizitlar holati server javob bergaç körinadi.",
       "bankOpen": "«Rekvizitlar va blanka»ni oçiş",
       "signing": {

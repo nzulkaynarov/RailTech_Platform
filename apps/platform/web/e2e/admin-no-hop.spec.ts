@@ -60,18 +60,18 @@ test.describe("Настройки без переброса", () => {
       // Баннер: «Скрыть до завтра»
       await spaGoto(page, "/admin/org?view=list");
       const banner = page.getByRole("region", { name: "Настройка Платформы" });
+      // на телефоне — крестик с тем же названием
       await expect(
         banner.getByRole("button", { name: "Скрыть до завтра: баннер настройки" }),
-      ).toHaveText("Скрыть до завтра");
+      ).toHaveText(mobile ? "" : "Скрыть до завтра");
       await expectNoViolations(page, `banner ${String(width)}`);
       await shot(page, "banner");
 
       // Мастер: шаг открывается в боковом окне мастера (пункта меню нет — чек-лист на «Все настройки», SET-IA)
       // «Продолжить настройку» ведёт на сам следующий шаг (СЦ-3); обзор мастера — по его адресу
-      await expect(banner.getByRole("link", { name: "Продолжить настройку" })).toHaveAttribute(
-        "href",
-        /\/admin\/setup\?step=bot/,
-      );
+      await expect(
+        banner.getByRole("link", { name: mobile ? "Продолжить" : "Продолжить настройку" }),
+      ).toHaveAttribute("href", /\/admin\/setup\?step=bot/);
       await spaGoto(page, "/admin/setup");
       await expect(page.getByRole("heading", { level: 1, name: "Первый запуск" })).toBeVisible();
       await expect(page.getByRole("complementary", { name: "Боковое окно" })).toHaveCount(0);

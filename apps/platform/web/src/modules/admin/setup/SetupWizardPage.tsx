@@ -14,6 +14,8 @@ import {
   BANK_DETAILS_PATH,
   STEP_TARGET,
   WIZARD_PATH,
+  type VisibleStep,
+  canDoStep,
   isStepKey,
   staysOnCompany,
   stepAfter,
@@ -25,13 +27,13 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { StatusStrip } from "../../../shared/ui/StatusStrip";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { isReady } from "../../../entities/status/facts";
 import { useGetSetupCabinet, useListEmployees } from "../../../shared/api/generated/platform-bff";
 import { CabinetAddress } from "../integrations/CabinetAddress";
 import { CompanyStep } from "./CompanyStep";
 import { ConnectionsStep } from "./ConnectionsStep";
 import { ErpStep } from "./ErpStep";
 import { StepPanel } from "./StepPanel";
+import { StepRefusal } from "./StepRefusal";
 import { PageFrame } from "../../../shared/ui/PageFrame";
 
 import "../../../features/first-run/first-run.css";
@@ -72,7 +74,7 @@ function CabinetStatus() {
  * Шаг «Банковские реквизиты для счетов» (D26G-6): признак ERP (та же проверка, что «Выставить счёт») — без р/с и МФО первый
  * счёт клиенту не выставить, а менеджер-универсал раздела «Настройки» не видит. Реквизиты вводятся в «Реквизиты и бланк».
  */
-function BankStep({ data }: { data: SetupChecklist }) {
+function BankStep({ data, step }: { data: SetupChecklist; step: VisibleStep | undefined }) {
   const { t } = useTranslation("modules");
   const company = data.company;
   if (company === null || company.required) {
@@ -86,9 +88,13 @@ function BankStep({ data }: { data: SetupChecklist }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12 }}>
       <p style={{ margin: 0 }}>{t("admin.setup.bankTodo")}</p>
-      <LinkButton type="primary" to={BANK_DETAILS_PATH}>
-        {t("admin.setup.bankOpen")}
-      </LinkButton>
+      {step?.can === false ? (
+        <StepRefusal whoCan={step.whoCan} />
+      ) : (
+        <LinkButton type="primary" to={BANK_DETAILS_PATH}>
+          {t("admin.setup.bankOpen")}
+        </LinkButton>
+      )}
     </div>
   );
 }
@@ -152,11 +158,15 @@ function SetupWizard() {
     );
     return real?.name ?? me.name;
   })();
-  const setup = useSetupProgress(editable, { fresh: true });
+  const setup = useSetupProgress({ fresh: true });
   const checklist = setup.checklist;
   const bannerHidden = useBannerHidden(me.id);
   const stepParam = params.get("step");
-  const step = editable && isStepKey(stepParam) ? stepParam : null;
+  // Окно шага — только тому, кто может его сделать (SETUP-BANNER-1): иначе оно открылось бы на «Недоступно»
+  const step =
+    editable && isStepKey(stepParam) && checklist.data && canDoStep(checklist.data, stepParam)
+      ? stepParam
+      : null;
 
   // Форма шага сохранила (мутация в окне завершилась успешно) — перечитать чек-лист: шаг мог стать «Готово». Событие кэша
   // мутаций, а не счётчик `useIsMutating`: быстрый ответ проходит 1 → 0 между двумя отрисовками, и переход терялся.
@@ -255,7 +265,8 @@ function SetupWizard() {
     const otherSteps = setup.steps.filter((s) =>
       ["bot", "mail", "models", "first_employee", "signing"].includes(s.key),
     );
-    const otherDone = otherSteps.filter((s) => isReady(s.verdict)).length;
+    const ready = new Set(data.wizard.steps.filter((s) => s.ready).map((s) => s.key));
+    const otherDone = otherSteps.filter((s) => ready.has(s.key)).length;
     body = (
       <div className="pf-setup-stack">
         <StepCard
@@ -280,7 +291,7 @@ function SetupWizard() {
             )
           }
         >
-          <ErpStep step={erpStep} />
+          <ErpStep step={erpStep} visible={erpVisible} />
         </StepCard>
         <StepCard
           title={t("admin.setup.companyTitle")}
@@ -301,6 +312,7 @@ function SetupWizard() {
           }
         >
           <CompanyStep
+            erp={erpVisible}
             company={data.company}
             blocker={data.company_blocker}
             retrying={checklist.isFetching}
@@ -311,7 +323,7 @@ function SetupWizard() {
           />
         </StepCard>
         <StepCard title={t("admin.setup.bankTitle")} status={<BankStatus data={data} />}>
-          <BankStep data={data} />
+          <BankStep data={data} step={setup.steps.find((s) => s.key === "bank")} />
         </StepCard>
         <StepCard title={t("admin.setup.cabinetTitle")} status={<CabinetStatus />}>
           <CabinetAddress titled={false} />
@@ -319,13 +331,16 @@ function SetupWizard() {
         <StepCard
           title={t("admin.setup.connectionsTitle")}
           status={
-            <span className="pf-hint">
-              {t("admin.setup.progress", { done: otherDone, total: otherSteps.length })}
-            </span>
+            // Источник молчит — число было бы занижено: его тогда нет (SETUP-BANNER-1)
+            data.wizard.complete ? (
+              <span className="pf-hint">
+                {t("admin.setup.progress", { done: otherDone, total: otherSteps.length })}
+              </span>
+            ) : null
           }
         >
           <p className="pf-hint" style={{ margin: "0 0 4px" }}>
-            {otherSteps.every((s) => isReady(s.verdict))
+            {otherSteps.every((s) => ready.has(s.key))
               ? t("admin.setup.allDone")
               : t("admin.setup.connectionsLead")}
           </p>
@@ -346,8 +361,8 @@ function SetupWizard() {
       <PageHeader
         title={title}
         subtitle={
-          data
-            ? t("admin.setup.subtitleCount", { done: setup.done, total: setup.total })
+          setup.count
+            ? t("admin.setup.subtitleCount", { ...setup.count })
             : t("admin.setup.subtitle")
         }
       />
@@ -374,6 +389,8 @@ function SetupWizard() {
           <StepPanel
             key={step}
             step={step}
+            index={data.wizard.steps.findIndex((s) => s.key === step) + 1}
+            total={data.wizard.steps.length}
             state={stepState}
             next={after ? t(`admin.setup.steps.${after.key}.title`) : null}
             onNext={() => {
