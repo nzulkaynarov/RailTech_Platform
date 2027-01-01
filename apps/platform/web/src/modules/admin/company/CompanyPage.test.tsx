@@ -324,9 +324,9 @@ describe("Admin · Компания: доступ и каркас", () => {
       readEmployees().map((e) => (e.id === "u-demo-manager" ? { ...e, role_ids: ["50"] } : e)),
     );
     await openTab("details", "manager@demo.example");
-    expect(
-      await screen.findByText(/доступ к настройкам компании только для чтения/),
-    ).toBeInTheDocument();
+    // Почему заблокировано и кто может изменить — без ссылки на роль читающего
+    const notice = await screen.findByText(/Настройки компании вам открыты только для чтения/);
+    expect(notice).toHaveTextContent(/Изменить их может тот, кому открыто изменение/);
     expect(await screen.findByLabelText("Телефон")).toBeDisabled();
     // Без правок бар сохранения скрыт: кнопки сохранения нет (UX-1b, S6)
     expect(screen.queryByRole("button", { name: "Сохранить реквизиты" })).toBeNull();

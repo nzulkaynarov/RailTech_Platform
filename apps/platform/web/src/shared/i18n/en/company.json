@@ -17,7 +17,7 @@
   "actions": "Actions",
   "required": "Fill in this field",
   "subtitle": "Your company's details, letterhead, numbering and reference lists",
-  "readOnly": "Company settings are open to you for reading only: the fields are locked.",
+  "readOnly": "Company settings are open to you for reading only: the fields are locked. Someone who can edit company settings can change them.",
   "tabsLabel": "Company settings sections",
   "tabs": {
     "details": "Details",
