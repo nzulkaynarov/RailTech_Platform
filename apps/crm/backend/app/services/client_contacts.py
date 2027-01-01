@@ -19,7 +19,6 @@ from app.bus import events as bus_events
 from app.domain.contacts import contact_email, contact_phone, suggested_name
 from app.domain.errors import (
     ConflictError,
-    DomainError,
     ErpRateLimitedError,
     NotFoundError,
     Reason,
@@ -38,7 +37,7 @@ from app.schemas.clients import (
 )
 from app.security import audit
 from app.security.principal import Principal
-from app.services import bounces, contact_person
+from app.services import bounces, contact_master, contact_person
 from app.services.request_contacts import (
     CONTACT_MATCHES_EXISTING,
     lead_identity,
@@ -47,9 +46,6 @@ from app.services.request_contacts import (
 )
 
 logger = structlog.get_logger(__name__)
-
-#: A client card does not wait for ERP longer than this: it shows the CRM copy instead
-ERP_READ_TIMEOUT_S = 3.0
 
 #: A save: wait for its turn, then for ERP. Together less than the 5 s the BFF waits for CRM.
 EDIT_WAIT_S = 1.0
@@ -189,14 +185,9 @@ class ClientContactService:
     async def _erp_links(self, erp_company_id: int) -> dict[int, ErpContactLink]:
         """ERP links of a handed-over company by CRM contact; ERP silent: empty, CRM copy stays."""
         try:
-            async with asyncio.timeout(ERP_READ_TIMEOUT_S):
-                links = await self._erp.company_contacts(erp_company_id)
-        except (DomainError, TimeoutError) as exc:
-            logger.warning(
-                "contacts_shown_from_copy", erp_company_id=erp_company_id, error=type(exc).__name__
-            )
+            return await contact_master.links_of(self._erp, erp_company_id)
+        except contact_master.ErpSilentError:
             return {}
-        return {link.crm_contact_id: link for link in links or [] if link.crm_contact_id}
 
     async def create(
         self, who: Principal, client_id: int, body: ContactIn | ContactCreateIn

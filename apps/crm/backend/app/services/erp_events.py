@@ -278,6 +278,8 @@ class ErpEventsService:
                     cabinet_url,
                 )
                 item["track"] = "request_accepted"
+                # Кому сказать, если письмо ждёт ERP (`bus/notices`).
+                item["staff_user_id"] = _staff_target(deal, client, lead)
                 item["email"] = {"subject": mail.subject, "body": mail.body, "lang": language}
             notices.append(item)
         if env.event == "request.created" and plain(env.payload.source) == "cabinet":

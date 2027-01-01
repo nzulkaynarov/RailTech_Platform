@@ -25,8 +25,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.bus.erp_event import ErpEvent
 from app.config import Settings
 from app.domain import client_texts
+from app.integrations.erp_contacts import ErpContactsReader
 from app.models.clients import Client, ClientContact
 from app.models.leads import Lead
+from app.services.contact_master import contact_name
 from app.services.erp_acceptance_code import contact_telegram
 from app.services.portal_invites import PortalInviteService
 from app.services.settings import SettingsService
@@ -45,12 +47,15 @@ class InviteDelivery:
         bot_provider: Callable[[], Awaitable[Bot | None]],
         config: Settings,
         invites: PortalInviteService,
+        *,
+        contacts: ErpContactsReader,
     ) -> None:
         self._sessions = sessions
         self._settings_service = settings_service
         self._bot_provider = bot_provider
         self._config = config
         self._invites = invites
+        self._contacts = contacts
 
     async def deliver(self, event_id: str, event: ErpEvent) -> str:
         """Отправить приглашение; исход — `processed` или `failed`. Исключения не пробрасываются."""
@@ -88,7 +93,7 @@ class InviteDelivery:
             lead = await session.scalar(
                 select(Lead).where(Lead.client_id == client.id).order_by(Lead.id.desc()).limit(1)
             )
-            name = contact.full_name
+            company_id, copy = client.erp_company_id, contact.full_name
             language = lead.language if lead is not None else str(event.payload.language or "ru")
         if tg_user_id is None:
             return "no_telegram"
@@ -101,6 +106,7 @@ class InviteDelivery:
         if self._config.telegram_dry_run:
             logger.info("erp_invite_dry_run", client_id=client_id)
             return None
+        name = await contact_name(self._contacts, company_id, contact_id, copy)
         url = cfg.company.cabinet_url
         label = client_texts.open_cabinet_label(language)
         # Mini App открывается только по https; на стенде с http — обычная ссылка.
