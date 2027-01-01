@@ -144,7 +144,8 @@ _DATE = r"\d{1,2}([./-])\d{1,2}\1\d{2,4}|\d{4}-\d{2}-\d{2}"
 _LOT = (
     r"\b(?:тысяч\w*|тыс\b|сотн\w*|дюжин\w*|десят(?:ок|ка)\b|сто\s+шт|упаковк\w*|упак\b|уп\b|пачк\w*|коробк\w*"
     r"|thousands?\b|hundreds?\b|dozens?\b|packs?\b|box(?:es)?\b|cartons?\b|ming\b"
-    r"|млн\b|миллион\w*|млрд\b|mln\b|millions?\b|mio\b)"
+    r"|млн\b|миллион\w*|млрд\b|mln\b|millions?\b|mio\b"
+    r"|ящик\w*|рулон\w*|cases?\b|rolls?\b|crates?\b|quti\b|per\s+(?:ten|gross)\b|(?:yuz|o['’ʻ]n)\s+dona)"
     r"|(?<![^\W\d_])k(?![^\W\d_])|['’ʼ]000\b"
 )
 _NUMBER = r"\d{1,3}(?:[\s.,'’]\d{3})+(?!\d)|\d+(?:[.,]\d+)?"
@@ -160,6 +161,8 @@ _BESIDE_UNIT = frozenset(
     "price цена стоимость narx narxi rate usd eur rub uzs cny gbp inr руб сум sum so'm "
     "ндс vat gst tax qqs с без o qqssiz bilan siz uchun вкл".split()
 )
+#: Kinds of price, not units: "sotish narxi", "ulgurji narxi", "Price per list". Such a header stays a guess.
+_PRICE_KINDS = frozenset("sotish ulgurji chakana diler dilerlik list".split())
 #: A VAT rate and a year are numbers that do not count units.
 _VAT_RATE = r"\d+(?:[.,]\d+)?\s*%|(?:ндс|vat|qqs|gst|tax)\W{0,3}\d+(?:[.,]\d+)?"
 _YEAR = r"(?<![\d.,x×*/+\-–])(?<![x×*]\s)20[2-9]\d(?![\d.,+\-–])"
@@ -184,7 +187,7 @@ def _plain_word(token: str) -> str:
 
 def _unknown_unit(text: str, known_codes=()) -> str | None:
     """The word after "за", "per", "/" — or before "narxi", "uchun" — that is not a single unit."""
-    allowed = UNIT_WORDS | _BESIDE_UNIT
+    allowed = UNIT_WORDS | _BESIDE_UNIT | _PRICE_KINDS
     candidates = re.findall(
         r"(?:\bper\b|\bза\b|(?<!\d)/)\s*(?:(?:1|one|один|одну)(?![\d.,])\s*)?([^\s,;()/\d][^\s,;()/]*)", text
     )
@@ -199,10 +202,10 @@ def _unknown_unit(text: str, known_codes=()) -> str | None:
 
 
 def price_per_quantity(header: str) -> str | None:
-    """What a price is given for, when it is not one unit: "Price per 1,000 pcs" → "1000", "Price (100)" → "100",
-    "цена за упаковку" → "упаковку", "Price per case" → "case". A date or a year is not a quantity.
+    """What a price is given for, when it is a quantity: "Price per 1,000 pcs" → "1000", "Price (100)" → "100",
+    "цена за упаковку" → "упаковк…", "Price per case" → "case". A date or a year is not a quantity.
     """
-    text = unicodedata.normalize("NFKC", strip_dates(header)).lower()
+    text = _header_text(header)
     bare = rf"(?<![\d.,])({_NUMBER})"
     for pattern in (
         rf"(?:\bper(?![^\W\d])|(?<!\d)/|\bза\b|\bfor\b)\s*({_NUMBER})",
@@ -218,7 +221,16 @@ def price_per_quantity(header: str) -> str | None:
             if value >= 10 if pattern == bare else value != 1:
                 return number
     lot = re.search(_LOT, text)
-    return lot.group(0).strip() if lot else _unknown_unit(text)
+    return lot.group(0).strip() if lot else None
+
+
+def _header_text(header: str) -> str:
+    return unicodedata.normalize("NFKC", strip_dates(header)).lower()
+
+
+def unknown_price_unit(header: str) -> str | None:
+    """A word standing where the unit of the price is expected that is neither a unit nor a known quantity."""
+    return None if price_per_quantity(header) else _unknown_unit(_header_text(header))
 
 
 def header_currencies(header: str, known_codes=()) -> set:

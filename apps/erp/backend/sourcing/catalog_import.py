@@ -51,7 +51,15 @@ from .price_columns import COLUMN_ALIASES  # noqa: F401 — the aliases are part
 from .price_columns import resolve_columns as _resolve_columns
 from .price_headers import OTHER, PRICE_FROM, classify, price_choice
 from .price_names import DOMAIN_NAMES
-from .price_values import STOCK_WORDS, header_currencies, lead_text, parse_price, parse_quantity, price_per_quantity
+from .price_values import (
+    STOCK_WORDS,
+    header_currencies,
+    lead_text,
+    parse_price,
+    parse_quantity,
+    price_per_quantity,
+    unknown_price_unit,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -228,6 +236,8 @@ class _Ctx:
     price_doubt: list = field(default_factory=list)
     #: The price column, as written, when its header is not fully understood: each priced row asks to check it.
     price_guess: str = ""
+    #: The price column, as written, when a word in it is not understood: no price is read, each row quotes it.
+    price_unknown: str = ""
     #: Cards of a partner upload whose category word was not recognised: an employee sets it, the report does not ask.
     category_left_to_us: set = field(default_factory=set)
 
@@ -650,6 +660,9 @@ def _row_commercials(ctx: _Ctx, row, columns: dict):
     per = price_per_quantity(columns["price"])
     if per and raw_price is not None:
         raise ValueError(f"PRICE_PER_QUANTITY:{per}")
+    if ctx.price_unknown and raw_price is not None:
+        warnings.append(f"PRICE_COLUMN_UNCLEAR:{ctx.price_unknown}")
+        raw_price = None
     price, written = parse_price(raw_price, ctx.currency)
     if price is not None and columns["price"]:
         named = header_currencies(columns["price"], ctx.currency)
@@ -856,7 +869,7 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
             outcome["warnings"].append(f"PRICE_COLUMN_GUESSED:{guess}")
         if ctx.price_doubt:
             outcome["warnings"].append(f"PRICE_COLUMN_UNCLEAR:{', '.join(ctx.price_doubt)}")
-        elif ctx.row_notes and ctx.supplier and columns["price"] and outcome["offer"] is None:
+        elif ctx.row_notes and ctx.supplier and columns["price"] and outcome["offer"] is None and not ctx.price_unknown:
             outcome["warnings"].append("NO_PRICE")  # в файле есть цены, а у этой строки нет: карточка будет без цены
         for message in outcome["warnings"]:
             result.add_warning(row_number, message)
@@ -1013,6 +1026,7 @@ def run_catalog_import_frame(
         applied=applied,
         row_notes=row_notes,
         price_doubt=[headers[column] for column in price_choice(own)[1]],
+        price_unknown=headers[columns["price"]] if columns["price"] and unknown_price_unit(columns["price"]) else "",
         price_guess=headers[columns["price"]] if classify(own).get(columns["price"]) == OTHER else "",
         owner=Company.objects.filter(id=owner_company_id).first() if owner_company_id else supplier,
         valid_from=_as_date(valid_from),

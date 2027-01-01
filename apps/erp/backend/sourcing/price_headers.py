@@ -14,7 +14,14 @@ gets one class:
 import re
 import unicodedata
 
-from .price_values import UNIT_WORDS, header_currencies, price_per_quantity, strip_dates, strip_other_numbers
+from .price_values import (
+    UNIT_WORDS,
+    header_currencies,
+    price_per_quantity,
+    strip_dates,
+    strip_other_numbers,
+    unknown_price_unit,
+)
 
 UNIT, NOT_UNIT, QUANTITY, OTHER, ATTRIBUTE = "unit", "not_unit", "quantity", "other", "attribute"
 
@@ -100,7 +107,7 @@ def _class_of(text: str, rate_counts: bool) -> str | None:
         return NOT_UNIT
     if re.search(_VAT, text) and not re.search(_VAT_PHRASE, text):
         return NOT_UNIT
-    if price_per_quantity(text):
+    if price_per_quantity(text) or unknown_price_unit(text):
         return QUANTITY
     if re.search(_LOOSE_PRICE_WORD, text):
         return OTHER

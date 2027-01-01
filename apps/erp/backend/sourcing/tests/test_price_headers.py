@@ -8,6 +8,7 @@ import pytest
 from sourcing.catalog_import import run_catalog_import
 from sourcing.price_columns import resolve_columns
 from sourcing.price_headers import NOT_UNIT, OTHER, QUANTITY, UNIT, classify, price_choice
+from sourcing.price_rows import template_row
 from sourcing.tests.test_catalog_import_intl import _xlsx, seller, world  # noqa: F401
 
 CLASSES = {
@@ -142,6 +143,11 @@ CLASSES = {
         "Прайс, руб.",
         "Price code",
         "Price 5",
+        "Sotish narxi",
+        "Ulgurji narxi",
+        "Chakana narxi",
+        "Diler narxi",
+        "Price per list",
     ],
 }
 
@@ -196,6 +202,8 @@ FILES = [
     (["Цена оптовая", "Цена розничная"], None),
     (["Price code"], "Price code"),
     (["Расценка", "Total stock"], "Расценка"),
+    (["Sotish narxi"], "Sotish narxi"),
+    (["Sotish narxi", "Ulgurji narxi"], None),
 ]
 
 
@@ -307,3 +315,26 @@ def test_total_stock_goes_to_stock_not_to_the_price(world, seller):  # noqa: F81
 
     offer = SupplierOffer.objects.get()
     assert (offer.base_price, offer.stock_status.code) == (Decimal("950"), "IN_STOCK"), result
+
+
+def test_a_kind_of_price_is_written_with_the_remark(world, seller):  # noqa: F811
+    result = run_catalog_import(_xlsx([["Вентиль", 950]], ["Наименование", "Sotish narxi"]), seller.id)
+
+    assert _offers() == [Decimal("950")]
+    assert result["warnings"] == [{"row": 2, "message": "PRICE_COLUMN_GUESSED:Sotish narxi"}]
+
+
+def test_an_unknown_word_is_not_called_a_quantity(world, seller):  # noqa: F811
+    result = run_catalog_import(
+        _xlsx([["Вентиль", 950]], ["Наименование", "Narx, foo dona uchun narxi"]), seller.id, row_notes=True
+    )
+
+    assert _offers() == [] and result["skipped"] == 0, result
+    assert result["warnings"] == [{"row": 2, "message": "PRICE_COLUMN_UNCLEAR:Narx, foo dona uchun narxi"}]
+
+
+def test_the_window_keeps_the_column_it_does_not_understand():
+    assert template_row({"Наименование": "Вентиль", "Foo narxi": 950}) == {
+        "Наименование": "Вентиль",
+        "Foo narxi": 950,
+    }

@@ -9,7 +9,7 @@ from functools import lru_cache
 
 from .price_columns import FIELDS, TEMPLATE_HEADERS, may_name_the_goods, numbers_only, resolve_columns
 from .price_headers import OTHER, PRICE_FROM, classify, price_choice
-from .price_values import header_currencies, lead_text, price_per_quantity, split_currency
+from .price_values import header_currencies, lead_text, price_per_quantity, split_currency, unknown_price_unit
 
 _HEADERS = dict(zip(FIELDS, TEMPLATE_HEADERS["ru"]))
 
@@ -30,11 +30,14 @@ def _plan(columns: tuple, numeric: frozenset) -> tuple:
     depends on the headers alone is worked out here: also whether the price column is a guess, its currencies and
     what its price is given for."""
     resolved = resolve_columns(list(columns), lambda column: ["1"] if column in numeric else ["x"])
+    doubt = set(price_choice(columns)[1])  # stay in the row, so that the write names them again
+    price = resolved.get("price")
+    if price and unknown_price_unit(price):  # not read: the file's column stays, the person types the price
+        doubt.add(price)
+        price = resolved["price"] = None
     used = {column: field for field, column in resolved.items() if column}
     beside = [header.lower() for header in _HEADERS.values()]
-    doubt = set(price_choice(columns)[1])  # stay in the row, so that the write names them again
     kept = [c for c in columns if c not in used and (c in doubt or not (_taken(c) or _taken(c, beside)))]
-    price = resolved.get("price")
     about_price = (
         (classify(columns).get(price) == OTHER, header_currencies(price), price_per_quantity(price))
         if price
