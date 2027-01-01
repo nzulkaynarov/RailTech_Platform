@@ -8,6 +8,7 @@ import { buildMe, endSession, readSession } from "../../../mocks/mockSession";
 import { resetTicketsMock } from "../../../mocks/ticketsStore";
 import i18n from "../../../shared/i18n";
 import { renderApp, signInAs } from "../../../test/renderApp";
+import { mockChecklist } from "../../../mocks/setupHandlers";
 import { server } from "../../../test/server";
 import { setViewportWidth } from "../../../test/viewport";
 
@@ -53,15 +54,20 @@ describe("Настройки · «Состояние» (ЕВ-2а, доска 37)
     "ПОДПИСЬ-1: реестр подписи не прочитан (%i) — «Права подписи» остаётся в «Готовности» со словом «Не удалось проверить»",
     async (status) => {
       server.use(
-        http.get("*/eds/signing/setup-hint", () =>
-          HttpResponse.json(
-            { code: "UNAVAILABLE", message: "нет ответа", source: "eds" },
-            { status },
-          ),
-        ),
+        http.get("*/setup/checklist", () => {
+          const body = mockChecklist();
+          // так отвечает BFF, не прочитав реестр: шаг «неизвестен», а счёт при молчащем EDS неполный
+          body.wizard.steps = body.wizard.steps.map((step) =>
+            step.key === "signing" ? { ...step, state: "unknown", ready: false } : step,
+          );
+          body.wizard.complete = status === 403;
+          return HttpResponse.json(body);
+        }),
       );
       await openState("admin@demo.example");
-      const readiness = await screen.findByRole("region", { name: /^Готовность · \d+ из \d+$/ });
+      const readiness = await screen.findByRole("region", {
+        name: status === 403 ? /^Готовность · \d+ из \d+$/ : /^Готовность$/,
+      });
       const row = await within(readiness).findByText("Права подписи");
       expect(row.closest("li")).toHaveTextContent("Не удалось проверить");
     },

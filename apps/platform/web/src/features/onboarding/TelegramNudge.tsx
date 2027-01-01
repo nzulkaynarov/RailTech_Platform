@@ -15,10 +15,16 @@ function useNudgeState() {
   return { receives, settings };
 }
 
-/** Ответ, от которого зависит строка, ещё не пришёл (`useLateOnPath`: куда её ставить). */
-export function useTelegramNudgePending(): boolean {
+/** Для места строки (`useHeldBack`): ответ ещё идёт и показать уже есть что. */
+export function useTelegramNudgeState(): { pending: boolean; present: boolean } {
   const { receives, settings } = useNudgeState();
-  return receives && settings.isPending;
+  const data = settings.data;
+  return {
+    pending: receives && settings.isPending,
+    present:
+      receives &&
+      Boolean(data?.notify_leads && !(data.telegram_linked && !data.delivery_failed_at)),
+  };
 }
 
 /**

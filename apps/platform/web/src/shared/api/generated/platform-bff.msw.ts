@@ -100,6 +100,7 @@ import {
   SetupCompanyBlocker,
   SetupStepKey,
   SetupStepState,
+  SetupWizardStepKey,
   SignatureSet,
   SigningAuthorityStatus,
   SigningBasis,
@@ -885,6 +886,32 @@ export const getGetSetupChecklistResponseSetupCompanyStatusMock = (
 export const getGetSetupChecklistResponseMock = (
   overrideResponse: Partial<Extract<SetupChecklist, object>> = {},
 ): SetupChecklist => ({
+  wizard: {
+    steps: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        key: faker.helpers.arrayElement(Object.values(SetupWizardStepKey)),
+        state: faker.helpers.arrayElement(Object.values(SetupStepState)),
+        ready: faker.datatype.boolean(),
+        can: faker.datatype.boolean(),
+        who_can: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+            () => ({
+              name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              position: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            }),
+          ),
+          null,
+        ]),
+      }),
+    ),
+    done: faker.number.int({ min: 0 }),
+    total: faker.number.int({ min: 1 }),
+    complete: faker.datatype.boolean(),
+  },
   steps: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     key: faker.helpers.arrayElement(Object.values(SetupStepKey)),
     state: faker.helpers.arrayElement(Object.values(SetupStepState)),

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { canSee } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
-import { FxRateLine, useFxRatePending } from "../../features/fx/FxRateLine";
+import { FxRateLine, useFxRateState } from "../../features/fx/FxRateLine";
 import {
   useGetProfile,
   useGetQueue,
@@ -17,12 +17,12 @@ import { todayLabel } from "../../shared/lib/format";
 import { useDocumentTitle } from "../../shared/lib/useDocumentTitle";
 import { useFormat } from "../../shared/lib/useFormat";
 import { CounterCard, CounterGrid, CounterGridSkeleton } from "../../shared/ui/CounterCard";
-import { TelegramNudge, useTelegramNudgePending } from "../../features/onboarding/TelegramNudge";
+import { TelegramNudge, useTelegramNudgeState } from "../../features/onboarding/TelegramNudge";
 import {
   TelegramSignalLine,
-  useTelegramSignalPending,
+  useTelegramSignalState,
 } from "../../features/onboarding/TelegramSignalLine";
-import { useKnownWithin, useLateOnPath, useScreenSettled } from "../../shared/lib/useLateArrival";
+import { useHeldBack, useKnownWithin } from "../../shared/lib/useLateArrival";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { LinkButton } from "../../shared/ui/LinkButton";
 import { PageHeader } from "../../shared/ui/PageHeader";
@@ -30,6 +30,7 @@ import { SigningDecision } from "../eds/approvals/SigningDecision";
 
 import "../eds/decision/decision.css";
 import { bannerKind } from "../../shared/ui/bannerKind";
+import { ShellNotice } from "../../app/shell/noticeSlot";
 import { SourceBanner } from "../../shared/ui/SourceBanner";
 import { matchSection } from "../registry";
 import { isUrgent, pluralForm, queueEmptyKinds } from "./queue";
@@ -163,24 +164,28 @@ export function QueuePage() {
     void cards.refetch();
   };
 
-  // Полосы над содержимым (HOME-SHIFT-1): экран ждёт их ответы не дольше предела; опоздавшая встаёт под содержимым.
+  // Сообщения над содержимым (HOME-SHIFT-1, SETUP-BANNER-1): экран ждёт их ответы не дольше предела; не успевшее
+  // появится со следующего перехода. Место одно — `ShellNotice`, выше баннера настройки и заголовка.
   // Плашка «часть данных не загрузилась» — всегда сверху: неполный список нельзя выдать за полный, это важнее сдвига.
-  const fxPending = useFxRatePending();
-  const signalPending = useTelegramSignalPending();
-  const nudgePending = useTelegramNudgePending();
-  const pageKnown = useKnownWithin(fxPending || signalPending || nudgePending || profile.isPending);
-  const fxLate = useLateOnPath(pageKnown, fxPending);
-  const signalLate = useLateOnPath(pageKnown, signalPending);
-  const nudgeLate = useLateOnPath(pageKnown, nudgePending);
-  const coveringLate = useLateOnPath(pageKnown, profile.isPending);
-  const settled = useScreenSettled(fxLate || signalLate || nudgeLate || coveringLate);
-  const strips = (late: boolean) => (
-    <>
-      {fxLate === late ? <FxRateLine /> : null}
-      {signalLate === late ? <TelegramSignalLine /> : null}
-      {nudgeLate === late ? <TelegramNudge /> : null}
-      {coveringLate === late
-        ? covering.map((person) => (
+  const fx = useFxRateState();
+  const signal = useTelegramSignalState();
+  const nudge = useTelegramNudgeState();
+  const pageKnown = useKnownWithin(
+    fx.pending || signal.pending || nudge.pending || profile.isPending,
+  );
+  const fxHeld = useHeldBack(pageKnown, !fx.present);
+  const signalHeld = useHeldBack(pageKnown, !signal.present);
+  const nudgeHeld = useHeldBack(pageKnown, !nudge.present);
+  const coveringHeld = useHeldBack(pageKnown, covering.length === 0);
+  // Сначала предупреждения (что-то сломано или сигнал никто не получит), затем подсказки
+  const strips = pageKnown ? (
+    <ShellNotice>
+      {signalHeld ? null : <TelegramSignalLine />}
+      {fxHeld ? null : <FxRateLine />}
+      {nudgeHeld ? null : <TelegramNudge />}
+      {coveringHeld
+        ? null
+        : covering.map((person) => (
             <Alert
               key={person.user_id}
               type="info"
@@ -190,10 +195,9 @@ export function QueuePage() {
                 date: format.date(person.date_to, "short"),
               })}
             />
-          ))
-        : null}
-    </>
-  );
+          ))}
+    </ShellNotice>
+  ) : null;
 
   let list;
   if (queue.isPending) {
@@ -303,7 +307,7 @@ export function QueuePage() {
     >
       <PageHeader title={title} subtitle={subtitle} />
       <SourceBanner sources={sources} onRetry={retry} messages={partialMessages} />
-      {strips(false)}
+      {strips}
       {cards.isPending && cardsCount > 0 ? (
         <CounterGridSkeleton count={cardsCount} />
       ) : cards.data && cards.data.cards.length > 0 ? (
@@ -339,7 +343,6 @@ export function QueuePage() {
       ) : null}
       {list}
       {!queue.isPending ? <WaitingBlock /> : null}
-      {settled ? strips(true) : null}
       {/* Подпись и виза документа ERP (SIGN-4): строка очереди ведёт сюда, решение — в окне */}
       <SigningDecision id={focusSigning} onClose={closeSigning} />
     </div>

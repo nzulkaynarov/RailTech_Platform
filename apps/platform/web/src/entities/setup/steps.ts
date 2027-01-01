@@ -2,10 +2,12 @@ import type {
   SetupChecklist,
   SetupStep,
   SetupStepKey,
+  SetupWizardStep,
+  SetupWizardStepKey,
   StatusFact,
   IntegrationCardKey,
 } from "../../shared/api/generated/model";
-import { STEP_CARD, type StepVerdict, UNKNOWN_FACT, isReady, stepVerdict } from "../status/facts";
+import { STEP_CARD, type StepVerdict, UNKNOWN_FACT, stepVerdict } from "../status/facts";
 
 export const WIZARD_PATH = "/admin/setup";
 
@@ -39,9 +41,19 @@ export const STEP_HOME: Record<SetupStepKey, string> = {
   first_employee: "/admin/org",
 };
 
-/** Следующий несделанный шаг после `current` (по кругу не идём: раньше стоящие несделанные — тоже предлагаются). */
+/** Может ли этот сотрудник сделать шаг (SETUP-BANNER-1): отвечает сервер по охраннику операции шага. */
+export function canDoStep(checklist: SetupChecklist, key: VisibleKey): boolean {
+  return checklist.wizard.steps.find((step) => step.key === key)?.can === true;
+}
+
+/**
+ * Следующий несделанный шаг после `current`, который сотрудник может сделать (по кругу не идём: раньше стоящие
+ * несделанные — тоже предлагаются).
+ */
 export function stepAfter(checklist: SetupChecklist, current: SetupStepKey): SetupStep | undefined {
-  const todo = checklist.steps.filter((step) => step.state === "todo" && step.key !== current);
+  const todo = checklist.steps.filter(
+    (step) => step.state === "todo" && step.key !== current && canDoStep(checklist, step.key),
+  );
   const index = STEP_ORDER.indexOf(current);
   return (
     todo.find((step) => STEP_ORDER.indexOf(step.key) > index) ??
@@ -93,113 +105,66 @@ export function staysOnCompany(checklist: SetupChecklist): boolean {
 }
 
 /**
- * Шаги, которые мастер показывает (СЦ-3): счётчик «готово N из M», «Дальше: …» и «Шаг N из M» считаются по этому же
- * списку, а не по пяти ключам чек-листа BFF — иначе «готово 3 из 5» при пяти «Готово» на экране и «Дальше» к шагу ниже.
+ * Шаги, которые мастер показывает (СЦ-3): их список, состояние, «готово» и право сотрудника приносит сервер
+ * (`wizard` чек-листа, SETUP-BANNER-1); здесь добавляются только слово проверки службы и адрес шага.
  */
-export type VisibleKey =
-  | "admin"
-  | "erp"
-  | "company"
-  | "bank"
-  | "cabinet"
-  | "bot"
-  | "mail"
-  | "models"
-  | "first_employee"
-  | "signing";
-
-export const VISIBLE_ORDER: readonly VisibleKey[] = [
-  "admin",
-  "erp",
-  "company",
-  "bank",
-  "cabinet",
-  "bot",
-  "mail",
-  "models",
-  "first_employee",
-  "signing",
-];
+export type VisibleKey = SetupWizardStepKey;
 
 export interface VisibleStep {
   key: VisibleKey;
   state: SetupStep["state"];
-  /** Слово шага: сделан, работает (по проверке службы) или слово проверки — один ответ для мастера, «Состояния» и баннера */
+  /** Слово шага: сделан, работает (по проверке службы) или слово проверки — один ответ для мастера и «Состояния» */
   verdict: StepVerdict;
   /** Проверка службы, на которой держится `verdict` (шаги бота, почты, ERP и моделей); у остальных шагов — `undefined` */
   fact?: StatusFact;
   /** Куда ведёт «Дальше» и строка шага: сам шаг, а не начало мастера */
   to: string;
+  /** Этот сотрудник может сделать шаг; нет — кнопки и ссылки на него нет */
+  can: boolean;
+  whoCan: SetupWizardStep["who_can"];
 }
 
 export const SIGNING_PATH = "/admin/signing";
 
-/**
- * Состояние каждого видимого шага. `cabinetUrl` — `undefined`, пока адрес кабинета не загружен; `signing` — `undefined`,
- * если у сотрудника нет права выдавать полномочия подписи или ответ ещё не пришёл: строки «Права подписи» тогда нет;
- * `"unknown"` — право есть, а проверить реестр не удалось (ошибка, отказ EDS): строка остаётся со словом «Не удалось
- * проверить», шаг не пропадает молча.
- */
+/** Адрес шага: шаги служб и первого сотрудника открываются окном мастера, реквизиты и подписи — на своих экранах. */
+export function stepPath(key: VisibleKey): string {
+  switch (key) {
+    case "bank":
+      return BANK_DETAILS_PATH;
+    case "signing":
+      return SIGNING_PATH;
+    case "admin":
+    case "company":
+    case "cabinet":
+      return WIZARD_PATH;
+    default:
+      return STEP_TARGET[key];
+  }
+}
+
 export function visibleSteps(
   c: SetupChecklist,
-  extra: {
-    cabinetUrl?: string | null;
-    signing?: boolean | "unknown";
-    /** Проверки служб из обзора «Сервисов» по карточкам: без них шаг службы не «Работает», а «Не удалось проверить» */
-    facts?: Partial<Record<IntegrationCardKey, StatusFact>>;
-  },
+  /** Проверки служб из обзора «Сервисов» по карточкам: без них шаг службы не «Работает», а «Не удалось проверить» */
+  facts: Partial<Record<IntegrationCardKey, StatusFact>> = {},
 ): VisibleStep[] {
-  const step = (key: VisibleKey, state: SetupStep["state"], to: string): VisibleStep => {
+  return c.wizard.steps.map(({ key, state, can, who_can }) => {
     const card = (STEP_CARD as Partial<Record<VisibleKey, IntegrationCardKey>>)[key];
-    const fact = card ? (extra.facts?.[card] ?? UNKNOWN_FACT) : undefined;
+    const fact = card ? (facts[card] ?? UNKNOWN_FACT) : undefined;
     return {
       key,
       state,
-      to,
+      to: stepPath(key),
+      can,
+      whoCan: who_can,
       verdict: stepVerdict(state, fact, card !== undefined),
       ...(fact ? { fact } : {}),
     };
-  };
-  const fromChecklist = (key: SetupStepKey): VisibleStep =>
-    step(key, c.steps.find((s) => s.key === key)?.state ?? "unknown", STEP_TARGET[key]);
-  const company: VisibleStep["state"] =
-    c.company === null ? "unknown" : c.company.required ? "todo" : "done";
-  const bank: VisibleStep["state"] =
-    c.company === null
-      ? "unknown"
-      : c.company.required || !c.company.bank_details_ready
-        ? "todo"
-        : "done";
-  const cabinet: VisibleStep["state"] =
-    extra.cabinetUrl === undefined ? "unknown" : extra.cabinetUrl ? "done" : "todo";
-  const steps: VisibleStep[] = [
-    step("admin", "done", WIZARD_PATH),
-    fromChecklist("erp"),
-    step("company", company, WIZARD_PATH),
-    step("bank", bank, BANK_DETAILS_PATH),
-    step("cabinet", cabinet, WIZARD_PATH),
-    fromChecklist("bot"),
-    fromChecklist("mail"),
-    fromChecklist("models"),
-    fromChecklist("first_employee"),
-  ];
-  if (extra.signing !== undefined) {
-    const state = extra.signing === "unknown" ? "unknown" : extra.signing ? "done" : "todo";
-    steps.push(step("signing", state, SIGNING_PATH));
-  }
-  return steps;
+  });
 }
 
-export function progress(steps: readonly VisibleStep[]): {
-  done: number;
-  total: number;
-  next: VisibleStep | undefined;
-} {
-  return {
-    done: steps.filter((s) => isReady(s.verdict)).length,
-    total: steps.length,
-    next: steps.find((s) => s.state === "todo"),
-  };
+/** Первый несделанный шаг, который этот сотрудник может сделать: чужие шаги — не его «Дальше». */
+export function nextDoable(checklist: SetupChecklist): VisibleKey | undefined {
+  return checklist.wizard.steps.find((step) => step.state === "todo" && step.can)?.key;
 }
 
 /** Ключ названия видимого шага в словаре `modules` (одно название в баннере, мастере и чек-листе Настроек). */

@@ -539,6 +539,14 @@ function resolve(
   };
 }
 
+/** Есть ли действующее на сегодня полномочие подписи (не отозванное, не истёкшее, не будущее) — как считает EDS */
+export function hasAuthorities(): boolean {
+  return read().some((item) => {
+    const status = statusOf(item, companyToday());
+    return status === "active" || status === "expiring";
+  });
+}
+
 export const signingHandlers = [
   http.get("*/eds/signing/authorities", ({ request }) => {
     const me = who();
@@ -799,11 +807,7 @@ export const signingHandlers = [
     if (!me.keeper) return forbidden();
     const director = personOf("u-demo-director") ?? null;
     return HttpResponse.json({
-      // как EDS: считается действующее на сегодня (не отозванное, не истёкшее, не будущее)
-      has_authorities: read().some((item) => {
-        const status = statusOf(item, companyToday());
-        return status === "active" || status === "expiring";
-      }),
+      has_authorities: hasAuthorities(),
       signatory_name: director?.name ?? null,
       signatory_position: "Директор",
       director,

@@ -21,10 +21,13 @@ function useFxNotice() {
   return { canEnter, state };
 }
 
-/** Ответ, от которого зависит строка, ещё не пришёл (`useLateOnPath`: куда её ставить). */
-export function useFxRatePending(): boolean {
+/** Для места строки (`useHeldBack`): ответ ещё идёт и показать уже есть что. */
+export function useFxRateState(): { pending: boolean; present: boolean } {
   const { canEnter, state } = useFxNotice();
-  return canEnter && state.isPending;
+  return {
+    pending: canEnter && state.isPending,
+    present: canEnter && Boolean(state.data?.notice),
+  };
 }
 
 /**

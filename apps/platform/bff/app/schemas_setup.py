@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
+from app.refusal import RefusalPerson
 from app.schemas_admin import Employee
 
 SetupStepKey = Literal["bot", "erp", "mail", "models", "first_employee"]
@@ -54,7 +55,37 @@ class SetupCompanyStatus(BaseModel):
     bank_details_ready: bool
 
 
+SetupWizardStepKey = Literal[
+    "admin",
+    "erp",
+    "company",
+    "bank",
+    "cabinet",
+    "bot",
+    "mail",
+    "models",
+    "first_employee",
+    "signing",
+]
+
+
+class SetupWizardStep(BaseModel):
+    key: SetupWizardStepKey
+    state: SetupStepState
+    ready: bool
+    can: bool
+    who_can: list[RefusalPerson] | None
+
+
+class SetupWizard(BaseModel):
+    steps: list[SetupWizardStep]
+    done: int = Field(ge=0)
+    total: int = Field(ge=1)
+    complete: bool
+
+
 class SetupChecklist(BaseModel):
+    wizard: SetupWizard
     steps: list[SetupStep]
     done: int = Field(ge=0)
     total: int = Field(ge=5, le=5)

@@ -3,7 +3,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { InviteEmployeeForm } from "../../../features/invite-employee/InviteEmployeeForm";
-import { VISIBLE_ORDER } from "../../../entities/setup/steps";
 import type { SetupStepKey, SetupStepState } from "../../../shared/api/generated/model";
 import { ErpPanel } from "../integrations/ErpPanel";
 import { MailPanel } from "../integrations/MailPanel";
@@ -14,7 +13,7 @@ import "../integrations/integrations.css";
 
 /**
  * Форма шага первого запуска в боковом окне мастера (W15-H4, UX-оценка §5 P1-6): те же формы, что в «Подключениях» и
- * у «Сотрудников», но без перехода туда и обратно. Сверху — какой это шаг из пяти; когда шаг готов — «Дальше».
+ * у «Сотрудников», но без перехода туда и обратно. Сверху — какой это шаг из всех; когда шаг готов — «Дальше».
  */
 export function StepPanel({
   step,
@@ -23,7 +22,12 @@ export function StepPanel({
   onNext,
   onClose,
   onInvited,
+  index,
+  total,
 }: {
+  /** Номер шага и число шагов — те же, что в счёте «готово N из M» (из списка сервера) */
+  index: number;
+  total: number;
   step: SetupStepKey;
   state: SetupStepState;
   /** Название следующего несделанного шага; нет — шаги закончились */
@@ -42,7 +46,6 @@ export function StepPanel({
   useEffect(() => {
     heading.current?.focus();
   }, []);
-  const index = VISIBLE_ORDER.indexOf(step) + 1;
   let form;
   switch (step) {
     case "erp":
@@ -68,7 +71,7 @@ export function StepPanel({
       );
       break;
   }
-  const stepOf = t("admin.setup.stepOf", { index, total: VISIBLE_ORDER.length });
+  const stepOf = t("admin.setup.stepOf", { index, total });
   const title = t(`admin.setup.steps.${step}.title`);
   return (
     <section className="pf-panel-stack" aria-labelledby={headingId}>

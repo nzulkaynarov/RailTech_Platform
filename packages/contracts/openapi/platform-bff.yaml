@@ -972,6 +972,13 @@ paths:
         `unknown`; CRM не ответила — 503. `company` — шаг мастера «своя компания» (ERP `setup/status`); ERP спрашивается только
         после сопряжения. `null`, если ERP не сопряжена (`company_blocker = erp_not_connected`) или не ответила либо у администратора
         нет сессии ERP (`erp_unavailable`).
+
+
+        SETUP-BANNER-1: `wizard` — шаги так, как их показывает мастер, и единый счёт «готово N из M» для баннера, мастера,
+        окна шага и «Состояния». По каждому шагу сервер говорит, может ли его сделать именно этот сотрудник (`can` — по тому же
+        охраннику, что у операции шага), и называет тех, кто может (`who_can`). `ready` у шагов служб (ERP, бот, почта, модели)
+        — только когда проверка службы отвечает «Работает». `complete = false` — какой-то источник счёта не ответил: `done`
+        тогда занижен, и экран показывает прежнее число или не показывает никакого.
       responses:
         '200':
           description: Чек-лист
@@ -25661,11 +25668,61 @@ components:
             Шаг «Реквизиты для счетов» (D26G-6, СЦ-3): у своей компании есть ИНН, юридический адрес и расчётный счёт —
             без них ERP не выставит счёт (ERP `setup/status` `bank_details_ready`; компании нет — `true`)
 
+    SetupWizardStepKey:
+      type: string
+      enum: [admin, erp, company, bank, cabinet, bot, mail, models, first_employee, signing]
+      description: Шаг мастера «Первый запуск» в порядке выполнения; `signing` есть только у того, кто ведёт права подписи
+
+    SetupWizardStep:
+      type: object
+      additionalProperties: false
+      required: [key, state, ready, can, who_can]
+      properties:
+        key:
+          $ref: '#/components/schemas/SetupWizardStepKey'
+        state:
+          $ref: '#/components/schemas/SetupStepState'
+        ready:
+          type: boolean
+          description: Шаг входит в «готово»; сохранённый, но не работающий шаг службы — `false`
+        can:
+          type: boolean
+          description: Этот сотрудник может сделать шаг сейчас; `false` — нет права или шаг ждёт другого шага
+        who_can:
+          type: [array, 'null']
+          items:
+            $ref: '#/components/schemas/RefusalPerson'
+          description: >-
+            Кто может сделать шаг, который сотруднику не сделать из-за права; `null` — не нужно или список не
+            прочитался
+
+    SetupWizard:
+      type: object
+      additionalProperties: false
+      required: [steps, done, total, complete]
+      properties:
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/SetupWizardStep'
+        done:
+          type: integer
+          minimum: 0
+          description: Сколько шагов `ready`
+        total:
+          type: integer
+          minimum: 1
+        complete:
+          type: boolean
+          description: Все источники ответили; `false` — `done` нельзя показывать как счёт
+
     SetupChecklist:
       type: object
       additionalProperties: false
-      required: [steps, done, total, company, company_blocker]
+      required: [steps, done, total, company, company_blocker, wizard]
       properties:
+        wizard:
+          $ref: '#/components/schemas/SetupWizard'
         steps:
           type: array
           description: Всегда пять шагов в порядке `SetupStepKey`

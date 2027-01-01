@@ -12,10 +12,10 @@ import httpx
 import pytest
 
 from app.cookies import CSRF_COOKIE
-from tests.backends import PASSWORD, Backends
+from tests.backends import PASSWORD, Backends, personal_of_refs, refs
 from tests.conftest import ContractChecker, Web
-from tests.consts import CRM_URL, ERP_URL
-from tests.integrations_support import erp_status
+from tests.consts import CRM_URL, EDS_URL, ERP_URL
+from tests.integrations_support import CrmIntegrationsFake, erp_status, service, services_out
 from tests.test_admin_users import CrmUsers, crm_user
 
 ADMIN_ID = 7
@@ -65,6 +65,25 @@ class SetupCrm:
         self.erp_company = router.post(f"{ERP_URL}/api/v1/setup/company/").mock(
             side_effect=lambda request: self.company_response
         )
+        # SETUP-BANNER-1: мастер спрашивает ещё адрес кабинета, права подписи и карточки служб
+        self.cabinet = router.get(f"{CRM_URL}/api/v1/setup/cabinet").mock(
+            return_value=httpx.Response(200, json={"url": None, "source": "none", "env_url": None})
+        )
+        self.signing_hint = router.get(f"{EDS_URL}/api/v1/signing/setup-hint").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "has_authorities": False,
+                    "signatory_name": None,
+                    "signatory_position": None,
+                    "director": None,
+                },
+            )
+        )
+        router.post(f"{EDS_URL}/api/v1/auth/sso/exchange").mock(
+            return_value=httpx.Response(200, json={"access_token": "eds-access-1"})
+        )
+        self.integrations = CrmIntegrationsFake(be)
 
     def _guard(self, name: str) -> httpx.Response | None:
         if name in self.down:
@@ -925,3 +944,130 @@ async def test_state_without_a_company_name_is_null(web: Web, crm: SetupCrm) -> 
     crm.company_name = "  "
     response = await web.client.get("/api/v1/setup/state")
     assert response.json()["company_name"] is None
+
+
+# --- мастер глазами сотрудника (SETUP-BANNER-1) ------------------------------------------------
+
+
+def wizard(response: httpx.Response) -> dict[str, dict[str, Any]]:
+    return {s["key"]: s for s in response.json()["wizard"]["steps"]}
+
+
+def without_access(web: Web, *sections: str) -> None:
+    """Личный доступ администратора без названных разделов."""
+    web.be.set_roles(["ADMIN"])
+    personal = personal_of_refs(refs(["ADMIN"]))
+    for section in sections:
+        personal["access"].pop(section)
+    web.be.profile["personal_access"] = personal
+    web.be.profile["is_platform_owner"] = False
+
+
+async def test_wizard_of_the_administrator_can_do_every_step(
+    web: Web, crm: SetupCrm, check: ContractChecker
+) -> None:
+    await web.login(["ADMIN"])
+    crm.erp_status = httpx.Response(200, json={"setup_required": False, "can_setup": False})
+
+    response = await web.client.get("/api/v1/setup/checklist")
+
+    assert response.status_code == 200
+    check(response, "/setup/checklist", "get")
+    found = wizard(response)
+    assert list(found) == [
+        "admin",
+        "erp",
+        "company",
+        "bank",
+        "cabinet",
+        "bot",
+        "mail",
+        "models",
+        "first_employee",
+        "signing",
+    ]
+    assert all(step["can"] and step["who_can"] is None for step in found.values())
+    body = response.json()["wizard"]
+    assert body["complete"] is True
+    assert body["total"] == 10
+    assert body["done"] == sum(1 for step in found.values() if step["ready"])
+
+
+async def test_wizard_names_who_can_do_a_step_the_person_cannot(
+    web: Web, crm: SetupCrm, check: ContractChecker
+) -> None:
+    await web.login(["ADMIN"])
+    without_access(web, "admin.system", "eds.signing.manage")
+    web.be.crm_holders.mock(
+        return_value=httpx.Response(200, json=[{"full_name": "Анна Демова", "position": None}])
+    )
+    web.clock.advance(120)  # профиль CRM перечитывается не чаще раза в минуту
+
+    response = await web.client.get("/api/v1/setup/checklist")
+
+    check(response, "/setup/checklist", "get")
+    found = wizard(response)
+    for key in ("bot", "mail", "models"):
+        assert found[key]["can"] is False
+        assert [p["name"] for p in found[key]["who_can"]] == ["Анна Демова"]
+    assert found["first_employee"]["can"] is True
+    assert found["bank"]["can"] is False  # компании ещё нет: сначала она
+    assert found["bank"]["who_can"] is None
+    assert "signing" not in found  # права вести подписи нет: шага нет, как и раньше
+    assert crm.signing_hint.call_count == 0
+
+
+async def test_wizard_can_matches_the_route_that_does_the_step(web: Web, crm: SetupCrm) -> None:
+    """Кнопка, показанная по `can`, не получает отказ: без `admin.system` маршрут бота — 403."""
+    await web.login(["ADMIN"])
+    without_access(web, "admin.system")
+    web.clock.advance(120)
+
+    checklist = await web.client.get("/api/v1/setup/checklist")
+    route = await web.client.get("/api/v1/admin/integrations/telegram")
+
+    assert wizard(checklist)["bot"]["can"] is False
+    assert route.status_code == 403
+
+
+async def test_company_without_the_erp_right_is_not_offered(web: Web, crm: SetupCrm) -> None:
+    await web.login(["ADMIN"])
+    crm.erp_status = httpx.Response(200, json={"setup_required": True, "can_setup": False})
+
+    response = await web.client.get("/api/v1/setup/checklist")
+
+    assert wizard(response)["company"]["can"] is False
+
+
+@pytest.mark.parametrize("broken", ["erp", "cabinet", "signing", "services"])
+async def test_a_silent_source_makes_the_count_incomplete(
+    web: Web, crm: SetupCrm, check: ContractChecker, broken: str
+) -> None:
+    await web.login(["ADMIN"])
+    down = httpx.Response(503, json={"detail": "down"})
+    if broken == "erp":
+        crm.erp_status = down
+    elif broken == "cabinet":
+        crm.cabinet.mock(return_value=down)
+    elif broken == "signing":
+        crm.signing_hint.mock(return_value=down)
+    else:
+        crm.integrations.answer("GET", "admin/external-services", 503, {"detail": "down"})
+
+    response = await web.client.get("/api/v1/setup/checklist")
+
+    assert response.status_code == 200
+    check(response, "/setup/checklist", "get")
+    assert response.json()["wizard"]["complete"] is False
+
+
+async def test_a_saved_service_that_does_not_work_is_not_ready(web: Web, crm: SetupCrm) -> None:
+    await web.login(["ADMIN"])
+    crm.integrations.answer(
+        "GET", "admin/external-services", 200, services_out([service("telegram", "fail")])
+    )
+
+    response = await web.client.get("/api/v1/setup/checklist")
+
+    bot = wizard(response)["bot"]
+    assert (bot["state"], bot["ready"]) == ("done", False)

@@ -7,6 +7,7 @@ import { ApiError } from "../../../shared/api/errors";
 import type { SetupCabinet, SetupCabinetCheck } from "../../../shared/api/generated/model";
 import {
   getGetSetupCabinetQueryKey,
+  getGetSetupChecklistQueryKey,
   useCheckSetupCabinet,
   useGetSetupCabinet,
   useSaveSetupCabinet,
@@ -77,6 +78,7 @@ function CabinetForm({ address }: { address: SetupCabinet }) {
     mutation: {
       onSuccess: (data) => {
         client.setQueryData(getGetSetupCabinetQueryKey(), data);
+        void client.invalidateQueries({ queryKey: getGetSetupChecklistQueryKey() });
         void message.success(t("cabinet.saved"));
       },
       onError: failed,
