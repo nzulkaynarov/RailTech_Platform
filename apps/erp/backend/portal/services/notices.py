@@ -70,6 +70,7 @@ KINDS: dict[str, NoticeKind] = {
     for kind in (
         NoticeKind("quote_sent", "documents", "quote", "awaiting_decision", "quotes", True, True),
         NoticeKind("invoice_issued", "money", "invoice", "issued", "invoices", True, True),
+        NoticeKind("invoice_paid", "money", "invoice", "status_changed", "invoices", True, True),
         NoticeKind("payment_overdue", "money", "invoice", "overdue", "invoices", True, False),
         NoticeKind("act_issued", "documents", "act", "awaiting_acceptance", "acts", True, True),
         NoticeKind("delivery_status_changed", "deliveries", "delivery", "status_changed", "deliveries", False, True),
@@ -127,6 +128,22 @@ KINDS: dict[str, NoticeKind] = {
 }
 
 GROUPS = ("documents", "money", "deliveries", "messages", "partner_products", "security")
+
+
+def delivered_channels(group: str, modules: Iterable[str]) -> list[str]:
+    """Каналы, которыми группа событий на самом деле доходит до сессии с этими модулями — единственный перечень для
+    Кабинета (матрица настроек и тексты о Telegram рисуются по нему). Письмо — есть важный вид; Telegram — есть вид, который
+    бот CRM шлёт сам, или вид «всеми каналами». Пусто — у группы нет ни одного события для этой сессии."""
+    enabled = set(modules)
+    kinds = [kind for kind in KINDS.values() if kind.group == group and kind.module in enabled]
+    if not kinds:
+        return []
+    channels = ["in_app"]
+    if any(kind.important for kind in kinds):
+        channels.append("email")
+    if any(kind.bot_sends or kind.all_channels for kind in kinds):
+        channels.append("telegram")
+    return channels
 
 
 def visible_kinds(modules: Iterable[str]) -> list[str]:

@@ -36,18 +36,20 @@ export interface InviteDraft {
   language: Schemas['Language'];
   can_act: boolean;
   is_admin?: boolean;
-  channels: { email: boolean; telegram: boolean };
 }
 
 /** Что не так с приглашением — ключи `pages.team.problems.*`. */
-export type InviteProblem = 'name' | 'channels' | 'email' | 'phone';
+export type InviteProblem = 'name' | 'email' | 'phone';
+
+/** Чем ERP доставляет приглашение коллеге (`DELIVERABLE_CHANNELS`, сверка — тест ERP): Telegram коллеги она не знает. */
+export const INVITE_CHANNELS: TeamInvite['channels'] = ['email'];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[\d\s()-]{7,32}$/;
 
 /**
- * Приглашение коллеги (`TeamInvite`): нужен хотя бы один канал; для e-mail — адрес, для Telegram —
- * телефон (по нему бот узнаёт человека, M2-ERP-02). Пустые поля в тело не попадают.
+ * Приглашение коллеги (`TeamInvite`): уходит письмом, поэтому адрес обязателен; телефон необязателен — он виден в команде
+ * и не даёт завести того же человека второй раз. Пустой телефон в тело не попадает.
  */
 export function validateInvite(
   draft: InviteDraft,
@@ -56,20 +58,18 @@ export function validateInvite(
   const name = draft.name.trim();
   const email = draft.email.trim();
   const phone = draft.phone.trim();
-  const channels = (['email', 'telegram'] as const).filter((channel) => draft.channels[channel]);
   if (!name) problems.push('name');
-  if (channels.length === 0) problems.push('channels');
-  if ((draft.channels.email || email) && !EMAIL_RE.test(email)) problems.push('email');
-  if ((draft.channels.telegram || phone) && !PHONE_RE.test(phone)) problems.push('phone');
+  if (!EMAIL_RE.test(email)) problems.push('email');
+  if (phone && !PHONE_RE.test(phone)) problems.push('phone');
   if (problems.length) return { ok: false, problems };
   const body: TeamInvite = {
     name,
     language: draft.language,
     can_act: draft.can_act,
-    channels,
+    channels: INVITE_CHANNELS,
+    email,
   };
   if (draft.is_admin !== undefined) body.is_admin = draft.is_admin;
-  if (email) body.email = email;
   if (phone) body.phone = phone;
   return { ok: true, body };
 }

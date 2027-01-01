@@ -115,12 +115,12 @@ function createDb(dataset: Dataset = 'demo') {
     notificationSettings: {
       telegram_connected: !empty,
       groups: {
-        documents: { in_app: true, email: true, telegram: true, required: false },
-        money: { in_app: true, email: true, telegram: true, required: false },
-        deliveries: { in_app: true, email: false, telegram: true, required: false },
-        messages: { in_app: true, email: true, telegram: true, required: false },
-        partner_products: { in_app: true, email: true, telegram: true, required: false },
-        security: { in_app: true, email: true, telegram: true, required: true },
+        documents: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email', 'telegram'] },
+        money: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email', 'telegram'] },
+        deliveries: { in_app: true, email: false, telegram: true, required: false, channels: ['in_app', 'email', 'telegram'] },
+        messages: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email'] },
+        partner_products: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email'] },
+        security: { in_app: true, email: true, telegram: true, required: true, channels: ['in_app', 'email', 'telegram'] },
       },
     } as Schemas['NotificationSettingsResponse'],
     /** Лента чата кабинета и отметка «прочитано» (одна на мок-сессию). */
@@ -1046,10 +1046,17 @@ export const handlers = [
   ),
   http.get(
     `${API}/notifications/settings`,
-    withSession(({ db }) => {
+    withSession(({ session, db }) => {
+      // Как в ERP: у группы без событий для модулей сессии каналов нет (клиенту — «Мои товары», партнёру — деньги и КП).
+      const modules: readonly string[] = session.access?.modules ?? fixtures.CLIENT_ACCESS.modules;
+      const groups = structuredClone(db.notificationSettings.groups);
+      if (!modules.includes('my_products')) groups.partner_products.channels = [];
+      if (!modules.includes('invoices')) groups.money.channels = [];
+      if (!modules.includes('deliveries')) groups.deliveries.channels = [];
+      if (!modules.includes('quotes')) groups.documents.channels = [];
       return json({
         telegram_connected: db.telegram.linked,
-        groups: db.notificationSettings.groups,
+        groups,
       } satisfies Schemas['NotificationSettingsResponse']);
     }),
   ),

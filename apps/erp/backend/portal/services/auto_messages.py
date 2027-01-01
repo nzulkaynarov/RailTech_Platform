@@ -109,12 +109,12 @@ REGISTRY: dict[str, AutoMessage] = {
             bot_event="invoice.issued",
         ),
         AutoMessage(
-            "bot.invoice_paid",
-            "Платёж по счёту записан",
+            "invoice_paid",
+            "Платёж, закрывший счёт, записан",
             TRIGGER_EVENT,
             _BUYER,
-            (CHANNEL_TELEGRAM_IF_CONNECTED,),
-            "бот CRM: текст erp_invoice_paid",
+            _ALL,
+            _NOTICE + "invoice_paid",
             bot_event="invoice.paid",
         ),
         AutoMessage(

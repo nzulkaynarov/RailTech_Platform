@@ -483,9 +483,11 @@
     "notifications": {
       "title": "Bildirişnomalar",
       "linked": "Telegram ulangan",
-      "linkedText": "Tijorat takliflari, hisoblar, dalolatnomalar va menejer javoblari haqida bildirişnomalar Telegramga keladi. Kabinet bevosita botda oçiladi.",
+      "linkedText": "Telegramga bildirişnomalar keladi ({{groups}}). Qolgani — kabinetga va e-mailga. Kabinet bevosita botda oçiladi.",
+      "linkedTextPlain": "Kabinet bevosita botda oçiladi.",
       "notLinked": "Telegram ulanmagan",
-      "notLinkedText": "Telegramni ulang — bildirişnomalar botga keladi, kabinet esa unda oçiladi. Hozirça bildirişnomalar xat orqali keladi.",
+      "notLinkedText": "Telegramni ulang — botga bildirişnomalar keladi ({{groups}}), kabinet esa unda oçiladi.",
+      "notLinkedTextPlain": "Telegramni ulang — kabinet bevosita botda oçiladi.",
       "connect": "Telegramni ulaş",
       "preparing": "Havola tayyorlanmoqda…",
       "scanQr": "QR-kodni telefon kamerasi bilan skanerlang yoki tugmani bosing — bot oçiladi. Botda «Start» tugmasini bosing.",
@@ -517,6 +519,7 @@
       "channelEmail": "E-mail",
       "channelTelegram": "Telegram",
       "telegramNotConnected": "Telegram ulanmagan. Bildirişnomalarni oliş uçun yuqorida botni ulang.",
+      "channelNone": "Yuborilmaydi",
       "alwaysOn": "Majburiy",
       "saved": "Bildirişnoma sozlamalari yangilandi",
       "groups": {
@@ -526,19 +529,19 @@
         },
         "money": {
           "title": "Moliya",
-          "desc": "Çiqarilgan hisob-fakturalar va tölov tasdiqlari"
+          "desc": "Çiqarilgan hisob-fakturalar, eslatmalar va tölov tasdiqlari"
         },
         "deliveries": {
           "title": "Yetkazib beriş",
-          "desc": "Yuk jönatiş holati va omborga kelib tuşişi"
+          "desc": "Jönatiş, yetkazib beriş va muddat özgarişi"
         },
         "messages": {
           "title": "Xabarlar",
-          "desc": "Menejer javoblari va çatdagi yangi xabarlar"
+          "desc": "Menejerning çatdagi javoblari"
         },
         "partner_products": {
           "title": "Mening mahsulotlarim",
-          "desc": "Tovar kartoçkalarining tekşiruv va naşr holatlari"
+          "desc": "Buyurtmalar, narx sörovlari va tovar qabuli. Kartoçkalar tekşiruvi haqida e-mailga doim yozamiz"
         },
         "security": {
           "title": "Xavfsizlik",
@@ -1308,27 +1311,21 @@
       "invitedAt": "{{date}} da taklif qilingan, hali kirmagan",
       "neverLoggedIn": "Hali kirmagan",
       "inviteTitle": "Hamkasbni taklif qiliş",
-      "inviteText": "Hamkasb kabinetga taklifnomani tanlangan kanallar orqali oladi.",
+      "inviteText": "Hamkasb taklifnoma xatini siz körsatgan manzilga oladi.",
       "inviteConfirm": "Taklifnoma yuboriş",
       "invited": "{{name}} uçun taklifnoma yuborildi",
       "fields": {
         "name": "Ism va familiya",
         "email": "E-mail",
         "phone": "Telefon",
-        "channels": "Taklifnomani qayerga yuboriş",
         "language": "Taklifnoma tili",
         "canAct": "Tasdiqlay oladi",
         "canActHint": "Takliflarni qabul qiliş, şartnomalarni kelişiş, dalolatnomalarni qabul qiliş, ariza yaratiş. Busiz — faqat köriş.",
         "roleAdmin": "Kompaniya administratori",
         "roleAdminHint": "Kompaniya hamkasblarini boşqarişi, huquqlar berişi va sessiyalarni töxtatişi mumkin."
       },
-      "channels": {
-        "email": "E-mail orqali",
-        "telegram": "Telegram orqali (telefon raqami böyiça)"
-      },
       "problems": {
         "name": "Ismni körsating.",
-        "channels": "Kamida bitta kanalni tanlang.",
         "email": "Töğri e-mail körsating.",
         "phone": "Telefonni xalqaro formatda körsating."
       }
@@ -2009,6 +2006,7 @@
     "text": {
       "quote_sent": "Yangi tijorat taklifi {{number}} qaroringizni kutmoqda",
       "invoice_issued": "{{amount}} miqdorida {{number}} hisob-fakturasi taqdim etildi",
+      "invoice_paid": "{{number}} hisob-fakturasi tölandi: tuşumni tasdiqladik",
       "payment_overdue": "{{number}} hisob-fakturasini tölaş muddati ötdi, tölaş kerak: {{amount}}",
       "act_issued": "{{number}} dalolatnomasi qabul qilinişini kutmoqda",
       "act_issued_reminder": "Eslatma: {{number}} dalolatnomasi qabul qilinişini kutmoqda",
@@ -2113,7 +2111,7 @@
     "companyRequisites": "Kompaniya rekvizitlari",
     "companyRequisitesDesc": "STIR/röyxat raqami, telefon va bankni tekşiring",
     "telegramNotif": "Telegram bildirişnomalari",
-    "telegramNotifDesc": "Hujjatlar va hisoblar haqida bildirişnomalar botda",
+    "telegramNotifDesc": "Kabinet va bildirişnomalar bevosita botda",
     "firstRequest": "Birinçi arizani yaratiş",
     "firstRequestDesc": "Nima kerakligini yozing — tijorat taklifini yuboramiz",
     "uploadPriceList": "Narxlar röyxatini yuklaş",

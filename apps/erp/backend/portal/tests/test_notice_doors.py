@@ -22,6 +22,7 @@ from portal.views_notifications import PortalNotificationSerializer
 KIND_LINKS = {
     "quote_sent": "/quotes/1",
     "invoice_issued": "/invoices?focus=1",
+    "invoice_paid": "/invoices?focus=1",
     "payment_overdue": "/invoices?focus=1",
     "act_issued": "/acts?focus=1",
     "delivery_status_changed": "/deals/1",

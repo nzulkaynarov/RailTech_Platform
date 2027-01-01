@@ -1,6 +1,6 @@
 # Уведомления контрагента: колокольчик кабинета и маршрутизатор канала
 
-Статус: действует · Владелец: лид ERP · Обновлено: 2027-01-01 (CAB-PARTNER-SAFE-1) · Основание: [ADR-0023](../../adr/0023-cabinet-chat-and-counterparty-notifications.md) п. 2,
+Статус: действует · Владелец: лид ERP · Обновлено: 2027-01-01 (CAB-NOTICE-TRUE-1) · Основание: [ADR-0023](../../adr/0023-cabinet-chat-and-counterparty-notifications.md) п. 2,
 [ADR-0008](../../adr/0008-client-schedule-shift-channel.md) (канал по контакту)
 
 Любое событие для контрагента — строка ленты кабинета (колокольчик) на каждый действующий контакт компании; внешний канал —
@@ -43,6 +43,17 @@
    нового устройства — в «Профиль» → «Безопасность». Сторож — `portal/tests/test_notice_doors.py` (каждый вид × каждый
    шаблон роли); новый экран заносится в `SCREEN_MODULES`, сверка с меню Cabinet — тест `partner-security.test.tsx`.
 
+## Что видит клиент в настройках
+
+Кабинет показывает только то, что сервер доставляет (CAB-NOTICE-TRUE-1). Один перечень — `notices.delivered_channels`
+(вид → каналы для модулей сессии), его отдаёт `GET /notifications/settings` в `groups.<группа>.channels`: нет канала — нет
+переключателя, пустой список — нет строки группы. Письмо — у группы есть важный вид; Telegram — есть вид, который бот шлёт
+сам, или вид «всеми каналами». Сегодня у «Сообщений» и «Моих товаров» Telegram нет. Тексты «что придёт в бот» Кабинет
+собирает из того же перечня. Сверка — `portal/tests/test_notice_channels.py`. Появился новый отправитель — сначала вид
+(`NoticeKind`), потом тексты и справка.
+
+Приглашение коллеги из Кабинета уходит только письмом (`invitation.DELIVERABLE_CHANNELS`; форма — сверка тестом Cabinet).
+
 ## Виды, группы и каналы
 
 Бот CRM — `apps/crm/backend/app/services/erp_bot_messages.py` (`client_message`): шлёт всем проверенным Telegram клиента
@@ -52,6 +63,7 @@
 |---|---|---|---|---|---|
 | `quote.sent` (отправка КП, автоотправка ERP-11) | `quote_sent` · documents | КП → `/quotes/<id>` | да | да, если среди каналов Telegram | получателю КП — письмо с КП (ERP-11); остальным без Telegram — письмо |
 | `invoice.issued` (выставление счёта) | `invoice_issued` · money | счёт → `/invoices?focus=<id>` | да | да | контакту без Telegram — письмо |
+| `invoice.paid` (платёж закрыл счёт полностью) | `invoice_paid` · money | счёт → `/invoices?focus=<id>` | да | да | контакту без Telegram — письмо |
 | `invoice.overdue` (напоминание о просрочке: Beat 10:00 по Ташкенту, только если у продавца включено «Напоминать клиентам о просроченных счетах», по умолчанию выключено) | `payment_overdue` · money | счёт → `/invoices?focus=<id>` | да | нет | письмо, и контакту с Telegram |
 | `act.issued` (выпуск и повторный выпуск акта) | `act_issued` · documents | акт → `/acts?focus=<id>` | да | да | контакту без Telegram — письмо |
 | «Напомнить» по акту (без события шины) | `act_issued` · documents | акт → `/acts?focus=<id>` | да | нет | письмо — контакту документа (контакт сделки) и приглашённым или входившим (правило «Кому письмо» п. 5); остальным — лента |
@@ -70,7 +82,7 @@
 | наша подпись стоит, договор ждёт подписи клиента (CONTRACT-SIGN-1) | `contract_your_signature` · documents | договор → `/contracts?focus={id}` | да | нет | нет; `params`: `number` |
 | договор подписан обеими сторонами (CONTRACT-SIGN-1) | `contract_signed` · documents | договор → `/contracts?focus={id}` | да | нет | нет; `params`: `number` |
 | `request.created` (заявка принята) | — | — | — | да (без Telegram — письмо CRM) | колокольчика нет: клиент сам создал заявку или её завёл менеджер |
-| `invoice.paid`, `quote.accepted`, `act.accepted`, `act.returned`, `delivery.line_*` | — | — | — | `invoice.paid` — да; остальные — сотруднику | нет: решение самого клиента или факт оплаты, о котором он знает |
+| `quote.accepted`, `act.accepted`, `act.returned`, `delivery.line_*` | — | — | — | нет, сотруднику | нет: решение самого клиента |
 
 Поставка одна на сделку (`Fulfillment.deal` — один к одному) и в кабинете открывается внутри проекта, поэтому `object.id`
 поставки — id сделки, номер — номер проекта; тот же id — в `start_param=delivery_<id>`. Ключ уведомления о поставке — от

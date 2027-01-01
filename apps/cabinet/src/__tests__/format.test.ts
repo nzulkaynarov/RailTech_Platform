@@ -300,11 +300,10 @@ describe('компания и приглашение', () => {
     expect(validateBank({ ...bankDraft(), ...patch })).toEqual(errors);
   });
 
-  const draft = { name: 'Тест', email: '', phone: '', language: 'ru' as const, can_act: false, channels: { email: true, telegram: false } };
+  const draft = { name: 'Тест', email: '', phone: '', language: 'ru' as const, can_act: false };
   it.each([
     ['без имени и e-mail', { name: ' ' }, ['name', 'email']],
-    ['без каналов', { email: 'a@b.uz', channels: { email: false, telegram: false } }, ['channels']],
-    ['Telegram без телефона', { email: 'a@b.uz', channels: { email: true, telegram: true } }, ['phone']],
+    ['битый телефон', { email: 'a@b.uz', phone: '12' }, ['phone']],
     ['битый e-mail', { email: 'a@b' }, ['email']],
   ] as const)('%s → %j', (_name, patch, problems) => {
     const result = validateInvite({ ...draft, ...patch });
@@ -312,10 +311,10 @@ describe('компания и приглашение', () => {
     if (!result.ok) expect(result.problems).toEqual(problems);
   });
 
-  it('корректное приглашение — тело по контракту TeamInvite', () => {
-    expect(validateInvite({ ...draft, email: ' a@b.uz ', phone: '+998 90 123 45 67', channels: { email: true, telegram: true } })).toEqual({
+  it('приглашение с одним e-mail: телефон необязателен, уходит письмом', () => {
+    expect(validateInvite({ ...draft, email: ' a@b.uz ' })).toEqual({
       ok: true,
-      body: { name: 'Тест', email: 'a@b.uz', phone: '+998 90 123 45 67', language: 'ru', can_act: false, channels: ['email', 'telegram'] },
+      body: { name: 'Тест', email: 'a@b.uz', language: 'ru', can_act: false, channels: ['email'] },
     });
   });
 });

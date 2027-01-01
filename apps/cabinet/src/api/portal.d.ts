@@ -3041,7 +3041,7 @@ export interface components {
         ModuleCode: "catalog_requests" | "quotes" | "documents" | "contracts" | "invoices" | "acts" | "deliveries" | "company" | "team" | "profile" | "my_products" | "messages" | "letters";
         /**
          * @description Вид уведомления (событие для контрагента): `quote_sent` — КП ждёт решения, `invoice_issued` — выставлен счёт,
-         *     `payment_overdue` — срок оплаты счёта прошёл, `act_issued` — акт ждёт приёмки, `delivery_status_changed` — статус
+         *     `invoice_paid` — счёт оплачен полностью (`number`, `amount`, `currency`), `payment_overdue` — срок оплаты счёта прошёл, `act_issued` — акт ждёт приёмки, `delivery_status_changed` — статус
          *     поставки, `delivery_eta_changed` — сдвиг срока поставки, `manager_replied` — ответ менеджера в чате кабинета,
          *     `partner_card_returned` — карточка партнёра возвращена на доработку, `partner_card_published` — опубликована,
          *     `partner_order_sent` — направлен заказ на поставку, `partner_rfq_sent` — направлен запрос цен,
@@ -3054,7 +3054,7 @@ export interface components {
          *     Незнакомый вид Cabinet показывает общим текстом.
          * @enum {string}
          */
-        NotificationKind: "quote_sent" | "invoice_issued" | "payment_overdue" | "act_issued" | "delivery_status_changed" | "delivery_eta_changed" | "manager_replied" | "partner_card_returned" | "partner_card_published" | "bank_requisites_changed" | "partner_order_sent" | "partner_rfq_sent" | "partner_goods_received" | "bank_requisites_change_requested" | "bank_requisites_change_rejected" | "new_device_login" | "contract_renewed" | "contract_renewal_declined" | "contract_remark_answered" | "contract_awaiting_signature" | "contract_sent" | "contract_your_signature" | "contract_signed";
+        NotificationKind: "quote_sent" | "invoice_issued" | "invoice_paid" | "payment_overdue" | "act_issued" | "delivery_status_changed" | "delivery_eta_changed" | "manager_replied" | "partner_card_returned" | "partner_card_published" | "bank_requisites_changed" | "partner_order_sent" | "partner_rfq_sent" | "partner_goods_received" | "bank_requisites_change_requested" | "bank_requisites_change_rejected" | "new_device_login" | "contract_renewed" | "contract_renewal_declined" | "contract_remark_answered" | "contract_awaiting_signature" | "contract_sent" | "contract_your_signature" | "contract_signed";
         /**
          * @description Группа событий — основа настройки «группа × канал» в профиле контакта (J3)
          * @enum {string}
@@ -3123,6 +3123,12 @@ export interface components {
             telegram: boolean;
             /** @description Обязательная группа (нельзя отключить email или in_app) */
             required: boolean;
+            /**
+             * @description Каналы, которыми события этой группы на самом деле доходят до сессии (CAB-NOTICE-TRUE-1). Клиент показывает
+             *     только их: канала нет в списке — переключателя нет, даже если настройка `email`/`telegram` сохранена. Пустой
+             *     список — у группы нет событий для этой сессии, строку группы не показывают.
+             */
+            channels: ("in_app" | "email" | "telegram")[];
         };
         NotificationGroupSettingsMap: {
             documents: components["schemas"]["NotificationChannelSettings"];
@@ -4041,6 +4047,7 @@ export interface components {
             can_act: boolean;
             /** @description Права администратора компании (только если сам приглашающий — админ) */
             is_admin?: boolean;
+            /** @description Доставляется только `email`; `telegram` отвечает 422 `INVALID_CHANNEL` — Telegram коллеги ERP не знает */
             channels: ("email" | "telegram")[];
         };
         PortalSessionItem: {

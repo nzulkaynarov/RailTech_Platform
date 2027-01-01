@@ -28,7 +28,7 @@
   {% if telegram_notifications_url %}
   <p style="margin:0 0 16px 0; font-size:14px; color:#374151;">
     <a href="{{ telegram_notifications_url }}" style="color:#0F172A; font-weight:600;">{% translate "Уведомления в Telegram" %}</a>
-    — {% translate "после входа подключите бот в разделе Профиль → «Уведомления»: счета, акты и ответы менеджера придут в Telegram." %}
+    — {% if portal_role == "partner" %}{% translate "после входа подключите бот в разделе Профиль → «Уведомления»: в Telegram придут сообщения о безопасности, а кабинет откроется прямо в боте. Заказы и запросы цен приходят на e-mail." %}{% else %}{% translate "после входа подключите бот в разделе Профиль → «Уведомления»: предложения, договоры, счета, акты, подтверждения оплат и изменения по поставкам будут приходить в Telegram. Ответы менеджера — в кабинет и на e-mail." %}{% endif %}
   </p>
   {% endif %}
   <p style="margin:0; font-size:13px; color:#6b7280; line-height:1.4;">

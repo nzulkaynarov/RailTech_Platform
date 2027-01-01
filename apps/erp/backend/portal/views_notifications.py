@@ -148,6 +148,14 @@ def get_contact_notification_settings(contact) -> dict:
     return result
 
 
+def _settings_for(contact, modules) -> dict:
+    """Настройки контакта и каналы, которыми события группы доходят до этой сессии (`notices.delivered_channels`)."""
+    return {
+        group: {**row, "channels": notices.delivered_channels(group, modules)}
+        for group, row in get_contact_notification_settings(contact).items()
+    }
+
+
 class NotificationChannelUpdateSerializer(serializers.Serializer):
     email = serializers.BooleanField(required=False)
     telegram = serializers.BooleanField(required=False)
@@ -175,7 +183,7 @@ class NotificationSettingsView(BasePortalView):
         return Response(
             {
                 "telegram_connected": bool(contact.telegram_user_id),
-                "groups": get_contact_notification_settings(contact),
+                "groups": _settings_for(contact, request.portal_modules),
             }
         )
 
@@ -204,6 +212,6 @@ class NotificationSettingsView(BasePortalView):
         return Response(
             {
                 "telegram_connected": bool(contact.telegram_user_id),
-                "groups": get_contact_notification_settings(contact),
+                "groups": _settings_for(contact, request.portal_modules),
             }
         )

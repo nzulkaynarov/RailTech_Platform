@@ -7156,9 +7156,6 @@ msgstr "You have been invited to the account of <strong>«%(company)s»</strong>
 msgid "Вас пригласили в кабинет компании «%(company)s»."
 msgstr "You have been invited to the account of «%(company)s»."
 
-msgid "после входа подключите бот в разделе Профиль → «Уведомления»: счета, акты и ответы менеджера придут в Telegram."
-msgstr "after signing in, connect the bot in Profile → «Notifications»: invoices, acts and manager replies will arrive in Telegram."
-
 msgid "Приглашение в кабинет «%(company)s»"
 msgstr "Invitation to the «%(company)s» account"
 
@@ -7473,3 +7470,17 @@ msgstr "If this is not your colleague, end the sign-in: Company → New device s
 
 msgid "Если это не ваш сотрудник, завершите вход: «Компания» → «Журнал безопасности»."
 msgstr "If this is not your colleague, end the sign-in: Company → Security log."
+
+#, python-format
+msgid "Оплата по счёту %(number)s подтверждена"
+msgstr "Payment for invoice %(number)s confirmed"
+
+#, python-format
+msgid "Мы получили оплату по счёту %(number)s на сумму %(amount)s. Счёт оплачен полностью."
+msgstr "We have received payment for invoice %(number)s, %(amount)s. The invoice is paid in full."
+
+msgid "после входа подключите бот в разделе Профиль → «Уведомления»: в Telegram придут сообщения о безопасности, а кабинет откроется прямо в боте. Заказы и запросы цен приходят на e-mail."
+msgstr "after signing in, connect the bot under Profile → “Notifications”: security messages will arrive in Telegram and your account opens right in the bot. Orders and price requests come by e-mail."
+
+msgid "после входа подключите бот в разделе Профиль → «Уведомления»: предложения, договоры, счета, акты, подтверждения оплат и изменения по поставкам будут приходить в Telegram. Ответы менеджера — в кабинет и на e-mail."
+msgstr "after signing in, connect the bot under Profile → “Notifications”: offers, contracts, invoices, acts, payment confirmations and delivery updates will arrive in Telegram. Manager replies come to your account and by e-mail."

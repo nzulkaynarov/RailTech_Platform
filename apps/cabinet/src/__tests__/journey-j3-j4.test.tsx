@@ -40,6 +40,20 @@ describe('Wave J3, J4 & J2-bank Journey Tests', () => {
       expect(docsEmailCheckbox).not.toBeDisabled();
     });
 
+    it('нет отправителя — нет переключателя: «Сообщения» без Telegram, «Мои товары» клиенту не показаны', async () => {
+      signedIn('actor');
+      renderApp('/profile');
+
+      await heading('Профиль');
+      const matrix = document.getElementById('notification-settings-matrix')!;
+      await within(matrix).findByText('Документы');
+
+      expect(within(matrix).getByRole('checkbox', { name: 'Сообщения — E-mail' })).toBeInTheDocument();
+      expect(within(matrix).queryByRole('checkbox', { name: 'Сообщения — Telegram' })).not.toBeInTheDocument();
+      expect(within(matrix).getByRole('checkbox', { name: 'Финансы — Telegram' })).toBeInTheDocument();
+      expect(within(matrix).queryByText('Мои товары')).not.toBeInTheDocument();
+    });
+
     it('позволяет переключать каналы и сохраняет настройки', async () => {
       signedIn('actor');
       const user = userEvent.setup();

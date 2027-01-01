@@ -335,7 +335,14 @@ def test_security_group_cannot_be_disabled_in_settings(portal_client, client_con
     assert res.status_code in (200, 422), res.content
 
     groups = portal_client.get("/api/portal/v1/notifications/settings").json()["groups"]
-    assert groups["security"] == {"in_app": True, "email": True, "telegram": True, "required": True}
+    channels = ["in_app", "email", "telegram"]
+    assert groups["security"] == {
+        "in_app": True,
+        "email": True,
+        "telegram": True,
+        "required": True,
+        "channels": channels,
+    }
 
 
 def test_stored_opt_out_of_security_does_not_apply(portal_client, client_contact, crm_paired):
