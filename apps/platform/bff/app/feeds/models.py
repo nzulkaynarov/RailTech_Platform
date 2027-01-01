@@ -159,6 +159,8 @@ class QueueItem(BaseModel):
     group: QueueGroup | None = None
     category: QueueCategory | None = None
     action_label: str | None = None
+    # Language-independent step when the kind does not name it: the web picks the button by it.
+    action_key: str | None = None
     blocked: bool | None = None
     # ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять («Взять расчёт»)
     take_zones: list[Literal["goods", "services"]] = Field(default_factory=list)

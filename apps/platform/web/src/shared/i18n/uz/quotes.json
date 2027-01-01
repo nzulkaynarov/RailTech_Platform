@@ -11,7 +11,7 @@
     },
     "forbidden": {
       "title": "Ruxsat yöq",
-      "text": "«Tasdiqlaş uçun TT» bölimi rolingizga berilmagan."
+      "text": "«Tasdiqlaş uçun TT» bölimi sizga oçiq emas."
     },
     "notGranted": {
       "title": "Hujjat aylanişiga ruxsat yöq",
@@ -19,7 +19,7 @@
     },
     "notFound": {
       "title": "TT topilmadi",
-      "text": "Bunday TT yöq yoki rolingizga körinmaydi.",
+      "text": "Bunday TT yöq, yoki u sizga oçiq emas.",
       "action": "TT röyxatiga"
     }
   },
@@ -299,8 +299,8 @@
       "documents": "Mahsulot hujjatlari",
       "documentsTooMany": "Xatda {{max}} tadan ortiq hujjat bölmaydi — bir qismidan belgini olib taşlang",
       "documentsTooLarge": "Ilovalar {{max}}\u00a0MB dan katta — bir qism hujjatlardan belgini olib taşlang",
-      "sizeKb": "{{n}} KB",
-      "sizeMb": "{{n}} MB"
+      "sizeKb": "{{n}}\u00a0KB",
+      "sizeMb": "{{n}}\u00a0MB"
     }
   },
   "panel": {
@@ -412,7 +412,7 @@
       "checklist_not_green_plain": "çek-list bajarilmagan, karta yangilandi",
       "not_your_step": "hozir sizning bosqiçingiz emas",
       "eds_not_granted": "siz hujjat aylanişiga kiritilmagansiz",
-      "forbidden": "amal rolingizga berilmagan",
+      "forbidden": "bu amal sizga oçiq emas",
       "unavailable": "hujjatlar xizmati javob bermayapti, kiritilgan matn şaklda qoldi",
       "validation": "izohni tekşiring",
       "unknown": "nimadir xato ketdi, kiritilgan matn şaklda qoldi",

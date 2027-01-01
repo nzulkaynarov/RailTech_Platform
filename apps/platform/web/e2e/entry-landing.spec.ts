@@ -40,7 +40,7 @@ test.describe("Вход сотрудника без «Главной»", () => {
       await login(page, "registrar@demo.example");
 
       await expect(page).toHaveURL(/\/crm\/leads/);
-      await expect(page.getByText("Этот раздел недоступен для вашей роли")).toHaveCount(0);
+      await expect(page.getByText("Этот раздел вам не открыт")).toHaveCount(0);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoViolations(page, "первый раздел после входа");
       const dir = process.env["E2E_SCREENSHOT_DIR"];
@@ -53,7 +53,7 @@ test.describe("Вход сотрудника без «Главной»", () => {
       await page.getByRole("link", { name: /на главную/i }).click();
       await expect(page).toHaveURL(/\/crm\/leads/);
       await page.goto("/dashboard/queue");
-      await expect(page.getByText("Этот раздел недоступен для вашей роли")).toBeVisible();
+      await expect(page.getByText("Этот раздел вам не открыт")).toBeVisible();
     });
   }
 

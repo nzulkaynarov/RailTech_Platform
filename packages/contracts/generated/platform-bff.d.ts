@@ -8998,7 +8998,7 @@ export interface paths {
     head?: never;
     /**
      * Склад · Изменить заказ
-     * @description ERP `PATCH /stock/orders/{id}/`: состав и поставщик — только в черновике (409 `details.reason = order_not_draft`), ожидаемая дата и примечание — пока заказ не закрыт. Раздел `erp.stock` — полный.
+     * @description ERP `PATCH /stock/orders/{id}/`: состав, поставщик и ожидаемая дата — в черновике (409 `details.reason = order_not_draft`; дата отправленного заказа — только POST …/expected-date, 409 `expected_date_by_action`), примечание — пока заказ не закрыт. Раздел `erp.stock` — полный.
      */
     patch: operations["updateSupplierOrder"];
     trace?: never;
@@ -9077,6 +9077,26 @@ export interface paths {
      * @description ERP `POST /stock/orders/{id}/confirm/`: нужна ожидаемая дата (409 `details.reason = expected_date_required`). Раздел `erp.stock` — полный.
      */
     post: operations["confirmSupplierOrder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/stock/orders/{order_number}/expected-date": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Склад · Новая ожидаемая дата заказа партнёру
+     * @description ERP `POST /stock/orders/{id}/expected-date/` (ORDER-DATE-1): новая дата отправленного или подтверждённого заказа, который не получен целиком. Причина обязательна и пишется в историю («было → стало»). Партнёру ничего не отправляется; новую дату он видит в Кабинете. Черновик — 409 `TRANSITION_NOT_ALLOWED`, полученный и отменённый — 409 `ORDER_CLOSED`. Раздел `erp.stock` — полный.
+     */
+    post: operations["changeSupplierOrderExpectedDate"];
     delete?: never;
     options?: never;
     head?: never;
@@ -14542,6 +14562,8 @@ export interface components {
       category?: components["schemas"]["QueueCategory"];
       /** @description ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
       action_label?: string;
+      /** @description Не зависящий от языка признак шага, когда вид строки его не называет: `choose_supplier` (черновик заказа без поставщика), `instruction_reply` (поручение «подготовить ответ»). Подпись кнопки экран берёт по нему; неизвестный — `action_label` */
+      action_key?: string;
       /** @description SIGN-DEPUTY-2: действие строки сейчас невыполнимо (подписать пока некому) — строку только открывают */
       blocked?: boolean;
       /** @description ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять кнопкой «Взять расчёт» */
@@ -22087,6 +22109,8 @@ export interface components {
       /** @description ПАРТНЁР-ЗА-2: заказ подтверждён — записать «Партнёр отгрузил» */
       ship: boolean;
       receive: boolean;
+      /** @description ORDER-DATE-1: заказ отправлен или подтверждён и не получен — «Изменить ожидаемую дату» (POST …/expected-date) */
+      reschedule: boolean;
       cancel: boolean;
     };
     SupplierOrderRow: {
@@ -22484,6 +22508,15 @@ export interface components {
       recorded_by: components["schemas"]["PersonRef"] | null;
       /** Format: date-time */
       at: string;
+    };
+    SupplierOrderExpectedDateIn: {
+      /**
+       * Format: date
+       * @description Не раньше сегодня и не та же, что сейчас (ERP: 409 EXPECTED_DATE_PAST, EXPECTED_DATE_UNCHANGED)
+       */
+      expected_date: string;
+      /** @description Кто сообщил и почему; пишется в историю заказа, партнёру не уходит */
+      reason: string;
     };
     SupplierOrderCancelIn: {
       /** @description Причина отмены обязательна: пустая и из пробелов отклоняются (ERP: 409 CANCEL_REASON_REQUIRED) */
@@ -41885,6 +41918,42 @@ export interface operations {
     };
     responses: {
       /** @description Склад · Поставщик подтвердил (отправлен → подтверждён) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SupplierOrderDetail"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["StockConflict"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  changeSupplierOrderExpectedDate: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заказа поставщику `ЗП-ГГГГ-NNN` */
+        order_number: components["parameters"]["StockOrderNumberPath"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SupplierOrderExpectedDateIn"];
+      };
+    };
+    responses: {
+      /** @description Склад · Заказ с новой датой */
       200: {
         headers: {
           [name: string]: unknown;

@@ -37,8 +37,8 @@
       "text": "Try again later."
     },
     "forbidden": {
-      "title": "Not available to your role",
-      "text": "This data is available to roles with the \"All leads\" section, or to the administrator."
+      "title": "Not open to you",
+      "text": "This data is open to those who have the “Leads” capability, or to the administrator."
     }
   },
   "fields": {
@@ -300,7 +300,7 @@
   },
   "errors": {
     "DEFAULT": "The action was not completed. Try again later or contact the administrator.",
-    "FORBIDDEN": "This action is not available to your role.",
+    "FORBIDDEN": "This action is not open to you.",
     "NOT_FOUND": "The object was not found: it may have been changed. Refresh the page.",
     "BACKEND_UNAVAILABLE": "Data did not load. Try again later.",
     "INTEGRATION_FAILED": "A service needed for the reply did not respond. Try again later.",

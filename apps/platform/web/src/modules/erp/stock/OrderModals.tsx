@@ -13,6 +13,7 @@ import type {
 import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import {
   useCancelSupplierOrder,
+  useChangeSupplierOrderExpectedDate,
   useConfirmSupplierOrder,
   useGetSupplierOrder,
   useReceiveSupplierOrder,
@@ -800,6 +801,69 @@ export function ReceiveModal({
           />
         </div>
       )}
+    </FormSheet>
+  );
+}
+
+/** ORDER-DATE-1: новая ожидаемая дата отправленного или подтверждённого заказа — дата из календаря и причина. */
+export function RescheduleModal({
+  order,
+  onClose,
+}: {
+  order: SupplierOrderDetail;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("stock");
+  const dateId = useId();
+  const reasonId = useId();
+  const action = useAction("order.notice.rescheduled");
+  const [date, setDate] = useState("");
+  const [reason, setReason] = useState("");
+  const change = useChangeSupplierOrderExpectedDate({ mutation: action.options(onClose) });
+  const same = date !== "" && date === order.expected_date;
+  return (
+    <FormSheet
+      layer="drawer"
+      title={t("order.reschedule.title", { number: order.number })}
+      submitLabel={t("order.reschedule.submit")}
+      saving={change.isPending}
+      dirty={date !== "" || reason !== ""}
+      submitDisabled={date === "" || date < companyToday() || same || reason.trim() === ""}
+      onCancel={onClose}
+      onSubmit={() => {
+        change.mutate({
+          orderNumber: ref(order.number),
+          data: { expected_date: date, reason: reason.trim() },
+        });
+      }}
+    >
+      <div className="pf-calc-stack">
+        <p className="pf-hint">{t("order.reschedule.note")}</p>
+        <FormField
+          id={dateId}
+          label={t("order.reschedule.date")}
+          hint={same ? t("order.reschedule.same") : undefined}
+        >
+          <DateField id={dateId} value={date} min={companyToday()} onChange={setDate} />
+        </FormField>
+        <FormField
+          id={reasonId}
+          label={t("order.reschedule.reason")}
+          hint={t("order.reschedule.reasonHint")}
+        >
+          <Input.TextArea
+            id={reasonId}
+            rows={3}
+            maxLength={300}
+            aria-describedby={`${reasonId}-hint`}
+            value={reason}
+            onChange={(event) => {
+              setReason(event.target.value);
+            }}
+          />
+        </FormField>
+        <ErrorNote message={action.error} />
+      </div>
     </FormSheet>
   );
 }

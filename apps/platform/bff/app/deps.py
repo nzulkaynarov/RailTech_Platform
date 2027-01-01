@@ -15,6 +15,7 @@ from app.clients.base import Backend
 from app.config import Settings
 from app.cookies import CSRF_HEADER, SESSION_COOKIE
 from app.errors import PlatformError, session_expired
+from app.kept import PublicAnswers
 from app.rbac import Access, Need, View, allows
 from app.rbac_generated import RESOURCE_MODULE
 from app.refusal import forbidden_for
@@ -55,6 +56,12 @@ async def get_settings_dep(request: Request) -> Settings:
     return settings
 
 
+async def get_public(request: Request) -> PublicAnswers:
+    public: PublicAnswers = request.app.state.public
+    return public
+
+
+PublicDep = Annotated[PublicAnswers, Depends(get_public)]
 RedisDep = Annotated[Redis, Depends(get_redis)]
 CrmDep = Annotated[CrmClient, Depends(get_crm)]
 ErpDep = Annotated[ErpClient, Depends(get_erp)]

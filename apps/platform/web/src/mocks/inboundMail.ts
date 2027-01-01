@@ -33,6 +33,8 @@ interface Viewer {
   id: string;
   name: string;
   full: boolean;
+  /** Вся очередь только на чтение (`crm.mail`) — как `mail_inbox:read` у CRM, без действий первой линии. */
+  reader: boolean;
   /** Право загружать прайсы (`erp.stock: full` + цены партнёров) — по объединению ВСЕХ ролей человека. */
   stock: boolean;
 }
@@ -41,11 +43,18 @@ function viewer(): Viewer {
   const session = readSession();
   const roles = session ? sessionRoles(session) : undefined;
   const full = roles?.view.some((r) => r.access["crm.leads.triage"] === "full") ?? false;
+  const reader = roles?.view.some((r) => r.access["crm.mail"] === "read") ?? false;
   const stock = roles
     ? roles.all.some((r) => r.access["erp.stock"] === "full") &&
       roles.all.some((r) => r.restricted_fields.includes("supplier_prices"))
     : false;
-  return { id: roles?.user.id ?? "u-demo-registrar", name: roles?.user.name ?? "Я", full, stock };
+  return {
+    id: roles?.user.id ?? "u-demo-registrar",
+    name: roles?.user.name ?? "Я",
+    full,
+    reader,
+    stock,
+  };
 }
 
 function person(v: Viewer): InboundMailPerson {
@@ -64,7 +73,7 @@ function named(mail: StoredMail, v: Viewer): boolean {
 }
 
 function visible(mail: StoredMail, v: Viewer): boolean {
-  return v.full || isMine(mail, v) || named(mail, v);
+  return v.full || v.reader || isMine(mail, v) || named(mail, v);
 }
 
 /** Письма «из истории», которые «Загрузить письма за период» найдёт в ящике (старше 3 дней). */

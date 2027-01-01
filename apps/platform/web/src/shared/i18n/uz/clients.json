@@ -23,8 +23,28 @@
     "done": "Hisobga olingan"
   },
   "empty": {
-    "title": "Hozirça mijozlar yöq",
-    "text": "Mijoz birinçi ariza bilan paydo böladi.",
+    "views": {
+      "all": {
+        "title": "Hozirça kontragentlar yöq",
+        "text": "Mijoz birinçi ariza bilan paydo böladi."
+      },
+      "clients": {
+        "title": "Hozirça mijozlar yöq",
+        "text": "Mijoz birinçi ariza bilan paydo böladi."
+      },
+      "partners": {
+        "title": "Hozirça hamkorlar yöq",
+        "text": "Hamkor qöşilganda yoki ulaniş arizasi tasdiqlanganda paydo böladi."
+      },
+      "do_not_work": {
+        "title": "«Işlamaslik» belgisi qöyilgan kompaniyalar yöq",
+        "text": "Belgi kontragent kartasida qöyiladi."
+      },
+      "test": {
+        "title": "Sinov kompaniyalari yöq",
+        "text": "«Sinov» belgisi kontragent kartasida qöyiladi."
+      }
+    },
     "filteredTitle": "Heç narsa topilmadi",
     "filteredText": "Nomi yoki STIRni tekşiring."
   },

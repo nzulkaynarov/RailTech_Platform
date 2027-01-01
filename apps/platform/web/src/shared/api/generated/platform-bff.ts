@@ -666,6 +666,7 @@ import type {
   SupplierOrderConfirmIn,
   SupplierOrderCreate,
   SupplierOrderDetail,
+  SupplierOrderExpectedDateIn,
   SupplierOrderFromRequest,
   SupplierOrderList,
   SupplierOrderPatch,
@@ -63949,7 +63950,7 @@ export const getUpdateSupplierOrderUrl = (orderNumber: string) => {
 };
 
 /**
- * ERP `PATCH /stock/orders/{id}/`: состав и поставщик — только в черновике (409 `details.reason = order_not_draft`), ожидаемая дата и примечание — пока заказ не закрыт. Раздел `erp.stock` — полный.
+ * ERP `PATCH /stock/orders/{id}/`: состав, поставщик и ожидаемая дата — в черновике (409 `details.reason = order_not_draft`; дата отправленного заказа — только POST …/expected-date, 409 `expected_date_by_action`), примечание — пока заказ не закрыт. Раздел `erp.stock` — полный.
  * @summary Склад · Изменить заказ
  */
 export const updateSupplierOrder = async (
@@ -64631,6 +64632,142 @@ export const useConfirmSupplierOrder = <
   TContext
 > => {
   return useMutation(getConfirmSupplierOrderMutationOptions(options), queryClient);
+};
+
+export const getChangeSupplierOrderExpectedDateUrl = (orderNumber: string) => {
+  return `/api/v1/erp/stock/orders/${orderNumber}/expected-date`;
+};
+
+/**
+ * ERP `POST /stock/orders/{id}/expected-date/` (ORDER-DATE-1): новая дата отправленного или подтверждённого заказа, который не получен целиком. Причина обязательна и пишется в историю («было → стало»). Партнёру ничего не отправляется; новую дату он видит в Кабинете. Черновик — 409 `TRANSITION_NOT_ALLOWED`, полученный и отменённый — 409 `ORDER_CLOSED`. Раздел `erp.stock` — полный.
+ * @summary Склад · Новая ожидаемая дата заказа партнёру
+ */
+export const changeSupplierOrderExpectedDate = async (
+  orderNumber: string,
+  supplierOrderExpectedDateIn: SupplierOrderExpectedDateIn,
+  options?: Parameters<typeof http>[1],
+): Promise<SupplierOrderDetail> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<SupplierOrderDetail>(getChangeSupplierOrderExpectedDateUrl(orderNumber), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(supplierOrderExpectedDateIn),
+  });
+};
+
+export const getChangeSupplierOrderExpectedDateMutationKey = () =>
+  ["changeSupplierOrderExpectedDate"] as const;
+
+export const getChangeSupplierOrderExpectedDateMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | StockConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof changeSupplierOrderExpectedDate>>,
+    TError,
+    ChangeSupplierOrderExpectedDateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof changeSupplierOrderExpectedDate>>,
+  TError,
+  ChangeSupplierOrderExpectedDateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getChangeSupplierOrderExpectedDateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof changeSupplierOrderExpectedDate>>,
+    ChangeSupplierOrderExpectedDateMutationVariables
+  > = (props) => {
+    const { orderNumber, data } = props ?? {};
+
+    return changeSupplierOrderExpectedDate(orderNumber, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ChangeSupplierOrderExpectedDateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof changeSupplierOrderExpectedDate>>
+>;
+export type ChangeSupplierOrderExpectedDateMutationBody = SupplierOrderExpectedDateIn;
+export type ChangeSupplierOrderExpectedDateMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | StockConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type ChangeSupplierOrderExpectedDateMutationVariables = {
+  orderNumber: string;
+  data: SupplierOrderExpectedDateIn;
+};
+
+/**
+ * @summary Склад · Новая ожидаемая дата заказа партнёру
+ */
+export const useChangeSupplierOrderExpectedDate = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | StockConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof changeSupplierOrderExpectedDate>>,
+      TError,
+      ChangeSupplierOrderExpectedDateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof changeSupplierOrderExpectedDate>>,
+  TError,
+  ChangeSupplierOrderExpectedDateMutationVariables,
+  TContext
+> => {
+  return useMutation(getChangeSupplierOrderExpectedDateMutationOptions(options), queryClient);
 };
 
 export const getShipSupplierOrderUrl = (orderNumber: string) => {

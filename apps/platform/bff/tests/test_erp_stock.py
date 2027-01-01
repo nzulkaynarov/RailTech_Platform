@@ -225,6 +225,11 @@ ACTIONS: list[tuple[str, str, Any]] = [
     ("POST", f"/erp/stock/orders/{ORDER}/cancel", {"reason": "x"}),
     (
         "POST",
+        f"/erp/stock/orders/{ORDER}/expected-date",
+        {"expected_date": "2027-01-20", "reason": "x"},
+    ),
+    (
+        "POST",
         f"/erp/stock/orders/{ORDER}/receipts",
         {"lines": [{"order_line_id": "77", "quantity": 1}]},
     ),
@@ -1155,12 +1160,16 @@ async def test_transitions_are_posted_to_erp_by_order_id(
         action: erp.post(f"{STOCK}/orders/31/{action}/").mock(
             return_value=httpx.Response(200, json=order_detail())
         )
-        for action in ("send", "confirm", "cancel", "receipts")
+        for action in ("send", "confirm", "cancel", "receipts", "expected-date")
     }
     expected = {
         "send": ({"to_email": "orders@vendor.example"}, {"to_email": "orders@vendor.example"}),
         "confirm": ({"expected_date": "2026-11-25"}, {"expected_date": "2026-11-25"}),
         "cancel": ({"reason": "Передумали"}, {"reason": "Передумали"}),
+        "expected-date": (
+            {"expected_date": "2027-01-20", "reason": " Партнёр сообщил по телефону "},
+            {"expected_date": "2027-01-20", "reason": "Партнёр сообщил по телефону"},
+        ),
         "receipts": (
             {
                 "lines": [{"order_line_id": "77", "quantity": 4, "cell": "B-02"}],
@@ -1195,6 +1204,20 @@ async def test_transitions_are_posted_to_erp_by_order_id(
     # без тела — пустое действие
     assert (await call(web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/send")).status_code == 200
     assert json.loads(routes["send"].calls.last.request.content) == {"to_email": ""}
+
+
+async def test_the_new_date_action_comes_only_from_erp(web: Web, erp: respx.MockRouter) -> None:
+    await web.login(["SUPPLY"])
+    card = erp.get(f"{STOCK}/orders/31/")
+    actions = order_detail()["actions"]
+    card.mock(return_value=httpx.Response(200, json=order_detail()))
+    shown = await web.client.get(f"/api/v1/erp/stock/orders/{ORDER_ENCODED}")
+    assert shown.json()["actions"]["reschedule"] is False
+    card.mock(
+        return_value=httpx.Response(200, json=order_detail(actions={**actions, "reschedule": True}))
+    )
+    shown = await web.client.get(f"/api/v1/erp/stock/orders/{ORDER_ENCODED}")
+    assert shown.json()["actions"]["reschedule"] is True
 
 
 async def test_transition_refusals_keep_the_reason(
@@ -1657,6 +1680,32 @@ def supply_task_rows() -> list[dict[str, Any]]:
             "status": "candidate_agreed",
         },
     ]
+
+
+async def test_a_draft_without_a_supplier_asks_to_choose_one(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    fb.state["supply_tasks"] = {
+        "results": [
+            {
+                "kind": "send_order",
+                "id": 43,
+                "number": "ЗП-2026-043",
+                "supplier_name": "Поставщик не выбран",
+                "since": "2027-01-09T10:00:00+05:00",
+                "status": "auto",
+                "needs_supplier": True,
+            }
+        ]
+    }
+    await web.login(["SUPPLY"])
+    response = await web.client.get("/api/v1/queue")
+    check(response, "/queue", "get")
+    [row] = [i for i in response.json()["items"] if i["kind"] == "send_supplier_order"]
+    assert row["title"] == "Выбрать поставщика для заказа ЗП-2026-043"
+    assert (row["action_key"], row["action_label"]) == ("choose_supplier", "Выбрать поставщика")
+    assert row["subtitle"] == "черновик создан системой"
+    assert row["object"]["path"] == "/erp/stock/" + quote("ЗП-2026-043", safe="")
 
 
 async def test_supply_tasks_are_queue_rows(

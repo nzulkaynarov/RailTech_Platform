@@ -30,7 +30,6 @@
       "articles": "Maqolalar",
       "keys": "Tezkor tugmalar",
       "news": "Yangiliklar",
-      "roadmap": "Rejada nima bor",
       "about": "Tizim haqida",
       "requests": "Mening murojaatlarim"
     },
@@ -263,9 +262,6 @@
     "intro": "Platformada nima özgardi — çiqarilgan sanalar böyiça. Banddagi belgi — özgariş kim uçun.",
     "forAll": "Hamma uçun",
     "empty": "Hozirça yozuvlar yöq: ular keyingi yangilanişdan söng paydo böladi."
-  },
-  "roadmap": {
-    "missing": "Reja hali eʼlon qilinmagan."
   },
   "about": {
     "title": "Tizim haqida",

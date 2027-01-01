@@ -251,9 +251,7 @@ def test_staff_decision_closes_the_request(partner_world, seller_company):
     post(w["client_a"], f"orders/{order.pk}/date-change", {"requested_date": in_days(20)})
 
     new_date = today() + timedelta(days=20)
-    staff_orders.update_order(
-        w["staff"], order.pk, staff_orders.OrderInput(expected_date=new_date, expected_given=True)
-    )
+    staff_orders.change_expected_date(w["staff"], order.pk, expected_date=new_date, reason="Agreed with the partner")
 
     body = w["client_a"].get(f"{PREFIX}/orders/{order.pk}").json()
     assert body["expected_date"] == new_date.isoformat() and body["date_change"] is None

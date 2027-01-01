@@ -173,7 +173,7 @@
     },
     "forbidden": {
       "title": "Hujjat sizga oçilmagan",
-      "text": "U rolingizga berilmagan."
+      "text": "U sizga oçiq emas."
     },
     "letter": {
       "title": "Blankdagi xat",
@@ -363,7 +363,7 @@
       "save": "Saqlanmadi: {{reason}}",
       "savedNote": "Qoralama saqlandi, kiritilganlar yöqolmadi. Tuzatib, qayta yuboring.",
       "reasons": {
-        "FORBIDDEN": "bu amal rolingizga berilmagan",
+        "FORBIDDEN": "bu amal sizga oçiq emas",
         "FORBIDDEN_SECTION": "«{{section}}» bölimiga kiriş yöq",
         "eds_not_granted": "hujjatlar xizmatida huquqingiz yöq",
         "not_author": "hujjatni faqat muallifi tahrirlay oladi",

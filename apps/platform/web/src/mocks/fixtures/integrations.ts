@@ -657,7 +657,9 @@ export function spendReport(days: number): SpendReport {
     by_purpose: [
       { key: "dialog", cost_usd: 19.2, calls: 480 },
       { key: "qualifier", cost_usd: 5.2, calls: 160 },
-      { key: "knowledge", cost_usd: 1.6, calls: 410 },
+      { key: "embed_query", cost_usd: 1.6, calls: 410 },
+      { key: "assist_improve", cost_usd: 0.4, calls: 12 },
+      { key: "probe", cost_usd: 0.01, calls: 3 },
     ],
     daily_usd: 5,
     days,
@@ -685,7 +687,7 @@ export function aiSpendReport(group: AiSpendReport["group"]): AiSpendReport {
   const keys: Record<AiSpendReport["group"], string[]> = {
     day: ["2026-10-24", "2026-10-25", "2026-10-26"],
     system: ["crm", "erp"],
-    feature: ["dialog", "qualifier", "quote-draft"],
+    feature: ["dialog", "qualifier", "compose"],
     model: ["dialog-model", "embed-model", "draft-model"],
   };
   return {

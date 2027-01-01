@@ -158,7 +158,7 @@ describe("Нет возможности", () => {
     expect(
       await screen.findByRole("heading", {
         level: 2,
-        name: "«Сотрудники и возможности» вам не выдано",
+        name: "У вас нет возможности «Сотрудники и возможности»",
       }),
     ).toBeVisible();
     expect(

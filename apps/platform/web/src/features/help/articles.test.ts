@@ -16,9 +16,13 @@ import {
 
 const SOURCE = join(import.meta.dirname, "../../../../../../docs/kb/help");
 
+/** Всё из docs/kb/help, кроме рабочего списка архитектора: его сотрудникам не показывают */
+const articleFiles = () =>
+  readdirSync(SOURCE).filter((name) => name.endsWith(".md") && name !== "roadmap.md");
+
 describe("статьи помощи в сборке", () => {
   it("совпадают с docs/kb/help (источник правды); обновить — `pnpm kb:sync`", () => {
-    const files = readdirSync(SOURCE).filter((name) => name.endsWith(".md"));
+    const files = articleFiles();
     expect(HELP_ARTICLES).toHaveLength(files.length);
     for (const name of files) {
       const slug = name.replace(/\.md$/, "");
@@ -28,6 +32,11 @@ describe("статьи помощи в сборке", () => {
         slug,
       ).toEqual(expected);
     }
+  });
+
+  it("«Что ожидается» в сборку не идёт: обещаний сотрудникам не показываем", () => {
+    expect(findArticle("roadmap")).toBeUndefined();
+    expect(HELP_ARTICLES.map((a) => a.title)).not.toContain("Что ожидается");
   });
 
   it("у каждой статьи есть заголовок, текст и порядок; заголовки и slug уникальны", () => {
@@ -78,7 +87,7 @@ describe("актуальность помощи (W-REL)", () => {
   });
 
   it("в каждой статье есть `screens` — адреса экранов (или пусто для общих статей)", () => {
-    for (const name of readdirSync(SOURCE).filter((file) => file.endsWith(".md"))) {
+    for (const name of articleFiles()) {
       const head = readFileSync(join(SOURCE, name), "utf-8").split("\n---")[0] ?? "";
       expect(head, name).toMatch(/\nscreens: \[.*\]/);
     }

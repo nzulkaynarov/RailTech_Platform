@@ -107,6 +107,7 @@ from portal.services.telegram_auth import authenticate_telegram_user
 from portal.services.who_can import who_can_act
 from portal.throttles import (
     PortalAcceptRateThrottle,
+    PortalBrandRateThrottle,
     PortalLoginRateThrottle,
     PortalPartnerAppRateThrottle,
     PortalSessionRateThrottle,
@@ -540,6 +541,10 @@ class CountriesView(APIView):
         return Response(list_portal_countries(), status=status.HTTP_200_OK)
 
 
+# Сколько браузер и прокси держат название и логотип оператора без повторного запроса.
+OPERATOR_MAX_AGE = 300
+
+
 class OperatorView(APIView):
     """GET /operator — название оператора платформы для кабинета до входа (задача «Н3a2»): название бланка своей компании
     (карточка компании в ERP), хранится в `SystemSetting.platform_name`. Ещё — адрес логотипа своей компании
@@ -547,6 +552,7 @@ class OperatorView(APIView):
 
     authentication_classes = []
     permission_classes = []
+    throttle_classes = [PortalBrandRateThrottle]
 
     def get_exception_handler(self):
         return portal_exception_handler
@@ -561,6 +567,8 @@ class OperatorView(APIView):
         return Response(
             {"name": name or None, "bot_username": bot or None, "logo_url": _operator_logo_url()},
             status=status.HTTP_200_OK,
+            # Марку показывает каждая страница кабинета: браузер спрашивает её раз в несколько минут.
+            headers={"Cache-Control": f"public, max-age={OPERATOR_MAX_AGE}"},
         )
 
 
@@ -581,6 +589,7 @@ class OperatorLogoView(APIView):
 
     authentication_classes = []
     permission_classes = []
+    throttle_classes = [PortalBrandRateThrottle]
 
     def get_exception_handler(self):
         return portal_exception_handler
@@ -597,7 +606,10 @@ class OperatorLogoView(APIView):
             data = pictures.render(logo, request.query_params.get("size", "row"))
         except (OSError, ValueError):
             raise Http404 from None
-        return HttpResponse(data, content_type="image/webp", headers={"Cache-Control": "public, max-age=3600"})
+        # Адрес с версией текущего файла не меняет содержимого (его отдаёт `GET /operator`).
+        current = request.query_params.get("v") == pictures.version(logo)
+        caching = "public, max-age=31536000, immutable" if current else f"public, max-age={OPERATOR_MAX_AGE}"
+        return HttpResponse(data, content_type="image/webp", headers={"Cache-Control": caching})
 
 
 # ── 2. Me ───────────────────────────────────────────────────────────────────

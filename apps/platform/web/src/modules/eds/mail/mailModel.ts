@@ -35,8 +35,39 @@ export type MailTab = InboundMailView;
 /** Вкладки по порядку: первая линия — шесть, сотрудник со своим письмом — три. */
 export const CLERK_TABS: readonly MailTab[] = ["new", "mine", "in_work", "done", "spam", "all"];
 export const OWN_TABS: readonly MailTab[] = ["mine", "done", "all"];
+/** Кому CRM отдаёт всю очередь (`mail_inbox:read`); остальные получают только свои письма. */
+export const WHOLE_QUEUE_RULE = { anyOf: ["crm.leads.triage", "crm.mail"] } as const;
+
+/** Подпись вкладки: «Все мои» — только тому, кто и правда получает лишь свои письма. */
+export function tabLabelKey(tab: MailTab, wholeQueue: boolean): string {
+  return tab === "all" && !wholeQueue ? "mail.tabs.ownAll" : `mail.tabs.${tab}`;
+}
+
 /** Вкладки, где можно выбрать письма и отправить в архив пачкой (первая линия). */
 export const BULK_TABS: readonly MailTab[] = ["new", "in_work", "all", "spam"];
+
+/**
+ * Какой текст пустого списка показать. Слова идут за тем, что человеку отдаёт сервер. Без действий первой линии (`own`)
+ * вкладки «Новые» нет и письма «взять» неоткуда. Кому CRM отдаёт всю очередь (`wholeQueue`: `crm.mail` — чтение), у того
+ * «Разобранные» и «Все» — общие; «Мои в работе» и всё у остальных — только про его письма (`own.*`).
+ */
+export function emptyKey({
+  own,
+  wholeQueue,
+  tab,
+  searching,
+  show,
+}: {
+  own: boolean;
+  wholeQueue: boolean;
+  tab: MailTab;
+  searching: boolean;
+  show: "all" | "history";
+}): string {
+  if (searching) return "search";
+  if (show === "history") return "history";
+  return own && (tab === "mine" || !wholeQueue) ? `own.${tab}` : tab;
+}
 
 /** «Вернуть в Новые» у разобранного архивом, ответом или «прайс загружен» (ничего не потеряно). */
 export function canReturn(mail: Pick<InboundMail, "status" | "result">): boolean {
