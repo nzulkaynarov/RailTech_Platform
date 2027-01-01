@@ -266,38 +266,6 @@ export const HELP_ARTICLES: HelpArticle[] = [
     },
   },
   {
-    id: 'security-journal',
-    category: 'profile',
-    routePatterns: ['/profile', '/company'],
-    title: {
-      ru: 'Вход с нового устройства: как завершить сеанс',
-      uz: 'Yangi qurilmadan kiriş: seansni qanday yakunlaş',
-      en: 'A sign-in from a new device: how to end the session',
-    },
-    summary: {
-      ru: 'Журнал безопасности компании и кнопка «Завершить вход».',
-      uz: 'Kompaniya xavfsizlik jurnali va «Kirişni tugatiş» tugmasi.',
-      en: 'The company security log and the “End sign-in” button.',
-    },
-    content: {
-      ru: [
-        'Когда кто-то из компании входит в кабинет с нового устройства, администраторы и основной контакт получают уведомление.',
-        'Журнал безопасности открывают администратор компании и основной контакт. Если в меню есть «Компания», он там («Журнал безопасности»), иначе — «Профиль» → «Безопасность».',
-        'Это не ваш сотрудник — нажмите «Завершить вход» у записи «Новое устройство»: на том устройстве кабинет закроется.',
-      ],
-      uz: [
-        'Kompaniyadan kimdir kabinetga yangi qurilmadan kirsa, administratorlar va asosiy kontakt bildirişnoma oladi.',
-        'Xavfsizlik jurnalini kompaniya administratori va asosiy kontakt oçadi. Menyuda «Kompaniya» bölsa, jurnal şu yerda («Xavfsizlik jurnali»), aks holda «Profil» → «Xavfsizlik».',
-        'Bu sizning xodimingiz bölmasa, «Yangi qurilma» yozuvidagi «Kirişni tugatiş» tugmasini bosing: u qurilmada kabinet yopiladi.',
-      ],
-      en: [
-        'When someone from the company signs in from a new device, the administrators and the primary contact get a notice.',
-        'The security log is open to the company administrator and the primary contact. If the menu has “Company”, it is there (“Security log”), otherwise it is in Profile → Security.',
-        'If this is not your colleague, press “End sign-in” on the “New device” record: the account closes on that device.',
-      ],
-    },
-  },
-  {
     id: 'profile-notifications-channels',
     category: 'profile',
     routePatterns: ['/profile'],
@@ -428,6 +396,38 @@ export const HELP_ARTICLES: HelpArticle[] = [
         'One button leads straight to the action. Rows are sorted by deadline, the nearest first.',
         '“In progress with us” lists requests and orders where nothing is needed from you now, with the current step and the next date. “Your contact” is the employee who looks after your company; “Write” opens the chat.',
         'If you can only view, the list has no actions: colleagues with the right to act make the decisions.',
+      ],
+    },
+  },
+  {
+    id: 'security-journal',
+    category: 'profile',
+    routePatterns: ['/profile', '/company'],
+    title: {
+      ru: 'Вход с нового устройства: как завершить сеанс',
+      uz: 'Yangi qurilmadan kiriş: seansni qanday yakunlaş',
+      en: 'A sign-in from a new device: how to end the session',
+    },
+    summary: {
+      ru: 'Журнал безопасности компании и кнопка «Завершить вход».',
+      uz: 'Kompaniya xavfsizlik jurnali va «Kirişni tugatiş» tugmasi.',
+      en: 'The company security log and the “End sign-in” button.',
+    },
+    content: {
+      ru: [
+        'Когда кто-то из компании входит в кабинет с нового устройства, администраторы и основной контакт получают уведомление.',
+        'Журнал безопасности открывают администратор компании и основной контакт. Если в меню есть «Компания», он там («Журнал безопасности»), иначе — «Профиль» → «Безопасность».',
+        'Это не ваш сотрудник — нажмите «Завершить вход» у записи «Новое устройство»: на том устройстве кабинет закроется.',
+      ],
+      uz: [
+        'Kompaniyadan kimdir kabinetga yangi qurilmadan kirsa, administratorlar va asosiy kontakt bildirişnoma oladi.',
+        'Xavfsizlik jurnalini kompaniya administratori va asosiy kontakt oçadi. Menyuda «Kompaniya» bölsa, jurnal şu yerda («Xavfsizlik jurnali»), aks holda «Profil» → «Xavfsizlik».',
+        'Bu sizning xodimingiz bölmasa, «Yangi qurilma» yozuvidagi «Kirişni tugatiş» tugmasini bosing: u qurilmada kabinet yopiladi.',
+      ],
+      en: [
+        'When someone from the company signs in from a new device, the administrators and the primary contact get a notice.',
+        'The security log is open to the company administrator and the primary contact. If the menu has “Company”, it is there (“Security log”), otherwise it is in Profile → Security.',
+        'If this is not your colleague, press “End sign-in” on the “New device” record: the account closes on that device.',
       ],
     },
   },
