@@ -519,6 +519,8 @@ def publish_invoice_event(
     )
     if event_type == "invoice.overdue":
         notice_sources.payment_overdue(invoice, bot_reaches=event is not None)
+    elif event_type == "invoice.paid":
+        notice_sources.invoice_paid(invoice, bot_reaches=event is not None)
     return event
 
 

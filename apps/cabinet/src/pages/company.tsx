@@ -733,7 +733,6 @@ const emptyInvite = (language: Schemas['Language']): InviteDraft => ({
   phone: '',
   language,
   can_act: false,
-  channels: { email: true, telegram: false },
 });
 
 function InviteDialog({
@@ -834,22 +833,6 @@ function InviteDialog({
             onChange={(event) => set({ phone: event.target.value })}
           />
         </div>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">{t('pages.team.fields.channels')}</legend>
-          {(['email', 'telegram'] as const).map((channel) => (
-            <div key={channel} className="flex items-center gap-2">
-              <Checkbox
-                id={`${id}-channel-${channel}`}
-                checked={draft.channels[channel]}
-                aria-invalid={has('channels') || undefined}
-                onCheckedChange={(checked) => set({ channels: { ...draft.channels, [channel]: checked === true } })}
-              />
-              <Label htmlFor={`${id}-channel-${channel}`} className="font-normal">
-                {t(`pages.team.channels.${channel}`)}
-              </Label>
-            </div>
-          ))}
-        </fieldset>
         <LanguageChoice label={t('pages.team.fields.language')} value={draft.language} onChange={(language) => set({ language })} />
         <div className={cn('flex items-start gap-2 rounded-md border p-3')}>
           <Checkbox
