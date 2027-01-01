@@ -2,7 +2,7 @@ import { Card } from "antd";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useSearchParams } from "react-router";
 
-import { canEdit, canEditSystem, canSee } from "../../../app/access";
+import { canList, canEdit, canEditSystem, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { WIZARD_PATH, visibleTitleKey } from "../../../entities/setup/steps";
 import { STEP_CARD, UNKNOWN_FACT, cardFact } from "../../../entities/status/facts";
@@ -171,9 +171,7 @@ export function StatePage() {
   const isAdmin = canSee(me, { resource: "admin" });
   const asked = params.get("group");
   const group = SETTINGS_GROUPS.find((g) => g === asked);
-  const first = SETTINGS.find(
-    (entry) => (!group || entry.group === group) && canSee(me, entry.access),
-  );
+  const first = SETTINGS.find((entry) => (!group || entry.group === group) && canList(me, entry));
   if ((group || !isAdmin) && first) return <Navigate to={first.path} replace />;
 
   return <StateBody />;

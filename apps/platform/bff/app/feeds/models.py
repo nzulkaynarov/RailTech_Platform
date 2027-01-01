@@ -44,6 +44,7 @@ QueueItemKind = Literal[
     "resolve_letter",
     "approve_quote",
     "approve_memo",
+    "approve_contract_template",
     "rework_document",
     "problem_project",
     "calc_task",

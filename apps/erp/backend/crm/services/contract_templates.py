@@ -341,18 +341,35 @@ def _carry_defaults_to_edition(template) -> None:
         )
 
 
-@transaction.atomic
-def return_to_draft(template, user) -> Tuple[Optional[DocumentTemplate], Optional[str]]:
-    """Вернуть на доработку: держатель права снимает шаблон с утверждения (редактируется как черновик)."""
-    if not is_approver(user):
-        return None, "TEMPLATE_APPROVAL_FORBIDDEN"
+def _take_off_approval(template, user, event_code: str, action: str):
+    """Шаблон «на утверждении» снова черновик. Строка перечитывается под блокировкой: утверждение,
+    прошедшее пока запрос ждал, не отменяется."""
+    template = DocumentTemplate.objects.select_for_update().get(pk=template.pk)
     if template.approval_status != TemplateApproval.ON_APPROVAL:
         return None, "TEMPLATE_TRANSITION_NOT_ALLOWED"
     template.approval_status = TemplateApproval.DRAFT
     template.submitted_at = None
     template.save(update_fields=["approval_status", "submitted_at", "updated_at"])
-    _journal(template, user, "contract_template.returned", "Шаблон договора возвращён в черновик")
+    _journal(template, user, event_code, action)
     return template, None
+
+
+@transaction.atomic
+def return_to_draft(template, user) -> Tuple[Optional[DocumentTemplate], Optional[str]]:
+    """Вернуть на доработку: держатель права снимает шаблон с утверждения (редактируется как черновик)."""
+    if not is_approver(user):
+        return None, "TEMPLATE_APPROVAL_FORBIDDEN"
+    return _take_off_approval(template, user, "contract_template.returned", "Шаблон договора возвращён в черновик")
+
+
+@transaction.atomic
+def recall_from_approval(template, user) -> Tuple[Optional[DocumentTemplate], Optional[str]]:
+    """Отозвать с утверждения, пока решения нет: тот, кто вправе отправить, вправе и забрать."""
+    if template.kind.code != CONTRACT_KIND:
+        return None, "TEMPLATE_NOT_CONTRACT"
+    if not _may_manage(user):
+        return None, "MEMBER_REQUIRED_FOR_ACTION"
+    return _take_off_approval(template, user, "contract_template.recalled", "Шаблон договора отозван с утверждения")
 
 
 # ── Выбор шаблона для договора ─────────────────────────────────────────────────────────────────────────────────────

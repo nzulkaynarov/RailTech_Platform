@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 
 import { parse } from "yaml";
 
+import { canList } from "../../src/app/access";
+import type { Me } from "../../src/shared/api/generated/model";
 import { visibleItems } from "../../src/modules/navigation";
 import { MODULES } from "../../src/modules/registry";
 import type { SectionConfig } from "../../src/modules/types";
@@ -76,15 +78,10 @@ export const MODULE_TITLES: Record<string, string> = {
   admin: "Настройки",
 };
 
-/** Модули рейла роли: виден хотя бы один пункт меню (`modules/navigation.ts`). */
+/** Модули рейла роли: виден хотя бы один пункт меню — то же правило, что в приложении (`canList`). */
 export function visibleModules(role: Role): string[] {
-  const access = accessOf(role);
-  const can = (section: SectionConfig) => {
-    const keys = "resource" in section.access ? [section.access.resource] : section.access.anyOf;
-    const levels = keys.flatMap((key) => access[key] ?? []);
-    if (section.access.level === "full") return levels.includes("full");
-    return levels.length > 0;
-  };
+  const me = { resources: accessOf(role) } as unknown as Me;
+  const can = (section: SectionConfig) => canList(me, section);
   return MODULES.filter((m) => visibleItems(m.code, can).length > 0).map(
     (m) => MODULE_TITLES[m.code] ?? m.code,
   );

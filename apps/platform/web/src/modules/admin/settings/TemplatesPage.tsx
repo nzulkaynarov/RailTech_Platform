@@ -1,8 +1,11 @@
 import { Card } from "antd";
 import { useTranslation } from "react-i18next";
 
-import { canEdit, canSee } from "../../../app/access";
+import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
+import { canRead } from "../../../app/gates";
+import type { ReadOperation } from "../../../app/routeGates.generated";
+import TAB_READS from "../../../app/templateTabReads.json";
 import { TemplatesTab as ResolutionTemplates } from "../docflow/TemplatesTab";
 import { SectionTabs } from "../company/SectionTabs";
 import { ContractTemplates } from "../company/tabs/ContractTemplates";
@@ -26,6 +29,9 @@ const TABS = [
   "resolutions",
 ] as const;
 
+/** Вкладки по правилам сервера; «Все» — список того, что открыто на соседних. */
+const reads = TAB_READS as Record<string, ReadOperation>;
+
 /**
  * Правила работы · Шаблоны (SET-IA, ЕВ-2а: «Шаблоны резолюций» — вкладка «Резолюции», её видит администратор): шаблоны КП, договоров, счетов и актов, шаблоны писем клиентам. «Условия КП» — не шаблон,
  * они на страницах «Продажи», «Налоги и валюты» и «Уведомления» (ДОК-13). Один уровень вкладок, `?tab=`.
@@ -33,11 +39,12 @@ const TABS = [
 export function TemplatesPage() {
   const { t } = useTranslation("company");
   const { me } = useAuth();
-  const [asked, select] = useTabParam(TABS);
-  const withResolutions = canSee(me, { resource: "admin" });
-  const hidden = (key: string) =>
-    (key === "resolutions" || key === "signature") && !withResolutions;
-  const active = hidden(asked) ? "all" : asked;
+  // Вкладки, чьи данные сервер не отдаст, на странице нет (TEMPLATE-DOOR-1)
+  const visible = TABS.filter((key) => key === "all" || canRead(me, reads[key] as ReadOperation));
+  // Кто не ведёт шаблоны документов компании, приходит за договорами: «Все» — не первая вкладка
+  const first =
+    !visible.includes("documents") && visible.includes("contracts") ? "contracts" : "all";
+  const [active, select] = useTabParam([first, ...visible.filter((key) => key !== first)]);
   return (
     <SettingsPage sectionKey="templates">
       <Card styles={{ body: { padding: 0 } }}>
@@ -45,7 +52,7 @@ export function TemplatesPage() {
           label={t("templates.part")}
           active={active}
           onChange={select}
-          tabs={TABS.filter((key) => !hidden(key)).map((key) => ({
+          tabs={visible.map((key) => ({
             key,
             label:
               key === "all"

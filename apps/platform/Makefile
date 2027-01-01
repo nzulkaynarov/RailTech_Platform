@@ -75,12 +75,14 @@ rbac: ## platform-rbac.yaml → bff/app/rbac_generated.py и web/src/app/rbac.ge
 	cd $(BFF) && uv run python ../scripts/gen_rbac.py
 	cd $(BFF) && uv run python ../scripts/gen_capabilities.py
 	cd $(BFF) && uv run python ../scripts/gen_capability_mocks.py
+	cd $(BFF) && uv run python ../scripts/gen_route_gates.py
 
 .PHONY: rbac-check
 rbac-check: ## Сгенерированные файлы RBAC совпадают с контрактом
 	cd $(BFF) && uv run python ../scripts/gen_rbac.py --check
 	cd $(BFF) && uv run python ../scripts/gen_capabilities.py --check
 	cd $(BFF) && uv run python ../scripts/gen_capability_mocks.py --check
+	cd $(BFF) && uv run python ../scripts/gen_route_gates.py --check
 
 # Справка формата базы знаний: docs/kb — источник правды, копия лежит в web (контекст Docker-сборки web — apps/platform/web).
 .PHONY: kb-sync

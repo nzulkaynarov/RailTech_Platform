@@ -1596,6 +1596,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/document-templates/contracts/{id}/recall": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Отозвать шаблон с утверждения
+     * @description Тот, кто вправе отправить шаблон на утверждение, забирает его, пока решения нет: шаблон снова черновик, в журнале остаётся, кто и когда. Уже утверждённый или возвращённый — 409.
+     */
+    post: operations["recallContractTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/templates": {
     parameters: {
       query?: never;
@@ -14414,6 +14434,7 @@ export interface components {
       | "resolve_letter"
       | "approve_quote"
       | "approve_memo"
+      | "approve_contract_template"
       | "rework_document"
       | "problem_project"
       | "calc_task"
@@ -14598,7 +14619,7 @@ export interface components {
       category?: components["schemas"]["QueueCategory"];
       /** @description ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
       action_label?: string;
-      /** @description Не зависящий от языка признак шага, когда вид строки его не называет: `choose_supplier` (черновик заказа без поставщика), `instruction_reply` (поручение «подготовить ответ»). Подпись кнопки экран берёт по нему; неизвестный — `action_label` */
+      /** @description Не зависящий от языка признак шага, когда вид строки его не называет: `choose_supplier` (черновик заказа без поставщика), `instruction_reply` (поручение «подготовить ответ»), `approve_template` (шаблон договора ждёт утверждения). Подпись кнопки экран берёт по нему; неизвестный — `action_label` */
       action_key?: string;
       /** @description SIGN-DEPUTY-2: действие строки сейчас невыполнимо (подписать пока некому) — строку только открывают */
       blocked?: boolean;
@@ -28602,6 +28623,37 @@ export interface operations {
     };
   };
   returnContractTemplateToDraft: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Id объекта ERP (строкой) */
+        id: components["parameters"]["CompanyItemId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Шаблон */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ContractTemplate"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ContractTemplateConflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  recallContractTemplate: {
     parameters: {
       query?: never;
       header: {
