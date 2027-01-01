@@ -197,3 +197,38 @@ async def test_template_sample_passes_the_open_template(web: Web, erp: respx.Moc
     )
 
     assert json.loads(route.calls.last.request.content)["template_id"] == 13
+
+
+async def test_decider_on_contract_templates_reads_the_sample(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """TEMPLATE-SAMPLE-1: образец — и тому, кто решает по шаблону; что именно можно, решает ERP."""
+    await web.login([custom(52, "Decides", {"eds.visa.legal": "full"})])
+    route = erp.post(f"{SAMPLES}/").mock(
+        return_value=httpx.Response(202, json={"id": ID, "status": "pending"})
+    )
+    erp.get(f"{SAMPLES}/{ID}/").mock(
+        return_value=httpx.Response(200, json={"id": ID, "status": "ready"})
+    )
+    erp.get(f"{SAMPLES}/{ID}/pdf/").mock(
+        return_value=httpx.Response(
+            200, content=b"%PDF-1.7", headers={"content-type": "application/pdf"}
+        )
+    )
+
+    ask = await web.send("POST", "/api/v1/admin/company/document-samples", json={"template_id": 13})
+    state = await web.client.get(f"/api/v1/admin/company/document-samples/{ID}")
+    pdf = await web.client.get(f"/api/v1/admin/company/document-samples/{ID}/file")
+
+    assert [ask.status_code, state.status_code, pdf.status_code] == [202, 200, 200]
+    assert json.loads(route.calls.last.request.content) == {"template_id": 13}
+
+
+async def test_without_either_right_there_is_no_sample(web: Web, erp: respx.MockRouter) -> None:
+    await web.login([custom(53, "Prepares", {"eds.projects": "full"})])
+
+    ask = await web.send("POST", "/api/v1/admin/company/document-samples", json={"template_id": 13})
+    state = await web.client.get(f"/api/v1/admin/company/document-samples/{ID}")
+    pdf = await web.client.get(f"/api/v1/admin/company/document-samples/{ID}/file")
+
+    assert [ask.status_code, state.status_code, pdf.status_code] == [403, 403, 403]

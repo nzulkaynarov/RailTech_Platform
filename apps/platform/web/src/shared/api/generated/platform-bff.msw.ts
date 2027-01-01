@@ -2866,6 +2866,7 @@ export const getListContractTemplatesResponseMock = (
   overrideResponse: Partial<Extract<ContractTemplateList, object>> = {},
 ): ContractTemplateList => ({
   can_approve: faker.datatype.boolean(),
+  can_sample: faker.datatype.boolean(),
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.string.alpha({ length: { min: 10, max: 20 } }),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),

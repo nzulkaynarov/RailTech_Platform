@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 
 from app.clients.eds import eds_error
 from app.clients.erp_company import ErpCompany, rows_of
-from app.deps import Authed, require
+from app.deps import Authed, require, require_any
 from app.errors import PlatformError, backend_reason, backend_unavailable, from_backend
 from app.schemas_company import (
     COST_MARGIN_GROUP,
@@ -292,6 +292,11 @@ async def preview_brand_document(body: BrandPreviewIn, authed: Reader) -> Docume
 # --- образец документа настоящим генератором (ДОК-14) -----------------------------------------
 
 SampleId = Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")]
+# Образец читают и те, кто решает по шаблонам договоров (TEMPLATE-SAMPLE-1): что именно им
+# можно (только сохранённый шаблон договора по id), решает ERP
+Sampler = Annotated[
+    Authed, Depends(require_any(("company.settings", "read"), ("eds.visa.legal", "full")))
+]
 
 
 def _sample_of(raw: Any) -> DocumentSample:
@@ -312,16 +317,9 @@ def _sample_of(raw: Any) -> DocumentSample:
     status_code=status.HTTP_202_ACCEPTED,
     operation_id="requestDocumentSample",
 )
-async def request_document_sample(body: DocumentSampleIn, authed: Reader) -> DocumentSample:
+async def request_document_sample(body: DocumentSampleIn, authed: Sampler) -> DocumentSample:
     """Образец в очередь ERP: бланк и текст — несохранённые, как на экране; PDF строит воркер."""
     payload: dict[str, Any] = {}
-    if body.template_id is not None and body.body_html is None:
-        # Шаблон из списка: тело и вид берёт BFF у ERP, а не присылает экран
-        # (ШАБЛ-1: «Скачать PDF» из списка договоров).
-        stored = await _erp(authed).data("GET", f"crm/document-templates/{body.template_id}/")
-        key = {"uz": "body_html_uz", "en": "body_html_en"}.get(body.language or "", "body_html")
-        payload["template_kind"] = text(stored.get("kind_code") or stored.get("kind"))
-        payload["body_html"] = text(stored.get(key)) or text(stored.get("body_html"))
     if body.kind is not None:
         payload["kind"] = KIND_TO_ERP[body.kind]
     if body.template_kind is not None:
@@ -349,7 +347,7 @@ async def request_document_sample(body: DocumentSampleIn, authed: Reader) -> Doc
     response_model_exclude_none=True,
     operation_id="getDocumentSample",
 )
-async def get_document_sample(id: SampleId, authed: Reader) -> DocumentSample:
+async def get_document_sample(id: SampleId, authed: Sampler) -> DocumentSample:
     return _sample_of(await _erp(authed).data("GET", f"crm/document-samples/{id}/"))
 
 
@@ -359,7 +357,7 @@ async def get_document_sample(id: SampleId, authed: Reader) -> DocumentSample:
     responses={200: {"content": {"application/pdf": {}}}},
     operation_id="downloadDocumentSample",
 )
-async def download_document_sample(id: SampleId, authed: Reader) -> Response:
+async def download_document_sample(id: SampleId, authed: Sampler) -> Response:
     response = await _erp(authed).request("GET", f"crm/document-samples/{id}/pdf/")
     return Response(
         content=response.content,
