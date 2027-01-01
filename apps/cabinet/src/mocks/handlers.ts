@@ -44,7 +44,8 @@ import * as partner from './partnerMock';
 const API = '*/api/portal/v1';
 const SESSION_KEY = 'cabinet.mock.session';
 
-type Role = 'actor' | 'viewer';
+/** `primary` — the primary contact who is not an administrator. */
+type Role = 'actor' | 'viewer' | 'primary';
 type Dataset = 'demo' | 'empty' | 'versions';
 /** Роли и модули сессии мока; модули — любые строки (тест «неизвестный модуль не рисуется»). */
 export interface MockAccess {
@@ -198,6 +199,7 @@ function companyView(company: Schemas['Company'], isAdmin: boolean | undefined):
 }
 
 function contactFor(role: Role): Schemas['TeamMember'] {
+  if (role === 'primary') return { ...fixtures.contactActor, is_admin: false };
   return role === 'viewer' ? fixtures.contactViewer : fixtures.contactActor;
 }
 
@@ -1688,42 +1690,45 @@ export const handlers = [
     `${API}/company/security-log`,
     withSession(({ db, session }) => {
       const currentContact = contactFor(session.role);
-      if (!currentContact.is_admin) return error(403, 'ADMIN_REQUIRED');
+      if (!currentContact.is_admin && !currentContact.is_primary) return error(403, 'ADMIN_REQUIRED');
+      // the primary contact without administrator rights gets the new-device sign-ins only
+      const items = [
+        {
+          id: 1,
+          event_type: 'login',
+          created_at: new Date(Date.now() - 3600_000).toISOString(),
+          actor_name: currentContact.name,
+          actor_email: currentContact.email,
+          ip_address: '192.168.1.10',
+          user_agent: 'Mozilla/5.0 Chrome/120',
+          target_name: null,
+          details: 'Вход в систему',
+          can_end_session: false,
+        },
+        // ДВ-6: вход коллеги с нового устройства — администратор может завершить сеанс
+        {
+          id: NEW_DEVICE_EVENT_ID,
+          event_type: 'login_new_device',
+          created_at: new Date(Date.now() - 600_000).toISOString(),
+          actor_name: 'Алишер Юсупов',
+          actor_email: 'a.yusupov@example.uz',
+          ip_address: '203.0.113.20',
+          user_agent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0',
+          target_name: null,
+          details: 'Chrome · Windows',
+          can_end_session: !endedSessions(db).has(NEW_DEVICE_EVENT_ID),
+        },
+      ];
       return json({
-        items: [
-          {
-            id: 1,
-            event_type: 'login',
-            created_at: new Date(Date.now() - 3600_000).toISOString(),
-            actor_name: currentContact.name,
-            actor_email: currentContact.email,
-            ip_address: '192.168.1.10',
-            user_agent: 'Mozilla/5.0 Chrome/120',
-            target_name: null,
-            details: 'Вход в систему',
-            can_end_session: false,
-          },
-          // ДВ-6: вход коллеги с нового устройства — администратор может завершить сеанс
-          {
-            id: NEW_DEVICE_EVENT_ID,
-            event_type: 'login_new_device',
-            created_at: new Date(Date.now() - 600_000).toISOString(),
-            actor_name: 'Алишер Юсупов',
-            actor_email: 'a.yusupov@example.uz',
-            ip_address: '84.54.10.20',
-            user_agent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0',
-            target_name: null,
-            details: 'Chrome · Windows',
-            can_end_session: !endedSessions(db).has(NEW_DEVICE_EVENT_ID),
-          },
-        ],
+        items: currentContact.is_admin ? items : items.filter((item) => item.event_type === 'login_new_device'),
       });
     }),
   ),
   http.post<{ id: string }>(
     `${API}/company/security-log/:id/end-session`,
     withSession<{ id: string }>(({ db, session, params }) => {
-      if (!contactFor(session.role).is_admin) return error(403, 'ADMIN_REQUIRED');
+      const keeper = contactFor(session.role);
+      if (!keeper.is_admin && !keeper.is_primary) return error(403, 'ADMIN_REQUIRED');
       const id = Number(params.id);
       if (id !== NEW_DEVICE_EVENT_ID) return error(404, 'NOT_FOUND');
       if (endedSessions(db).has(id)) return error(409, 'SESSION_ALREADY_ENDED');

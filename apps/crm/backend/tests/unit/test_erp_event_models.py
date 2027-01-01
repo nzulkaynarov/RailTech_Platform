@@ -27,6 +27,7 @@ from app.bus.erp_event import (
     DOCUMENT_LINK_TYPE,
     INLINE_TYPES,
     INVITE_TYPE,
+    NEW_DEVICE_NOTICE_TYPE,
     NOT_FOR_CRM,
     OWN_HANDLER,
     PARTNER_REQUEST,
@@ -50,9 +51,10 @@ def event_of(event_type: str, **changes: Any) -> Event:
     return Event.from_dict({**example_envelope(event_type), **changes})
 
 
-def test_the_contract_has_twenty_eight_erp_types_for_the_crm_with_one_example_each() -> None:
-    # + invoice.cancelled, act.cancelled; telegram_test_requested (NOTIFY-1, inline), FX-4, ДК-4
-    assert len(ALL_TYPES) == 28
+def test_the_contract_has_twenty_nine_erp_types_for_the_crm_with_one_example_each() -> None:
+    # + invoice.cancelled, act.cancelled; telegram_test_requested (NOTIFY-1, inline), FX-4, ДК-4,
+    # вход с нового устройства
+    assert len(ALL_TYPES) == 29
     examples = set(example_types("erp"))
     assert examples == set(event_types("erp")), "на каждое событие контракта — один пример"
 
@@ -121,6 +123,7 @@ def test_the_crm_listens_to_exactly_the_erp_events_of_the_contract_except_the_co
         INVITE_TYPE,
         TEST_TYPE,
         SECURITY_NOTICE_TYPE,
+        NEW_DEVICE_NOTICE_TYPE,
         DOCUMENT_LINK_TYPE,
     }
     assert len(erp_types()) == 23

@@ -185,6 +185,7 @@
       "text": "Your manager will open them for your company — write to them if it takes long."
     },
     "canAct": "Authorized to approve",
+    "canActPartner": "Can act for the company",
     "viewOnly": "View only"
   },
   "status": {
@@ -456,6 +457,12 @@
     },
     "rights": "Rights",
     "canAct": "Can approve: accept quotes, agree contracts, accept acts",
+    "canActDual": "Can approve: accept quotes, agree contracts, accept acts, confirm supply orders",
+    "canActPartner": "Can act for the company: confirm supply orders, answer price requests, manage own products",
+    "security": {
+      "title": "Security",
+      "desc": "Company sign-ins and access changes; a sign-in from an unknown device can be ended"
+    },
     "viewOnly": "View only",
     "admin": "Company administrator",
     "language": "Account language",
@@ -1082,8 +1089,12 @@
         "error": "Failed to load security log",
         "notUs": "Not your colleague?",
         "endSession": "End sign-in",
-        "ended": "Session ended",
-        "endFailed": "The session has already ended or expired",
+        "ended": "Sign-in ended",
+        "endFailed": "This sign-in has already ended or expired",
+        "signInsTitle": "New device sign-ins",
+        "signInsDescription": "Sign-ins of your colleagues from new devices: an unfamiliar one can be ended",
+        "signInsEmpty": "No sign-ins from new devices yet",
+        "signInsError": "Failed to load new device sign-ins",
         "events": {
           "login": "Login",
           "logout": "Logout",

@@ -185,6 +185,7 @@
       "text": "Menejer ularni kompaniyangiz uçun oçadi — uzoq kutsangiz, unga yozing."
     },
     "canAct": "Vakolat tasdiqlangan",
+    "canActPartner": "Kompaniya nomidan amal qila oladi",
     "viewOnly": "Faqat köriş"
   },
   "status": {
@@ -456,6 +457,12 @@
     },
     "rights": "Huquqlar",
     "canAct": "Tasdiqlay oladi: takliflarni qabul qiliş, şartnomalarni kelişiş, dalolatnomalarni qabul qiliş",
+    "canActDual": "Tasdiqlay oladi: takliflarni qabul qiliş, şartnomalarni kelişiş, dalolatnomalarni qabul qiliş, yetkazib beriş buyurtmalarini tasdiqlaş",
+    "canActPartner": "Kompaniya nomidan amal qila oladi: yetkazib beriş buyurtmalarini tasdiqlaş, narx sörovlariga javob beriş, öz mahsulotlarini yuritiş",
+    "security": {
+      "title": "Xavfsizlik",
+      "desc": "Kompaniyaga kirişlar va ruxsatlar özgarişi; notaniş qurilmadan kirişni tugatiş mumkin"
+    },
     "viewOnly": "Faqat köriş",
     "admin": "Kompaniya administratori",
     "language": "Kabinet tili",
@@ -1077,8 +1084,12 @@
         "error": "Xavfsizlik jurnalini yuklab bölmadi",
         "notUs": "Bu sizning xodimingiz emasmi?",
         "endSession": "Kirişni tugatiş",
-        "ended": "Seans yakunlandi",
-        "endFailed": "Seans allaqaçon yakunlangan yoki muddati tugagan",
+        "ended": "Kiriş yakunlandi",
+        "endFailed": "Kiriş allaqaçon yakunlangan yoki muddati tugagan",
+        "signInsTitle": "Yangi qurilmalardan kirişlar",
+        "signInsDescription": "Xodimlarning yangi qurilmalardan kirişlari: notanişini tugatiş mumkin",
+        "signInsEmpty": "Hozirça yangi qurilmalardan kiriş bölmagan",
+        "signInsError": "Yangi qurilmalardan kirişlarni yuklab bölmadi",
         "events": {
           "login": "Kiriş",
           "logout": "Çiqiş",
