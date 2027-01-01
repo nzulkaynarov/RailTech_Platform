@@ -104,12 +104,12 @@ ROWS = [
 ONE_ROW = [ROWS[0]]
 
 
-def _admin_of(admin, own):
+def _admin_of(admin, own, without=()):
     """The acting superuser works in the company the test calls its own, with a role there."""
     from accounts.models import CompanyMember
 
     CompanyMember.objects.filter(user=admin).delete()
-    grant_all_rights(admin, own)
+    grant_all_rights(admin, own, without=without)
 
 
 def choose(api, company, **extra):
@@ -356,7 +356,7 @@ def test_without_resolution_setting_the_request_goes_straight_to_the_responsible
     make_own_company(own)
     settings.OWN_COMPANY_ID = own.pk
     CompanySettings.objects.update_or_create(company=own, defaults={"request_resolution": "never"})
-    _admin_of(admin, own)
+    _admin_of(admin, own, without=("quote.visa_goods", "quote.visa_services"))
     DealStage.objects.get_or_create(code="CALCULATING", defaults={"name": "Расчёт"})
     CrmUserMapping.objects.create(crm_user_id=101, user=admin)
     CrmClientMapping.objects.create(crm_client_id=1001, company=client_company)

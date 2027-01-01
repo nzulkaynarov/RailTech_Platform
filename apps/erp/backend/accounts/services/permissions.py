@@ -158,9 +158,7 @@ def is_seller(user: "CustomUser") -> bool:
     """
     if not user or not user.is_authenticated:
         return False
-    from core.tenant import own_company_id
-
-    company_id = own_company_id()
+    company_id = _own_company_for(user)
     if company_id is None:
         return False
     return user.memberships.filter(company_id=company_id, is_active=True).exists()

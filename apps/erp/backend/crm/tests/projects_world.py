@@ -75,7 +75,9 @@ def pw(db, grant):
     grant(manager, "deal.manage", "quote.send")  # менеджер: eds.projects read — действий по договору и акту нет
     grant(supply, "quote.build")
     admin = grant_all_rights(
-        CustomUser.objects.create_superuser(email="admin@own.test", username="admin@own.test", password="x"), own
+        CustomUser.objects.create_superuser(email="admin@own.test", username="admin@own.test", password="x"),
+        own,
+        without=("contract.approve_template", "contract.sign"),  # the remark votes are the named circle's
     )
     client = w.make_company("ООО Клиент", crm_client_id=9001)
     outsider = CustomUser.objects.create_user(email="out@client.test", username="out@client.test", password="x")

@@ -138,16 +138,20 @@ def test_a_quote_step_is_closed_by_its_executor_not_by_the_superuser(world):  # 
 
 def test_recall_is_the_authors_and_the_refusal_names_him(world):  # noqa: F811
     quote = _quote(world)
-    response = _api(_root(world)).post(f"/api/v1/crm/quotes/{quote.pk}/recall/", {}, format="json")
+    builder = _root(world, ["quote.build"])  # passes the gate of the screen, still not the author
+    response = _api(builder).post(f"/api/v1/crm/quotes/{quote.pk}/recall/", {}, format="json")
     assert response.status_code == 403, response.json()
     assert response.json()["who_can"] == zone_access.people([quote.prepared_by])
 
 
 def test_a_member_superuser_without_a_role_is_refused_at_the_payment_endpoint(world):  # noqa: F811
+    _staff(world["seller"], "cashier@demo.test", ["finance.payment"], 7001)  # provisioned: may be named
     response = _api(_root(world)).post("/api/v1/crm/invoices/1/record-payment/", {}, format="json")
     body = response.json()
     assert response.status_code == 403 and body["detail"] == "ROLE_NOT_PERMITTED", body
-    assert body["who_can"], body
+    assert body["who_can"] == zone_access.who_can_any(["finance.payment"]) and not body["who_can"][0].get(
+        "assign"
+    ), body
 
 
 def test_a_service_of_the_seller_asks_for_a_member(world):  # noqa: F811

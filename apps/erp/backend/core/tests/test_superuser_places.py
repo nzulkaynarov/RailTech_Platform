@@ -20,7 +20,7 @@ ALLOWED = {
     "accounts/services/auth.py": 1,
     "accounts/services/document_profile.py": 2,
     "accounts/services/members.py": 1,
-    "accounts/services/permissions.py": 4,
+    "accounts/services/permissions.py": 5,
     "accounts/services/roles.py": 2,
     "accounts/services/sso.py": 1,
     "accounts/views/clients.py": 1,

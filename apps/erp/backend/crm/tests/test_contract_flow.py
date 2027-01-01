@@ -14,6 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 from integration.tests import bus_support
 
+from core.tests.rights import grant_all_rights
 from crm import services as crm_services
 from crm.constants import ContractStatusCode as S
 from crm.constants import DealStageCode
@@ -22,6 +23,13 @@ from crm.services import contract_flow
 from crm.tests.projects_world import PDF, PNG, api, collect_visas, contract_in, pw, scan, send_token  # noqa: F401
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def _admin_signs(pw):  # noqa: F811
+    """The administrator of these tests holds the signature right too; without it he only passes the screen."""
+    grant_all_rights(pw.admin, pw.own)
+
 
 URL = "/api/v1/crm/contracts/{id}/{action}/"
 

@@ -12,6 +12,7 @@ from integration.tests import world as w
 from integration.tests.world import add_invoice
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from accounts.services.bank_accounts import set_uzs_account
 from catalog.models import DomainType, ProductStatus, StockStatus
 from core.tests.rights import grant_all_rights
 from crm import services as crm_services
@@ -115,10 +116,10 @@ def supplier(master_data):
     company = Company.objects.create(
         name="T Supplier LLC",
         inn="2000000002",
-        # O3: продавец с платёжными реквизитами — иначе `issue_invoice` не выпустит счёт (он неоплатен).
-        bank_account="20208000900001234567",
-        mfo="00443",
+        legal_address="Demo City, Demo Street 1",
     )
+    # O3: продавец с платёжными реквизитами — иначе `issue_invoice` не выпустит счёт (он неоплатен).
+    set_uzs_account(company, "20208000900001234567", "00443")
     company.types.add(CompanyType.objects.get(code="SUPPLIER"))
     CompanyMember.objects.create(
         user=user,
