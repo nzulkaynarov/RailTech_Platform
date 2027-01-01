@@ -530,6 +530,10 @@ class OrphanStepItem(BaseModel):
 
     kind: Literal["approval"] = "approval"
     id: uuid.UUID
+    # The document of the route; empty for a quote, whose screen takes the route id (LINKS-1)
+    document_id: uuid.UUID | None
+    can_open: bool
+    document_visible: bool
     title: str
     label: str
     person: PersonRef

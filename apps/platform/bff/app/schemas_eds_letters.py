@@ -1041,7 +1041,7 @@ def _handed_path(kind: str, ref: str) -> str | None:
     if kind == "memo":
         return outgoing_path(ref)
     if kind == "partner_application":
-        return "/crm/clients?kind=applications"
+        return "/crm/clients?view=waiting"
     return None
 
 

@@ -74,6 +74,24 @@ const MAIL_KINDS_LIST = /^(doc:)?mail-types$/;
 /** Что открыто в боковом окне бота — текст или шаблон ответа — переносится на новый адрес (ссылки на конкретный текст). */
 const CARRIED = ["text", "template", "panel"] as const;
 
+/** Те же старые адреса образцами для карты маршрутов (`legacyRedirects.ts`, поле `retired`) — из таблиц выше. */
+export function retiredSettingsAddresses(): string[] {
+  return [
+    "/admin/bot",
+    "/admin/bot/:id",
+    "/admin/docflow",
+    "/admin/docflow/:id",
+    "/admin/company/:id",
+    ...Object.keys(COMPANY_TAB).map((tab) => `/admin/company?tab=${tab}`),
+    "/admin/templates?tab=quote",
+    "/admin/tickets",
+    "/admin/resolutions",
+    "/admin/dictionaries?list=mail-types",
+    "/admin/dictionaries?list=doc:mail-types",
+    ...Object.keys(INTEGRATION_CARD).map((card) => `/admin/integrations?card=${card}`),
+  ];
+}
+
 function withCarried(target: string, from: URLSearchParams): string {
   const [path = "", search = ""] = target.split("?");
   const next = new URLSearchParams(search);

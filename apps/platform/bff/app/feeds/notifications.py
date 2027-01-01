@@ -20,6 +20,7 @@ from app.feeds.feed import SNAPSHOT_TTL_SECONDS, Feed, rows
 from app.feeds.models import Notification, NotificationPage, NotificationTab, ObjectKind, ObjectRef
 from app.feeds.notification_text import localized_title
 from app.feeds.numbers import (
+    client_path,
     deal_number,
     deal_ref,
     deal_step,
@@ -122,12 +123,12 @@ _QUOTE_APPROVAL_EVENTS = frozenset(
 )
 # Смена банковских реквизитов контрагента — очередь в «Клиенты · Смена реквизитов».
 _BANK_CHANGE_EVENT = "portal.bank_change_requested"
-_BANK_CHANGES_PATH = "/crm/clients?kind=bank_changes"
+_BANK_CHANGES_PATH = "/crm/clients?view=waiting"
 _LINK_KINDS: tuple[tuple[str, ObjectKind], ...] = (
     ("/eds/payments", "invoice"),
     ("/eds/projects", "project"),
     ("/eds/inbox", "letter"),
-    ("/eds/drafts", "quote"),
+    ("/eds/drafts", "quote"),  # web-links: ignore (a prefix of a link, not a link)
     ("/crm/leads", "lead"),
     ("/crm/clients", "client"),
 )
@@ -390,7 +391,7 @@ def _crm_object(row: dict[str, Any]) -> ObjectRef | None:
         return ObjectRef(
             kind="client",
             number=number if isinstance(number, str) and number else client_id,
-            path=f"/crm/clients/{quote(client_id, safe='')}?panel=open&tab=card",
+            path=client_path(client_id),
         )
     if not isinstance(number, str) or not number:
         return None

@@ -46,7 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None,
         redoc_url=None,
         # Контракт — packages/contracts/openapi/eds.yaml; описание из кода только вне прода (сверка в разработке).
-        openapi_url=None if settings.app_env == "prod" else "/openapi.json",
+        openapi_url=None if settings.app_env == "prod" else "/openapi.json",  # web-links: ignore (the API schema)
         generate_unique_id_function=lambda route: route.name,
     )
     # Добавленный раньше — глубже: корреляция (X-Request-ID) ставится снаружи журнала запросов.

@@ -769,7 +769,7 @@ async def test_hand_over_to_a_partner_application_is_checked_in_erp(
         "ref": "16",
         "number": "ООО Демо Колёса",
     }
-    assert done.json()["instructions"][0]["handed_to"]["path"] == "/crm/clients?kind=applications"
+    assert done.json()["instructions"][0]["handed_to"]["path"] == "/crm/clients?view=waiting"
     missing = await web.send(
         "POST",
         f"{BASE}/{path}/complete",

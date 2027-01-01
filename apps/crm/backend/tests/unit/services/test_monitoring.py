@@ -212,4 +212,4 @@ def test_report_without_cost_with_figures() -> None:
     assert "медиана до «Забрать»: 12 мин" in text
     assert "Анна — 2" in text
     assert "«цена доставки»" in text
-    assert '<a href="https://crm.example.com/dashboard">' in text
+    assert '<a href="https://crm.example.com/dashboard">Открыть Платформу</a>' in text

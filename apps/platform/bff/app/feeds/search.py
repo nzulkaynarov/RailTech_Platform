@@ -14,6 +14,7 @@ from app.feeds.feed import SNAPSHOT_TTL_SECONDS, Feed, rows
 from app.feeds.models import ObjectRef, SearchGroup, SearchHit, SearchResult
 from app.feeds.numbers import (
     STEP_TITLES,
+    client_path,
     deal_number,
     deal_ref,
     deal_step,
@@ -74,7 +75,7 @@ def _client_hit(client: dict[str, Any]) -> SearchHit | None:
         kind="client",
         number=str(client["id"]),
         title=name,
-        path=f"/crm/clients/{segment(str(client['id']))}?panel=open&tab=card",
+        path=client_path(client["id"]),
         is_test=bool(client.get("is_test")),
     )
     return SearchHit(object=ref, title=name, subtitle=f"ИНН {inn}" if inn else None)

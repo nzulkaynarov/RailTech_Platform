@@ -98,7 +98,7 @@ export const templateCatalogHandlers = [
         languages: [],
         origin: "custom",
         active: true,
-        path: `/admin/resolutions?template=${item.id}`,
+        path: `/admin/templates?tab=resolutions&template=${item.id}`,
       });
     }
     for (const reply of replies ?? []) {

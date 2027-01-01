@@ -39,9 +39,13 @@ interface Viewer {
   stock: boolean;
 }
 
-function viewer(): Viewer {
+function roleOf() {
   const session = readSession();
-  const roles = session ? sessionRoles(session) : undefined;
+  return session ? sessionRoles(session) : undefined;
+}
+
+function viewer(): Viewer {
+  const roles = roleOf();
   const full = roles?.view.some((r) => r.access["crm.leads.triage"] === "full") ?? false;
   const reader = roles?.view.some((r) => r.access["crm.mail"] === "read") ?? false;
   const stock = roles
@@ -651,7 +655,10 @@ export const inboundMailHandlers = [
     HttpResponse.text(PDF, { headers: { "content-type": "application/octet-stream" } }),
   ),
   http.get("*/inbound-mail/:id", ({ params }) => {
-    const found = card(Number(params.id));
+    // `crm.mail` (FR-10): the holder reads any mail of the queue, without actions
+    const readsAll = roleOf()?.view.some((r) => r.access["crm.mail"] === "read") ?? false;
+    const mail = readsAll ? read().find((m) => m.id === Number(params.id)) : undefined;
+    const found = mail ? withType(mail) : card(Number(params.id));
     return found instanceof Response ? found : HttpResponse.json(found);
   }),
   http.post("*/inbound-mail/:id/read", ({ params }) => {

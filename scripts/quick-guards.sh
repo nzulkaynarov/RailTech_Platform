@@ -93,6 +93,12 @@ for app in crm/backend eds platform/bff; do
   uvx -q ruff format --force-exclude --check $py >/dev/null 2>&1 || say "ruff format в apps/$app"
 done
 
+# LINKS-1: адрес, который строит сервер, — настоящий экран веба. Секунды, stdlib.
+if has '^apps/(crm|erp|eds|platform/bff)/.*\.py$|^infra/caddy/|^packages/contracts/web-routes/'; then
+  step "адреса от серверов против карты маршрутов веба"
+  out=$(python3 scripts/check_web_links.py 2>&1) || { printf '%s\n' "$out" | head -8; say "сервер строит адрес, которого нет на вебе: python3 scripts/check_web_links.py"; }
+fi
+
 # Миграции: один лист (Django) и одна голова (Alembic) на результате слияния с базой — две зелёные ветки,
 # каждая со своей миграцией N поверх N-1, вместе ломают main.
 step "миграции: один лист после слияния с $BASE"

@@ -17,19 +17,20 @@
 from dataclasses import dataclass
 from typing import Final, Literal, cast
 
-LinkKind = Literal["lead", "dashboard", "integrations", "bus"]
+LinkKind = Literal["lead", "home", "integrations", "bus"]
 
 #: Платформа: номер лида — как в её очереди и поиске (`L-0042`), боковое окно с карточкой.
 _PLATFORM: Final[dict[str, str]] = {
-    "lead": "/crm/leads?lead=L-{ref:04d}&panel=open&tab=card",
-    "dashboard": "/dashboard/summary",
+    "lead": "/crm/leads?lead=L-{ref:04d}&panel=open&tab=lead",
+    # the home address sends each person to their own first screen
+    "home": "/",
     "integrations": "/admin/integrations",
     "bus": "/admin/bus",
 }
 #: Старая CRM (запасной вариант без адреса Платформы).
 _LEGACY: Final[dict[str, str | None]] = {
     "lead": "/leads/{ref}",
-    "dashboard": "/dashboard",
+    "home": "/",
     "integrations": None,
     "bus": None,
 }
@@ -65,8 +66,8 @@ class LinkBase:
         # у лида есть и маршрут Платформы, и старый адрес: None невозможен
         return cast(str, notification_link("lead", lead_id, platform=self.platform, crm=self.crm))
 
-    def dashboard(self) -> str:
-        return cast(str, notification_link("dashboard", None, platform=self.platform, crm=self.crm))
+    def home(self) -> str:
+        return cast(str, notification_link("home", None, platform=self.platform, crm=self.crm))
 
     def integrations(self) -> str | None:
         return notification_link("integrations", None, platform=self.platform, crm=self.crm)
