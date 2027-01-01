@@ -250,6 +250,7 @@
       "review": "Tekşiruvda",
       "returned": "Qaytarilgan",
       "published": "Eʼlon qilingan",
+      "set_aside": "Çetga olingan",
       "matched": "Katalog kartoçkasiga moslaştirilgan"
     },
     "freshness": {
@@ -1614,6 +1615,7 @@
     "XLSX_REQUIRED": "Excel fayli (.xlsx) kerak. Şablonni yuklab oling va töldiring.",
     "VALID_DATE_INVALID": "Sana notöğri körsatilgan — KK.OO.YYYY körinişida kiriting.",
     "OFFER_VALIDITY_RANGE_INVALID": "“Gaça” muddati “dan” muddatidan oldin bölişi mumkin emas.",
+    "PRODUCT_SET_ASIDE": "Kartoçka biz tomonda çetga olib qöyilgan va yuborilmaydi.",
     "PRODUCT_CARD_INVALID": "Kartoçka töldiriş tekşiruvidan ötmadi.",
     "PRODUCT_NOT_SUBMITTABLE": "Bu kartoçkani yuborib bölmaydi: u allaqaçon tekşiruvda yoki eʼlon qilingan.",
     "OFFER_EXPIRED": "Narx muddati tugagan — uni tasdiqlab bölmaydi. Yangi prays-list yuklang.",
@@ -1793,6 +1795,7 @@
       "more_other": "Yana {{count}} ta kartoçka.",
       "code": {
         "NOT_FOUND": "kartoçka topilmadi",
+        "PRODUCT_SET_ASIDE": "kartoçka biz tomonda çetga olib qöyilgan va yuborilmaydi",
         "PRODUCT_CARD_INVALID": "kartoçkaning xizmat maʼlumotlarida xato bor — bizga yozing, tuzatamiz",
         "PRODUCT_NOT_SUBMITTABLE": "allaqaçon tekşiruvda yoki eʼlon qilingan"
       }

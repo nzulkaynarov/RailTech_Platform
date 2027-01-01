@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Portal API (Cabinet → ERP)
-  version: 0.33.0
+  version: 0.34.0
   summary: Пространство `/api/portal/v1/` — вызывает Cabinet SPA от имени клиента.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §4 и ADR-0004 (Cabinet без бэкенда). Версия 0 (M0-INF-02):
@@ -20,6 +20,9 @@ info:
     Коды ошибок `detail` — перечень `ErrorCode` (Q-17); незнакомый код Cabinet показывает по HTTP-статусу.
     Ссылка входа из письма ведёт на Cabinet `/auth/magic#token=<токен>`: токен во фрагменте не попадает в журналы
     серверов и прокси, Cabinet обменивает его через `POST /auth/magic` (FIX-20).
+
+    0.34.0 (CAB-SUBMIT-ALL-1): отправка всех черновиков `{all: true}`; отказы `PRODUCT_CARD_INVALID` и `PRODUCT_SET_ASIDE`;
+    поле `confirm` у списка «Моих товаров»; новый статус карточки `set_aside` с названием `status_name`.
 
     0.33.0 (COUNTRY-LIST-1): `PortalCountry` — `name_uz` и `name_en`: список стран на языке посетителя. Заявка «Стать партнёром»
     без страны хранится без страны, а не с Узбекистаном; код вне справочника — 422. Только добавление.
@@ -2805,6 +2808,7 @@ paths:
         `all: true` — все черновики компании одним запросом и одной транзакцией (число не ограничено; возвращённые — только
         по `ids`). Ответ 200 всегда построчный: по каждой карточке либо отправлено, либо ошибка (`NOT_FOUND` — чужая или
         несуществующая карточка, `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована,
+        `PRODUCT_SET_ASIDE` — отложена сотрудником на стороне Платформы (статус `set_aside`),
         `PRODUCT_CARD_INVALID` — карточка не проходит проверку заполнения и остаётся черновиком или возвращённой). При
         `all` берутся только черновики, поэтому из отказов возможен лишь `PRODUCT_CARD_INVALID`.
       parameters:
@@ -4325,6 +4329,7 @@ components:
         - OFFER_VALIDITY_RANGE_INVALID
         - PRODUCT_NOT_SUBMITTABLE
         - PRODUCT_CARD_INVALID
+        - PRODUCT_SET_ASIDE
         - OFFER_EXPIRED
         - IMPORT_FAILED
         - CONSENT_REQUIRED
@@ -4675,7 +4680,9 @@ components:
         `published` — опубликована; `matched` — «сопоставлено с карточкой каталога»: цена партнёра привязалась к чужой
         неопубликованной карточке, и ему показано только присланное им самим (его название строки, бренд, артикул
         изготовителя, цена) — ни названия, ни категории, ни полноты, ни хода и истории чужой карточки.
-      enum: [draft, review, returned, published, matched]
+        `set_aside` — своя карточка в другом статусе справочника: её отложил сотрудник, она не черновик и не отправляется;
+        название статуса — в `status_name`. Своей вкладки у неё нет (видна во «Всех»).
+      enum: [draft, review, returned, published, matched, set_aside]
 
     OfferFreshness:
       type: string
@@ -4784,6 +4791,9 @@ components:
           type: [string, 'null']
         status:
           $ref: '#/components/schemas/PartnerCardStatus'
+        status_name:
+          type: [string, 'null']
+          description: Название статуса из справочника каталога — только при `status` = `set_aside`
         return_reason:
           type: [string, 'null']
           description: Общий комментарий последнего возврата — только у своей карточки в статусе `returned`
@@ -4957,6 +4967,9 @@ components:
           type: [string, 'null']
         status:
           $ref: '#/components/schemas/PartnerCardStatus'
+        status_name:
+          type: [string, 'null']
+          description: Название статуса из справочника каталога — только при `status` = `set_aside`
         return_reason:
           type: [string, 'null']
           description: Общий комментарий последнего возврата — только у своей карточки в статусе `returned`

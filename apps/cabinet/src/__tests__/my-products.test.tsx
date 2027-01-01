@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
 import i18n from '@/i18n';
+import * as partnerMock from '@/mocks/partnerMock';
 import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
 import { expectNoAxeViolations, heading, requestLog } from '@/test/screens';
@@ -275,6 +276,27 @@ describe('Мои товары: отправка на проверку', () => {
     await list();
     expect(screen.queryByRole('button', { name: /Отправить все черновики/ }) !== null).toBe(submitAll);
     expect(screen.queryByRole('button', { name: /Подтвердить все цены/ }) !== null).toBe(confirmAll);
+  });
+
+  it('отложенная сотрудником карточка названа статусом из справочника, а не черновиком', async () => {
+    const [card] = partnerMock.partnerProducts();
+    const counts = { ...NONE, all: 1 };
+    portalServer.use(
+      http.get('*/api/portal/v1/partner/products', () =>
+        HttpResponse.json({
+          items: [{ ...card, status: 'set_aside', status_name: 'Отложена до осени', can_submit: false }],
+          page: 1,
+          page_size: 20,
+          total: 1,
+          counts,
+          attention: { expired: 0, stale: 0, expiring: 0 },
+          confirm: { total: 0, waiting: NONE },
+        }),
+      ),
+    );
+    await open('/my-products');
+    const rows = await list();
+    expect(within(rows).getByText('Отложена до осени')).toBeInTheDocument();
   });
 
   it('нечего подтверждать и нет черновиков — кнопок «все» нет', async () => {

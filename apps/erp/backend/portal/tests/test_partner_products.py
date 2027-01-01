@@ -12,6 +12,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from parties.models import CompanyRelationship
+from portal.services import partner_products
 from portal.services.partner_products import MAX_BATCH, submit_for_review
 from portal.tests.conftest import forbidden_json
 from portal.tests.partner_world import PREFIX, client_for, make_card, make_offer
@@ -338,18 +339,72 @@ class TestSubmit:
         assert note.event_params["count"] == len(expected)
 
     def test_all_sends_everything_the_drafts_tab_counts(self, partner_world):
-        """«Черновики» — всё, что не на проверке, не возвращено и не опубликовано; отказа «уже на проверке» тут нет."""
+        """Черновик — статус «черновик» или пустой; ровно это считает вкладка и отправляет «все»."""
         w = partner_world
-        odd = make_card("Черновик с иным статусом", "DRAFT", source=w["a"], owner=w["own"])
-        odd.status = ProductStatus.objects.create(code="ON_HOLD", name="Отложена")
-        odd.save()
+        blank = make_card("Без статуса", "DRAFT", source=w["a"], owner=w["own"])
+        Product.objects.filter(pk=blank.pk).update(status=None)
         listed = w["client_a"].get(f"{PREFIX}/products", {"status": "draft"}).json()
 
         body = w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json").json()
 
         assert body["errors"] == []
-        assert sorted(body["submitted"]) == sorted([w["cards"]["draft"].pk, odd.pk])
+        assert sorted(body["submitted"]) == sorted([w["cards"]["draft"].pk, blank.pk])
         assert listed["counts"]["draft"] == len(body["submitted"])
+
+    @pytest.mark.parametrize("mode", ["all", "ids"])
+    def test_card_set_aside_by_an_employee_is_not_sent(self, partner_world, mode):
+        """Статус, заведённый в справочнике руками, ставит только сотрудник: в очередь проверки такая не возвращается."""
+        w = partner_world
+        aside = make_card("Отложенная карточка", "DRAFT", source=w["a"], owner=w["own"])
+        aside.status = ProductStatus.objects.create(code="ON_HOLD", name="Отложена до осени")
+        aside.save()
+        good = w["cards"]["draft"]
+        body = {"all": True} if mode == "all" else {"ids": [aside.pk, good.pk]}
+
+        result = w["client_a"].post(f"{PREFIX}/products/submit", body, format="json").json()
+
+        assert result["submitted"] == [good.pk]
+        assert result["errors"] == ([] if mode == "all" else [{"id": aside.pk, "code": "PRODUCT_SET_ASIDE"}])
+        aside.refresh_from_db()
+        assert aside.status.code == "ON_HOLD"
+        assert not ProductReview.objects.filter(product=aside).exists()
+
+    @pytest.mark.parametrize("code", ["RETURNED", "ON_HOLD"])
+    def test_all_skips_a_card_that_stopped_being_a_draft_before_the_lock(self, partner_world, monkeypatch, code):
+        """Сотрудник вернул или отложил карточку, пока «все» собирало список: она не уходит и не названа отказом."""
+        w = partner_world
+        card = w["cards"]["draft"]
+        status, _ = ProductStatus.objects.get_or_create(code=code, defaults={"name": code})
+        unique = partner_products._unique
+
+        def change_status_meanwhile(ids):
+            Product.objects.filter(pk=card.pk).update(status=status)
+            return unique(ids)
+
+        monkeypatch.setattr(partner_products, "_unique", change_status_meanwhile)
+
+        body = w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json").json()
+
+        assert (body["submitted"], body["errors"]) == ([], [])
+        card.refresh_from_db()
+        assert card.status.code == code
+
+    def test_card_set_aside_is_shown_by_its_status_name_not_as_a_draft(self, partner_world):
+        w = partner_world
+        aside = make_card("Отложенная карточка", "DRAFT", source=w["a"], owner=w["own"])
+        aside.status = ProductStatus.objects.create(code="ON_HOLD", name="Отложена до осени")
+        aside.save()
+        url = f"{PREFIX}/products"
+
+        listed = w["client_a"].get(url).json()
+        drafts = w["client_a"].get(url, {"status": "draft"}).json()
+        filtered = w["client_a"].get(url, {"status": "set_aside"}).json()
+
+        [item] = [item for item in listed["items"] if item["id"] == aside.pk]
+        assert (item["status"], item["status_name"], item["can_submit"]) == ("set_aside", "Отложена до осени", False)
+        assert aside.pk not in [item["id"] for item in drafts["items"]]
+        assert listed["counts"]["draft"] == drafts["total"] == 1
+        assert [item["id"] for item in filtered["items"]] == [aside.pk]
 
     @pytest.mark.parametrize("mode", ["all", "ids"])
     def test_card_that_fails_validation_stays_a_draft_and_names_the_field(self, partner_world, mode):

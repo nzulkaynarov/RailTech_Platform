@@ -250,6 +250,7 @@
       "review": "In review",
       "returned": "Returned",
       "published": "Published",
+      "set_aside": "Set aside",
       "matched": "Matched to a catalog card"
     },
     "freshness": {
@@ -1619,6 +1620,7 @@
     "XLSX_REQUIRED": "An Excel file (.xlsx) is required. Download the template and fill it in.",
     "VALID_DATE_INVALID": "The date is invalid — use DD.MM.YYYY.",
     "OFFER_VALIDITY_RANGE_INVALID": "The “to” date cannot be earlier than the “from” date.",
+    "PRODUCT_SET_ASIDE": "The card has been set aside on our side and is not sent.",
     "PRODUCT_CARD_INVALID": "The card does not pass the completeness check.",
     "PRODUCT_NOT_SUBMITTABLE": "This card cannot be submitted: it is already in review or published.",
     "OFFER_EXPIRED": "The price has expired and cannot be confirmed. Upload a new price list.",
@@ -1798,6 +1800,7 @@
       "more_other": "And {{count}} more cards.",
       "code": {
         "NOT_FOUND": "card not found",
+        "PRODUCT_SET_ASIDE": "the card has been set aside on our side and is not sent",
         "PRODUCT_CARD_INVALID": "an error in the internal card data — write to us and we will fix it",
         "PRODUCT_NOT_SUBMITTABLE": "already in review or published"
       }

@@ -24,7 +24,7 @@ import { PriceListWizard } from '@/components/partner/PriceListWizard';
 import { ProductSheet } from '@/components/partner/ProductSheet';
 import { ErrorState, ListSkeleton } from '@/components/QueryStates';
 import { ResponsiveList } from '@/components/ResponsiveList';
-import { StatusBadge } from '@/components/StatusBadge';
+import { PartnerStatusBadge } from '@/components/StatusBadge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -345,7 +345,7 @@ function StatusCell({ item }: { item: PartnerProduct }) {
   const { t } = useTranslation();
   return (
     <div className="flex min-w-0 flex-col items-start gap-1 text-left">
-      <StatusBadge entity="partner" code={item.status} />
+      <PartnerStatusBadge product={item} />
       {item.has_pending_change ? <span className="text-xs text-info">{t('partner.pendingChange')}</span> : null}
       {item.status === 'returned' ? (
         <div className="text-xs break-words text-warning">

@@ -68,7 +68,7 @@ class PartnerProductListView(BasePortalView):
         counts = products.status_counts(company, queryset)
         wanted = request.query_params.get("status", "")
         if wanted:
-            if wanted not in products.CARD_STATUSES:
+            if wanted not in (*products.CARD_STATUSES, products.SET_ASIDE):
                 raise PortalValidationError("VALIDATION_ERROR")
             queryset = queryset.filter(products.status_filter(company, wanted))
         page, page_size = _page_params(request)

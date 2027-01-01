@@ -55,6 +55,8 @@ RETURNED = "returned"
 PUBLISHED = "published"
 #: Цена партнёра привязалась к чужой неопубликованной карточке: ему видно только то, что он прислал сам.
 MATCHED = "matched"
+#: Своя карточка в статусе, который сотрудник завёл в справочнике сам: отложена, партнёр её не отправляет. Без вкладки.
+SET_ASIDE = "set_aside"
 CARD_STATUSES = (DRAFT, REVIEW, RETURNED, PUBLISHED, MATCHED)
 
 #: Коды статуса карточки в справочнике ERP.
@@ -94,7 +96,10 @@ def status_filter(company, status: str) -> Q:
     if status == REVIEW:
         return own & Q(status__code=CODE_REVIEW)
     if status == DRAFT:
-        return own & (Q(status__isnull=True) | ~Q(status__code__in=(CODE_PUBLISHED, CODE_REVIEW, CODE_RETURNED)))
+        return own & (Q(status__isnull=True) | Q(status__code=CODE_DRAFT))
+    if status == SET_ASIDE:
+        standard = (CODE_DRAFT, CODE_REVIEW, CODE_RETURNED, CODE_PUBLISHED, CODE_ARCHIVED)
+        return own & Q(status__isnull=False) & ~Q(status__code__in=standard)
     raise ValueError(status)
 
 
@@ -119,7 +124,9 @@ def card_status(product, company_id: int) -> str:
         return REVIEW
     if code == CODE_RETURNED:
         return RETURNED
-    return DRAFT
+    if code in (None, CODE_DRAFT):
+        return DRAFT
+    return SET_ASIDE
 
 
 def status_counts(company, queryset) -> dict:
@@ -277,6 +284,7 @@ def project_cards(company, products: list, language: str | None = None) -> list[
                     "manufacturer_part_number": my_offer.supplier_mpn,
                     "category": None,
                     "status": MATCHED,
+                    "status_name": None,
                     "return_reason": None,
                     "return_issues": [],
                     "completeness": 0,
@@ -297,6 +305,7 @@ def project_cards(company, products: list, language: str | None = None) -> list[
                 "manufacturer_part_number": product.manufacturer_part_number or "",
                 "category": product.category.name if product.category_id else None,
                 "status": status,
+                "status_name": product.status.name if status == SET_ASIDE else None,
                 "return_reason": (
                     (reason_text(returns[product.pk].reason, language) or None)
                     if own and status == RETURNED and product.pk in returns
@@ -561,7 +570,7 @@ def submit_for_review(*, company, contact, ids) -> tuple[list[int], list[dict]]:
     кому это можно, либо никто.
 
     Чужая и несуществующая карточка неотличимы — `NOT_FOUND`; своя, но уже на проверке или опубликованная —
-    `PRODUCT_NOT_SUBMITTABLE`; не проходящая проверку модели — `PRODUCT_CARD_INVALID`, она остаётся где была. Строки
+    `PRODUCT_NOT_SUBMITTABLE`; в любом другом статусе — отложена сотрудником, `PRODUCT_SET_ASIDE`; не проходящая проверку модели — `PRODUCT_CARD_INVALID`, она остаётся где была. Строки
     блокируются на время отправки, статус читается после блокировки: параллельная отправка ждёт и отвечает как повтор
     (ограничение `catalog_one_pending_review` — вторая страховка).
     """
@@ -584,15 +593,20 @@ def submit_for_review(*, company, contact, ids) -> tuple[list[int], list[dict]]:
     for product_id in ids:
         product = locked.get(product_id)
         code = None if product is None else status_codes.get(product.status_id, CODE_DRAFT)
+        # «Все» — только черновики; по id — ещё и возвращённые. Иной статус поставил сотрудник: такую не отправляем
+        sendable = (CODE_DRAFT,) if all_drafts else (CODE_DRAFT, CODE_RETURNED)
         if all_drafts:
             # Пока ждали блокировку, карточка могла перестать быть черновиком: это не отказ, отправлять уже нечего
-            if code in (None, CODE_REVIEW, CODE_RETURNED, CODE_PUBLISHED, CODE_ARCHIVED):
+            if code not in sendable:
                 continue
         elif code in (None, CODE_ARCHIVED):
             errors.append({"id": product_id, "code": "NOT_FOUND"})
             continue
         elif code in (CODE_REVIEW, CODE_PUBLISHED):
             errors.append({"id": product_id, "code": "PRODUCT_NOT_SUBMITTABLE"})
+            continue
+        elif code not in sendable:
+            errors.append({"id": product_id, "code": "PRODUCT_SET_ASIDE"})
             continue
         fields = card_problems(product)
         if fields is not None:
