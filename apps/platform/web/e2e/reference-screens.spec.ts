@@ -90,7 +90,7 @@ const SCREENS: Screen[] = [
     reference: false,
   },
   { name: "stock", path: "/erp/stock", reference: false },
-  { name: "supply-order", path: `/erp/stock/${enc("ЗП-2026-028")}`, reference: true },
+  { name: "supply-order", path: `/erp/stock/${enc(`ЗП-${String(new Date().getFullYear())}-028`)}`, reference: true },
   { name: "catalog", path: "/erp/catalog", reference: false },
   { name: "documents", path: "/eds/documents?scope=all", reference: false },
   { name: "incoming-letter", path: `/eds/inbox/${enc("ВХ-104/26")}`, reference: false },
