@@ -69,6 +69,13 @@ def _registry_refusal(operation: str, error) -> Refusal:
     return Refusal("SIGNING_REGISTRY_UNAVAILABLE", UNAVAILABLE_WORDS)
 
 
+def _edition_ref(contract) -> dict:
+    """The contract and its current edition: EDS answers whether this person may sign exactly it (SIGN-DEPUTY-3)."""
+    from .signing_outbound import edition_of, fingerprint
+
+    return {"object_id": contract.pk, "version": edition_of("contract", contract, fingerprint("contract", contract))}
+
+
 def registry_signer(contract, signer: Optional[dict], on_date: dt.date) -> Tuple[Optional[dict], Optional[Refusal]]:
     """Подписант из реестра EDS: `(человек из ответа EDS, None)` или `(None, отказ)`.
 
@@ -93,9 +100,12 @@ def registry_signer(contract, signer: Optional[dict], on_date: dt.date) -> Tuple
             on_date,
             crm_user_id=crm_user_id,
             erp_person_id=erp_person_id,
+            document=_edition_ref(contract),
         )
     except eds_signing.EdsSigningUnavailable as error:
         return None, _registry_refusal("check", error)
+    if verdict.get("reason") == "own_deputy_visa":
+        return None, Refusal("SIGNER_OWN_DEPUTY_VISA", verdict.get("message") or "")
     if not verdict.get("allowed") or not verdict.get("signer"):
         return None, Refusal(
             "SIGNER_NOT_AUTHORIZED",
@@ -110,7 +120,12 @@ def list_signers(contract, on_date: Optional[dt.date] = None) -> Tuple[Optional[
 
     amount, currency = _amount_currency(contract)
     try:
-        return eds_signing.paper_signers("contract", amount, currency, on_date or timezone.localdate()), None
+        return (
+            eds_signing.paper_signers(
+                "contract", amount, currency, on_date or timezone.localdate(), document=_edition_ref(contract)
+            ),
+            None,
+        )
     except eds_signing.EdsSigningUnavailable as error:
         return None, _registry_refusal("list", error)
 
@@ -229,7 +244,7 @@ def record_original(
 
     Коды: `CONTRACT_NOT_FOUND`, `MEMBER_REQUIRED_FOR_ACTION` (нет права `contract.sign`), `CONTRACT_TRANSITION_NOT_ALLOWED`
     (уже подписан, отклонён, отменён), `SCAN_REQUIRED`, `SCAN_INVALID`, `SIGNED_ON_INVALID`, `SIGNED_ON_IN_FUTURE`,
-    `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED` (с причиной), `SIGNING_REGISTRY_UNAVAILABLE`.
+    `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED` (с причиной), `SIGNER_OWN_DEPUTY_VISA` (ставил визу за замещаемого), `SIGNING_REGISTRY_UNAVAILABLE`.
 
     Наша подпись уже стоит (`signed_by_us`) — режим «скан клиента»: подписант и реестр не нужны, `manager_*` и
     `signatory_*` не трогаются.

@@ -2156,6 +2156,19 @@ class RecordedByStaff(BaseModel):
     """
 
 
+class RecordedSigner(BaseModel):
+    """
+    SIGN-DEPUTY-3: our signature on this document is already recorded in ERP with this signer
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    crm_user_id: int
+    name: str | None = None
+    position: str | None = None
+
+
 class Ref(BaseModel):
     """
     Объект отправителя, к которому относится письмо (КП, документ, приглашение) — возвращается в итоге
@@ -2322,6 +2335,10 @@ class SigningRequestedV1(BaseModel):
     object: Object
     requested_by: RequestedBy
     requested_signer: RequestedSigner | None = None
+    recorded_signer: RecordedSigner | None = None
+    """
+    SIGN-DEPUTY-3: our signature on this document is already recorded in ERP with this signer
+    """
     actor: Actor
 
 

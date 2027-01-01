@@ -11714,9 +11714,7 @@ paths:
       operationId: crm_acts_request_signing_create
       description: '`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один
         — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать
-        вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`;
-        подписать некому из-за замещения — 409 `SIGNER_ABSENT`: в `detail` — причина словами, в `block` — кто замещён, кем,
-        по какой день, причина (`cause`) и кто может исправить.'
+        вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`.'
       summary: Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)
       parameters:
       - in: path
@@ -13361,7 +13359,7 @@ paths:
       description: 'Скан с обеими подписями, подписант от нашей стороны — `signer_crm_user_id` (с учётной записью) или `signer_person_id`
         (без неё), строго из реестра полномочий EDS на вид «договор» и сумму договора, и дата подписания. Договор становится
         «Подписан», сделка — выиграна. Визы не блокируют: если не собраны, это видно в карточке и журнале. Нажавший пишется
-        как «кто внёс». Отказы: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED` (в теле `reason`), `SIGNING_REGISTRY_UNAVAILABLE`
+        как «кто внёс». Отказы: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED` и `SIGNER_OWN_DEPUTY_VISA` (в теле `reason`), `SIGNING_REGISTRY_UNAVAILABLE`
         (424), `SIGNED_ON_INVALID`, `SIGNED_ON_IN_FUTURE`, `SCAN_REQUIRED`, `SCAN_INVALID`, `CONTRACT_TRANSITION_NOT_ALLOWED`,
         `CONTRACT_REMARK_OPEN` (замечания клиента ещё не решены).'
       summary: 'Внести подписанный на бумаге оригинал: скан, подписант из реестра полномочий EDS, дата (OBL-1)'
@@ -13766,9 +13764,7 @@ paths:
       operationId: crm_contracts_request_signing_create
       description: '`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один
         — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать
-        вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`;
-        подписать некому из-за замещения — 409 `SIGNER_ABSENT`: в `detail` — причина словами, в `block` — кто замещён, кем,
-        по какой день, причина (`cause`) и кто может исправить.'
+        вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`.'
       summary: Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)
       parameters:
       - in: path
@@ -17051,9 +17047,7 @@ paths:
       operationId: crm_invoices_request_signing_create
       description: '`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один
         — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать
-        вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`;
-        подписать некому из-за замещения — 409 `SIGNER_ABSENT`: в `detail` — причина словами, в `block` — кто замещён, кем,
-        по какой день, причина (`cause`) и кто может исправить.'
+        вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`.'
       summary: Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)
       parameters:
       - in: path
@@ -32679,6 +32673,15 @@ components:
         basis_text:
           type: string
           nullable: true
+        by_default:
+          type: boolean
+          description: false — можно назвать, но без выбора не берётся (замещён, задача у заместителя)
+        replaced:
+          nullable: true
+          description: 'Замещён: `{by, until}`'
+        signature_bar:
+          nullable: true
+          description: 'Подписать этот договор не может: ставил визу за замещаемого'
       required:
       - basis_text
       - crm_user_id
@@ -32952,6 +32955,9 @@ components:
           items:
             $ref: '#/components/schemas/ContractTemplateCardActionsEnum'
           description: Что можно сделать СЕЙЧАС этому сотруднику с договором по шаблону
+        sign_ours_blocked:
+          type: string
+          description: 'Почему «Подписать от компании» ждёт: договор на визах; иначе пусто'
       required:
       - actions
       - deviation

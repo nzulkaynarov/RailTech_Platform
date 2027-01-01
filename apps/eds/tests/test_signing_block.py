@@ -1,7 +1,5 @@
-"""SIGN-DEPUTY-2: a replaced signer whose deputy has no authority stops the signature (the rule is unchanged).
-
-Every place where a person meets that state says why it stands, who can fix it and what to do.
-"""
+"""SIGN-DEPUTY-2, -3: the signer is replaced and the deputy has no authority. The signer signs himself; the others are
+told why the step does not pass to the deputy, who can change that and how."""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -22,17 +20,9 @@ pytestmark = pytest.mark.pg
 
 
 def assert_words(message: str, signer: Person, deputy: Person, keeper: Person) -> None:
-    assert f"{signer.name} отсутствует по 26.10.2026" in message  # why it stands
-    assert f"у заместителя {deputy.name} нет права подписи" in message
+    assert f"{signer.name} замещён по 26.10.2026: подписать может только сам {signer.name}" in message
+    assert f"У заместителя {deputy.name} нет права подписи" in message
     assert keeper.name in message and "Права подписи" in message  # who can give the deputy an authority
-    assert "снимите замещение" in message and "в «Профиле»" in message  # the other way out
-
-
-def assert_own_words(message: str, deputy: Person, keeper: Person) -> None:
-    """To the replaced signer himself: the second person."""
-    assert "Вы замещены по 26.10.2026" in message
-    assert f"у вашего заместителя {deputy.name} нет права подписи" in message
-    assert keeper.name in message and "в «Профиле»" in message
 
 
 async def _decide(client: httpx.AsyncClient, who: Person, approval_id: str) -> httpx.Response:
@@ -66,45 +56,21 @@ async def _open_then_replace(
     return str(approval_id)
 
 
-async def test_sending_for_signature_is_refused_with_the_way_out(
-    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
-) -> None:
-    director, deputy = staff["director"], staff["registrar"]
-    await _grant_director(client, staff)
-    await cover(container, director.id, deputy.id)
-
-    request = {**_request(staff), "time": "2026-10-26T08:00:00Z"}  # sent while the signer is away
-    await deliver_erp(client, container, request)
-
-    [event] = await outbox(container, "signing.decided")
-    assert event["data"]["decision"] == "rejected"
-    assert_words(event["data"]["comment"], director, deputy, staff["admin"])
-
-
-async def test_the_open_step_says_why_it_stands_to_the_signer_the_sender_and_the_deputy(
+async def test_the_open_step_says_to_the_sender_and_the_deputy_why_it_is_not_the_deputys(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
     director, deputy, keeper = staff["director"], staff["registrar"], staff["admin"]
     approval_id = await _open_then_replace(client, container, staff, "registrar")
 
-    for who in (director, staff["manager"]):  # the signer's card and the sender's view
-        block = (await _waiting(client, who))["block"]
-        assert (block["signer"]["crm_user_id"], block["deputy"]["crm_user_id"]) == (director.id, deputy.id)
-        assert block["until"] == "2026-10-26" and block["cause"] == "no_authority"
-        assert [p["crm_user_id"] for p in block["grant_by"]] == [keeper.id]
-
-    for who in (director, deputy):  # the signer's task and the deputy's one
-        [row] = await _rows(client, who)
-        assert row["id"] == approval_id
-        assert_words(row["block"]["message"], director, deputy, keeper)
-
-    refused = await _decide(client, director, approval_id)
-    assert refused.status_code == 409, refused.text
-    assert refused.json()["details"]["reason"] == "no_signing_authority"
-    assert refused.json()["details"]["block"]["deputy"]["full_name"] == deputy.name
-    assert_own_words(refused.json()["message"], deputy, keeper)
+    block = (await _waiting(client, staff["manager"]))["block"]
+    assert (block["signer"]["crm_user_id"], block["deputy"]["crm_user_id"]) == (director.id, deputy.id)
+    assert block["until"] == "2026-10-26" and block["cause"] == "no_authority"
+    assert [p["crm_user_id"] for p in block["grant_by"]] == [keeper.id]
+    [row] = await _rows(client, deputy)
+    assert row["id"] == approval_id
+    assert_words(row["block"]["message"], director, deputy, keeper)
+    assert (await _waiting(client, director))["block"] is None
     assert (await _decide(client, deputy, approval_id)).status_code in (403, 404)
-    assert await outbox(container, "signing.decided") == []
 
 
 async def test_a_deputy_with_authority_is_told_the_step_stays_with_the_absent_holder(
@@ -140,10 +106,9 @@ async def test_the_deputys_limit_never_leaves_the_registry(
     }
     created = await client.post(URL_AUTHORITIES, json=body, headers=staff["admin"].headers)
     assert created.status_code == 201, created.text
-    approval_id = await _open_then_replace(client, container, staff, "registrar")
+    await _open_then_replace(client, container, staff, "registrar")
 
     waiting = await _waiting(client, staff["manager"])
-    refused = await _decide(client, staff["director"], approval_id)
     gap = await client.get(
         "/api/v1/signing/replacement-gap",
         params={"crm_user_id": staff["director"].id, "deputy_crm_user_id": deputy.id},
@@ -153,8 +118,8 @@ async def test_the_deputys_limit_never_leaves_the_registry(
     events = await outbox(container, "signing.decided")
 
     assert waiting["block"]["cause"] == "limit" and gap.json()["cause"] == "limit"
-    assert "лимит права подписи вашего заместителя" in refused.json()["details"]["block"]["message"]
-    for told in (str(waiting), refused.text, gap.text, str(await _rows(client, deputy)), str(events)):
+    assert "Лимит права подписи заместителя" in waiting["block"]["message"]
+    for told in (str(waiting), gap.text, str(await _rows(client, deputy)), str(events)):
         assert "1234567" not in told and "1 234 567" not in told and "1\xa0234\xa0567" not in told
 
 
@@ -162,22 +127,19 @@ async def test_the_block_ends_with_the_replacement(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
     director, deputy = staff["director"], staff["registrar"]
-    approval_id = await _open_then_replace(client, container, staff, "registrar")
+    await _open_then_replace(client, container, staff, "registrar")
 
     await cover(container, director.id, deputy.id, EXPIRED)
 
-    assert (await _waiting(client, director))["block"] is None
+    assert (await _waiting(client, staff["manager"]))["block"] is None
     assert await _rows(client, deputy) == []
-    [row] = await _rows(client, director)
-    assert row["block"] is None
-    assert (await _decide(client, director, approval_id)).status_code == 200
 
 
 @pytest.mark.parametrize(
-    ("moment", "status"),
+    ("moment", "away"),
     [
-        (datetime(2026, 10, 25, 20, 0, tzinfo=UTC), 409),  # 01:00 of 26.10 in Tashkent: the replacement has begun
-        (datetime(2026, 10, 26, 20, 0, tzinfo=UTC), 200),  # 01:00 of 27.10: it is over
+        (datetime(2026, 10, 25, 20, 0, tzinfo=UTC), True),  # 01:00 of 26.10 in Tashkent: the replacement has begun
+        (datetime(2026, 10, 26, 20, 0, tzinfo=UTC), False),  # 01:00 of 27.10: it is over
     ],
 )
 async def test_at_night_the_day_is_the_company_day_and_not_the_utc_one(
@@ -186,19 +148,18 @@ async def test_at_night_the_day_is_the_company_day_and_not_the_utc_one(
     staff: dict[str, Person],
     clock: FakeClock,
     moment: datetime,
-    status: int,
+    away: bool,
 ) -> None:
     director = staff["director"]
     approval_id = await _open_then_replace(client, container, staff, "registrar")
     await cover(container, director.id, staff["registrar"].id, ("2026-10-26", "2026-10-26"))
     clock.set(moment)
 
-    [row] = await _rows(client, director)
-    assert (row["block"] is not None) is (status == 409)  # the card and the decision agree
-    assert (await _decide(client, director, approval_id)).status_code == status
+    assert ((await _waiting(client, staff["manager"]))["block"] is not None) is away
+    assert (await _decide(client, director, approval_id)).status_code == 200
 
 
-async def test_the_paper_signer_list_names_who_is_blocked(
+async def test_the_replaced_holder_stays_in_the_paper_signer_list(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
     director, deputy = staff["director"], staff["registrar"]
@@ -207,12 +168,11 @@ async def test_the_paper_signer_list_names_who_is_blocked(
 
     found = await _options(client)
 
-    assert found["signers"] == []
-    [block] = found["blocked"]
-    assert_words(block["message"], director, deputy, staff["admin"])
+    assert [p["crm_user_id"] for p in found["signers"]] == [director.id]
+    assert found.get("blocked", []) == []
 
 
-async def test_a_letter_says_why_nobody_can_sign_it(
+async def test_the_replaced_holder_signs_the_letter_handed_to_him(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
     director, deputy, author = staff["director"], staff["registrar"], staff["manager"]
@@ -221,22 +181,9 @@ async def test_a_letter_says_why_nobody_can_sign_it(
     await hand_over(client, author, doc["id"])
     await cover(container, director.id, deputy.id)
 
-    for who in (author, director):
-        signing = (await card(client, who, doc["id"]))["signing"]
-        assert signing["can_sign"] is False and signing["signer"] is None
-        assert signing["block"]["cause"] == "no_authority"
-    assert (await card(client, director, doc["id"]))["signing"]["reason"] == "absent"
-
-    refused = await client.post(
-        f"/api/v1/documents/{doc['id']}/sign", json={"content_mark": "0" * 64}, headers=director.headers
-    )
-    assert refused.status_code == 403, refused.text
-    assert refused.json()["details"]["reason"] == "absent"
-    assert_own_words(refused.json()["message"], deputy, staff["admin"])
-
-    waiting = await client.get("/api/v1/waiting", headers=author.headers)
-    [row] = waiting.json()["items"]
-    assert row["waiting_label"] == f"{director.name} отсутствует, у заместителя {deputy.name} нет права подписи"
+    signing = (await card(client, director, doc["id"]))["signing"]
+    assert signing["can_sign"] is True and signing["block"] is None
+    assert signing["signer"]["crm_user_id"] == director.id
 
 
 @pytest.mark.parametrize(("deputy_kinds", "gap"), [([], True), (["contract"], True), (["letter_out"], False)])
@@ -296,4 +243,4 @@ async def test_a_letter_somebody_else_can_sign_has_no_block(
         assert signing["block"] is None
         assert signing["signer"]["crm_user_id"] == other.id
     own = (await card(client, director, doc["id"]))["signing"]
-    assert own["can_sign"] is False and own["reason"] == "absent"
+    assert own["can_sign"] is True  # SIGN-DEPUTY-3: the replacement takes no right away

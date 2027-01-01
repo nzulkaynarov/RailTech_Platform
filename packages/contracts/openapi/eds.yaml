@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — EDS API (электронный документооборот)
-  version: 0.33.0
+  version: 0.34.0
   summary: Пространство `/api/v1/` сервиса EDS — вызывает BFF Платформы от имени сотрудника.
   description: |
     Контракт сервиса EDS (`apps/eds`, ADR-0015; `docs/history/runbooks/wave12-eds-c1.md` §2). EDS — владелец реестра документов и
@@ -2963,6 +2963,8 @@ paths:
         - { name: amount, in: query, required: false, schema: { $ref: '#/components/schemas/Amount' } }
         - { name: currency, in: query, required: false, schema: { $ref: '#/components/schemas/Currency' } }
         - { name: on_date, in: query, required: false, schema: { type: string, format: date } }
+        - { name: object_id, in: query, required: false, schema: { type: integer, minimum: 1 }, description: 'Документ ERP: у кого из списка есть запрет на него, скажет `signature_bar`' }
+        - { name: version, in: query, required: false, schema: { type: integer }, description: 'Редакция этого документа' }
       responses:
         '200':
           description: Кого можно выбрать
@@ -6182,7 +6184,7 @@ components:
     SigningBlock:
       type: object
       additionalProperties: false
-      description: 'SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает): почему, кто исправит и что сделать'
+      description: 'SIGN-DEPUTY-2: открытый шаг подписи назначен замещённому и заместителю не переходит: почему; сам замещённый подписывает (SIGN-DEPUTY-3)'
       required: [signer, deputy, until, cause, grant_by, message]
       properties:
         signer: { $ref: '#/components/schemas/PersonRef' }
@@ -6195,6 +6197,47 @@ components:
           description: 'Кто может выдать право подписи (`signing.manage`)'
           items: { $ref: '#/components/schemas/PersonRef' }
         message: { type: string, description: 'Отказ целиком словами: причина, кто может исправить, что сделать' }
+    SignatureBar:
+      type: object
+      additionalProperties: false
+      description: |
+        SIGN-DEPUTY-3: назначенный подписант ставил визу этого маршрута за замещаемого и подписать его не может (409
+        `details.reason = own_deputy_visa`): визу за замещаемого и подпись ставят разные люди. Отказать в подписи он может.
+      required: [reason, signer, visas_for, own_visa_by, other_signers, end_replacement_by, grant_by, message]
+      properties:
+        reason: { type: string, enum: [own_deputy_visa] }
+        signer: { $ref: '#/components/schemas/PersonRef' }
+        visas_for:
+          type: array
+          description: 'За кого подписант ставил визу'
+          items: { $ref: '#/components/schemas/PersonRef' }
+        own_visa_by:
+          type: array
+          description: 'Кто из них может поставить визу сам на новом круге'
+          items: { $ref: '#/components/schemas/PersonRef' }
+        other_signers:
+          type: array
+          description: 'Кого ещё можно назвать подписантом, включая замещённых держателей со своим правом'
+          items: { $ref: '#/components/schemas/PersonRef' }
+        off_system_signers:
+          type: array
+          description: 'Держатели без учётной записи: подписывают на бумаге'
+          items: { type: string }
+        choosable:
+          type: boolean
+          description: 'false — окна выбора подписанта на этом маршруте нет: других не называют'
+        refusable:
+          type: boolean
+          description: 'false — подпись вносится вне маршрута (на бумаге): отказывать нечего'
+        end_replacement_by:
+          type: array
+          description: 'Чьё замещение привело задачу к подписанту: снимет — документ придёт им'
+          items: { $ref: '#/components/schemas/PersonRef' }
+        grant_by:
+          type: array
+          description: 'Кто может выдать право подписи другому; пусто, если `other_signers` не пуст'
+          items: { $ref: '#/components/schemas/PersonRef' }
+        message: { type: string, description: 'Отказ целиком словами' }
     SigningReplacementGap:
       type: object
       additionalProperties: false
@@ -6239,8 +6282,11 @@ components:
       required: [step, people, approval_id, deputies, visas]
       properties:
         block:
-          description: 'SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; `null` — не стоит'
+          description: 'SIGN-DEPUTY-2: шаг подписи не перейдёт заместителю подписанта; `null` — нечего сказать или вызывающий сам подписант'
           oneOf: [{ $ref: '#/components/schemas/SigningBlock' }, { type: 'null' }]
+        signature_bar:
+          description: 'SIGN-DEPUTY-3: ожидаемый подписант подписать не может; `null` — может'
+          oneOf: [{ $ref: '#/components/schemas/SignatureBar' }, { type: 'null' }]
         deputies:
           type: array
           items:
@@ -6485,6 +6531,30 @@ components:
         signs_off_system: { type: boolean }
         authority: { $ref: '#/components/schemas/SigningResolvedAuthority' }
         basis_text: { type: [string, 'null'] }
+        by_default:
+          type: boolean
+          description: 'SIGN-DEPUTY-3: `false` — можно назвать, но без выбора не берётся (замещённый, чья задача у заместителя)'
+        replaced:
+          oneOf: [{ $ref: '#/components/schemas/SigningSignerReplacement' }, { type: 'null' }]
+        signature_bar:
+          description: 'Заполнено, когда назван документ: этот человек подписать его не может'
+          oneOf: [{ $ref: '#/components/schemas/SignatureBar' }, { type: 'null' }]
+    SigningSignerReplacement:
+      type: object
+      additionalProperties: false
+      description: 'SIGN-DEPUTY-3: держатель замещён на эту дату: кем и по какой день; право остаётся у него'
+      required: [by, until]
+      properties:
+        by: { $ref: '#/components/schemas/PersonRef' }
+        until: { type: string, format: date }
+    SigningSignedDocumentRef:
+      type: object
+      additionalProperties: false
+      description: 'Документ ERP и его редакция, на которые вносят подпись (вид — `kind` проверки)'
+      required: [object_id]
+      properties:
+        object_id: { type: integer, minimum: 1 }
+        version: { type: [integer, 'null'] }
     SigningPaperSignerOptions:
       type: object
       additionalProperties: false
@@ -6511,6 +6581,8 @@ components:
           oneOf: [{ $ref: '#/components/schemas/Currency' }, { type: 'null' }]
         on_date: { type: [string, 'null'], format: date }
         signer: { $ref: '#/components/schemas/SigningPaperSignerRef' }
+        document:
+          oneOf: [{ $ref: '#/components/schemas/SigningSignedDocumentRef' }, { type: 'null' }]
     SigningPaperSignerCheck:
       type: object
       additionalProperties: false
@@ -6523,8 +6595,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/SigningRejectReason'
             - { type: string, const: no_authority }
+            - { type: string, const: own_deputy_visa }
             - { type: 'null' }
         message: { type: string }
+        signature_bar:
+          oneOf: [{ $ref: '#/components/schemas/SignatureBar' }, { type: 'null' }]
     SigningResolution:
       type: object
       additionalProperties: false
@@ -8433,8 +8508,17 @@ components:
           type: boolean
           description: 'SIGN-DEPUTY-1: своя виза, пока вызывающего замещают (`mine=1`) — строка работы у заместителя; решить можно и самому'
         block:
-          description: 'SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; строку видит и заместитель, решить не может'
+          description: 'SIGN-DEPUTY-2: шаг подписи не перейдёт заместителю; строку видит и он, решить не может'
           oneOf: [{ $ref: '#/components/schemas/SigningBlock' }, { type: 'null' }]
+        signature_bar:
+          description: 'SIGN-DEPUTY-3: подписант ставил визу за замещаемого: ему открыт только отказ; `null` — не так'
+          oneOf: [{ $ref: '#/components/schemas/SignatureBar' }, { type: 'null' }]
+        held_by:
+          description: 'SIGN-DEPUTY-3: шаг подписи у этого заместителя вызывающего; вызывающий вправе подписать сам; `null` — не так'
+          oneOf: [{ $ref: '#/components/schemas/PersonRef' }, { type: 'null' }]
+        visa_bars_signature:
+          type: boolean
+          description: 'SIGN-DEPUTY-3: виза за замещаемого, после неё вызывающий не сможет подписать этот документ'
         created_at:
           type: string
           format: date-time
@@ -8513,6 +8597,15 @@ components:
           items:
             $ref: '#/components/schemas/Decision'
           description: Что можно сейчас (`approve` нет, пока красна хотя бы одна блокирующая строка чек-листа КП)
+        signature_bar:
+          description: 'SIGN-DEPUTY-3: почему не предложено `approve` на шаге подписи; `null` — не из-за визы'
+          oneOf: [{ $ref: '#/components/schemas/SignatureBar' }, { type: 'null' }]
+        held_by:
+          description: 'SIGN-DEPUTY-3: шаг подписи у этого заместителя вызывающего; вызывающий вправе подписать сам; `null` — не так'
+          oneOf: [{ $ref: '#/components/schemas/PersonRef' }, { type: 'null' }]
+        visa_bars_signature:
+          type: boolean
+          description: 'SIGN-DEPUTY-3: виза за замещаемого, после неё вызывающий не сможет подписать этот документ'
         outgoing_number:
           oneOf:
             - $ref: '#/components/schemas/OutgoingNumber'

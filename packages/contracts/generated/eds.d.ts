@@ -3472,7 +3472,7 @@ export interface components {
       | "deputy_absent"
       | "deputy_disabled"
       | "assigned";
-    /** @description SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает): почему, кто исправит и что сделать */
+    /** @description SIGN-DEPUTY-2: открытый шаг подписи назначен замещённому и заместителю не переходит: почему; сам замещённый подписывает (SIGN-DEPUTY-3) */
     SigningBlock: {
       signer: components["schemas"]["PersonRef"];
       deputy: components["schemas"]["PersonRef"];
@@ -3487,6 +3487,33 @@ export interface components {
       /** @description Кто может выдать право подписи (`signing.manage`) */
       grant_by: components["schemas"]["PersonRef"][];
       /** @description Отказ целиком словами: причина, кто может исправить, что сделать */
+      message: string;
+    };
+    /**
+     * @description SIGN-DEPUTY-3: назначенный подписант ставил визу этого маршрута за замещаемого и подписать его не может (409
+     *     `details.reason = own_deputy_visa`): визу за замещаемого и подпись ставят разные люди. Отказать в подписи он может.
+     */
+    SignatureBar: {
+      /** @enum {string} */
+      reason: "own_deputy_visa";
+      signer: components["schemas"]["PersonRef"];
+      /** @description За кого подписант ставил визу */
+      visas_for: components["schemas"]["PersonRef"][];
+      /** @description Кто из них может поставить визу сам на новом круге */
+      own_visa_by: components["schemas"]["PersonRef"][];
+      /** @description Кого ещё можно назвать подписантом, включая замещённых держателей со своим правом */
+      other_signers: components["schemas"]["PersonRef"][];
+      /** @description Держатели без учётной записи: подписывают на бумаге */
+      off_system_signers?: string[];
+      /** @description false — окна выбора подписанта на этом маршруте нет: других не называют */
+      choosable?: boolean;
+      /** @description false — подпись вносится вне маршрута (на бумаге): отказывать нечего */
+      refusable?: boolean;
+      /** @description Чьё замещение привело задачу к подписанту: снимет — документ придёт им */
+      end_replacement_by: components["schemas"]["PersonRef"][];
+      /** @description Кто может выдать право подписи другому; пусто, если `other_signers` не пуст */
+      grant_by: components["schemas"]["PersonRef"][];
+      /** @description Отказ целиком словами */
       message: string;
     };
     SigningReplacementGap: {
@@ -3511,8 +3538,10 @@ export interface components {
       full_name: string;
     };
     SigningWaiting: {
-      /** @description SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; `null` — не стоит */
+      /** @description SIGN-DEPUTY-2: шаг подписи не перейдёт заместителю подписанта; `null` — нечего сказать или вызывающий сам подписант */
       block?: components["schemas"]["SigningBlock"] | null;
+      /** @description SIGN-DEPUTY-3: ожидаемый подписант подписать не может; `null` — может */
+      signature_bar?: components["schemas"]["SignatureBar"] | null;
       deputies: components["schemas"]["SigningWaitingPerson"][];
       visas: components["schemas"]["SigningDeputyVisa"][];
       /**
@@ -3693,6 +3722,22 @@ export interface components {
       signs_off_system: boolean;
       authority: components["schemas"]["SigningResolvedAuthority"];
       basis_text: string | null;
+      /** @description SIGN-DEPUTY-3: `false` — можно назвать, но без выбора не берётся (замещённый, чья задача у заместителя) */
+      by_default?: boolean;
+      replaced?: components["schemas"]["SigningSignerReplacement"] | null;
+      /** @description Заполнено, когда назван документ: этот человек подписать его не может */
+      signature_bar?: components["schemas"]["SignatureBar"] | null;
+    };
+    /** @description SIGN-DEPUTY-3: держатель замещён на эту дату: кем и по какой день; право остаётся у него */
+    SigningSignerReplacement: {
+      by: components["schemas"]["PersonRef"];
+      /** Format: date */
+      until: string;
+    };
+    /** @description Документ ERP и его редакция, на которые вносят подпись (вид — `kind` проверки) */
+    SigningSignedDocumentRef: {
+      object_id: number;
+      version?: number | null;
     };
     SigningPaperSignerOptions: {
       /** @description SIGN-DEPUTY-2: держатели, которые не могут подписать из-за замещения, а у заместителя права нет */
@@ -3709,12 +3754,18 @@ export interface components {
       /** Format: date */
       on_date?: string | null;
       signer: components["schemas"]["SigningPaperSignerRef"];
+      document?: components["schemas"]["SigningSignedDocumentRef"] | null;
     };
     SigningPaperSignerCheck: {
       allowed: boolean;
       signer: components["schemas"]["SigningPaperSigner"] | null;
-      reason: components["schemas"]["SigningRejectReason"] | "no_authority" | null;
+      reason:
+        | components["schemas"]["SigningRejectReason"]
+        | "no_authority"
+        | "own_deputy_visa"
+        | null;
       message: string;
+      signature_bar?: components["schemas"]["SignatureBar"] | null;
     };
     SigningResolution: {
       kind: components["schemas"]["SigningKindCode"];
@@ -4735,8 +4786,14 @@ export interface components {
       acting_for?: components["schemas"]["PersonRef"] | null;
       /** @description SIGN-DEPUTY-1: своя виза, пока вызывающего замещают (`mine=1`) — строка работы у заместителя; решить можно и самому */
       handed_to_deputy?: boolean;
-      /** @description SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; строку видит и заместитель, решить не может */
+      /** @description SIGN-DEPUTY-2: шаг подписи не перейдёт заместителю; строку видит и он, решить не может */
       block?: components["schemas"]["SigningBlock"] | null;
+      /** @description SIGN-DEPUTY-3: подписант ставил визу за замещаемого: ему открыт только отказ; `null` — не так */
+      signature_bar?: components["schemas"]["SignatureBar"] | null;
+      /** @description SIGN-DEPUTY-3: шаг подписи у этого заместителя вызывающего; вызывающий вправе подписать сам; `null` — не так */
+      held_by?: components["schemas"]["PersonRef"] | null;
+      /** @description SIGN-DEPUTY-3: виза за замещаемого, после неё вызывающий не сможет подписать этот документ */
+      visa_bars_signature?: boolean;
       /** Format: date-time */
       created_at: string;
       /** @description ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false */
@@ -4764,6 +4821,12 @@ export interface components {
       acting_for?: components["schemas"]["PersonRef"] | null;
       /** @description Что можно сейчас (`approve` нет, пока красна хотя бы одна блокирующая строка чек-листа КП) */
       allowed_decisions: components["schemas"]["Decision"][];
+      /** @description SIGN-DEPUTY-3: почему не предложено `approve` на шаге подписи; `null` — не из-за визы */
+      signature_bar?: components["schemas"]["SignatureBar"] | null;
+      /** @description SIGN-DEPUTY-3: шаг подписи у этого заместителя вызывающего; вызывающий вправе подписать сам; `null` — не так */
+      held_by?: components["schemas"]["PersonRef"] | null;
+      /** @description SIGN-DEPUTY-3: виза за замещаемого, после неё вызывающий не сможет подписать этот документ */
+      visa_bars_signature?: boolean;
       /** @description ИСХ-номер одобренного КП */
       outgoing_number: components["schemas"]["OutgoingNumber"] | null;
       /**
@@ -7341,6 +7404,10 @@ export interface operations {
         amount?: components["schemas"]["Amount"];
         currency?: components["schemas"]["Currency"];
         on_date?: string;
+        /** @description Документ ERP: у кого из списка есть запрет на него, скажет `signature_bar` */
+        object_id?: number;
+        /** @description Редакция этого документа */
+        version?: number;
       };
       header?: never;
       path?: never;

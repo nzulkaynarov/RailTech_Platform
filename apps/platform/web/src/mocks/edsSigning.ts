@@ -61,8 +61,8 @@ const SEED: Step[] = [
 ];
 
 /**
- * A stalled signature outlives a reload: the deputy's list is read by a fresh page (SIGN-DEPUTY-2). Only the fact is
- * stored, the step itself is this fixed demo one — no person's data goes to the browser storage.
+ * A stalled or barred signature outlives a reload: «Задачи» are read by a fresh page (SIGN-DEPUTY-2, -3). Only the fact
+ * is stored, the step itself is this fixed demo one — no person's data goes to the browser storage.
  */
 const STALLED_KEY = "rt-pf-mock-stalled-signing";
 
@@ -89,9 +89,24 @@ const STALLED: Step = {
   },
 };
 
+/** SIGN-DEPUTY-3: the signer put the visa of the replaced accountant and may only refuse. */
+const BARRED: Step = {
+  ...STALLED,
+  block: null,
+  signature_bar: {
+    signer: { id: mockId(SIGNER), name: "Демо Директоров" },
+    visas_for: [{ id: mockId("u-demo-accountant"), name: "Демо Бухгалтеров" }],
+    own_visa_by: [{ id: mockId("u-demo-accountant"), name: "Демо Бухгалтеров" }],
+    other_signers: [],
+    end_replacement_by: [],
+    grant_by: [{ id: 9, name: "Демо Хранителев" }],
+  },
+};
+
 function seed(): Step[] {
-  const stalled = window.localStorage.getItem(STALLED_KEY) !== null;
-  return [...SEED, ...(stalled ? [STALLED] : [])].map((s) => ({ ...s }));
+  const kept = window.localStorage.getItem(STALLED_KEY);
+  const extra = kept === null ? [] : [kept === "bar" ? BARRED : STALLED];
+  return [...SEED, ...extra].map((s) => ({ ...s }));
 }
 
 let steps: Step[] = seed();
@@ -106,6 +121,13 @@ export function addMockSigningStep(step: Omit<Step, "signer">): void {
   const signer = readSession()?.userId ?? SIGNER;
   steps = [...steps.filter((s) => s.id !== step.id), { ...step, signer }];
   if (step.block) window.localStorage.setItem(STALLED_KEY, "1");
+  if (step.signature_bar) window.localStorage.setItem(STALLED_KEY, "bar");
+}
+
+/** SIGN-DEPUTY-3: to the replaced signer himself there is nothing to say, he signs as usual (as EDS does). */
+function blockFor(step: Step): Step["block"] {
+  const block = step.block ?? null;
+  return block && String(block.signer.id) === readSession()?.userId ? null : block;
 }
 
 const NOUN = { quote: "КП", contract: "договор", invoice: "счёт", act: "акт" } as const;
@@ -136,34 +158,40 @@ export function signingQueueItems(view: readonly MockRole[]): QueueItem[] {
   const roleId = (role ?? view[0])?.id ?? "";
   return mine()
     .filter((s) => s.action === "sign")
-    .map((s) => ({
-      id: `sign_document:${s.id}`,
-      role_id: roleId,
-      kind: "sign_document" as const,
-      title: s.block
-        ? `${NOUN[s.kind].replace(/^./, (c) => c.toUpperCase())} ${s.number}: подписать пока некому`
-        : `Подписать ${NOUN[s.kind]} ${s.number}`,
-      ...(s.block
+    .map((s) => {
+      const noun = NOUN[s.kind].replace(/^./, (c) => c.toUpperCase());
+      const block = blockFor(s);
+      // SIGN-DEPUTY-3: a signer who endorsed it for another may only refuse
+      const bar = s.signature_bar ?? null;
+      const stalled = bar
         ? {
-            action_label: "Открыть",
-            blocked: true,
-            reason:
-              String(s.block.signer.id) === readSession()?.userId
-                ? "вы замещены и подписать не можете"
-                : `${s.block.signer.name} отсутствует`,
+            title: `${noun} ${s.number}: вам подписать нельзя`,
+            reason: `вы поставили визу за ${bar.visas_for.map((p) => p.name).join(", ")}: подписать не можете`,
           }
-        : {}),
-      subtitle: [s.title, s.amount ? money(s.amount, s.currency) : null]
-        .filter(Boolean)
-        .join(" · "),
-      due_label: "later" as const,
-      object: {
-        kind: s.kind,
-        number: s.number,
-        title: s.title,
-        path: `/dashboard/queue?signing=${s.id}`,
-      },
-    }));
+        : block
+          ? {
+              title: `${noun} ${s.number}: подписывает только ${block.signer.name}`,
+              reason: `${block.signer.name} отсутствует`,
+            }
+          : null;
+      return {
+        id: `sign_document:${s.id}`,
+        role_id: roleId,
+        kind: "sign_document" as const,
+        title: stalled?.title ?? `Подписать ${NOUN[s.kind]} ${s.number}`,
+        ...(stalled ? { action_label: "Открыть", blocked: true, reason: stalled.reason } : {}),
+        subtitle: [s.title, s.amount ? money(s.amount, s.currency) : null]
+          .filter(Boolean)
+          .join(" · "),
+        due_label: "later" as const,
+        object: {
+          kind: s.kind,
+          number: s.number,
+          title: s.title,
+          path: `/dashboard/queue?signing=${s.id}`,
+        },
+      };
+    });
 }
 
 /** Demo PDF of the document itself: one page with real text, so the viewer has something to draw. */
@@ -242,7 +270,10 @@ export const edsSigningHandlers = [
           amount: step.amount,
           currency: step.currency,
           created_at: step.created_at,
-          block: step.block ?? null,
+          block: blockFor(step),
+          signature_bar: step.signature_bar ?? null,
+          held_by: step.held_by ?? null,
+          visa_bars_signature: step.visa_bars_signature ?? false,
         };
         return row;
       }),

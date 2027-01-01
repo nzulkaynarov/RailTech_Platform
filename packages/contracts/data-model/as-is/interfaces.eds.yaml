@@ -369,7 +369,7 @@ schemas:
     used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "decideApproval", "getApproval", "getDocument", "listApprovals", "listDocuments", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"description": "Служебная записка, заявление, отчёт — `<обозначение>-ГГГГ/NNN`, исходящее письмо — `<обозначение>-NNN/ГГ`; обозначения задаёт владелец (задача «Н»; по умолчанию `MEMO`, `APP`, `REP`, `OUT`; выданные раньше — `СЗ`, `ЗЯ`, `ОТ`, `ИСХ`)", "pattern": "^[^\\s/\\-]{1,16}-(\\d{3,}/\\d{2}|\\d{4}/\\d{3,})$", "type": "string"}
   "PersonRef":
-    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "closeInstruction", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getSigningAuthority", "getSigningReplacementGap", "getSigningSetupHint", "getSigningWaiting", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listOrphans", "listPaperSignersForErp", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "reassignInstruction", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateImport", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "checkPaperSignerForErp", "closeInstruction", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getSigningAuthority", "getSigningReplacementGap", "getSigningSetupHint", "getSigningWaiting", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listOrphans", "listPaperSignersForErp", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "reassignInstruction", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateImport", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "crm_user_id": {"required": true, "type": "integer"}
@@ -988,7 +988,7 @@ schemas:
     meta: {"description": "Что на самом деле мешает заместителю: нет права подписи на вид документа; его лимит меньше суммы или в другой валюте; сам отсутствует (в том числе взаимное замещение) или отключён; `assigned` — право есть, но шаг назначен отсутствующему лично", "enum": ["no_authority", "limit", "currency", "deputy_absent", "deputy_disabled", "assigned"], "type": "string"}
   "SigningBlock":
     used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "getSigningWaiting", "listApprovals", "listPaperSignersForErp", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
-    meta: {"additionalProperties": false, "description": "SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает): почему, кто исправит и что сделать", "type": "object"}
+    meta: {"additionalProperties": false, "description": "SIGN-DEPUTY-2: открытый шаг подписи назначен замещённому и заместителю не переходит: почему; сам замещённый подписывает (SIGN-DEPUTY-3)", "type": "object"}
     properties:
       "signer": {"ref": "PersonRef", "required": true}
       "deputy": {"ref": "PersonRef", "required": true}
@@ -997,6 +997,21 @@ schemas:
       "deputy_away": {"description": "Заместитель тоже замещён: помогает только снятие замещения подписанта", "required": false, "type": "boolean"}
       "grant_by": {"description": "Кто может выдать право подписи (`signing.manage`)", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}
       "message": {"description": "Отказ целиком словами: причина, кто может исправить, что сделать", "required": true, "type": "string"}
+  "SignatureBar":
+    used_by: {"request": [], "response": ["checkPaperSignerForErp", "decideApproval", "getApproval", "getSigningWaiting", "listApprovals", "listPaperSignersForErp"]}
+    meta: {"additionalProperties": false, "description": "SIGN-DEPUTY-3: назначенный подписант ставил визу этого маршрута за замещаемого и подписать его не может (409", "type": "object"}
+    properties:
+      "reason": {"enum": ["own_deputy_visa"], "required": true, "type": "string"}
+      "signer": {"ref": "PersonRef", "required": true}
+      "visas_for": {"description": "За кого подписант ставил визу", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "own_visa_by": {"description": "Кто из них может поставить визу сам на новом круге", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "other_signers": {"description": "Кого ещё можно назвать подписантом, включая замещённых держателей со своим правом", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "off_system_signers": {"description": "Держатели без учётной записи: подписывают на бумаге", "items": {"type": "string"}, "required": false, "type": "array"}
+      "choosable": {"description": "false — окна выбора подписанта на этом маршруте нет: других не называют", "required": false, "type": "boolean"}
+      "refusable": {"description": "false — подпись вносится вне маршрута (на бумаге): отказывать нечего", "required": false, "type": "boolean"}
+      "end_replacement_by": {"description": "Чьё замещение привело задачу к подписанту: снимет — документ придёт им", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "grant_by": {"description": "Кто может выдать право подписи другому; пусто, если `other_signers` не пуст", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "message": {"description": "Отказ целиком словами", "required": true, "type": "string"}
   "SigningReplacementGap":
     used_by: {"request": [], "response": ["getSigningReplacementGap"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -1023,7 +1038,8 @@ schemas:
     used_by: {"request": [], "response": ["getSigningWaiting"]}
     meta: {"type": "object"}
     properties:
-      "block": {"description": "SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; `null` — не стоит", "nullable": true, "ref": "SigningBlock", "required": false}
+      "block": {"description": "SIGN-DEPUTY-2: шаг подписи не перейдёт заместителю подписанта; `null` — нечего сказать или вызывающий сам подписант", "nullable": true, "ref": "SigningBlock", "required": false}
+      "signature_bar": {"description": "SIGN-DEPUTY-3: ожидаемый подписант подписать не может; `null` — может", "nullable": true, "ref": "SignatureBar", "required": false}
       "deputies": {"items": {"ref": "SigningWaitingPerson"}, "required": true, "type": "array"}
       "visas": {"items": {"ref": "SigningDeputyVisa"}, "required": true, "type": "array"}
       "approval_id": {"description": "SIGN-NEXT-1: маршрут, по которому вызывающий вправе решить сейчас; `null` — шаг не его", "format": "uuid", "nullable": true, "required": true, "type": "string"}
@@ -1186,6 +1202,21 @@ schemas:
       "signs_off_system": {"required": true, "type": "boolean"}
       "authority": {"ref": "SigningResolvedAuthority", "required": true}
       "basis_text": {"nullable": true, "required": true, "type": "string"}
+      "by_default": {"description": "SIGN-DEPUTY-3: `false` — можно назвать, но без выбора не берётся (замещённый, чья задача у заместителя)", "required": false, "type": "boolean"}
+      "replaced": {"nullable": true, "ref": "SigningSignerReplacement", "required": false}
+      "signature_bar": {"description": "Заполнено, когда назван документ: этот человек подписать его не может", "nullable": true, "ref": "SignatureBar", "required": false}
+  "SigningSignerReplacement":
+    used_by: {"request": [], "response": ["checkPaperSignerForErp", "listPaperSignersForErp"]}
+    meta: {"additionalProperties": false, "description": "SIGN-DEPUTY-3: держатель замещён на эту дату: кем и по какой день; право остаётся у него", "type": "object"}
+    properties:
+      "by": {"ref": "PersonRef", "required": true}
+      "until": {"format": "date", "required": true, "type": "string"}
+  "SigningSignedDocumentRef":
+    used_by: {"request": ["checkPaperSignerForErp"], "response": []}
+    meta: {"additionalProperties": false, "description": "Документ ERP и его редакция, на которые вносят подпись (вид — `kind` проверки)", "type": "object"}
+    properties:
+      "object_id": {"minimum": 1, "required": true, "type": "integer"}
+      "version": {"nullable": true, "required": false, "type": "integer"}
   "SigningPaperSignerOptions":
     used_by: {"request": [], "response": ["listPaperSignersForErp"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -1203,14 +1234,16 @@ schemas:
       "currency": {"nullable": true, "ref": "Currency", "required": false}
       "on_date": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "signer": {"ref": "SigningPaperSignerRef", "required": true}
+      "document": {"nullable": true, "ref": "SigningSignedDocumentRef", "required": false}
   "SigningPaperSignerCheck":
     used_by: {"request": [], "response": ["checkPaperSignerForErp"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "allowed": {"required": true, "type": "boolean"}
       "signer": {"nullable": true, "ref": "SigningPaperSigner", "required": true}
-      "reason": {"nullable": true, "oneOf": [{"ref": "SigningRejectReason"}, {"const": "no_authority", "type": "string"}], "required": true}
+      "reason": {"nullable": true, "oneOf": [{"ref": "SigningRejectReason"}, {"const": "no_authority", "type": "string"}, {"const": "own_deputy_visa", "type": "string"}], "required": true}
       "message": {"required": true, "type": "string"}
+      "signature_bar": {"nullable": true, "ref": "SignatureBar", "required": false}
   "SigningResolution":
     used_by: {"request": [], "response": ["resolveSigners"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -1975,7 +2008,10 @@ schemas:
       "current_step": {"description": "`null` — маршрут закрыт", "nullable": true, "ref": "ApprovalStep", "required": true}
       "acting_for": {"description": "СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг", "nullable": true, "ref": "PersonRef", "required": false}
       "handed_to_deputy": {"description": "SIGN-DEPUTY-1: своя виза, пока вызывающего замещают (`mine=1`) — строка работы у заместителя; решить можно и самому", "required": false, "type": "boolean"}
-      "block": {"description": "SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; строку видит и заместитель, решить не может", "nullable": true, "ref": "SigningBlock", "required": false}
+      "block": {"description": "SIGN-DEPUTY-2: шаг подписи не перейдёт заместителю; строку видит и он, решить не может", "nullable": true, "ref": "SigningBlock", "required": false}
+      "signature_bar": {"description": "SIGN-DEPUTY-3: подписант ставил визу за замещаемого: ему открыт только отказ; `null` — не так", "nullable": true, "ref": "SignatureBar", "required": false}
+      "held_by": {"description": "SIGN-DEPUTY-3: шаг подписи у этого заместителя вызывающего; вызывающий вправе подписать сам; `null` — не так", "nullable": true, "ref": "PersonRef", "required": false}
+      "visa_bars_signature": {"description": "SIGN-DEPUTY-3: виза за замещаемого, после неё вызывающий не сможет подписать этот документ", "required": false, "type": "boolean"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "is_test": {"description": "ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false", "required": false, "type": "boolean"}
   "ApprovalPage":
@@ -2000,6 +2036,9 @@ schemas:
       "can_decide": {"description": "Текущий шаг ждёт этого сотрудника", "required": true, "type": "boolean"}
       "acting_for": {"description": "СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг", "nullable": true, "ref": "PersonRef", "required": false}
       "allowed_decisions": {"description": "Что можно сейчас (`approve` нет, пока красна хотя бы одна блокирующая строка чек-листа КП)", "items": {"ref": "Decision"}, "required": true, "type": "array"}
+      "signature_bar": {"description": "SIGN-DEPUTY-3: почему не предложено `approve` на шаге подписи; `null` — не из-за визы", "nullable": true, "ref": "SignatureBar", "required": false}
+      "held_by": {"description": "SIGN-DEPUTY-3: шаг подписи у этого заместителя вызывающего; вызывающий вправе подписать сам; `null` — не так", "nullable": true, "ref": "PersonRef", "required": false}
+      "visa_bars_signature": {"description": "SIGN-DEPUTY-3: виза за замещаемого, после неё вызывающий не сможет подписать этот документ", "required": false, "type": "boolean"}
       "outgoing_number": {"description": "ИСХ-номер одобренного КП", "nullable": true, "ref": "OutgoingNumber", "required": true}
       "approved_late": {"description": "КП одобрено с опозданием: готово позже срока резолюции, директор одобрил, приняв опоздание (C1-G-1, с 0.2.0).", "required": true, "type": "boolean"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}

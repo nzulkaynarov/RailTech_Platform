@@ -47,7 +47,7 @@ from app.schemas_eds_projects import (
     RawRow,
     parse,
 )
-from app.schemas_signing_block import to_block
+from app.schemas_signing_block import to_bar, to_block
 
 log = structlog.get_logger()
 
@@ -65,8 +65,9 @@ _ERP_REASONS: dict[str, str] = {
     "SIGNER_CHOICE_REQUIRED": "Подписать вправе несколько человек: выберите подписанта.",
     "SIGNING_OFF_SYSTEM": "Подписать вправе только человек вне системы: внесите оригинал.",
     "SIGNER_NOT_AUTHORIZED": "Этот человек не вправе подписать: выберите из списка уполномоченных.",
-    # SIGN-DEPUTY-2: the words with the names come from EDS (`_SIGNER_CODES`)
-    "SIGNER_ABSENT": "Подписать некому из-за замещения: у заместителя нет права подписи.",
+    "SIGN_OURS_VISAS_PENDING": "Договор на визах: подписать от компании можно после виз.",
+    # SIGN-DEPUTY-3: the whole words come from EDS
+    "SIGNER_OWN_DEPUTY_VISA": "Этот человек ставил визу за замещаемого и подписать не может.",
     "SIGNER_REQUIRED": "Выберите, кто подписал от нашей стороны.",
     "SIGNED_ON_INVALID": "Укажите дату подписания.",
     "SIGNED_ON_IN_FUTURE": "Дата подписания не может быть в будущем.",
@@ -246,19 +247,6 @@ def deal_id_of_ref(ref: str) -> int | None:
     return int(text) if text.isdigit() and int(text) <= MAX_ID else None
 
 
-def _erp_block(response: httpx.Response) -> dict[str, Any] | None:
-    try:
-        block = response.json().get("block")
-    except (ValueError, AttributeError):
-        return None
-    return block if isinstance(block, dict) else None
-
-
-def _erp_block_words(response: httpx.Response) -> str | None:
-    words = (_erp_block(response) or {}).get("message")
-    return words if isinstance(words, str) and words else None
-
-
 def _erp_reason_text(response: httpx.Response) -> str | None:
     """Причина словами из тела отказа ERP (`reason`): «Нужны визы: бухгалтер, юрист»."""
     try:
@@ -278,12 +266,22 @@ def _signers_of(response: httpx.Response) -> list[dict[str, Any]]:
         raw = response.json().get("signers")
     except (ValueError, AttributeError):
         return []
-    keys = ("crm_user_id", "erp_person_id", "full_name", "position", "signs_off_system")
     return (
-        [{k: item.get(k) for k in keys} for item in raw if isinstance(item, dict)]
-        if isinstance(raw, list)
-        else []
+        [_signer(item) for item in raw if isinstance(item, dict)] if isinstance(raw, list) else []
     )
+
+
+def _signer(raw: dict[str, Any]) -> dict[str, Any]:
+    """A holder of the registry as the screens get it (`ProjectSigner`)."""
+    keys = ("crm_user_id", "erp_person_id", "full_name", "position", "signs_off_system")
+    replaced = raw.get("replaced") or {}
+    bar = to_bar(raw.get("signature_bar"))
+    return {
+        **{k: raw.get(k) for k in keys},
+        "replaced_by": (replaced.get("by") or {}).get("full_name"),
+        "replaced_until": replaced.get("until"),
+        "signature_bar": None if bar is None else bar.model_dump(mode="json"),
+    }
 
 
 _DECIDED_CODES = (
@@ -351,11 +349,8 @@ def project_error(response: httpx.Response) -> PlatformError:
                 _erp_reason_text(response) if reason == "SIGNER_NOT_AUTHORIZED" else None
             ) or message
             details["signers"] = _signers_of(response)
-        if reason == "SIGNER_ABSENT":
-            message = _erp_block_words(response) or message
-            block = to_block(_erp_block(response))
-            if block is not None:
-                details["block"] = block.model_dump(mode="json")
+        if reason in ("SIGNER_OWN_DEPUTY_VISA", "SIGN_OURS_VISAS_PENDING"):
+            message = _erp_reason_text(response) or message
         early = reason in ("CONTRACT_NOT_SIGNED", "INVOICE_NOT_ISSUED")
         project = response.json().get("project") if early else None
         # WAY-ACCEPT-1: кто уже решил строку поставки — или кто делает следующий шаг
@@ -411,7 +406,11 @@ class ErpProjects:
         route_open = contract.signing_state in ("visas", "on_signature")
         asked = waiting is not None and waiting.waits_for in ("visas", "sign", "sign_ours")
         # SIGN-DEPUTY-1: a visa a deputy put stays on the card after the route is closed
-        if not (asked or route_open or contract.signing_state is not None):
+        # SIGN-DEPUTY-3: and it may take the right to be named on the paper original
+        names_signer = "record_original" in contract.original_actions or (
+            contract.template is not None and "sign_ours" in contract.template.actions
+        )
+        if not (asked or route_open or names_signer or contract.signing_state is not None):
             return
         try:
             response = await self._call(
@@ -437,6 +436,8 @@ class ErpProjects:
                     for raw in body.get("visas", [])
                     if raw["permission"] in _VISA_OF
                 ]
+            if names_signer and self._authed is not None:
+                await self._bar_viewer(card, body.get("visas", []), int(self._authed.data.user_id))
             # SIGN-ORDER-2: nothing is offered for signature while the move is ours
             # (conditions waiting for a decision too: what is signed now would not be applied)
             terms = contract.extra_terms
@@ -451,6 +452,7 @@ class ErpProjects:
             waiting.signing_approval_id = body.get("approval_id")
             waiting.deputies = [person(raw) for raw in body.get("deputies", [])]
             waiting.block = to_block(body.get("block"))
+            waiting.signature_bar = to_bar(body.get("signature_bar"))
             if step == "visa" and waiting.waits_for in ("sign", "sign_ours", "send_to_client"):
                 waiting.waits_for = "visas"
             elif step == "sign" and waiting.waits_for in ("visas", "send_to_client"):
@@ -461,6 +463,33 @@ class ErpProjects:
                 waiting.signing_who = people
         except (PlatformError, ValueError, KeyError, TypeError):
             log.warning("project_signers_unavailable", contract=contract.id)
+
+    async def _bar_viewer(
+        self, card: ProjectCard, visas: list[dict[str, Any]], viewer: int
+    ) -> None:
+        """SIGN-DEPUTY-3: whoever put a visa for another is told so, and the card stops offering to
+        name a signer when there is nobody else to name. EDS decides, asked through ERP about this
+        very edition."""
+        contract = card.contract
+        if contract is None or contract.signed_by_us is True:
+            return
+        if not any(raw["by"]["crm_user_id"] == viewer for raw in visas):
+            return
+        response = await self._call("erp", "GET", f"{API}/contracts/{contract.id}/paper-signers/")
+        if response.status_code != 200:
+            return
+        signers = response.json()["signers"]
+        mine = next((raw for raw in signers if raw.get("crm_user_id") == viewer), None)
+        bar = None if mine is None else to_bar(mine.get("signature_bar"))
+        if bar is None:
+            return
+        card.signer_bar = bar
+        if all(raw.get("signature_bar") for raw in signers):
+            contract.original_actions = []
+            if contract.template is not None:
+                contract.template.actions = [
+                    a for a in contract.template.actions if a != "sign_ours"
+                ]
 
     async def _with_logo(self, card: ProjectCard) -> ProjectCard:
         """Логотип клиента — в каждой карточке, и после действия: SPA кладёт ответ в кэш."""
@@ -674,7 +703,8 @@ class ErpProjects:
         if card.contract is None:
             raise not_found()
         raw = await self._json("GET", f"{API}/contracts/{card.contract.id}/paper-signers/")
-        return parse(ProjectSigners, {"items": raw.get("signers", [])}, "signers")
+        items = [_signer(item) for item in raw.get("signers", [])]
+        return parse(ProjectSigners, {"items": items}, "signers")
 
     async def contract_original(self, ref: str, content: bytes, content_type: str) -> ProjectCard:
         """«Внести подписанный оригинал» (OBL-1): multipart уходит в ERP как есть."""

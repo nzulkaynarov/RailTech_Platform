@@ -382,6 +382,7 @@
         "mail_in_progress": "yuboriş davom etmoqda, natijani kuting",
         "no_authority": "imzo vakolati heç kimga berilmagan",
         "signature_required": "xat raqamni faqat imzolanganda oladi — uni imzoga topşiring",
+        "own_deputy_visa": "siz bu hujjatga almaştirilayotgan xodim uçun viza qöygansiz",
         "no_signing_authority": "imzolovçida amaldagi imzo vakolati yöq",
         "author_cannot_sign": "muallif öz xatini imzolamaydi",
         "authority_mismatch": "vakolat bu hujjatga taalluqli emas",

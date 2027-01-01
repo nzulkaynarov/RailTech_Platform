@@ -17,4 +17,6 @@ export interface ProjectContractTemplate {
   visas_required: boolean;
   steps: ContractPathStep[];
   actions: ProjectContractTemplateActionsItem[];
+  /** SIGN-DEPUTY-3: почему «Подписать от компании» ждёт (договор на визах); пусто — не ждёт */
+  sign_ours_blocked?: string;
 }

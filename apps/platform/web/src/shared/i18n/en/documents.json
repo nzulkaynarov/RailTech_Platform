@@ -382,6 +382,7 @@
         "mail_in_progress": "sending is in progress, wait for the result",
         "no_authority": "nobody has been given signing authority",
         "signature_required": "a letter gets its number only when signed — hand it over for signing",
+        "own_deputy_visa": "you endorsed this document for a replaced colleague",
         "no_signing_authority": "the signer has no valid signing authority",
         "author_cannot_sign": "the author does not sign their own letter",
         "authority_mismatch": "the authority does not cover this document",

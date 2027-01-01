@@ -11,12 +11,15 @@ import datetime as dt
 
 import pytest
 from django.utils import timezone
+from integration.models import CommercialSigningRequest, CrmUserMapping
 from integration.tests import bus_support
+from rt_bus.django.models import Outbox
 
 from crm.constants import ContractStatusCode as S
 from crm.constants import DealStageCode
 from crm.models import ActivityLog, Deal
-from crm.services import contract_flow, contract_original, projects
+from crm.services import contract_flow, contract_original, projects, signing_outbound
+from crm.services.projects import _contract_template_card, awaiting_step
 from crm.tests.projects_world import PDF, api, collect_visas, contract_in, eds_registry, pw, scan  # noqa: F401
 from crm.tests.test_contract_templates import generate, make_template, rules
 
@@ -282,3 +285,97 @@ def test_without_our_signature_the_signer_is_still_required(pw, registry):  # no
     response = _record(pw.accountant, contract)
     assert response.status_code == 400 and response.json()["detail"] == "SIGNER_REQUIRED"
     _untouched(contract, S.ISSUED_EXTERNAL)
+
+
+# --- SIGN-DEPUTY-3: a visa for the replaced person and the signature are different people -----------------------------
+
+WORDS = "Борис Пример не может подписать: сам поставил визу за замещаемого."
+
+
+def test_the_barred_person_cannot_be_recorded_as_the_signer(pw, registry):  # noqa: F811
+    registry.barred[("u", pw.director.id)] = WORDS
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+
+    response = _record(pw.accountant, contract, signer={"signer_crm_user_id": pw.director.id})
+
+    assert response.status_code == 409 and response.json() == {"detail": "SIGNER_OWN_DEPUTY_VISA", "reason": WORDS}
+    _untouched(contract, S.ISSUED_EXTERNAL)
+    asked = registry.documents[-1]  # EDS is asked about exactly this contract and edition
+    assert asked["object_id"] == contract.pk and isinstance(asked["version"], int)
+    # the one who records may name another holder
+    assert _record(pw.accountant, contract, signer={"signer_person_id": PERSON}).status_code == 200
+
+
+def test_a_changed_text_is_asked_about_as_another_edition(pw, registry):  # noqa: F811
+    contract = contract_in(pw, S.ISSUED_EXTERNAL, client_signed_at=timezone.now())
+    contract_original.registry_signer(contract, {"signer_person_id": None, "erp_person_id": PERSON}, dt.date.today())
+    contract.notes = "Другие условия"
+    contract.save(update_fields=["notes"])
+    contract_original.registry_signer(contract, {"erp_person_id": PERSON}, dt.date.today())
+
+    first, second = registry.documents[-2:]
+    assert first["version"] != second["version"]
+
+
+def test_the_company_signature_before_sending_has_the_same_rule(pw, registry):  # noqa: F811
+    rules(pw, contract_auto_send=False, contract_sign_before_send=True)
+    make_template(pw)
+    contract, _ = generate(pw)
+    registry.barred[("u", pw.director.id)] = WORDS
+    url = URL.format(id=contract.id, action="sign-ours")
+
+    refused = api(pw.accountant).post(url, {"signer_crm_user_id": pw.director.id}, format="json")
+
+    assert refused.status_code == 409 and refused.json() == {"detail": "SIGNER_OWN_DEPUTY_VISA", "reason": WORDS}
+    contract.refresh_from_db()
+    assert contract.manager_signed_at is None
+    assert api(pw.accountant).post(url, {"signer_person_id": PERSON}, format="json").status_code == 200
+
+
+def test_the_company_does_not_sign_while_the_request_waits_for_visas(pw, registry):  # noqa: F811
+    """The order «record the signer, then put a visa for another» is closed here: the signer is recorded after visas."""
+    rules(pw, contract_auto_send=False, contract_sign_before_send=True)
+    make_template(pw)
+    contract, _ = generate(pw)
+    CrmUserMapping.objects.get_or_create(user=pw.accountant, defaults={"crm_user_id": 901})
+    signing_outbound.request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)
+    url = URL.format(id=contract.id, action="sign-ours")
+    body = {"signer_person_id": PERSON}
+
+    refused = api(pw.accountant).post(url, body, format="json")
+
+    assert refused.status_code == 409 and refused.json()["detail"] == "SIGN_OURS_VISAS_PENDING"
+    assert "визирующий может вернуть" in refused.json()["reason"]
+    card = _contract_template_card(contract, pw.accountant)
+    assert "sign_ours" not in card["actions"] and card["sign_ours_blocked"] == refused.json()["reason"]
+    assert awaiting_step(contract) == "visas"
+
+    CommercialSigningRequest.objects.filter(object_id=contract.id).update(
+        visas=[{"permission": "approvals.visa_finance", "status": "approved"}]
+    )
+    contract.refresh_from_db()
+    card = _contract_template_card(contract, pw.accountant)
+    assert "sign_ours" in card["actions"] and card["sign_ours_blocked"] == ""
+    assert api(pw.accountant).post(url, body, format="json").status_code == 200
+
+
+@pytest.mark.parametrize("account", [True, False])
+def test_the_request_tells_eds_who_is_already_recorded(pw, registry, account):  # noqa: F811
+    """The other order: the company signed first. EDS refuses that person a visa for another, so it must know them."""
+    rules(pw, contract_auto_send=False, contract_sign_before_send=True)
+    make_template(pw)
+    contract, _ = generate(pw)
+    CrmUserMapping.objects.get_or_create(user=pw.accountant, defaults={"crm_user_id": 901})
+    director = CrmUserMapping.objects.get_or_create(user=pw.director, defaults={"crm_user_id": 902})[0].crm_user_id
+    registry.add_user(director, "Борис Пример")
+    body = {"signer_crm_user_id": director} if account else {"signer_person_id": PERSON}
+    assert (
+        api(pw.accountant).post(URL.format(id=contract.id, action="sign-ours"), body, format="json").status_code == 200
+    )
+    contract.refresh_from_db()
+
+    signing_outbound.request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)
+
+    [envelope] = [row.envelope for row in Outbox.objects.filter(type=signing_outbound.SIGNING_REQUESTED)]
+    assert (envelope["data"].get("recorded_signer") or {}).get("crm_user_id") == (director if account else None)
+    assert not bus_support.registry().validate_data(envelope["type"], envelope["data"], tolerant=False)

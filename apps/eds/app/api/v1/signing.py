@@ -213,6 +213,7 @@ async def get_waiting(
         approval_id=waiting.approval_id,
         deputies=[person(p) for p in waiting.deputies],
         block=waiting.block,
+        signature_bar=waiting.bar,
         visas=[
             SigningDeputyVisa(permission=v.permission, by=person(v.by), on_behalf_of=person(v.on_behalf_of))
             for v in waiting.visas

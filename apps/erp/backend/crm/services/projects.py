@@ -761,9 +761,12 @@ def _contract_template_card(contract, user) -> Optional[dict]:
     state = templates.deviation_state(contract)
     draft = contract.status_code == ContractStatusCode.DRAFT
     actions = []
+    blocked = ""
     if draft and contract_flow.is_staff(user):
         if contract.manager_signed_at is None and state != "requested" and contract_flow.may(user, "contract.sign"):
-            actions.append("sign_ours")
+            blocked = templates.sign_ours_blocked(contract)
+            if not blocked:
+                actions.append("sign_ours")
         actions += _terms_actions(contract, user)
     return {
         "id": contract.template_id,
@@ -772,6 +775,7 @@ def _contract_template_card(contract, user) -> Optional[dict]:
         "deviation": state,
         "deviation_text": contract.deviation_text,
         "visas_required": templates.visas_required(contract),
+        "sign_ours_blocked": blocked,
         "steps": templates.path_steps(contract),
         "actions": actions,
     }
@@ -1129,7 +1133,7 @@ def _draft_step(contract) -> str:
         return "send_to_client"
     code = blocker["code"]
     if code == "CONTRACT_NEEDS_OUR_SIGNATURE":
-        return "sign_ours"
+        return "visas" if contract_visas.signing_state(contract) == "visas" else "sign_ours"
     if code == "CONTRACT_DEVIATION_PENDING":
         return "deviation"
     if code == contract_visas.PENDING:

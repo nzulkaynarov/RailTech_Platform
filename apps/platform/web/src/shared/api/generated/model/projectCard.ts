@@ -26,6 +26,7 @@ import type { ProjectMoney } from "./projectMoney";
 import type { ProjectPerson } from "./projectPerson";
 import type { ProjectQuote } from "./projectQuote";
 import type { ProjectWhoCan } from "./projectWhoCan";
+import type { SignatureBar } from "./signatureBar";
 
 export interface ProjectCard {
   number: string;
@@ -45,6 +46,8 @@ export interface ProjectCard {
   responsible: ProjectPerson | null;
   /** КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP */
   awaiting: ProjectAwaiting | null;
+  /** SIGN-DEPUTY-3: почему зрителя нельзя назвать подписантом договора; `null` — можно */
+  signer_bar?: SignatureBar | null;
   /** SIGN-DEPUTY-1: визы этой редакции договора, поставленные заместителем («виза: <заместитель> за <держателя>») */
   deputy_visas?: ProjectDeputyVisa[];
   who_can: ProjectWhoCan;

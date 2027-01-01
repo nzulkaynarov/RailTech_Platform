@@ -2108,7 +2108,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Подписать документ или отказать
-     * @description `approve` — подпись при действующем полномочии (409 `no_signing_authority`, если его нет). `reject` — отказ, причина обязательна и видна автору. Решает только назначенный подписант.
+     * @description `approve` — подпись при действующем полномочии (409 `no_signing_authority`, если его нет; 409 `own_deputy_visa`, если подписант ставил визу этого документа за замещаемого). `reject` — отказ, причина обязательна и видна автору. Решает только назначенный подписант.
      */
     post: operations["decideSigningApproval"];
     delete?: never;
@@ -14722,6 +14722,12 @@ export interface components {
       position: string | null;
       /** @description Без учётной записи: подписывает вне системы */
       signs_off_system: boolean;
+      /** @description SIGN-DEPUTY-3: замещён этим сотрудником; право остаётся у него */
+      replaced_by?: string | null;
+      /** Format: date */
+      replaced_until?: string | null;
+      /** @description SIGN-DEPUTY-3: подписать этот договор не может; `null` — может */
+      signature_bar?: components["schemas"]["SignatureBar"] | null;
     };
     ProjectSigners: {
       items: components["schemas"]["ProjectSigner"][];
@@ -14759,8 +14765,10 @@ export interface components {
       version: number;
     };
     ProjectAwaiting: {
-      /** @description SIGN-DEPUTY-2: ждём подпись, а она стоит из-за замещения; `null` — не стоит */
+      /** @description SIGN-DEPUTY-2: ждём подпись замещённого, заместителю она не перейдёт; `null` — нечего сказать */
       block?: components["schemas"]["SigningBlock"] | null;
+      /** @description SIGN-DEPUTY-3: ожидаемый подписант подписать не может; `null` — может */
+      signature_bar?: components["schemas"]["SignatureBar"] | null;
       /** @enum {string} */
       waits_for:
         | "request_signing"
@@ -15221,6 +15229,8 @@ export interface components {
       visas_required: boolean;
       steps: components["schemas"]["ContractPathStep"][];
       actions: ("sign_ours" | "request_deviation" | "decide_deviation")[];
+      /** @description SIGN-DEPUTY-3: почему «Подписать от компании» ждёт (договор на визах); пусто — не ждёт */
+      sign_ours_blocked?: string;
     };
     ContractPathStep: {
       /** @enum {string} */
@@ -15464,6 +15474,8 @@ export interface components {
       responsible: components["schemas"]["ProjectPerson"] | null;
       /** @description КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP */
       awaiting: components["schemas"]["ProjectAwaiting"] | null;
+      /** @description SIGN-DEPUTY-3: почему зрителя нельзя назвать подписантом договора; `null` — можно */
+      signer_bar?: components["schemas"]["SignatureBar"] | null;
       /** @description SIGN-DEPUTY-1: визы этой редакции договора, поставленные заместителем («виза: <заместитель> за <держателя>») */
       deputy_visas?: components["schemas"]["ProjectDeputyVisa"][];
       who_can: components["schemas"]["ProjectWhoCan"];
@@ -17337,7 +17349,7 @@ export interface components {
       | "deputy_absent"
       | "deputy_disabled"
       | "assigned";
-    /** @description SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает) */
+    /** @description SIGN-DEPUTY-2: открытый шаг подписи замещённого заместителю не переходит; сам он подписывает */
     SigningBlock: {
       signer: components["schemas"]["SigningBlockPerson"];
       deputy: components["schemas"]["SigningBlockPerson"];
@@ -17350,6 +17362,22 @@ export interface components {
       /** @description Заместитель тоже замещён: помогает только снятие замещения подписанта */
       deputy_away?: boolean;
       /** @description Кто может выдать право подписи заместителю */
+      grant_by: components["schemas"]["SigningBlockPerson"][];
+    };
+    /** @description SIGN-DEPUTY-3: подписант ставил визу за замещаемого и этот документ подписать не может (EDS `SignatureBar`) */
+    SignatureBar: {
+      signer: components["schemas"]["SigningBlockPerson"];
+      visas_for: components["schemas"]["SigningBlockPerson"][];
+      /** @description Кто из них может поставить визу сам на новом круге */
+      own_visa_by: components["schemas"]["SigningBlockPerson"][];
+      other_signers: components["schemas"]["SigningBlockPerson"][];
+      /** @description Держатели без учётной записи: подписывают на бумаге */
+      off_system_signers?: string[];
+      /** @description false — окна выбора на этом маршруте нет: других не называют */
+      choosable?: boolean;
+      /** @description false — подпись вносится вне маршрута: отказывать нечего */
+      refusable?: boolean;
+      end_replacement_by: components["schemas"]["SigningBlockPerson"][];
       grant_by: components["schemas"]["SigningBlockPerson"][];
     };
     SigningReplacementGap: {
@@ -17380,8 +17408,14 @@ export interface components {
       currency: string | null;
       /** Format: date-time */
       created_at: string;
-      /** @description SIGN-DEPUTY-2: подпись стоит; строку видит и заместитель подписанта; `null` — не стоит */
+      /** @description SIGN-DEPUTY-2: шаг подписи замещённого; строку видит и его заместитель; `null` — нечего сказать */
       block?: components["schemas"]["SigningBlock"] | null;
+      /** @description SIGN-DEPUTY-3: подписать нельзя, открыт только отказ; `null` — можно */
+      signature_bar?: components["schemas"]["SignatureBar"] | null;
+      /** @description SIGN-DEPUTY-3: шаг у этого заместителя вызывающего, подписать можно и самому */
+      held_by?: string | null;
+      /** @description SIGN-DEPUTY-3: после этой визы вызывающий не сможет подписать документ */
+      visa_bars_signature?: boolean;
     };
     SigningDocument: {
       /** @enum {string} */
@@ -25636,7 +25670,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе), `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed` (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку. OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх `details.signers` — уполномоченные (`ProjectSigner`). SIGN-DEPUTY-2: `signer_absent` (подписать некому из-за замещения) — `details.block` (`SigningBlock`), в `message` причина словами */
+    /** @description 409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе), `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed` (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку. OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх `details.signers` — уполномоченные (`ProjectSigner`). SIGN-DEPUTY-3: `signer_own_deputy_visa` (названный ставил визу за замещаемого) — в `message` причина словами */
     ProjectConflict: {
       headers: {
         [name: string]: unknown;

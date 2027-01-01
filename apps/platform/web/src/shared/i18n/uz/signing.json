@@ -54,10 +54,10 @@
     "from": "{{date}} dan",
     "until": "{{date}} gaça",
     "open": "tugaş muddatisiz",
-    "expires_one": "{{count}}\u00a0kundan keyin tugaydi",
-    "expires_few": "{{count}}\u00a0kundan keyin tugaydi",
-    "expires_many": "{{count}}\u00a0kundan keyin tugaydi",
-    "expires_other": "{{count}}\u00a0kundan keyin tugaydi",
+    "expires_one": "{{count}} kundan keyin tugaydi",
+    "expires_few": "{{count}} kundan keyin tugaydi",
+    "expires_many": "{{count}} kundan keyin tugaydi",
+    "expires_other": "{{count}} kundan keyin tugaydi",
     "today": "bugun tugaydi"
   },
   "status": {
@@ -94,7 +94,7 @@
     "limitHint": "Böş — limitsiz",
     "note": "Izoh",
     "file": "Asos fayli",
-    "fileHint": "Skan yoki foto, PDF yoki rasm, 25\u00a0MB gaça",
+    "fileHint": "Skan yoki foto, PDF yoki rasm, 25 MB gaça",
     "fileChoose": "Fayl tanlaş",
     "fileReplace": "Faylni almaştiriş",
     "fileNone": "Fayl biriktirilmagan",
@@ -115,7 +115,7 @@
     "DEFAULT": "Saqlab bölmadi. Qayta urinib köring.",
     "revoked": "Vakolat allaqaçon bekor qilingan.",
     "invalid": "Belgilangan maydonlarni tekşiring.",
-    "PAYLOAD_TOO_LARGE": "Fayl 25\u00a0MB dan katta.",
+    "PAYLOAD_TOO_LARGE": "Fayl 25 MB dan katta.",
     "UNSUPPORTED_MEDIA_TYPE": "PDF yoki rasm kerak.",
     "field": {
       "crm_user_id": "Xodim topilmadi yoki öçirilgan.",
@@ -190,53 +190,53 @@
     "error": "Qoidani saqlab bölmadi"
   },
   "block": {
-    "title": "Hozirça imzolaydigan odam yöq",
+    "title": "Faqat {{signer}} imzolay oladi",
     "why": {
-      "no_authority": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosari {{deputy}}da esa imzo huquqi yöq.",
-      "limit": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosar {{deputy}}ning imzo limiti hujjat summasidan kiçik.",
-      "currency": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosar {{deputy}}ning imzo limiti hujjatdan boşqa valyutada.",
-      "deputy_absent": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosar {{deputy}} ham yöq.",
-      "deputy_disabled": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosar {{deputy}}ning hisobi öçirilgan.",
-      "assigned": "{{signer}} {{date}} gaça yöq va imzolay olmaydi. Qadam şaxsan biriktirilgan, örinbosar {{deputy}} uni imzolamaydi."
-    },
-    "whyMine": {
-      "no_authority": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}}da esa imzo huquqi yöq.",
-      "limit": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}}ning imzo limiti hujjat summasidan kiçik.",
-      "currency": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}}ning imzo limiti hujjatdan boşqa valyutada.",
-      "deputy_absent": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}} ham yöq.",
-      "deputy_disabled": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}}ning hisobi öçirilgan.",
-      "assigned": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz. Qadam sizga şaxsan biriktirilgan, örinbosar {{deputy}} uni imzolamaydi."
+      "no_authority": "{{signer}} {{date}} gaça almaştiriladi va özi imzolaydi. Örinbosar {{deputy}}da imzo huquqi yöq.",
+      "limit": "{{signer}} {{date}} gaça almaştiriladi va özi imzolaydi. Örinbosar {{deputy}}ning imzo limiti hujjat summasidan kiçik.",
+      "currency": "{{signer}} {{date}} gaça almaştiriladi va özi imzolaydi. Örinbosar {{deputy}}ning imzo limiti hujjatdan boşqa valyutada.",
+      "deputy_absent": "{{signer}} {{date}} gaça almaştiriladi va özi imzolaydi. Örinbosar {{deputy}} ham yöq.",
+      "deputy_disabled": "{{signer}} {{date}} gaça almaştiriladi va özi imzolaydi. Örinbosar {{deputy}}ning hisobi öçirilgan.",
+      "assigned": "{{signer}} {{date}} gaça almaştiriladi va özi imzolaydi. Qadam şaxsan biriktirilgan, örinbosar {{deputy}} uni imzolamaydi."
     },
     "grant": "Örinbosar {{deputy}}ga imzo huquqini beriş",
     "grantBy": "Örinbosarga imzo huquqini bera oladi: {{names}}",
     "raise": "Örinbosar {{deputy}}ning imzo limitini oşiriş",
     "raiseBy": "Örinbosar limitini oşira oladi: {{names}}",
-    "endOwn": "Öz almaştiruvimni bekor qiliş",
-    "changeOwn": "Boşqa örinbosar tanlaş",
-    "endOf": "Almaştiruvni bekor qiliş: {{signer}}",
-    "changeOf": "Boşqa örinbosar tanlaş: {{signer}}",
-    "endBy": "Almaştiruvni {{signer}} öz «Profil»ida bekor qila oladi.",
-    "changeBy": "Boşqa örinbosarni {{signer}} öz «Profil»ida tanlay oladi.",
-    "endEither": "Ikki almaştiruvdan birini bekor qiliş kifoya: {{signer}} va {{deputy}} har biri öznikini «Profil»da bekor qiladi.",
-    "resend": "Yoki {{signer}} imzolaşni rad etadi — şunda hujjat qayta yuboriladi va örinbosarga boradi.",
-    "resendMine": "Yoki imzolaşni rad eting — şunda hujjat qayta yuboriladi va örinbosarga boradi."
+    "resend": "Örinbosar imzolaşi uçun {{signer}} imzolaşni rad etadi: hujjat qayta yuboriladi."
   },
   "gap": {
     "own": {
-      "no_authority": "Örinbosar {{deputy}}da imzo huquqi yöq: almaştiruv amalda ekan, na siz, na {{deputy}} imzolay oladi.",
-      "limit": "Örinbosar {{deputy}}ning imzo limiti siznikidan past: kattaroq summali hujjatlarni imzolaydigan odam bölmaydi.",
-      "currency": "Örinbosar {{deputy}}ning imzo limiti boşqa valyutada: hujjatlarning bir qismini imzolaydigan odam bölmaydi.",
-      "partial": "Örinbosar {{deputy}}ning imzo huquqi almaştiruvning hamma kunlariga amal qilmaydi: qolgan kunlarda na siz, na {{deputy}} imzolay oladi.",
-      "deputy_absent": "Örinbosar {{deputy}}ning özi şu kunlarda yöq: almaştiruvlar ustma-ust tuşganda imzolaydigan odam bölmaydi.",
-      "deputy_disabled": "Örinbosar {{deputy}}ning hisobi öçirilgan: imzolaydigan odam bölmaydi. Boşqasini tanlang."
+      "no_authority": "Örinbosar {{deputy}}da imzo huquqi yöq: almaştiruv amalda ekan, faqat siz imzolay olasiz.",
+      "limit": "Örinbosar {{deputy}}ning imzo limiti siznikidan past: kattaroq summali hujjatlarni faqat siz imzolay olasiz.",
+      "currency": "Örinbosar {{deputy}}ning imzo limiti boşqa valyutada: hujjatlarning bir qismini faqat siz imzolay olasiz.",
+      "partial": "Örinbosar {{deputy}}ning imzo huquqi almaştiruvning hamma kunlariga amal qilmaydi: qolgan kunlarda faqat siz imzolay olasiz.",
+      "deputy_absent": "Örinbosar {{deputy}}ning özi şu kunlarda yöq: almaştiruvlar ustma-ust tuşganda faqat siz imzolay olasiz.",
+      "deputy_disabled": "Örinbosar {{deputy}}ning hisobi öçirilgan: faqat siz imzolay olasiz. Boşqasini tanlang."
     },
     "other": {
-      "no_authority": "Örinbosar {{deputy}}da imzo huquqi yöq: almaştiruv amalda ekan, na {{holder}}, na {{deputy}} imzolay oladi.",
-      "limit": "Örinbosar {{deputy}}ning imzo limiti {{holder}}nikidan past: kattaroq summali hujjatlarni imzolaydigan odam bölmaydi.",
-      "currency": "Örinbosar {{deputy}}ning imzo limiti boşqa valyutada: hujjatlarning bir qismini imzolaydigan odam bölmaydi.",
-      "partial": "Örinbosar {{deputy}}ning imzo huquqi almaştiruvning hamma kunlariga amal qilmaydi: qolgan kunlarda na {{holder}}, na {{deputy}} imzolay oladi.",
-      "deputy_absent": "Örinbosar {{deputy}}ning özi şu kunlarda yöq: almaştiruvlar ustma-ust tuşganda imzolaydigan odam bölmaydi.",
-      "deputy_disabled": "Örinbosar {{deputy}}ning hisobi öçirilgan: imzolaydigan odam bölmaydi. Boşqasini tanlang."
+      "no_authority": "Örinbosar {{deputy}}da imzo huquqi yöq: almaştiruv amalda ekan, faqat {{holder}} imzolay oladi.",
+      "limit": "Örinbosar {{deputy}}ning imzo limiti {{holder}}nikidan past: kattaroq summali hujjatlarni faqat {{holder}} imzolay oladi.",
+      "currency": "Örinbosar {{deputy}}ning imzo limiti boşqa valyutada: hujjatlarning bir qismini faqat {{holder}} imzolay oladi.",
+      "partial": "Örinbosar {{deputy}}ning imzo huquqi almaştiruvning hamma kunlariga amal qilmaydi: qolgan kunlarda faqat {{holder}} imzolay oladi.",
+      "deputy_absent": "Örinbosar {{deputy}}ning özi şu kunlarda yöq: almaştiruvlar ustma-ust tuşganda faqat {{holder}} imzolay oladi.",
+      "deputy_disabled": "Örinbosar {{deputy}}ning hisobi öçirilgan: faqat {{holder}} imzolay oladi. Boşqasini tanlang."
     }
+  },
+  "bar": {
+    "titlePickMine": "Sizni imzolovçi sifatida tanlab bölmaydi",
+    "ownVisaMany": "Unda vizani {{names}} özlari qöyadi.",
+    "titleMine": "Siz imzolay olmaysiz",
+    "title": "{{signer}} imzolay olmaydi",
+    "whyMine": "Siz {{names}} uçun viza qöygansiz. Almaştirilayotgan xodim uçun viza va şu hujjatga imzoni turli odamlar qöyadi.",
+    "why": "{{signer}} {{names}} uçun viza qöygan. Almaştirilayotgan xodim uçun viza va şu hujjatga imzoni turli odamlar qöyadi.",
+    "refuseMine": "Imzolaşni rad eting — hujjat imzoga qayta yuboriladi.",
+    "refuse": "{{signer}} imzolaşni rad etsin — hujjat imzoga qayta yuboriladi.",
+    "ownVisa": "Şunda vizani {{names}} özi qöyadi.",
+    "others": "Imzolovçi qilib tanlaş mumkin: {{names}}.",
+    "endReplacement": "Yoki {{names}} almaştiruvni «Profil»da bekor qiladi.",
+    "none": "Hozir boşqa imzolovçini tanlab bölmaydi.",
+    "grantBy": "Boşqa odamga imzo huquqini bera oladi: {{names}}",
+    "grant": "Boşqa odamga imzo huquqini beriş"
   }
 }

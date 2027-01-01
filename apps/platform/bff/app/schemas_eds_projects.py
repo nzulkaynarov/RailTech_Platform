@@ -22,7 +22,7 @@ from app.errors import backend_unavailable
 from app.refusal import RefusalPerson, who_can_of
 from app.schemas_client_receives import ProjectClientReceives
 from app.schemas_do_not_work import DoNotWork
-from app.schemas_signing_block import SigningBlock
+from app.schemas_signing_block import SignatureBar, SigningBlock
 from app.test_tag import TestTagged
 
 ProjectStage = Literal["CONTRACT", "PAYMENT", "DONE"]
@@ -158,6 +158,11 @@ class ProjectSigner(BaseModel):
     full_name: str
     position: str | None
     signs_off_system: bool
+    #: SIGN-DEPUTY-3: replaced by whom and until when; the right stays theirs
+    replaced_by: str | None = None
+    replaced_until: dt.date | None = None
+    #: may not sign this contract: put a visa for the replaced person
+    signature_bar: SignatureBar | None = None
 
 
 class ProjectSigners(BaseModel):
@@ -299,6 +304,8 @@ class ProjectContractTemplate(BaseModel):
     deviation: DeviationState
     deviation_text: str
     visas_required: bool
+    #: SIGN-DEPUTY-3: why «Sign for the company» waits now; empty — it does not
+    sign_ours_blocked: str = ""
     steps: list[ContractPathStep]
     actions: list[TemplateActionCode]
 
@@ -620,8 +627,10 @@ class ProjectAwaiting(BaseModel):
     signing_who: list[ProjectPerson] = Field(default_factory=list)
     #: SIGN-DEPUTY-1: who puts the awaited visa for an absent one of the route's people.
     deputies: list[ProjectPerson] = Field(default_factory=list)
-    #: SIGN-DEPUTY-2: the awaited signature stands because the signer is replaced.
+    #: SIGN-DEPUTY-2: the awaited signature is the replaced signer's alone.
     block: SigningBlock | None = None
+    #: SIGN-DEPUTY-3: the awaited signer may not sign this document.
+    signature_bar: SignatureBar | None = None
 
 
 class ProjectDeputyVisa(BaseModel):
@@ -658,6 +667,8 @@ class ProjectCard(ProjectRow):
     quote: ProjectQuote | None
     contract: ProjectContract | None
     awaiting: ProjectAwaiting | None = None
+    #: SIGN-DEPUTY-3: why the viewer may not be named as the signer of the contract
+    signer_bar: SignatureBar | None = None
     #: SIGN-DEPUTY-1: visas of this edition that a deputy put («виза: <deputy> за <holder>»).
     deputy_visas: list[ProjectDeputyVisa] = Field(default_factory=list)
     who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)

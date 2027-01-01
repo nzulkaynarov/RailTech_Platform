@@ -154,7 +154,6 @@ async def _signing(session: AsyncSession, document: Document, viewer: Employee |
         reason=check.reason,
         signer=None if check.signer is None else check.signer.signer,
         signer_position=None if check.signer is None else check.signer.position,
-        block=check.block,
     )
 
 

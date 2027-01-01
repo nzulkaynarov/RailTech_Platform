@@ -2,9 +2,11 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { renderUi } from "../../../test/renderUi";
 import { chooseOption } from "../../../test/fields";
 import { server } from "../../../test/server";
 import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
+import { ContractTemplateBlock } from "./ContractTemplateBlock";
 
 setupProjectTests();
 
@@ -134,5 +136,34 @@ describe("Проект: договор по утверждённому шабл�
     expect(await within(panel).findByRole("alert")).toHaveTextContent(
       "Не получилось: запрос по условиям уже подан.",
     );
+  });
+
+  it("договор на визах: вместо «Подписать от компании» — причина словами сервера", () => {
+    const words = "Договор на визах: подписать от компании можно, когда визы поставят.";
+    renderUi(
+      <ContractTemplateBlock
+        objectId="1"
+        template={{
+          id: 1,
+          name: "Договор",
+          edition: 1,
+          deviation: "none",
+          deviation_text: "",
+          visas_required: false,
+          steps: [],
+          actions: [],
+          sign_ours_blocked: words,
+        }}
+        current=""
+        approved={false}
+        printed={false}
+        busy={false}
+        pending={null}
+        send={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId("sign-ours-blocked")).toHaveTextContent(words);
+    expect(screen.queryByRole("button", { name: "Подписать от компании" })).toBeNull();
   });
 });
