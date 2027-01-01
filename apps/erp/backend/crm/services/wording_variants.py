@@ -77,7 +77,7 @@ def select_contract_wording(contract, actor, *, field: str, variant_id):
 
     from .quotes import _quote_seller_company
 
-    if not (getattr(actor, "is_superuser", False) or is_seller(actor)):
+    if not is_seller(actor):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     if field not in CONTRACT_WORDING_FIELDS:
         return None, "WORDING_FIELD_UNKNOWN"

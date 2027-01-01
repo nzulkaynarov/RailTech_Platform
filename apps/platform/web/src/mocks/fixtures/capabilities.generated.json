@@ -807,7 +807,7 @@
         "en": "approve templates and decide on deviations from them"
        },
        "gates": [
-        "eds.visa.legal:full|admin:full"
+        "eds.visa.legal:full"
        ],
        "erp": [
         "contract.approve_template"
@@ -1175,7 +1175,7 @@
         "en": "decide on partner applications"
        },
        "gates": [
-        "eds.visa.legal:full|admin:full"
+        "eds.visa.legal:full"
        ]
       }
      ]
@@ -2024,7 +2024,7 @@
    },
    "contract_templates": {
     "edit": true,
-    "approve": true
+    "approve": false
    },
    "invoices": {
     "read": false,
@@ -2052,7 +2052,7 @@
    "purchases": {
     "read": false,
     "manage": false,
-    "applications": true
+    "applications": false
    },
    "warehouse": {
     "read": false,

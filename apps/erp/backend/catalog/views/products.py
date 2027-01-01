@@ -22,11 +22,9 @@ def catalog_ai_gate(user):
 
     ИИ по карточкам каталога (обогащение, подбор кода ТН ВЭД) — инструмент того, кто ведёт
     каталог. До M1-ERP-02 (волна 2) здесь стоял платный гейт `ai.enrich` (подписка/entitlement);
-    монетизация удалена — решают права роли. Администратор (`is_superuser`) проходит всегда;
+    монетизация удалена — решают права роли, суперпользователь тоже (RESP-3);
     дневной предохранитель расхода ИИ действует дальше в `enqueue_ai_job`.
     """
-    if getattr(user, "is_superuser", False):
-        return None
     from accounts.constants import Permission
     from accounts.services import member_has_permission, primary_seller_company_id
 

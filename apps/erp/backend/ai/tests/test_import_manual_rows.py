@@ -11,6 +11,8 @@ from integration.tests import bus_support
 from parties.models import CompanyType
 from rest_framework.test import APIClient
 
+from core.tests.rights import grant_all_rights
+
 
 @pytest.fixture
 def unreadable(monkeypatch):
@@ -84,7 +86,9 @@ def _lookups():
 @pytest.fixture
 def api(user_factory):
     client = APIClient()
-    client.force_authenticate(user_factory(email="boss@example.com", username="boss", is_superuser=True))
+    client.force_authenticate(
+        grant_all_rights(user_factory(email="boss@example.com", username="boss", is_superuser=True))
+    )
     return client
 
 

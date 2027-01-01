@@ -11,6 +11,9 @@
 #   crm / erp / eds — коды, которые проверяет бэкенд (все должны быть у сотрудника по объединению его ролей);
 #   fields  — поля с ограничением, которые сотрудник видит (`cost_margin`, `supplier_prices`);
 #   erp_superuser — суперпользователь ERP (сегодня его даёт только системная роль «Администратор», аудит К1).
+# `owner_erp` — коды ERP, которые у владельца платформы есть без своего набора (настройки, выдача прав, чтение разделов).
+# Остальное у него только из наборов (RESP-3, RESP-OWNER-1). Один список на две системы: ERP `SUPERUSER_PERMISSIONS`
+# сверяется с ним тестом, BFF генерирует из него карточку.
 # Уровень строки — старший уровень, в котором включено хоть одно действие; «не всё» — часть действий этого и нижних уровней выключена.
 # Изменение файла — PR с тестом; генерация — `make -C apps/platform rbac` (apps/platform/scripts/gen_capabilities.py).
 #
@@ -28,6 +31,17 @@
 # расчётом (`tests/test_platform_capabilities.py`, `bff/tests/test_capability_write.py`): объявленное = фактическому.
 # Расчёт — `bff/app/capability_write.py` (чистые функции `apply_changes` и `preview`); слой хранения и правило выдачи — CRM.
 version: 2
+
+owner_erp:
+  - settings.edit
+  - settings.charge_templates
+  - team.manage
+  - data.export
+  - deal.read
+  - people.read
+  - catalog.read
+  - finance.view
+  - quote.view_cost_margin
 
 # Что каждому доступно без выдачи (в таблицу не попадает).
 free_for_all:
@@ -316,7 +330,7 @@ capabilities:
       decide:
         - key: approve
           text: { ru: "утверждать шаблоны и решать по отступлениям от них", uz: "şablonlarni tasdiqlaş va ulardan çetlaşlar böyiça qaror qiliş", en: "approve templates and decide on deviations from them" }
-          gates: ["eds.visa.legal:full|admin:full"]
+          gates: ["eds.visa.legal:full"]
           erp: [contract.approve_template]
 
   # ───────────────────────── Оплата и документы ─────────────────────────
@@ -444,7 +458,7 @@ capabilities:
       decide:
         - key: applications
           text: { ru: "решать по заявкам партнёров", uz: "hamkorlar arizalari böyiça qaror qiliş", en: "decide on partner applications" }
-          gates: ["eds.visa.legal:full|admin:full"]
+          gates: ["eds.visa.legal:full"]
 
   - key: warehouse
     group: payment_documents
@@ -754,7 +768,6 @@ outside:
 couplings:
   # Строка → строки, которые меняются вместе с ней, потому что делят раздел (в любую сторону правки), от любой исходной матрицы: пустой, полной, встроенных шаблонов и их состояний «одна строка снята». Остальные строки — без связок.
   # Поля `cost_margin` и `supplier_prices` могут остаться в матрице при «нет» в строках расчёта и заявок (поля правит только их строка), поэтому «Себестоимость» и «Цены партнёров» связаны друг с другом через раздел `erp.calc`.
-  # «Журнал: нет» снимает `admin` целиком, а на нём держится «Закупки: решать» у администратора, поэтому `audit` связан и с `purchases`.
   - { row: leads, with: [bot] }
   - { row: lead_triage, with: [leads, mail] }
   - { row: mail, with: [lead_triage, leads] }
@@ -774,22 +787,19 @@ couplings:
   - { row: warehouse, with: [catalog, purchases] }
   - { row: letters, with: [import, registry, requests] }
   - { row: import, with: [letters, registry] }
-  - { row: staff, with: [articles, audit, bot, channels, purchases, tickets] }
+  - { row: staff, with: [articles, audit, bot, channels, tickets] }
   - { row: company, with: [contract_templates] }
-  - { row: channels, with: [articles, audit, bot, purchases, staff, tickets] }
-  - { row: bot, with: [articles, audit, channels, purchases, staff, tickets] }
-  - { row: articles, with: [audit, bot, channels, purchases, staff, tickets] }
-  - { row: audit, with: [articles, bot, channels, purchases, staff, tickets] }
-  - { row: tickets, with: [articles, audit, bot, channels, purchases, staff] }
+  - { row: channels, with: [articles, audit, bot, staff, tickets] }
+  - { row: bot, with: [articles, audit, channels, staff, tickets] }
+  - { row: articles, with: [audit, bot, channels, staff, tickets] }
+  - { row: audit, with: [articles, bot, channels, staff, tickets] }
+  - { row: tickets, with: [articles, audit, bot, channels, staff] }
 
 lifts:
   # Оплаты: «работать» и «решать» стоят на одном разделе `eds.payments:full`; код `eds.payments.confirm` отдельно — позже (план, срез «мельче»).
   - { row: payments, level: work, reaches: decide }
 
 sticky:
-  # Строка остаётся включённой, пока человек держит другой раздел: «Лиды» и «Знания бота» видны и через соседние условия, «Закупки: решать» — через `admin:full`.
+  # Строка остаётся включённой, пока человек держит другой раздел: «Лиды» и «Знания бота» видны и через соседние условия.
   - { row: leads, level: none, kept_by: [lead_triage, mail] }
   - { row: bot, level: none, kept_by: [leads] }
-  - { row: purchases, level: none, kept_by: [staff, channels, bot, articles, tickets] }
-  - { row: purchases, level: view, kept_by: [staff, channels, bot, articles, tickets] }
-  - { row: purchases, level: work, kept_by: [staff, channels, bot, articles, tickets] }

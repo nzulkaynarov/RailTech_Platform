@@ -59,7 +59,7 @@ class QuoteChargeViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
         from accounts.services.permissions import can_edit_quote_pricing
 
         user = self.request.user
-        if not (getattr(user, "is_superuser", False) or can_edit_quote_pricing(user)):
+        if not can_edit_quote_pricing(user):
             raise PermissionDenied("ONLY_SELLER_CAN_BUILD_QUOTE")
 
     def perform_create(self, serializer):

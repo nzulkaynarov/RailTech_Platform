@@ -35,8 +35,6 @@ def _assert_staff_may_write_quote(request, quote):
     from accounts.services.permissions import is_seller
 
     user = request.user
-    if getattr(user, "is_superuser", False):
-        return
     if quote is None or not is_seller(user):
         raise PermissionDenied("NO_ACCESS_TO_DEAL")
 
@@ -113,7 +111,7 @@ class QuoteItemViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
         from accounts.services.permissions import can_edit_quote_pricing
 
         user = self.request.user
-        if not (getattr(user, "is_superuser", False) or can_edit_quote_pricing(user)):
+        if not can_edit_quote_pricing(user):
             raise PermissionDenied("ONLY_SELLER_CAN_BUILD_QUOTE")
 
     def perform_create(self, serializer):

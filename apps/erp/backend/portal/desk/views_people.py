@@ -967,14 +967,9 @@ class OrganizationsDeskViewSet(DeskViewSet):
         data = dict(body.validated_data)
         party = data.pop("party", "partner")
         # КЛИЕНТ-ЗАМЕЧАНИЯ: счёт клиента вносит держатель `deal.manage` и только компании из «Клиентов»; партнёра — `supply.manage`
-        if party == "client" and not (
-            company.pk in client_ids
-            and (request.user.is_superuser or staff_has_permission(request.user, "deal.manage"))
-        ):
+        if party == "client" and not (company.pk in client_ids and staff_has_permission(request.user, "deal.manage")):
             return Response({"detail": "FORBIDDEN"}, status=status.HTTP_403_FORBIDDEN)
-        if party == "partner" and not (
-            request.user.is_superuser or staff_has_permission(request.user, "supply.manage")
-        ):
+        if party == "partner" and not staff_has_permission(request.user, "supply.manage"):
             return Response({"detail": "FORBIDDEN"}, status=status.HTTP_403_FORBIDDEN)
         try:
             source, person, occurred_on, comment = on_behalf.clean(

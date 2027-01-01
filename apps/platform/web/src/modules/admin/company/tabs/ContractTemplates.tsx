@@ -2,9 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { App, Button, Form, Input, Select, Typography } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { useAuth } from "../../../../app/auth/useAuth";
 import { canEdit } from "../../../../app/access";
+import { WhoCan } from "../../../../features/capabilities/WhoCan";
 import type { ContractTemplate, ContractTemplateIn } from "../../../../shared/api/generated/model";
 import {
   getListContractTemplatesQueryKey,
@@ -47,7 +49,7 @@ function refusal(t: (key: string, options?: { defaultValue?: string }) => string
  * в сделке не правится; в сделке предлагаются только утверждённые шаблоны вида контрагента.
  */
 export function ContractTemplates({ titled = true }: { titled?: boolean }) {
-  const { t } = useTranslation("company");
+  const { t } = useTranslation(["company", "capabilities"]);
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const { me } = useAuth();
@@ -64,8 +66,8 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
   const [marking, setMarking] = useState<ContractTemplate | null>(null);
   const [markRole, setMarkRole] = useState<(typeof BASE_ROLES)[number] | null>(null);
   const [form] = Form.useForm<ContractTemplateIn>();
-  // Утверждает держатель зоны «Право»; администратор — всегда. Решающее слово за ERP.
-  const mayApprove = canEdit(me, "eds.visa.legal") || canEdit(me, "admin");
+  // Утвердить и вернуть в черновик — только когда это разрешил сервер (ответ списка)
+  const mayApprove = query.data?.can_approve === true;
   // Готовят шаблоны те, кто ведёт договоры или настройки; юрист без этих разделов только утверждает.
   const mayPrepare = canEdit(me, "eds.projects") || canEdit(me, "company.settings");
 
@@ -171,6 +173,21 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
           <>
             {items.length > 0 ? <div>{add}</div> : null}
             {items.length > 0 ? languageBar : null}
+            {!mayApprove && items.some((row) => row.status === "on_approval") ? (
+              <div data-testid="approve-who">
+                <Typography.Text type="secondary">
+                  {t("contractTemplates.approveBy")}{" "}
+                  {me.is_owner === true ? null : <WhoCan resource="eds.visa.legal" />}
+                </Typography.Text>
+                {me.is_owner === true ? (
+                  <div>
+                    <Link to={`/admin/org/${encodeURIComponent(me.id)}`}>
+                      {t("capabilities:denied.grantSelf")}
+                    </Link>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             <ListTable<ContractTemplate>
               tableId="admin.company.contractTemplates"
               label={t("contractTemplates.title")}

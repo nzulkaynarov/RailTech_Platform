@@ -70,9 +70,7 @@ def _notify_user(
 def may_act_on_step(step: QuoteApprovalStep, actor, company_id: Optional[int]) -> bool:
     """Может ли `actor` закрыть шаг: виза расчёта — только назначенный исполнитель шага с действующим членством в
     компании-владельце КП (решение лида волны 12, Б1);
-    прежние шаги без назначения по резолюции — держатель `quote.review`; суперпользователь — за другого («от имени»)."""
-    if getattr(actor, "is_superuser", False):
-        return True
+    прежние шаги без назначения по резолюции — держатель `quote.review`. Суперпользователь — как все (RESP-3)."""
     if step.trigger_reason == StepTrigger.CALC_VISA:
         approver = step.approver
         if (
@@ -213,14 +211,6 @@ def _visa_members(quote: Quote, company_id: int, *, persist: bool = True) -> lis
     return visa_plan(quote, company_id, quote.prepared_by_id, persist=persist)[0]
 
 
-def _on_behalf_params(step: QuoteApprovalStep, actor) -> dict:
-    """Суперпользователь закрыл шаг за другого согласующего (D-11): в журнале — «от имени» (кто и за кого)."""
-    approver = step.approver
-    if approver is None or not getattr(actor, "is_superuser", False) or approver.user_id == getattr(actor, "id", None):
-        return {}
-    return {"on_behalf_of": _member_display(approver), "on_behalf_of_user_id": approver.user_id}
-
-
 # ── build ──────────────────────────────────────────────────────────────────
 @transaction.atomic
 def build_approval_chain(quote: Quote, company_id: int, economics: Optional[dict] = None) -> None:
@@ -306,8 +296,7 @@ def act_on_step(step_id: int, actor, decision: str, comment: str = "") -> Tuple[
     (событие `quote.ready_for_approval` в EDS, КП остаётся «На утверждении»). REJECT возвращает КП в черновик,
     отзывает открытые шаги и уведомляет автора с причиной.
 
-    Автор КП не закрывает шаг проверяющего своего КП (`SELF_APPROVAL_NOT_ALLOWED`, FIX-55, D-02). Суперпользователь
-    закрывает шаг за другого, но в журнале это помечено «от имени» (D-11)."""
+    Автор КП не закрывает шаг проверяющего своего КП (`SELF_APPROVAL_NOT_ALLOWED`, FIX-55, D-02)."""
     from .quotes import _quote_owner_company_id
 
     step = (
@@ -338,8 +327,6 @@ def act_on_step(step_id: int, actor, decision: str, comment: str = "") -> Tuple[
     if step.order != active_order:
         return None, "STEP_NOT_ACTIVE"  # earlier steps must resolve first
 
-    on_behalf = _on_behalf_params(step, actor)
-    on_behalf_text = f" (от имени {on_behalf['on_behalf_of']})" if on_behalf else ""
     if decision == "REJECT":
         step.status = StepStatus.REJECTED
         step.acted_by = actor
@@ -354,9 +341,9 @@ def act_on_step(step_id: int, actor, decision: str, comment: str = "") -> Tuple[
             quote,
             actor,
             "Согласование отклонено",
-            f"Шаг отклонён: {comment}{on_behalf_text}".strip(),
+            f"Шаг отклонён: {comment}".strip(),
             event_code="quote.approval_step_rejected",
-            event_params={"comment": comment, **on_behalf},
+            event_params={"comment": comment},
         )
         _notify_user(
             quote.prepared_by_id,
@@ -380,7 +367,7 @@ def act_on_step(step_id: int, actor, decision: str, comment: str = "") -> Tuple[
         quote,
         actor,
         "Шаг согласования пройден",
-        f"Шаг согласован ({step.get_participation_display()}){on_behalf_text}",
+        f"Шаг согласован ({step.get_participation_display()})",
         event_code="quote.approval_step_approved",
         # `get_participation_display()` переводится на языке ТОГО, кто согласовал, и
         # замерзает в журнале — читателю на другом языке доставалось «(Руководитель)».
@@ -388,7 +375,6 @@ def act_on_step(step_id: int, actor, decision: str, comment: str = "") -> Tuple[
         event_params={
             "participation": step.get_participation_display(),
             "participation_code": step.participation,
-            **on_behalf,
         },
     )
 
@@ -481,7 +467,7 @@ def preview_approval_chain(quote_id: int, actor) -> Tuple[Optional[dict], Option
 
 @transaction.atomic
 def recall_quote(quote_id: int, actor) -> Tuple[Optional[Quote], Optional[str]]:
-    """Автор КП (или суперпользователь) забирает КП с визирования на правку: PENDING_APPROVAL → DRAFT, открытые
+    """Автор КП забирает КП с визирования на правку: PENDING_APPROVAL → DRAFT, открытые
     шаги RECALLED. Запрещено после «Готово к отправке» (Salesforce rule) и после передачи директору в EDS
     (`QUOTE_AWAITING_DIRECTOR`, 409): маршрут EDS открыт, вернуть КП может только директор («на доработку»)."""
     from .quotes import _quote_owner_company_id
@@ -491,7 +477,7 @@ def recall_quote(quote_id: int, actor) -> Tuple[Optional[Quote], Optional[str]]:
     if not company_id:
         return None, "NO_QUOTE_COMPANY"
     is_submitter = quote.prepared_by_id == getattr(actor, "id", None)
-    if not (getattr(actor, "is_superuser", False) or is_submitter):
+    if not is_submitter:
         return None, "ROLE_NOT_PERMITTED"
     if not quote.status or quote.status.code != QuoteStatusCode.PENDING_APPROVAL:
         return None, "INVALID_STATUS"

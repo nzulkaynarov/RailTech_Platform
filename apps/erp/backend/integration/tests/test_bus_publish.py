@@ -347,15 +347,18 @@ def test_every_event_type_is_published_by_its_service(deal, buyer, manager, mapp
     _move(lost_deal, manager, "CLOSED_LOST")
     # document.created(generated) — выпуск документа из шаблона
     kind, _ = DocumentTemplateKind.objects.get_or_create(code="INVOICE", defaults={"name": "Счёт"})
-    template, _ = DocumentTemplate.objects.get_or_create(company=company, name="Счёт", defaults={"kind": kind})
+    seller = (
+        manager.memberships.filter(company__types__code="SUPPLIER").first().company
+    )  # a document is issued by a member of its company
+    template, _ = DocumentTemplate.objects.get_or_create(company=seller, name="Счёт", defaults={"kind": kind})
     draft, _ = GeneratedDocumentStatus.objects.get_or_create(code="DRAFT", defaults={"name": "Черновик"})
     GeneratedDocumentStatus.objects.get_or_create(code="ISSUED", defaults={"name": "Выпущен"})
     document = GeneratedDocument.objects.create(
-        company=company, deal=deal, template=template, status=draft, number="СЧ-1", title="Счёт на оплату"
+        company=seller, deal=deal, template=template, status=draft, number="СЧ-1", title="Счёт на оплату"
     )
     from crm.services.generated_documents import issue_document
 
-    document.company = company
+    document.company = seller
     assert issue_document(document, manager)[1] is None
 
     # company.updated (СУЩ-2.7) — сотрудник поправил название компании клиента CRM

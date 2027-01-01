@@ -1565,7 +1565,7 @@ export interface paths {
     put?: never;
     /**
      * Утвердить шаблон договора
-     * @description Только держатель права `contract.approve_template` (зона «Право»; раздел `eds.visa.legal` или `admin`). Прежняя утверждённая редакция снимается с показа.
+     * @description Только держатель права `contract.approve_template` (зона «Право», раздел `eds.visa.legal` полный); без него и владелец платформы получает 403. Прежняя утверждённая редакция снимается с показа.
      */
     post: operations["approveContractTemplate"];
     delete?: never;
@@ -11274,7 +11274,7 @@ export interface paths {
     put?: never;
     /**
      * Расчёт · Заявка в партнёры: решение по договору (зона «Право»)
-     * @description ERP `POST catalog/partner-applications/{id}/contract-decision/` — решает держатель зоны «Право» (`eds.visa.legal` полный; право `contract.approve_template` проверяет ERP), иначе 403; подготовивший договор сам не решает (`SELF_APPROVAL_NOT_ALLOWED`). `approve` — договор можно отправлять (одобренное отступление входит в текст), `return` — на доработку, замечание обязательно.
+     * @description ERP `POST catalog/partner-applications/{id}/contract-decision/` — решает держатель зоны «Право» (`eds.visa.legal` полный; право `contract.approve_template` проверяет ERP), иначе 403 — и владельцу платформы без этой возможности; `can_decide_contract` в ответах заявок приходит по тому же правилу; подготовивший договор сам не решает (`SELF_APPROVAL_NOT_ALLOWED`). `approve` — договор можно отправлять (одобренное отступление входит в текст), `return` — на доработку, замечание обязательно.
      */
     post: operations["decidePartnerContract"];
     delete?: never;
@@ -17826,6 +17826,8 @@ export interface components {
       updated_at: string;
     };
     ContractTemplateList: {
+      /** @description Читающий может «Утвердить» и «Вернуть в черновик» (возможность «Шаблоны договоров: решать») */
+      can_approve: boolean;
       items: components["schemas"]["ContractTemplate"][];
     };
     ContractTemplateIn: {

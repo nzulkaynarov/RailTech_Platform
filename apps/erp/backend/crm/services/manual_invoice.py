@@ -34,7 +34,7 @@ def _seller_gate_for_deal(actor, deal_id) -> Optional[str]:
     Returns an error code or None."""
     from accounts.services import is_seller
 
-    if not (getattr(actor, "is_superuser", False) or is_seller(actor)):
+    if not is_seller(actor):
         return "MEMBER_REQUIRED_FOR_ACTION"
     return None
 

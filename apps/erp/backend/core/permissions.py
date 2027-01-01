@@ -322,16 +322,18 @@ class HasRolePermission(BasePermission):
         user = request.user
         if rule is None or not (user and user.is_authenticated):
             return True  # безопасный метод или аноним — решает IsAuthenticated (401), не роль
-        if user.is_superuser or rule == SELF_SERVICE:
+        if rule == SELF_SERVICE:
             return True
         if rule == ADMIN_ONLY:
             self.message = IsPlatformAdmin.message
-            return False
+            return bool(user.is_superuser)
         from accounts.services.permissions import is_seller, staff_has_permission
 
-        if is_seller(user):
-            return rule != ROLE_NOT_PERMITTED and staff_has_permission(user, rule)
-        return False
+        # The superuser passes by `staff_permissions`: sections and settings without a role, objects by his roles
+        # (RESP-3). An undeclared mutation stays his, as before.
+        if rule == ROLE_NOT_PERMITTED:
+            return bool(user.is_superuser)
+        return (user.is_superuser or is_seller(user)) and staff_has_permission(user, rule)
 
 
 class RoleGatedViewMixin:
@@ -363,7 +365,7 @@ def require_action_right(user, permission: str) -> None:
     left to the service check: no names for them."""
     from accounts.services.permissions import is_seller, staff_has_permission
 
-    if getattr(user, "is_superuser", False) or not is_seller(user) or staff_has_permission(user, permission):
+    if staff_has_permission(user, permission) or not (getattr(user, "is_superuser", False) or is_seller(user)):
         return
     refusal = PermissionDenied(ROLE_NOT_PERMITTED)
     refusal.refused_rule = permission

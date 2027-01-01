@@ -14,6 +14,7 @@ import pytest
 
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from accounts.testing import make_cashier
+from core.tests.rights import grant_all_rights
 from crm.models import (
     Act,
     ActStatus,
@@ -88,6 +89,7 @@ def world(lookups):
         password="x",
         role=SystemRole.objects.get(code="ADMIN"),
     )
+    grant_all_rights(operator, seller_co)
 
     deal = Deal.objects.create(title="Сделка", company=buyer_co, stage=DealStage.objects.get(code="CONTRACT_SIGNED"))
     quote = Quote.objects.create(

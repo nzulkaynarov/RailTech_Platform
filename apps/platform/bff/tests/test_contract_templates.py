@@ -85,7 +85,7 @@ async def test_actions_call_the_erp_operation(
     route = be.router.post(f"{ERP}/{erp_path}").mock(
         return_value=httpx.Response(200, json=erp_row())
     )
-    assert (await web.login(["DIRECTOR", "ADMIN"])).status_code == 200
+    assert (await web.login(["DIRECTOR", "ADMIN", "LAWYER"])).status_code == 200
     response = await web.send("POST", f"/api/v1/document-templates/contracts/{path}")
     assert response.status_code in (200, 201), response.text
     check(response, f"/document-templates/contracts/{{id}}/{path.split('/')[1]}", "post")
@@ -132,6 +132,28 @@ async def test_approve_is_not_for_roles_without_the_zone(web: Web, be: Backends,
     assert (await web.login([role])).status_code == 200
     response = await web.send("POST", "/api/v1/document-templates/contracts/12/approve")
     assert response.status_code == 403
+
+
+@pytest.mark.parametrize("path", ["12/approve", "12/return-to-draft"])
+async def test_the_owner_without_the_decision_is_refused_and_is_offered_no_button(
+    web: Web, be: Backends, check: ContractChecker, path: str
+) -> None:
+    be.router.get(f"{ERP}/contracts/").mock(return_value=httpx.Response(200, json=[erp_row()]))
+    route = be.router.post(f"{ERP}/{path}/").mock(return_value=httpx.Response(200, json=erp_row()))
+    assert (await web.login(["ADMIN"])).status_code == 200
+    listed = await web.client.get("/api/v1/document-templates/contracts")
+    check(listed, "/document-templates/contracts", "get")
+    assert listed.json()["can_approve"] is False
+    response = await web.send("POST", f"/api/v1/document-templates/contracts/{path}")
+    assert response.status_code == 403
+    assert not route.called
+
+
+async def test_the_holder_of_the_decision_is_offered_the_buttons(web: Web, be: Backends) -> None:
+    be.router.get(f"{ERP}/contracts/").mock(return_value=httpx.Response(200, json=[erp_row()]))
+    assert (await web.login(["ADMIN", "LAWYER"])).status_code == 200
+    listed = await web.client.get("/api/v1/document-templates/contracts")
+    assert listed.json()["can_approve"] is True
 
 
 async def test_submit_with_unknown_placeholders_is_not_refused(web: Web, be: Backends) -> None:

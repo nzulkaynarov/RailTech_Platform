@@ -53,6 +53,27 @@ def refuse_quote_action(user, who_can):
     return Response(body, status=status.HTTP_403_FORBIDDEN)
 
 
+def _step_actors(step_id: int) -> list:
+    """Who can close this step: the named costing executor, otherwise the holders of `quote.review`."""
+    from crm.models import QuoteApprovalStep
+    from crm.models.approvals import StepTrigger
+    from crm.services import zone_access
+
+    step = QuoteApprovalStep.objects.select_related("approver__user").get(pk=step_id)
+    if step.trigger_reason == StepTrigger.CALC_VISA and step.approver is not None:
+        return zone_access.people([step.approver.user])
+    return zone_access.who_can("quote.review")
+
+
+def _quote_author(quote_id: int) -> list:
+    """Who can recall a КП from approval: its author."""
+    from crm.models import Quote
+    from crm.services import zone_access
+
+    author = Quote.objects.select_related("prepared_by").get(pk=quote_id).prepared_by
+    return zone_access.people([author]) if author is not None and author.is_active else []
+
+
 class QuoteApprovalMixin:
     """КП approval-chain ``@action`` methods for ``QuoteViewSet``.
 
@@ -163,6 +184,8 @@ class QuoteApprovalMixin:
         if not step_id:
             return _chain_error_response("STEP_NOT_FOUND")
         quote, error = act_on_step(int(step_id), request.user, decision, comment)
+        if error == "ROLE_NOT_PERMITTED":
+            return refuse_quote_action(request.user, lambda: _step_actors(int(step_id)))
         if error:
             return _chain_error_response(error)
         return Response(self.get_serializer(quote).data)
@@ -183,6 +206,8 @@ class QuoteApprovalMixin:
         from crm.services.approvals import recall_quote
 
         quote, error = recall_quote(int(pk), request.user)
+        if error == "ROLE_NOT_PERMITTED":
+            return refuse_quote_action(request.user, lambda: _quote_author(int(pk)))
         if error:
             return _chain_error_response(error)
         return Response(self.get_serializer(quote).data)

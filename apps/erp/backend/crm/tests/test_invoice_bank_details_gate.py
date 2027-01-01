@@ -13,6 +13,7 @@
 import pytest
 
 from accounts.services.bank_accounts import set_uzs_account
+from core.tests.rights import grant_all_rights
 from crm.services.invoice_lifecycle import issue_invoice
 from crm.tests.test_act_two_sided import act_world, lookups  # noqa: F401
 
@@ -157,8 +158,7 @@ def test_issue_endpoint_answers_with_structured_missing_list(draft_invoice):
     seller.inn = ""
     seller.save(update_fields=["inn"])
     user = world["seller_user"]
-    user.is_superuser = True  # право `finance.invoice` — не предмет этого теста
-    user.save(update_fields=["is_superuser"])
+    grant_all_rights(user)  # право `finance.invoice` — не предмет этого теста
     client = APIClient()
     client.force_authenticate(user)
 

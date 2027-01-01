@@ -24,7 +24,7 @@ class DocumentLinksMixin:
 
         user = request.user
         rule = self.required_permissions["revoke_client_links"]
-        if user.is_superuser or (is_seller(user) and staff_has_permission(user, rule)):
+        if is_seller(user) and staff_has_permission(user, rule):
             return
         raise PermissionDenied(detail=ROLE_NOT_PERMITTED, code=ROLE_NOT_PERMITTED)
 

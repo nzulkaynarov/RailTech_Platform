@@ -23,6 +23,7 @@ import pytest
 from integration.tests.world import make_shippable
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from core.tests.rights import grant_all_rights
 from crm import services as crm_services
 from crm.constants import DealStageCode, FulfillmentStatusCode
 from crm.models import ContractStatus, Deal, DealStage, Fulfillment, FulfillmentStatus, QuoteStatus
@@ -93,6 +94,7 @@ def world(lookups):
     deal = Deal.objects.create(
         title="Fulfillment deal", company=buyer_co, stage=DealStage.objects.get(code=DealStageCode.DRAFT)
     )
+    grant_all_rights(superuser, seller_co)
     return {
         "buyer_co": buyer_co,
         "buyer": buyer,
@@ -187,8 +189,8 @@ def test_seller_status_by_staff_succeeds(world, status_code, stamp_field):
 
 @pytest.mark.usefixtures("shippable")
 @pytest.mark.django_db
-def test_superuser_authorized_for_any_status(world):
-    """Superuser is the DBA bypass — authorized for a seller status without any membership."""
+def test_superuser_with_a_role_may_set_a_seller_status(world):
+    """A superuser with a role of his own acts like any holder of it (RESP-OWNER-1)."""
     crm_services.ensure_fulfillment(world["deal"])
     obj, err = crm_services.update_fulfillment_status(
         world["deal"].id, world["superuser"], FulfillmentStatusCode.DELIVERED

@@ -98,7 +98,7 @@ def _resolve_supplier(request):
     from core.tenant import own_company_id
 
     user = request.user
-    if not (user.is_superuser or staff_has_permission(user, "supply.manage")):
+    if not staff_has_permission(user, "supply.manage"):
         return None, _refuse("ROLE_NOT_PERMITTED", status.HTTP_403_FORBIDDEN)
     if not can_view_supplier_prices(user):
         return None, _refuse("SUPPLIER_PRICES_REQUIRED", status.HTTP_403_FORBIDDEN)

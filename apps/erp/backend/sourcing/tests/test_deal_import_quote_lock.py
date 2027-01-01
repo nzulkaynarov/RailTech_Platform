@@ -16,6 +16,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import CustomUser
+from core.tests.rights import grant_all_rights
 from crm.constants import QuoteStatusCode
 from crm.models import QuoteItem, QuoteStatus
 from crm.tests.test_quote_edit_lock import _set_status
@@ -36,8 +37,10 @@ def _xlsx_b64(rows):
 
 
 def _admin():
-    return CustomUser.objects.create_user(
-        email="root-import@t.test", username="root-import@t.test", password="x", is_superuser=True, is_staff=True
+    return grant_all_rights(
+        CustomUser.objects.create_user(
+            email="root-import@t.test", username="root-import@t.test", password="x", is_superuser=True, is_staff=True
+        )
     )
 
 

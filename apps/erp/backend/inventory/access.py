@@ -5,7 +5,7 @@
 чтения — «сотрудник»). Действия — коды ERP из раздела `erp.stock` (platform-rbac.yaml): заказы поставщикам, резервы,
 приёмка, корректировки, запросы цен — `supply.manage`; отгрузки — `fulfillment.manage`. Цены поставщиков (цена в заказе,
 сумма заказа) — по тем же правилам, что в расчёте D2-1: `quote.view_cost_margin` или право визы товаров
-`quote.visa_goods` (зона товаров). Администратор (`is_superuser`) — всё.
+`quote.visa_goods` (зона товаров). Суперпользователь — по своим ролям, как все (RESP-3).
 """
 
 from __future__ import annotations
@@ -33,8 +33,6 @@ def _own_company_id():
 
 
 def has_perm(user, perm: str) -> bool:
-    if getattr(user, "is_superuser", False):
-        return True
     company_id = _own_company_id()
     return bool(company_id) and member_has_permission(user, company_id, perm)
 

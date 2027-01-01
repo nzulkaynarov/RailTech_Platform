@@ -461,7 +461,7 @@
     "canActPartner": "Kompaniya nomidan amal qila oladi: yetkazib beriş buyurtmalarini tasdiqlaş, narx sörovlariga javob beriş, öz mahsulotlarini yuritiş",
     "security": {
       "title": "Xavfsizlik",
-      "desc": "Kompaniyaga kirişlar va ruxsatlar özgarişi; notaniş qurilmadagi seansni yakunlaş mumkin"
+      "desc": "Kompaniyaga kirişlar va ruxsatlar özgarişi; notaniş qurilmadan kirişni tugatiş mumkin"
     },
     "viewOnly": "Faqat köriş",
     "admin": "Kompaniya administratori",

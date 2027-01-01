@@ -281,12 +281,12 @@ def _run_draft_quote_gates(deal_id: int, actor: CustomUser):
     """
     from accounts.services.permissions import can_edit_quote_pricing, is_seller, primary_seller_company_id
 
-    if not (getattr(actor, "is_superuser", False) or can_edit_quote_pricing(actor)):
+    if not can_edit_quote_pricing(actor):
         return None, None, None, "ONLY_SELLER_CAN_BUILD_QUOTE"
     deal = Deal.objects.filter(pk=deal_id).first()
     if deal is None:
         return None, None, None, "DEAL_NOT_FOUND"
-    if not (getattr(actor, "is_superuser", False) or is_seller(actor)):
+    if not is_seller(actor):
         return None, None, None, "MEMBER_REQUIRED_FOR_ACTION"
     from .contract_term import new_work_error
 
