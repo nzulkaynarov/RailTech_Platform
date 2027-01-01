@@ -177,7 +177,7 @@
     "noStock": "None · 0",
     "noStockData": "Not in catalogue",
     "stockMore": "Bin and reserve — on the “Stock” screen",
-    "days": "{{count}} days",
+    "days": "{{count}}\u00a0days",
     "service": "Crew",
     "crewRate": "Crew rate, UZS/day",
     "crewDays": "Days",
@@ -393,7 +393,7 @@
     "markup_out_of_range": "Markup is outside 0–500 %.",
     "zone_not_permitted": "Insufficient permissions.",
     "cost_forbidden": "Purchase prices, markup and margin are edited by employees with access to cost.",
-    "forbidden": "Your role does not allow this action.",
+    "forbidden": "This action is not open to you.",
     "unavailable": "Data did not load. Try again later.",
     "other": "Not saved: {{message}}",
     "deal_not_in_calculation": "The request is closed or past costing.",
@@ -428,7 +428,7 @@
       "text": "Try again later."
     },
     "forbidden": {
-      "title": "This section is not part of your role",
+      "title": "This section is not open to you",
       "text": "Insufficient permissions."
     },
     "notFound": {
@@ -515,7 +515,7 @@
     "expired": "Partner {{name}} price expired on {{until}}.",
     "none": "No partner price.",
     "request": "Request a price",
-    "until": "until {{date}}",
+    "until": "until\u00a0{{date}}",
     "since": "from {{date}}",
     "minQty": "from {{qty}}\u00a0pcs",
     "fit": {

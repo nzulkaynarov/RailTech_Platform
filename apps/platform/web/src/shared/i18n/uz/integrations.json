@@ -131,7 +131,7 @@
   },
   "panel": {
     "forbidden": {
-      "title": "Rolingizga oçiq emas",
+      "title": "Sizga oçiq emas",
       "text": "Ruxsat yetarli emas."
     },
     "loadError": {
@@ -618,6 +618,34 @@
       "rows": "Guruhlar böyiça xarajat",
       "overruns": "Byudjetdan oşiş",
       "overrun": "{{system}}, {{day}}: byudjet {{limit}} bölganda {{cost}}"
+    },
+    "task": {
+      "dialog": "Botning mijoz bilan suhbati",
+      "qualifier": "Lidni baholaş",
+      "judge": "Bot javobini tekşiriş",
+      "fallback": "Zaxira model javobi",
+      "kb-search": "Bilimlar bazasidan qidiruv",
+      "kb-ingest": "Bilimlar bazasiga yuklaş",
+      "probe": "Model bilan aloqani tekşiriş",
+      "test": "Sinov suhbati",
+      "assist-draft": "Matn tayyorlaş",
+      "assist-improve": "Matnni yaxşilaş",
+      "mail-assist": "Kiruvçi xatni tahlil qiliş",
+      "intake": "Ariza faylini tahlil qiliş",
+      "compose": "Matndan ariza",
+      "preflight": "Ariza qatorlari böyiça maslahat",
+      "extract": "Hujjatni öqiş",
+      "match": "Qator böyiça tovar tanlaş",
+      "canonicalize": "Tovar nomlarini birxillaştiriş",
+      "hs": "TIF TN kodini tanlaş",
+      "diff": "TTlarni soliştiriş",
+      "enrich": "Tovar kartasi qoralamasi",
+      "price_list": "Narxnomani tahlil qiliş",
+      "letter_header": "Xat sarlavhasini tahlil qiliş",
+      "letter_intake": "Kiruvçi hujjatni tahlil qiliş",
+      "letter_draft": "Xat qoralamasi",
+      "letter_translate": "Xat tarjimasi",
+      "other": "Boşqa vazifa"
     }
   },
   "storage": {
@@ -765,7 +793,7 @@
     "SECRETS_KEY_MISSING": "Serverda sirlarni şifrlaş kaliti kiritilmagan: kalit va parollarni saqlab bölmaydi.",
     "SERVICE_NOT_SWITCHABLE": "Bu xizmatda öçirgiç yöq.",
     "INTEGRATION_FAILED": "Tekşiruv ötmadi: xizmat javob bermadi yoki rad etdi.",
-    "FORBIDDEN": "Bu amal rolingizga oçiq emas.",
+    "FORBIDDEN": "Bu amal sizga oçiq emas.",
     "BACKEND_UNAVAILABLE": "Server javob bermayapti. Bir daqiqadan keyin qayta urinib köring.",
     "TOO_MANY_REQUESTS": "Sörovlar juda köp. Keyinroq urinib köring.",
     "VALIDATION_FAILED": "Maydonlarni tekşiring.",

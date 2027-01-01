@@ -27,7 +27,7 @@
     }
   },
   "errors": {
-    "forbidden": "Your role is not allowed to do this.",
+    "forbidden": "This action is not open to you.",
     "unavailable": "Data did not load. Try again later.",
     "other": "Failed: {{message}}",
     "not_enough_stock": "Not enough free stock (free: {{free}}).",
@@ -60,7 +60,7 @@
     "line_not_found": "No such line.",
     "request_and_line_together": "Request and costing line are given together.",
     "nothing_to_change": "Nothing to change.",
-    "role_not_permitted": "Your role is not allowed to do this.",
+    "role_not_permitted": "This action is not open to you.",
     "supplier_not_found": "This partner cannot be chosen.",
     "supplier_archived": "The company is archived.",
     "supplier_is_own": "This is your own company.",
@@ -279,7 +279,7 @@
     "receiptsTitle": "Receipts",
     "notFound": {
       "title": "No such order",
-      "text": "There is no order with this number, or it is not available to your role.",
+      "text": "There is no order with this number, or it is not open to you.",
       "action": "To partner orders"
     },
     "lines": {

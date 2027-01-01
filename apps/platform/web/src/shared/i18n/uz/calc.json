@@ -177,7 +177,7 @@
     "noStock": "Yöq · 0",
     "noStockData": "Katalogda yöq",
     "stockMore": "Yaçeyka va zaxira — «Ombor» ekranida",
-    "days": "{{count}} kun",
+    "days": "{{count}}\u00a0kun",
     "service": "Brigada",
     "crewRate": "Brigada stavkasi, söm/kun",
     "crewDays": "Kun",
@@ -393,7 +393,7 @@
     "markup_out_of_range": "Ustama 0–500 % çegarasidan taşqarida.",
     "zone_not_permitted": "Ruxsat yetarli emas.",
     "cost_forbidden": "Xarid narxi, ustama va marjani tannarxga ruxsati bor xodim tahrirlaydi.",
-    "forbidden": "Bu amal rolingizga ruxsat etilmagan.",
+    "forbidden": "Bu amal sizga oçiq emas.",
     "unavailable": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",
     "other": "Saqlanmadi: {{message}}",
     "deal_not_in_calculation": "Ariza yopilgan yoki hisob-kitobdan keyingi bosqiçda.",
@@ -428,7 +428,7 @@
       "text": "Keyinroq qayta uriniş."
     },
     "forbidden": {
-      "title": "Bölim rolingizga tegişli emas",
+      "title": "Bu bölim sizga oçiq emas",
       "text": "Ruxsat yetarli emas."
     },
     "notFound": {
@@ -515,7 +515,7 @@
     "expired": "{{name}} hamkorning narxi {{until}} da tugagan.",
     "none": "Hamkor narxi yoq.",
     "request": "Narx söraş",
-    "until": "{{date}} gaçha",
+    "until": "{{date}}\u00a0gaçha",
     "since": "{{date}} dan",
     "minQty": "{{qty}} tadan",
     "fit": {

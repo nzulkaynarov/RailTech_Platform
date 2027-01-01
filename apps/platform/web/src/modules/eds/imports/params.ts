@@ -19,12 +19,8 @@ export function importIdOf(value: string | null): string | null {
   return value !== null && UUID.test(value) ? value : null;
 }
 
-/**
- * Тип словами: название из словаря экрана; кода, которого в словаре нет, — он сам словами (`supplier_price` →
- * «Supplier price»): названия на трёх языках придут от справочника типов ERP (ADR-0034 §1), домысливать их не нужно.
- */
+/** Тип словами: один список `types` для колонки «Тип» и «Откуда»; кода, которого в списке нет, — «Другой тип», не ключ. */
 export function typeLabel(t: TFunction, code: string | null): string {
   if (!code) return "—";
-  const words = code.replace(/_/g, " ");
-  return t(`types.${code}`, { defaultValue: words.charAt(0).toUpperCase() + words.slice(1) });
+  return t(`types.${code}`, { defaultValue: "" }) || t("types.other");
 }

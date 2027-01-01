@@ -229,8 +229,8 @@
   },
   "forbidden": {
     "heading": "Ruxsat yöq",
-    "title": "Bu bölim sizning rolingiz uçun mavjud emas",
-    "text": "Bölim sizning rollaringiz huquqlariga kirmaydi. Iş uçun kerak bölsa, administratorga yozing.",
+    "title": "Bu bölim sizga oçiq emas",
+    "text": "Iş uçun kerak bölsa, administratorga yozing.",
     "textRoles": "Bölim quyidagi rollarga oçiq: {{roles}}. Iş uçun kerak bölsa, administratorga yozing.",
     "write": "Administratorga yoziş"
   },

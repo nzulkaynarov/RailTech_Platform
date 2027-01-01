@@ -32,9 +32,9 @@ describe("ошибки документов", () => {
     expect(text).toBe("нет доступа к разделу «Документы · Входящие · регистрация»");
     expect(text).not.toContain("letters.register");
     // без права или с неизвестным — общая фраза, без кода
-    expect(reasonText(t, error(403, "FORBIDDEN"))).toBe("действие не положено вашей роли");
+    expect(reasonText(t, error(403, "FORBIDDEN"))).toBe("действие вам не открыто");
     expect(reasonText(t, error(403, "FORBIDDEN", { permission: "x.y" }))).toBe(
-      "действие не положено вашей роли",
+      "действие вам не открыто",
     );
   });
 
@@ -57,7 +57,7 @@ describe("ошибки документов", () => {
       "no_signing_authority",
     ]) {
       const text = reasonText(t, error(403, "FORBIDDEN", { reason }));
-      expect(text, reason).not.toBe("действие не положено вашей роли");
+      expect(text, reason).not.toBe("действие вам не открыто");
       expect(text, reason).not.toBe(reasonText(t, error(500, "X")));
     }
     expect(reasonText(t, error(403, "FORBIDDEN", { reason: "no_authority" }))).toBe(

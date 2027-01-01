@@ -50,13 +50,13 @@
       "text": "Try again later."
     },
     "forbidden": {
-      "title": "This section is not for your role",
+      "title": "This section is not open to you",
       "text": "Insufficient permissions."
     }
   },
   "errors": {
     "DEFAULT": "The action failed. Please retry.",
-    "FORBIDDEN": "This action is not allowed for your role.",
+    "FORBIDDEN": "This action is not open to you.",
     "ERP_FORBIDDEN": "Not allowed: you need the right to manage the catalogue or partners.",
     "SUPPLIER_PRICES_REQUIRED": "Partner prices can only be changed by those who can see them.",
     "CREW_RATES_REQUIRED": "Crew rates can only be changed by those who can see them.",

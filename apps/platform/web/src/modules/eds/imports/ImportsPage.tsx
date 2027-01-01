@@ -158,8 +158,8 @@ function ImportsArchive() {
   );
   const list = useListEdsImports(query);
   const counts = useGetEdsImportCounts();
-  const filtered =
-    view !== "all" || q !== "" || type !== "" || source !== "" || since !== "" || until !== "";
+  // Вид (вкладка) — не фильтр: «сбросьте фильтры» говорим только при запросе или отборе
+  const filtered = q !== "" || type !== "" || source !== "" || since !== "" || until !== "";
 
   const set = (changes: Record<string, string | null>) => {
     setParams(
@@ -235,8 +235,8 @@ function ImportsArchive() {
       {(data) =>
         data.items.length === 0 ? (
           <EmptyState
-            title={t(filtered ? "empty.filteredTitle" : "empty.title")}
-            text={t(filtered ? "empty.filteredText" : "empty.text")}
+            title={t(filtered ? "empty.filteredTitle" : `empty.views.${view}.title`)}
+            text={t(filtered ? "empty.filteredText" : `empty.views.${view}.text`)}
           />
         ) : (
           <>

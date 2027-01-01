@@ -35,6 +35,7 @@ import { invalidateCounterpartyTables } from "./invalidate";
 import {
   type CounterpartyViewKey,
   type TableView,
+  fillsByRequest,
   PAGE_SIZE,
   legacyKindSearch,
   parseCounterpartyView,
@@ -410,9 +411,11 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
         {(data) =>
           data.items.length === 0 ? (
             <EmptyState
-              title={t(q ? "clients:empty.filteredTitle" : "clients:empty.title")}
-              text={t(q ? "clients:empty.filteredText" : "clients:empty.text")}
-              action={q ? undefined : newRequestButton}
+              title={t(
+                q ? "clients:empty.filteredTitle" : `clients:empty.views.${data.view}.title`,
+              )}
+              text={t(q ? "clients:empty.filteredText" : `clients:empty.views.${data.view}.text`)}
+              action={!q && fillsByRequest(data.view) ? newRequestButton : undefined}
             />
           ) : (
             <>

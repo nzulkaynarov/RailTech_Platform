@@ -173,7 +173,7 @@
     },
     "forbidden": {
       "title": "The document is not open to you",
-      "text": "It is not granted to your role."
+      "text": "It is not open to you."
     },
     "letter": {
       "title": "Letter on letterhead",
@@ -363,7 +363,7 @@
       "save": "Not saved: {{reason}}",
       "savedNote": "The draft is saved and what you typed is kept. Fix it and send again.",
       "reasons": {
-        "FORBIDDEN": "this action is not granted to your role",
+        "FORBIDDEN": "this action is not open to you",
         "FORBIDDEN_SECTION": "no access to the section «{{section}}»",
         "eds_not_granted": "you have no rights in the documents service",
         "not_author": "only the author can edit the document",

@@ -264,7 +264,7 @@
     "assist_empty": "Taklif qilinadigan narsa yöq: bilimlar bazasida kerakli faktlar yöq",
     "assist_no_history": "Mijoz hali heç narsa söramadi",
     "assist_unavailable": "Sunʼiy intellekt modeli javob bermadi. Qayta urinib köring",
-    "FORBIDDEN": "Bu amal rolingizga ruxsat etilmagan",
+    "FORBIDDEN": "Bu amal sizga oçiq emas",
     "NOT_FOUND": "Lid topilmadi",
     "BACKEND_UNAVAILABLE": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",
     "VALIDATION_FAILED": "Matnni tekşiring: 1 dan 4000 belgigaça",

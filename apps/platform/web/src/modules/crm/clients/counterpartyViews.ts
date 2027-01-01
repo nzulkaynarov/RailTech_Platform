@@ -18,6 +18,11 @@ export type TableView = Extract<CounterpartyViewKey, CounterpartyView>;
 /** Размер страницы таблицы; сервер отдаёт до 100 */
 export const PAGE_SIZE = 50;
 
+/** Вид, который пополняет новая заявка: только в нём пустой список предлагает «Новую заявку». */
+export function fillsByRequest(view: TableView): boolean {
+  return view === "all" || view === "clients";
+}
+
 /** Какие виды показывать: те, чей счётчик пришёл числом (нет раздела — `null`). */
 export function shownViews(counts: CounterpartyCounts | undefined): CounterpartyViewKey[] {
   if (!counts) return [];
