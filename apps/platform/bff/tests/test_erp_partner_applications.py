@@ -9,6 +9,7 @@ import respx
 
 from tests.conftest import ContractChecker, Web
 from tests.consts import ERP_URL
+from tests.roles import Role
 
 API = f"{ERP_URL}/api/v1"
 BASE = "/erp/catalog/partner-applications"
@@ -733,7 +734,7 @@ async def test_remarks_with_file_go_to_erp_as_multipart(
     ],
 )
 async def test_contract_decision_opens_only_by_the_legal_capability(
-    web: Web, be: Any, roles: list[str], allowed: bool
+    web: Web, be: Any, roles: list[Role], allowed: bool
 ) -> None:
     """RESP-OWNER-1: the circle of deciders is not widened; the button follows the same gate."""
     await web.login(roles)
@@ -746,7 +747,7 @@ async def test_contract_decision_opens_only_by_the_legal_capability(
 
 @pytest.mark.parametrize(("roles", "shown"), [(["LAWYER"], True), (["DIRECTOR"], False)])
 async def test_decide_button_is_said_only_to_those_the_gate_lets_in(
-    web: Web, be: Any, roles: list[str], shown: bool
+    web: Web, be: Any, roles: list[Role], shown: bool
 ) -> None:
     await web.login(roles)
     raw = {**APPLICATION_RAW, "contract_approval": "requested", "can_decide_contract": True}
