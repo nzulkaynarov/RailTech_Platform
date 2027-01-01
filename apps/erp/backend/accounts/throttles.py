@@ -34,15 +34,22 @@ class PasswordResetEmailThrottle(SimpleRateThrottle):
 
 
 def _sso_subject(request):
-    data = request.data
-    return verified_subject(data.get("token")) if isinstance(data, Mapping) else None
+    """`sub` проверенного токена из тела или None; тело и токен читаются один раз на запрос.
+
+    Любая ошибка разбора — это None: такой запрос считается по адресу, а не выпадает из счёта.
+    """
+    if not hasattr(request, "_sso_subject"):
+        try:
+            data = request.data
+            subject = verified_subject(data.get("token")) if isinstance(data, Mapping) else None
+        except Exception:  # noqa: BLE001 — лимит обязан посчитать любой запрос
+            subject = None
+        request._sso_subject = subject
+    return request._sso_subject
 
 
 class SsoExchangeThrottle(SimpleRateThrottle):
-    """Обмен SSO-токена: один счётчик на человека — `sub` проверенного токена CRM.
-
-    Обмен вызывает BFF Платформы за всех сотрудников с одного адреса, поэтому лимит по адресу тут не годится.
-    """
+    """Обмен SSO-токена: один счётчик на человека — `sub` проверенного токена CRM."""
 
     scope = "sso_exchange"
 

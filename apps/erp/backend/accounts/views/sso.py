@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 from django.conf import settings
@@ -88,7 +89,8 @@ class SsoExchangeView(views.APIView):
         tags=["Auth"],
     )
     def post(self, request, *args, **kwargs):
-        token = request.data.get("token")
+        data = request.data
+        token = data.get("token") if isinstance(data, Mapping) else None
         if not token:
             return Response({"detail": "TOKEN_REQUIRED"}, status=status.HTTP_401_UNAUTHORIZED)
 

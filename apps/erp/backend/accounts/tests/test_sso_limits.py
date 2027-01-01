@@ -77,11 +77,13 @@ def test_one_person_has_a_limit_of_their_own():
 
 @pytest.mark.parametrize(
     "claims",
-    [{"secret": "another-secret-another-secret-00"}, {"now": int(time.time()) - 600}],
+    [{"secret": "another-secret-another-secret-00"}, {"now": "ten minutes ago"}],
     ids=["foreign-signature", "expired"],
 )
 def test_a_token_that_does_not_verify_is_limited_by_address(claims):
     _person(1)
+    if "now" in claims:
+        claims = {"now": int(time.time()) - 600}
 
     statuses = [_exchange(1, **claims) for _ in range(25)]
 
@@ -90,14 +92,26 @@ def test_a_token_that_does_not_verify_is_limited_by_address(claims):
     assert _exchange(1) == 200
 
 
-@pytest.mark.parametrize("body", [{}, {"token": "not-a-token"}, ["token"]], ids=["empty", "text", "list"])
-def test_a_request_without_a_readable_token_is_limited_by_address(body):
-    client = APIClient(raise_request_exception=False)
+@pytest.mark.parametrize(
+    ("body", "content_type"),
+    [
+        ("{}", "application/json"),
+        ('{"token": "not-a-token"}', "application/json"),
+        ('["token"]', "application/json"),
+        ('{"token": ', "application/json"),
+        ("token", "text/plain"),
+        (r"""{"token": "\ud800"}""", "application/json"),
+    ],
+    ids=["empty", "text", "list", "broken-json", "foreign-content-type", "lone-surrogate"],
+)
+def test_a_request_without_a_readable_token_is_limited_by_address(body, content_type, caplog):
+    client = APIClient()
 
-    statuses = [client.post(EXCHANGE, body, format="json").status_code for _ in range(21)]
+    statuses = [client.post(EXCHANGE, body, content_type=content_type).status_code for _ in range(21)]
 
-    assert 429 not in statuses[:20]
+    assert set(statuses[:20]) <= {400, 401, 415}  # чистый отказ, не 429 и не 500
     assert statuses[20] == 429
+    assert not [record for record in caplog.records if record.exc_info]
 
 
 def test_public_brand_reads_do_not_spend_the_sign_in_limit():
@@ -184,7 +198,6 @@ def test_every_session_less_platform_call_has_its_own_limit(path):
 # Открытые без сессии view, которые живут под общим анонимным лимитом: Платформа их не вызывает.
 UNDER_THE_COMMON_LIMIT = {
     "catalog.views.lookups.DomainTypeViewSet",
-    "drf_spectacular.views.SpectacularAPIView",
     "portal.views.CountriesView",
     "portal.views_legal.LegalPolicyView",
 }
@@ -194,7 +207,8 @@ def test_a_new_session_less_view_declares_its_limit():
     found = {
         f"{view.__module__}.{view.__name__}"
         for view in _views(get_resolver().url_patterns)
-        if _session_less(view) and not _own_limits(view)
+        # маршруты схемы и её просмотра зависят от DEBUG и в правило не входят
+        if not view.__module__.startswith("drf_spectacular.") and _session_less(view) and not _own_limits(view)
     }
 
     assert (
