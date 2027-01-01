@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { server } from "../../../test/server";
 import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
+import { readProjects, toCard } from "../../../mocks/fixtures/projects";
 
 setupProjectTests();
 
@@ -261,5 +262,89 @@ describe("OBL-PAPER-FIX: одно окно и честная причина", ()
     fireEvent.click(open);
     const dialog = await screen.findByRole("dialog", { name: "Подписанный оригинал" });
     expect(within(dialog).getByText("Кто подписал")).toBeInTheDocument();
+  });
+});
+
+describe("SIGN-DEPUTY-3: замещённый держатель и поставивший визу за другого", () => {
+  const replaced = { replaced_by: "Вера Пример", replaced_until: "2026-12-31" };
+
+  it("замещённый помечен в списке и выбирается", async () => {
+    signIn("accountant@demo.example");
+    server.use(
+      http.post("*/eds/projects/:ref/signing", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "x",
+            source: "erp",
+            details: {
+              reason: "signer_choice_required",
+              signers: [{ ...HOLDERS[0], ...replaced }, HOLDERS[1]],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderAt(PR(105));
+    await press("На подпись");
+    const dialog = await screen.findByRole("dialog", { name: "Кто подписывает" });
+    const mine = within(dialog).getByRole("radio", { name: /Борис Пример/ });
+    expect(mine).toBeEnabled();
+    expect(within(dialog).getByText(/замещающий — Вера Пример, по/)).toBeInTheDocument();
+  });
+
+  it("на бумаге поставившего визу назвать нельзя: недоступен, причина рядом с полем", async () => {
+    signIn("accountant@demo.example");
+    const person = { id: 6, name: "Вера Пример" };
+    const bar = {
+      signer: { id: 41, name: "Борис Пример" },
+      visas_for: [person],
+      own_visa_by: [],
+      other_signers: [],
+      off_system_signers: ["Анна Пример"],
+      refusable: false,
+      end_replacement_by: [],
+      grant_by: [],
+    };
+    server.use(
+      refuse("signer_choice_required"),
+      http.get("*/eds/projects/:ref/contract/signers", () =>
+        HttpResponse.json({ items: [{ ...HOLDERS[0], signature_bar: bar }, HOLDERS[1]] }),
+      ),
+    );
+    renderAt(PR(105));
+    await press("На подпись");
+    const choice = await screen.findByRole("dialog", { name: "Кто подписывает" });
+    fireEvent.click(within(choice).getByRole("button", { name: "Внести подписанный оригинал" }));
+    const original = await screen.findByRole("dialog", { name: "Подписанный оригинал" });
+    expect(await within(original).findByTestId("signature-bar")).toHaveTextContent(
+      "Подписантом можно выбрать: Анна Пример",
+    );
+    fireEvent.mouseDown(within(original).getByRole("combobox"));
+    const option = await screen.findByTitle("Борис Пример");
+    expect(option).toHaveClass("ant-select-item-option-disabled");
+  });
+
+  it("на карточке сказано, почему вас не назвать подписантом", async () => {
+    signIn("director@demo.example");
+    const project = readProjects().find((p) => p.contract);
+    if (!project) throw new Error("no project with a contract in the mocks");
+    const bar = {
+      signer: { id: 41, name: "Борис Пример" },
+      visas_for: [{ id: 6, name: "Вера Пример" }],
+      own_visa_by: [],
+      other_signers: [],
+      refusable: false,
+      end_replacement_by: [],
+      grant_by: [],
+    };
+    server.use(
+      http.get("*/eds/projects/:ref", () =>
+        HttpResponse.json({ ...toCard(project, true), signer_bar: bar }),
+      ),
+    );
+    renderAt(PR(project.id));
+    expect(await screen.findByTestId("signature-bar")).toHaveTextContent("Борис Пример");
   });
 });

@@ -40,7 +40,7 @@ def _at(year, month=6, day=15):
 
 
 def test_default_scheme_is_spec_prefix_less_format():
-    year = timezone.now().year
+    year = timezone.localdate().year
     with transaction.atomic():
         first = next_document_number("INV", "INV")
         second = next_document_number("INV", "INV")
@@ -49,7 +49,7 @@ def test_default_scheme_is_spec_prefix_less_format():
 
 
 def test_default_scheme_is_spec_prefixed_format():
-    year = timezone.now().year
+    year = timezone.localdate().year
     acme = _company("ACME", "6100000001", prefix="ACME")
     with transaction.atomic():
         # The {type} token now renders from the scheme's editable type_labels (default
@@ -65,7 +65,7 @@ def test_default_scheme_used_without_any_scheme_row():
     """Even with the platform default row deleted, the code-level DEFAULT_SCHEME applies —
     numbering never depends on a row existing (Rule 1: no write-on-read)."""
     DocumentNumberingScheme.objects.all().delete()
-    year = timezone.now().year
+    year = timezone.localdate().year
     with transaction.atomic():
         number = next_document_number("ACT", "ACT")
     assert number == f"ACT-{year}/001"
@@ -75,7 +75,7 @@ def test_default_scheme_used_without_any_scheme_row():
 
 
 def test_custom_pattern_and_padding():
-    year = timezone.now().year
+    year = timezone.localdate().year
     acme = _company("ACME", "6100000002", prefix="ACME")
     set_company_scheme(acme, pattern="{type}/{YYYY}/{seq}", padding=6)
     with transaction.atomic():
@@ -86,7 +86,7 @@ def test_custom_pattern_and_padding():
 
 
 def test_custom_start_value_offsets_first_number():
-    year = timezone.now().year
+    year = timezone.localdate().year
     acme = _company("ACME", "6100000003", prefix="ACME")
     set_company_scheme(acme, pattern="{prefix}{type}-{YYYY}-{seq}", start_value=1000)
     with transaction.atomic():
@@ -156,7 +156,7 @@ def test_reset_never_single_counter_across_years():
 
 
 def test_sequential_no_gap_within_transaction():
-    year = timezone.now().year
+    year = timezone.localdate().year
     acme = _company("ACME", "6100000008", prefix="ACME")
     minted = []
     with transaction.atomic():
@@ -170,7 +170,7 @@ def test_sequential_no_gap_within_transaction():
 
 
 def test_two_prefixless_companies_share_platform_counter_no_collision():
-    year = timezone.now().year
+    year = timezone.localdate().year
     one = _company("One", "6100000009")
     two = _company("Two", "6100000010")
     # A prefix-less company edits the PLATFORM scheme (the one its numbers use, task «Н»): both prefix-less
@@ -187,7 +187,7 @@ def test_two_prefixless_companies_share_platform_counter_no_collision():
 
 
 def test_prefixless_company_falls_back_to_platform_counter():
-    year = timezone.now().year
+    year = timezone.localdate().year
     plain = _company("Plain", "6100000011")
     with transaction.atomic():
         platform_first = next_document_number("INV", "INV", company=None)

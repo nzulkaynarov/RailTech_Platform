@@ -104,6 +104,7 @@ async def test_projected_substitution_moves_the_signing_task_but_gives_the_deput
         after = await signing_resolve.resolve(
             session, kind="letter_out", amount=None, currency=None, on_date=date(2026, 11, 21)
         )
-    assert not during.resolved  # заместитель без собственного полномочия подписать не вправе
-    assert {r.reason for r in during.rejected} == {"absent", "deputy_without_authority"}
+    # заместитель без собственного полномочия подписать не вправе: задача остаётся у самого держателя
+    assert [c.signer.crm_user_id for c in during.candidates] == [7]
+    assert {r.reason for r in during.rejected} == {"deputy_without_authority"}
     assert [c.signer.crm_user_id for c in after.candidates] == [7]

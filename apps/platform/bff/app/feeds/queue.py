@@ -786,11 +786,17 @@ _VISA_REASON = {
 }
 
 
-def _signing_row_title(verb: str, kind: str, number: str, *, stalled: bool) -> str:
+def _signing_row_title(
+    verb: str, kind: str, number: str, *, barred: bool, signer: str | None
+) -> str:
     noun = tr(*SIGNING_NOUN[kind])
-    if not stalled:
+    if not barred and signer is None:
         return f"{verb} {noun} {number}"
-    why = tr("подписать пока некому", "hozirça imzolaydigan odam yöq", "no one can sign yet")
+    why = (
+        tr("вам подписать нельзя", "siz imzolay olmaysiz", "you cannot sign it")
+        if barred
+        else tr(f"подписывает только {signer}", f"faqat {signer} imzolaydi", f"only {signer} signs")
+    )
     return f"{noun[:1].upper()}{noun[1:]} {number}: {why}"
 
 
@@ -809,7 +815,10 @@ def signing_rows(snap: Snapshot, user_id: int, now: datetime, view: View) -> lis
         # SIGN-DEPUTY-1: while I am covered, my visa row is the deputy's (EDS says so)
         if route.get("handed_to_deputy") is True and _acting(route) is None:
             continue
-        # SIGN-DEPUTY-2: the deputy sees a stalled signature too, though he cannot sign it
+        # SIGN-DEPUTY-3: what sits with my deputy is their task; I take it from the document itself
+        if route.get("held_by"):
+            continue
+        # SIGN-DEPUTY-2: the deputy of a replaced signer sees the step too, though he cannot sign it
         block = _dict(route.get("block"))
         if _acting(route) is None and not wants_signing(view) and not block:
             continue
@@ -842,9 +851,15 @@ def signing_rows(snap: Snapshot, user_id: int, now: datetime, view: View) -> lis
             tr("Завизировать", "Vizalaş", "Endorse") if visa else tr("Подписать", "Imzolaş", "Sign")
         )
         absent = _text(_dict(block.get("signer")).get("full_name"))
-        # SIGN-DEPUTY-2: a stalled signature is opened, never promised: nobody can sign it now
-        stalled = bool(block) and not visa
-        mine = stalled and _dict(block.get("signer")).get("crm_user_id") == user_id
+        # SIGN-DEPUTY-3: a visa put for another bars the signature; said instead of offering it
+        bar = _dict(route.get("signature_bar"))
+        barred = not visa and _dict(bar.get("signer")).get("crm_user_id") == user_id
+        replaced = ", ".join(
+            name for p in bar.get("visas_for") or [] if (name := _text(_dict(p).get("full_name")))
+        )
+        # A step the viewer cannot sign is opened, never promised
+        other = absent if block and not visa else None
+        stalled = barred or other is not None
         if stalled:
             verb = tr("Открыть", "Oçiş", "Open")
         item = QueueItem(
@@ -868,11 +883,11 @@ def signing_rows(snap: Snapshot, user_id: int, now: datetime, view: View) -> lis
                 )
                 if visa
                 else tr(
-                    "вы замещены и подписать не можете",
-                    "sizni almaştirişmoqda, imzolay olmaysiz",
-                    "you are replaced and cannot sign",
+                    f"вы поставили визу за {replaced}: подписать не можете",
+                    f"{replaced} uçun viza qöygansiz: imzolay olmaysiz",
+                    f"you endorsed it for {replaced} and cannot sign",
                 )
-                if mine
+                if barred
                 else tr(
                     f"{absent} отсутствует",
                     f"{absent} yöq",
@@ -892,7 +907,7 @@ def signing_rows(snap: Snapshot, user_id: int, now: datetime, view: View) -> lis
                 if created
                 else None,
             ),
-            title=_signing_row_title(verb, kind, number, stalled=stalled),
+            title=_signing_row_title(verb, kind, number, barred=barred, signer=other),
             subtitle=join(amount, ago(created, now)),
             # Срока у подписи и визы нет: «сегодня» не выдумываем, возраст — в «почему у вас»
             due_label="later",

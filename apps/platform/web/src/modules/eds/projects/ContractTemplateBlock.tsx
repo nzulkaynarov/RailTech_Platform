@@ -99,6 +99,12 @@ export function ContractTemplateBlock({
         ))}
       </ol>
       {template.visas_required ? <p className="pf-hint">{t("contract.template.visas")}</p> : null}
+      {/* SIGN-DEPUTY-3: in place of the button — why the company does not sign yet, in the server's words */}
+      {template.sign_ours_blocked ? (
+        <p className="pf-hint" data-testid="sign-ours-blocked">
+          {template.sign_ours_blocked}
+        </p>
+      ) : null}
       {template.deviation_text ? (
         <p className="pf-hint">
           {t(`contract.template.deviation.${template.deviation}`)}: {template.deviation_text}

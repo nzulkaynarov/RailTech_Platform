@@ -187,13 +187,25 @@ async def decide(
     route = await get_for_decision(session, route_id)
     if (holder := await access.ended_replacement(session, employee, route.id)) is not None:
         raise replacement_ended(holder.full_name)
-    if not await access.can_view_route(session, employee, route.id):
+    from app.services import (
+        commercial_signing,  # взаимная зависимость: шаг подписи закрывается через `complete_step`
+    )
+
+    # SIGN-DEPUTY-3: the replaced signer takes the signature that sits with their deputy
+    handed = await commercial_signing.held_by(session, route, employee)
+    if handed is None and not await access.can_view_route(session, employee, route.id):
         raise not_found("Маршрут не найден.")
     if route.status != RouteStatus.OPEN.value:
-        raise conflict("route_closed", "Маршрут уже завершён.", status=route.status)
+        words = "Маршрут уже завершён."
+        if route.template == ApprovalTemplate.SIGNING.value and route.status == RouteStatus.APPROVED.value:
+            signed = next(s for s in await load_steps(session, route.id) if s.assignee_permission is None)
+            directory = await load_directory(session, [signed.decided_by])
+            words = f"Документ уже подписал {directory.name(signed.decided_by or 0)}."
+        raise conflict("route_closed", words, status=route.status)
     steps = await load_steps(session, route.id)
     current = next(s for s in steps if s.index == route.current_step)
-    if not await may_decide(session, employee, route.id, current.index):
+    taken = handed is not None and current.assignee_permission is None
+    if not taken and not await may_decide(session, employee, route.id, current.index):
         raise forbidden_reason("not_your_step", "Сейчас решение за другим сотрудником.")
     acting = await access.acting_on_behalf(
         session,
@@ -213,10 +225,6 @@ async def decide(
     if route.template == ApprovalTemplate.QUOTE.value and body.decision is Decision.APPROVE:
         late = await _require_green(session, route)
     if route.template == ApprovalTemplate.SIGNING.value:
-        from app.services import (
-            commercial_signing,  # взаимная зависимость: шаг подписи закрывается через `complete_step`
-        )
-
         return await commercial_signing.decide(session, bus, employee, route, steps, current, body)
     return await _apply(session, bus, employee, route, steps, current, body, late=late, on_behalf=on_behalf)
 

@@ -134,6 +134,8 @@ class SigningRequestedEvent(_Tolerant):
     object: SigningObject
     requested_by: SigningPerson
     requested_signer: SigningPerson | None = None
+    #: SIGN-DEPUTY-3: who ERP already recorded as our signer of this document
+    recorded_signer: SigningPerson | None = None
     actor: dict[str, Any] = Field(default_factory=dict)
 
 

@@ -1324,9 +1324,13 @@ export function templateOf(
     if (!step.done) current = true;
     return { key: step.key, state, at: step.at };
   });
+  // SIGN-DEPUTY-3: `localStorage["rt-pf-mock-sign-ours-blocked"]` — the open request still waits for visas
+  const blocked = window.localStorage.getItem("rt-pf-mock-sign-ours-blocked")
+    ? "Договор на визах: подписать от компании можно, когда визы поставят. Если ждать нельзя, визирующий может вернуть договор с замечанием — запрос подписи закроется."
+    : "";
   const actions: ProjectContractTemplate["actions"] = [];
   if (draft && writer) {
-    if (tpl.signed_ours_at === null) actions.push("sign_ours");
+    if (tpl.signed_ours_at === null && !blocked) actions.push("sign_ours");
     if (tpl.deviation !== "requested") actions.push("request_deviation");
   }
   if (draft && tpl.deviation === "requested" && approver) actions.push("decide_deviation");
@@ -1339,6 +1343,7 @@ export function templateOf(
     visas_required: tpl.deviation === "requested" || tpl.deviation === "approved",
     steps,
     actions,
+    sign_ours_blocked: blocked,
   };
 }
 

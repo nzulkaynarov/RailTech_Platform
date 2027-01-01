@@ -22,7 +22,7 @@ describe("Расчёт · условия КП (план 0.5)", () => {
     const card = await openCalc("supply@demo.example");
     if (!(card instanceof HTMLElement)) throw new Error("нет карточки условий");
     expect(within(card).getByText("100% предоплата")).toBeVisible();
-    expect(within(card).getByText("31.12.2026")).toBeVisible();
+    expect(within(card).getByText("31.12.2036")).toBeVisible();
     expect(within(card).getByText(/^По строкам: \d+ дн\.$/)).toBeVisible();
   });
 

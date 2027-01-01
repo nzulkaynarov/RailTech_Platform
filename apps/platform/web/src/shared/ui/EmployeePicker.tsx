@@ -7,6 +7,8 @@ export interface EmployeeOption {
   id: string;
   name: string;
   position?: string | null;
+  /** Listed but cannot be chosen; the reason is said beside the field */
+  disabled?: boolean;
 }
 
 interface Props {
@@ -72,6 +74,7 @@ export function EmployeePicker({
       options={options.map((o) => ({
         value: o.id,
         title: o.name,
+        disabled: o.disabled ?? false,
         search: `${o.name} ${o.position ?? ""}`,
         label: (
           <span className="pf-emp-option">

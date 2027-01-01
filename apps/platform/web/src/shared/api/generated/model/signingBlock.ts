@@ -6,7 +6,7 @@ import type { SigningBlockCause } from "./signingBlockCause";
 import type { SigningBlockPerson } from "./signingBlockPerson";
 
 /**
- * SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает)
+ * SIGN-DEPUTY-2: открытый шаг подписи замещённого заместителю не переходит; сам он подписывает
  */
 export interface SigningBlock {
   signer: SigningBlockPerson;

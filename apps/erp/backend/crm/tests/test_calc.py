@@ -9,11 +9,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from unittest import mock
 
 import pytest
+from django.utils.timezone import localdate
 from integration.models import CrmUserMapping
 from integration.tests import bus_support
 from rest_framework.test import APIClient
@@ -25,6 +26,8 @@ from crm.services import calc_tasks
 from master_data.models import Country, Currency
 
 pytestmark = pytest.mark.django_db
+
+PRICE_VALID_UNTIL = localdate() + timedelta(days=60)  # a price that has expired is not taken into the sheet
 
 SUPPLY = ["quote.build", "quote.edit_pricing", "quote.view_cost_margin", "quote.visa_goods", "deal.manage"]
 ENGINEER = ["quote.build", "quote.edit_pricing", "quote.visa_services", "deal.manage"]
@@ -106,7 +109,7 @@ def world(db):
         base_price=Decimal("90000000.00"),
         min_order_qty=1,
         order_lead_time_days=45,
-        valid_until=date(2026, 12, 31),
+        valid_until=PRICE_VALID_UNTIL,
     )
     mounting = Product.objects.create(name="Монтаж стрелочного перевода", domain_type=services)
     return {
@@ -207,7 +210,9 @@ def test_lines_get_kind_stock_supplier_and_zone(world):
     assert goods["kind"] == "goods_to_order", "на складе 1, нужно 2"
     assert goods["stock"] == {"on_hand": 1, "free": 1, "cell": None, "reserved": 0}
     assert goods["supplier"]["name"] == "ООО Вымышленный Поставщик"
-    assert goods["supplier"]["lead_days"] == 45 and goods["supplier"]["price_valid_until"] == "2026-12-31"
+    assert (
+        goods["supplier"]["lead_days"] == 45 and goods["supplier"]["price_valid_until"] == PRICE_VALID_UNTIL.isoformat()
+    )
     assert goods["article"] == "СП-Р65-11" and goods["group"] == "supply"
     assert service["kind"] == "service" and service["zone"] == "services" and service["group"] == "engineer"
     assert service["supplier"] is None

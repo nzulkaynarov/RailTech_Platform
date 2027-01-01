@@ -208,10 +208,10 @@ async def test_manual_registration_losing_the_race_for_a_request_gets_409(
     async def pre_check_missed(session: Any, erp_request_id: int) -> None:
         return None  # проверка «заявка свободна» прошла до того, как обработчик записал своё письмо
 
-    monkeypatch.setattr(letters_service, "find_by_request", pre_check_missed)
-    response = await client.post("/api/v1/letters", json=NEW_LETTER, headers=staff["registrar"].headers)
+    with monkeypatch.context() as patch:  # undo() сняла бы и зафиксированное время
+        patch.setattr(letters_service, "find_by_request", pre_check_missed)
+        response = await client.post("/api/v1/letters", json=NEW_LETTER, headers=staff["registrar"].headers)
     assert_error(response, 409, "CONFLICT", reason="letter_exists_for_request")
-    monkeypatch.undo()
     assert len(await outbox(container, "letter.registered")) == before
     # номер не сгорел: следующая регистрация получает IN-002
     assert (await register(client, staff["registrar"], links={}))["number"] == "IN-002/26"
