@@ -878,6 +878,7 @@
     "actions": {
       "edition": "Yangi tahrir",
       "submit": "Tasdiqlaşga",
+      "recall": "Tasdiqdan qaytarib oliş",
       "approve": "Tasdiqlaş",
       "back": "Qoralamaga qaytariş"
     },
@@ -885,6 +886,7 @@
       "edition": "Yangi tahrir yaratildi",
       "submit": "Tasdiqlaşga yuborildi",
       "approve": "Şablon tasdiqlandi",
+      "recall": "Tasdiqdan qaytarib olindi",
       "back": "Qoralamaga qaytarildi",
       "create": "Şablon yaratildi"
     },
@@ -915,6 +917,7 @@
     "fileLanguage": "Fayl tili",
     "open": "Oçiş",
     "sampleTitle": "Namuna: {{name}}, {{edition}}-tahrir",
+    "cardTitle": "{{name}}, {{edition}}-tahrir",
     "warn": {
       "unknown": "Şablonda nomaʼlum maydonlar bor: {{list}}. Ular tuzatilmagunça şablon böyiça şartnoma rasmiylaştirilmaydi."
     },

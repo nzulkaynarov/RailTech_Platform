@@ -14,7 +14,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
-import { canSee } from "../../app/access";
+import { canList, canSee } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
 import { visibleItems } from "../../modules/navigation";
 import { objectLink } from "../../modules/objectLinks";
@@ -210,10 +210,7 @@ export function GlobalSearch({ inputRef, shortcut, mobile }: GlobalSearchProps) 
   // и ключевым словам на трёх языках, только доступные ролям сотрудника.
   const settingHits = useMemo(() => {
     if (typed.length < MIN_LENGTH || !me.modules.includes("admin")) return [];
-    return searchSettings(typed, langOf(i18n.language), (entry) => canSee(me, entry.access)).slice(
-      0,
-      5,
-    );
+    return searchSettings(typed, langOf(i18n.language), (entry) => canList(me, entry)).slice(0, 5);
   }, [me, typed, i18n.language]);
 
   // Группы с порядковым номером результата сквозь все группы: по нему работают стрелки и aria-activedescendant

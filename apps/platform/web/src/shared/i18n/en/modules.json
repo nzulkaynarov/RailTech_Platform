@@ -131,6 +131,7 @@
         "instruction": "Carry out",
         "instruction_reply": "Prepare reply",
         "choose_supplier": "Choose supplier",
+        "approve_template": "Approve",
         "instruction_extension": "Decide",
         "acquaint": "Acknowledged",
         "rework_document": "Revise",

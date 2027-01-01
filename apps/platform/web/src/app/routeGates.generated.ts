@@ -1,0 +1,56 @@
+// Generated from the BFF route guards by apps/platform/scripts/gen_route_gates.py
+// (`make -C apps/platform rbac`). Do not edit by hand.
+
+export type GateRule = readonly [resource: string, level: string];
+export type Gate = readonly (readonly ["any" | "all" | "any_section", readonly GateRule[]])[];
+
+export const ROUTE_GATES = {
+  getBotSettings: [["all", [["admin", "read"]]]],
+  getBusJournal: [["all", [["admin", "full"]]]],
+  getCompany: [["all", [["company.settings", "read"]]]],
+  getImapConnector: [["all", [["admin.system", "read"]]]],
+  getNumberingScheme: [["all", [["company.settings", "read"]]]],
+  getQueue: [["all", [["dashboard.queue", "read"]]]],
+  getQueueCards: [["all", [["dashboard.queue", "read"]]]],
+  getQuoteDefaults: [["all", [["company.settings", "read"]]]],
+  getSetupChecklist: [["all", [["admin", "full"]]]],
+  getSpendReport: [["all", [["admin.system", "read"]]]],
+  getTelegramConnector: [["all", [["admin.system", "read"]]]],
+  listAdminCompanyArticles: [["all", [["admin", "read"]]]],
+  listAudit: [["all", [["admin", "read"]]]],
+  listCalcRequests: [["all", [["erp.calc", "read"]]]],
+  listCatalogItems: [["all", [["erp.stock", "read"]]]],
+  listContractTemplates: [["any", [["eds.projects", "read"], ["company.settings", "read"], ["eds.visa.legal", "read"]]]],
+  listCounterparties: [["any", [["crm.clients", "read"], ["erp.stock", "read"]]]],
+  listCounterpartyPeople: [["all", [["chats.internal", "read"]]]],
+  listCrmLeads: [["any", [["crm.leads", "read"], ["crm.leads.triage", "full"]]]],
+  listDictionaries: [],
+  listDocumentTemplates: [["all", [["company.settings", "read"]]]],
+  listEdsDocuments: [["any", [["eds.memo.create", "read"], ["eds.memo.approve", "read"], ["eds.inbox", "read"], ["eds.drafts", "read"], ["eds.projects", "read"], ["eds.payments", "read"]]]],
+  listEdsImports: [["any", [["eds.inbox", "read"], ["eds.inbox.register", "full"], ["erp.stock", "full"], ["erp.calc", "full"], ["company.settings", "full"], ["admin", "full"]]]],
+  listEdsProjects: [["all", [["eds.projects", "read"]]]],
+  listEdsTemplates: [["any", [["eds.memo.create", "read"], ["eds.inbox.register", "full"], ["admin", "read"]]]],
+  listEmailTemplates: [["all", [["company.settings", "read"]]]],
+  listEmployees: [["all", [["admin", "read"]]]],
+  listExternalChats: [["any", [["chats.external", "read"], ["crm.leads", "read"]]]],
+  listExternalServices: [["all", [["admin.system", "read"]]]],
+  listInboundMail: [["any_section", []]],
+  listKbDocuments: [["any", [["crm.leads", "read"], ["admin", "read"]]]],
+  listLegalEditions: [["all", [["company.settings", "read"]]]],
+  listLetterKinds: [["any", [["eds.inbox", "read"], ["eds.inbox.register", "full"]]]],
+  listLetters: [["any", [["eds.inbox", "read"], ["eds.inbox.register", "full"]]]],
+  listMemoApprovals: [["any", [["eds.memo.approve", "read"], ["eds.memo.create", "read"]]]],
+  listPayments: [["all", [["eds.payments", "read"]]]],
+  listQuoteApprovals: [["all", [["eds.drafts", "read"]]]],
+  listResolutionTemplates: [["any", [["eds.inbox", "full"], ["eds.inbox.register", "full"], ["admin", "read"]]]],
+  listResponsibilityZones: [["all", [["admin", "read"]]]],
+  listRoles: [["all", [["admin", "read"]]]],
+  listSigningAuthorities: [["all", [["eds.signing.manage", "full"]]]],
+  listStockBalances: [["all", [["erp.stock", "read"]]]],
+  listSupplierOrders: [["all", [["erp.stock", "read"]]]],
+  listTechDocs: [["all", [["erp.stock", "read"]]]],
+  listTickets: [["all", [["admin", "read"]]]],
+  listUnowned: [["all", [["dashboard.queue", "read"]]]],
+} as const satisfies Record<string, Gate>;
+
+export type ReadOperation = keyof typeof ROUTE_GATES;

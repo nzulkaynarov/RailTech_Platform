@@ -22,6 +22,7 @@ CATEGORY: dict[QueueItemKind, QueueCategory] = {
     "sign_document": "sign",
     "approve_quote": "approve",
     "approve_memo": "approve",
+    "approve_contract_template": "approve",
     "resolve_letter": "resolution",
     "instruction": "instruction",
     "instruction_extension": "instruction",
@@ -60,6 +61,7 @@ ACTION: dict[QueueItemKind, tuple[str, str, str]] = {
     "sign_document": ("Подписать", "Imzolaş", "Sign"),
     "approve_quote": ("Одобрить", "Maqullaş", "Approve"),
     "approve_memo": ("Согласовать", "Kelişiş", "Approve"),
+    "approve_contract_template": ("Утвердить", "Tasdiqlaş", "Approve"),
     "pay_memo": ("Принять к оплате", "Tölovga qabul qiliş", "Accept for payment"),
     "resolve_letter": ("Наложить резолюцию", "Rezolyusiya qöyiş", "Add a resolution"),
     "instruction": ("Исполнить", "Bajariş", "Carry out"),
@@ -104,6 +106,11 @@ DEFAULT_REASON: dict[QueueItemKind, tuple[str, str, str]] = {
         "вы согласующий по маршруту",
         "siz marşrut böyiça kelişuvçisiz",
         "you are an approver on the route",
+    ),
+    "approve_contract_template": (
+        "шаблоны договоров утверждаете вы",
+        "şartnoma şablonlarini siz tasdiqlaysiz",
+        "contract templates are yours to approve",
     ),
     "pay_memo": (
         "ваш шаг: принять к оплате",

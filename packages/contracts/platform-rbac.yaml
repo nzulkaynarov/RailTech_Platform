@@ -508,7 +508,9 @@ menu:
     legal: [company.settings]
     timing: [admin]
     dictionaries: [admin, company.settings]
-    templates: [company.settings]
+    # TEMPLATE-DOOR-1: пункт — тому, кто ведёт шаблоны или утверждает их; по адресу страница открыта всем, кому сервер
+    # отдаёт шаблоны договоров (BFF `listContractTemplates`)
+    templates: [company.settings, eds.visa.legal]
     notifications: [admin]
     telegram: [admin.system]
     mail: [admin.system]
@@ -548,6 +550,8 @@ queue:
   resolve_letter: { resource: eds.inbox, level: full }
   approve_quote: { resource: eds.drafts, level: full }
   approve_memo: { resource: eds.memo.approve, level: full }
+  # TEMPLATE-DOOR-1: шаблон договора на утверждении — строка у каждого, кто может его утвердить (тот же раздел проверяет ERP)
+  approve_contract_template: { resource: eds.visa.legal, level: full }
   # D1-6b: автор правит документ, который директор вернул на доработку (EDS «Возвращён на доработку»)
   rework_document: { resource: eds.memo.create, level: full }
   # CLAIM-LATE-2: чья строка, решает ERP (право закрыть претензию); действие на карточке проекта — с чтения раздела
