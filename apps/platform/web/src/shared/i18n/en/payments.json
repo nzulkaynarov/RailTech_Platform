@@ -11,7 +11,7 @@
     },
     "forbidden": {
       "title": "No access",
-      "text": "The “Finance” section is not available to your role."
+      "text": "The “Finance” section is not open to you."
     },
     "erpForbidden": {
       "title": "Customer invoices are not shown to you",
@@ -23,12 +23,12 @@
     },
     "notFound": {
       "title": "Invoice not found",
-      "text": "There is no such invoice or it is not visible to your role.",
+      "text": "There is no such invoice, or it is not open to you.",
       "action": "Back to invoices"
     },
     "memoNotFound": {
       "title": "Memo not found",
-      "text": "There is no such memo, it is not a memo, or it is not visible to your role.",
+      "text": "There is no such memo, it is not a memo, or it is not open to you.",
       "action": "Back to memos to pay"
     }
   },
@@ -188,7 +188,7 @@
     "needFile": "Choose the payment order file.",
     "reasons": {
       "not_open": "the invoice no longer awaits payment, the card is refreshed",
-      "forbidden": "the action is not allowed for your role",
+      "forbidden": "this action is not open to you",
       "too_large": "the file is larger than 25\u00a0MB",
       "unsupported": "PDF, images and Word, Excel and PowerPoint files are allowed",
       "unavailable": "the service is not responding, the file stayed in the form",
@@ -250,7 +250,7 @@
       "not_open": "the invoice no longer awaits payment, the card is refreshed",
       "cancelled": "the invoice is cancelled",
       "reference_conflict": "a payment with this operation number is already recorded with another amount, date or payment order",
-      "forbidden": "the action is not allowed for your role",
+      "forbidden": "this action is not open to you",
       "unavailable": "the service is not responding, your input stayed in the form",
       "validation": "check the amount and the date",
       "not_found": "the payment order or invoice was not found, the card is refreshed",
@@ -424,7 +424,7 @@
         "route_closed": "the memo is already decided, the card is refreshed",
         "not_your_step": "it is not your step now",
         "file": "the payment order is unavailable, upload it again",
-        "forbidden": "the action is not allowed for your role",
+        "forbidden": "this action is not open to you",
         "unavailable": "the document service is not responding, your input stayed in the form",
         "validation": "check the amount and the date",
         "unknown": "something went wrong, your input stayed in the form"
@@ -451,7 +451,7 @@
     "reasons": {
       "already_issued": "The invoice is already issued. The card has been refreshed.",
       "bank_details_required": "An invoice cannot be issued without the company's bank account and MFO: fill them in “Settings · Details & letterhead”.",
-      "forbidden": "Your role may not issue invoices.",
+      "forbidden": "Issuing invoices is not open to you.",
       "not_found": "Invoice not found. Refresh the list.",
       "unavailable": "The data did not load. Try again later.",
       "unknown": "Could not issue the invoice. Try again.",

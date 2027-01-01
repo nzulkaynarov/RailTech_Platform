@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { seedDraftOrder } from "../../mocks/erpStock";
+import { patchOrderMock, seedDraftOrder } from "../../mocks/erpStock";
 import { MOCK_EDS_DOWN_KEY, MOCK_ERP_DOWN_KEY } from "../../mocks/feedHandlers";
 import { endSession } from "../../mocks/mockSession";
 import { usePanelsStore } from "../../app/shell/panelsStore";
@@ -204,6 +204,23 @@ describe("Dashboard · Моя очередь", () => {
       "href",
       `/erp/stock/${encodeURIComponent(number)}`,
     );
+  });
+
+  it("ORDER-DATE-1: черновик без поставщика — и строка, и кнопка «Выбрать поставщика», не «Отправить»", async () => {
+    const number = seedDraftOrder();
+    patchOrderMock(number, { supplierId: 0 });
+    signInAs("supply@demo.example");
+    renderApp("/dashboard/queue");
+    const page = await main();
+
+    const row = (await within(page).findByText(`Выбрать поставщика для заказа ${number}`)).closest(
+      "li",
+    );
+    if (!row) throw new Error("нет строки очереди");
+    expect(within(row).getByRole("link", { name: /^Выбрать поставщика: / })).toHaveTextContent(
+      "Выбрать поставщика",
+    );
+    expect(within(row).queryByText("Отправить")).not.toBeInTheDocument();
   });
 
   it("снабженец: строки по проекту «Заказать недостающее» и «Отгрузить товар» ведут на предзаполненные экраны (СЦ-9)", async () => {

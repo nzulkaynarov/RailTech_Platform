@@ -228,6 +228,11 @@ async def test_a_holder_outside_the_route_cannot_open_it_but_passes_the_step_fro
     assert (await client.get(f"/api/v1/documents/{doc['id']}", headers=reader.headers)).status_code == 200
     assert (await client.get(f"/api/v1/approvals/{approval_id}", headers=reader.headers)).status_code == 404
     assert (await client.get(f"/api/v1/approvals/{approval_id}", headers=successor.headers)).status_code == 404
+    admin = await _approver(container, 28, "approvals.decide", "bus.manage")  # sees every route, not the register
+    [shut] = (await client.get("/api/v1/orphans", headers=admin.headers)).json()["steps"]
+    assert (shut["can_open"], shut["document_visible"]) == (True, False)
+    assert shut["title"] == doc["number"]
+    assert (await client.get(f"/api/v1/documents/{doc['id']}", headers=admin.headers)).status_code == 404
     [own] = (await client.get("/api/v1/orphans", headers=manager.headers)).json()["steps"]
     assert (own["can_open"], own["document_visible"]) == (True, True)  # the author opens it
     assert doc["subject"] in own["title"]

@@ -533,5 +533,13 @@
     "reason_text": "Reason"
   },
   "unknownAction": "Action in the system",
-  "unknownEntity": "Record"
+  "unknownEntity": "Record",
+  "reference": {
+    "project": "project {{number}}",
+    "projectNoNumber": "project",
+    "invoice": "invoice",
+    "contract": "contract",
+    "act": "act",
+    "quote": "quote"
+  }
 }

@@ -6,7 +6,6 @@ export const TABS = [
   "articles",
   "keys",
   "news",
-  "roadmap",
   "about",
   "requests",
 ] as const;

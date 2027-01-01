@@ -11,7 +11,7 @@
     },
     "forbidden": {
       "title": "No access",
-      "text": "The \"For approval\" section is not available to your role."
+      "text": "The “For approval” section is not open to you."
     },
     "notGranted": {
       "title": "No access to document flow",
@@ -24,7 +24,7 @@
     },
     "noAccess": {
       "title": "The document is not open to you",
-      "text": "It is not granted to your role.",
+      "text": "It is not open to you.",
       "action": "Back to approvals"
     }
   },
@@ -179,7 +179,7 @@
       "checklist_not_green_plain": "the approval conditions are not met, the card is refreshed",
       "not_your_step": "it is not your step now",
       "eds_not_granted": "you are not added to document flow",
-      "forbidden": "the action is not available to your role",
+      "forbidden": "this action is not open to you",
       "unavailable": "the documents service is not responding, the comment stays in the form",
       "validation": "check the comment",
       "unknown": "something went wrong, the comment stays in the form"

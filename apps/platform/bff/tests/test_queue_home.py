@@ -148,6 +148,7 @@ async def test_every_row_says_why_it_is_yours_from_its_own_fact(web: Web, fb: Fe
     second = items["instruction:a0000000-0000-4000-8000-000000000002"]
     assert second["reason"] == "резолюция от 11.01 · вы соисполнитель"
     assert (second["action_label"], second["category"]) == ("Подготовить ответ", "instruction")
+    assert second["action_key"] == "instruction_reply"
     assert items["acquaint:" + str(LETTER["id"])]["reason"].startswith("вас просят ознакомиться")
     assert items["acquaint:" + str(LETTER["id"])]["action_label"] == "Ознакомлен"
     letter_sign = items[f"sign_document:{DOC}"]

@@ -31,6 +31,7 @@ import type {
   SupplierOrderShipIn,
   SupplierOrderCreate,
   SupplierOrderDetail,
+  SupplierOrderExpectedDateIn,
   SupplierOrderFromRequest,
   SupplierOrderList,
   SupplierOrderPatch,
@@ -550,6 +551,7 @@ function actionsOf(order: MockOrder, user: Me) {
     confirm: manage && order.status === "sent",
     ship: manage && order.status === "confirmed",
     receive: manage && order.status === "confirmed",
+    reschedule: manage && (order.status === "sent" || order.status === "confirmed"),
     cancel: manage && live && !touched,
   };
 }
@@ -978,6 +980,24 @@ export function supplyTaskQueueItems(
       .orders.filter((o) => o.status === "draft")
       .map((o): QueueItem => {
         const supplier = SUPPLIERS.find((s) => s.id === o.supplierId)?.name ?? null;
+        // как у BFF: черновик без поставщика — шаг «выбрать», а не «отправить» (ORDER-DATE-1)
+        if (o.supplierId === NO_SUPPLIER) {
+          return {
+            id: `send_supplier_order:${String(o.id)}`,
+            role_id: full.id,
+            kind: "send_supplier_order",
+            title: `Выбрать поставщика для заказа ${o.number}`,
+            subtitle: "черновик создан системой",
+            action_label: "Выбрать поставщика",
+            action_key: "choose_supplier",
+            due_label: "later",
+            object: {
+              kind: "supplier_order",
+              number: o.number,
+              path: `/erp/stock/${seg(o.number)}`,
+            },
+          };
+        }
         return {
           id: `send_supplier_order:${String(o.id)}`,
           role_id: full.id,
@@ -1601,7 +1621,16 @@ export const erpStockHandlers = [
       );
     }
     if (body.supplier_id !== undefined) order.supplierId = Number(body.supplier_id);
-    if ("expected_date" in body) order.expectedDate = body.expected_date ?? null;
+    if ("expected_date" in body) {
+      const next = body.expected_date ?? null;
+      if (order.status !== "draft" && next !== order.expectedDate) {
+        return conflict(
+          "expected_date_by_action",
+          "Дату отправленного заказа меняют кнопкой «Изменить ожидаемую дату»: там дата и причина.",
+        );
+      }
+      order.expectedDate = next;
+    }
     if (body.note !== undefined) order.note = body.note;
     if (body.partner_note !== undefined) order.partnerNote = body.partner_note;
     if (body.lines) {
@@ -1702,6 +1731,37 @@ export const erpStockHandlers = [
       held.user,
       "confirmed",
       manual ? `${date} · передан вручную${note ? `: ${note}` : ""}` : date,
+    );
+    write(state);
+    return HttpResponse.json<SupplierOrderDetail>(presentOrder(state, order, held.user));
+  }),
+
+  http.post("*/api/v1/erp/stock/orders/:number/expected-date", async ({ params, request }) => {
+    const held = guard("erp.stock", "full");
+    if ("error" in held) return held.error;
+    const body = (await request.json()) as SupplierOrderExpectedDateIn;
+    const state = read();
+    const order = findOrder(state, String(params["number"]));
+    if (!order) return orderMissing();
+    if (order.status === "received" || order.status === "cancelled") {
+      return conflict("order_closed", "Заказ закрыт: изменить его нельзя.");
+    }
+    if (order.status === "draft") return transitionError(order);
+    if (!body.reason.trim()) return conflict("reason_required", "Укажите причину.");
+    if (body.expected_date === order.expectedDate) {
+      return conflict("expected_date_unchanged", "Эта дата уже стоит в заказе: выберите другую.");
+    }
+    if (body.expected_date < today()) {
+      return conflict("expected_date_past", "Новая дата уже прошла: выберите сегодня или позже.");
+    }
+    const words = (iso: string) => iso.split("-").reverse().join(".");
+    const old = order.expectedDate ? words(order.expectedDate) : "не задана";
+    order.expectedDate = body.expected_date;
+    log(
+      order,
+      held.user,
+      "edited",
+      `Ожидаемая дата: ${old} → ${words(body.expected_date)}. ${body.reason}`,
     );
     write(state);
     return HttpResponse.json<SupplierOrderDetail>(presentOrder(state, order, held.user));

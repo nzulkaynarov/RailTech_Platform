@@ -3,8 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../../app/auth/useAuth";
 import { StatusTag } from "../../shared/ui/StatusTag";
-import { ArticleView } from "./ArticleView";
-import { findArticle } from "./articles";
 import { CHANGELOG, entryDate } from "./changelog";
 import { InlineMarkdown } from "./Markdown";
 import { useWhatsNew } from "./whatsNew";
@@ -182,11 +180,4 @@ export function News() {
       ))}
     </div>
   );
-}
-
-/** «Что ожидается» (W-REL): статья `docs/kb/help/roadmap.md` — «Сейчас делаем · Дальше · Позже», без дат. */
-export function Roadmap() {
-  const { t } = useTranslation("help");
-  const article = findArticle("roadmap");
-  return article ? <ArticleView article={article} /> : <p>{t("roadmap.missing")}</p>;
 }

@@ -76,7 +76,6 @@
     {"path":"/help/path","query":[]},
     {"path":"/help/requests","query":[]},
     {"path":"/help/requests/:number","query":[]},
-    {"path":"/help/roadmap","query":[]},
     {"path":"/login","query":["next","reason","reset"]},
     {"path":"/me","query":["part"]},
     {"path":"/reset-password","query":["token"]},

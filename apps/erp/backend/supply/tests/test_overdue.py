@@ -79,7 +79,7 @@ def test_the_queue_source_is_for_the_supply_role_only(world):
         assert api(world[who]).get(f"{STOCK}overdue/").status_code == 403, who
 
 
-def test_notification_goes_once_to_the_supply_holders_and_the_creator(world):
+def test_notification_goes_once_to_the_supply_holders_and_the_creator(world, monkeypatch):
     order = _order(world, days_ago=2)
     first = notify_overdue_orders()
     assert first == {"sent": 2}, "создатель (он же снабженец) и гл. инженер — оба держат supply.manage"
@@ -93,12 +93,34 @@ def test_notification_goes_once_to_the_supply_holders_and_the_creator(world):
     assert Notification.objects.filter(user=world["reader"]).count() == 0, "читателю — нет"
 
     assert notify_overdue_orders() == {"sent": 0}, "повторный запуск того же дня ничего не шлёт"
-    api(world["supply"]).patch(
-        f"{STOCK}orders/{order.pk}/",
-        {"expected_date": (timezone.localdate() - timedelta(days=1)).isoformat()},
-        format="json",
-    )
+    orders.change_expected_date(world["supply"], order.pk, expected_date=timezone.localdate(), reason="Promised today")
+    tomorrow = timezone.localdate() + timedelta(days=1)
+    monkeypatch.setattr(orders, "today", lambda: tomorrow)
     assert notify_overdue_orders() == {"sent": 2}, "новая дата снимает отметку: о новой просрочке скажем снова"
+
+
+def test_a_date_moved_while_the_daily_task_runs_is_not_announced_as_late(world, monkeypatch):
+    orders_by_number = {o.number: o for o in (_order(world, days_ago=3), _order(world, days_ago=2))}
+    moved: list[str] = []
+    import notifications.services as notices
+
+    real = notices.notify_user
+
+    def move_the_other_order_then_notify(**kwargs):
+        # the task has read its list already; the order it has not reached yet gets a new date before its turn
+        if not moved:
+            [other] = set(orders_by_number) - {kwargs["event_params"]["number"]}
+            moved.append(other)
+            SupplierOrder.objects.filter(number=other).update(expected_date=timezone.localdate() + timedelta(days=5))
+        return real(**kwargs)
+
+    monkeypatch.setattr(notices, "notify_user", move_the_other_order_then_notify)
+    notify_overdue_orders()
+    told = {n.event_params["number"] for n in Notification.objects.filter(event_code="supplier_order.overdue")}
+    assert told == set(orders_by_number) - set(moved)
+    assert (
+        SupplierOrder.objects.get(number=moved[0]).overdue_notified_at is None
+    ), "its real lateness is still to be told"
 
 
 def test_orders_that_are_not_late_are_silent(world):

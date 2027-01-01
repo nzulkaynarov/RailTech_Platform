@@ -27,7 +27,7 @@
     }
   },
   "errors": {
-    "forbidden": "Your role is not allowed to do this.",
+    "forbidden": "This action is not open to you.",
     "unavailable": "Data did not load. Try again later.",
     "other": "Failed: {{message}}",
     "not_enough_stock": "Not enough free stock (free: {{free}}).",
@@ -36,6 +36,10 @@
     "transition_not_allowed": "The order is already in another status: refresh the screen.",
     "order_not_draft": "Lines, partner and the comment to the partner can only be changed in a draft.",
     "order_closed": "The order is closed: it cannot be changed.",
+    "expected_date_by_action": "The date of a sent order is changed with “Change expected date”: it asks for the date and the reason.",
+    "expected_date_past": "The new date has already passed: pick today or later.",
+    "expected_date_unchanged": "The order already has this date: pick another one.",
+    "reason_required": "Give the reason.",
     "order_not_confirmed": "Only a confirmed order allows this.",
     "order_has_receipts": "The order already has receipts: it cannot be cancelled.",
     "expected_date_required": "Enter the expected delivery date.",
@@ -60,7 +64,7 @@
     "line_not_found": "No such line.",
     "request_and_line_together": "Request and costing line are given together.",
     "nothing_to_change": "Nothing to change.",
-    "role_not_permitted": "Your role is not allowed to do this.",
+    "role_not_permitted": "This action is not open to you.",
     "supplier_not_found": "This partner cannot be chosen.",
     "supplier_archived": "The company is archived.",
     "supplier_is_own": "This is your own company.",
@@ -260,8 +264,19 @@
       "setSupplier": "Choose supplier",
       "setDate": "Set date",
       "resend": "Send again",
-      "ship": "Partner shipped"
+      "ship": "Partner shipped",
+      "reschedule": "Change expected date"
     },
+    "reschedule": {
+      "title": "New expected date · {{number}}",
+      "date": "New date",
+      "reason": "Reason",
+      "reasonHint": "Who told you and why. Stays in the order history; the partner does not see it.",
+      "note": "No message goes to the partner; they will see the new date in their account.",
+      "same": "The order already has this date.",
+      "submit": "Change date"
+    },
+    "overdueBannerPlain": "Expected by {{date}}, goods not received — {{count}}\u00a0d. overdue.",
     "overdueBanner": "Expected by {{date}}, goods not received — {{count}}\u00a0d. overdue. Contact the partner and update the expected date.",
     "cancelledBanner": "The order is cancelled. Reason: {{reason}}",
     "cancelledPlain": "The order is cancelled.",
@@ -279,7 +294,7 @@
     "receiptsTitle": "Receipts",
     "notFound": {
       "title": "No such order",
-      "text": "There is no order with this number, or it is not available to your role.",
+      "text": "There is no order with this number, or it is not open to you.",
       "action": "To partner orders"
     },
     "lines": {
@@ -378,7 +393,8 @@
       "cancelled": "Order cancelled",
       "edited": "Order saved",
       "priceRequested": "Price request handed over",
-      "shipped": "Shipment saved"
+      "shipped": "Shipment saved",
+      "rescheduled": "Expected date changed"
     },
     "offer": {
       "label": "Partner price: {{text}}",
@@ -401,6 +417,7 @@
       "prices_other": "No price: {{count}} lines",
       "date": "No expected date",
       "hint": "Add them in “Edit” — the order is not sent to the partner without prices and a date.",
+      "hintSupplier": "Choose the partner first with “{{action}}”; the expected date and prices are set in the same window. Without them the order is not sent.",
       "hintDate": "Set the date — the order will not go to the partner without it.",
       "hintPrices": "Add the prices in “Edit” — the order is not sent to the partner without them."
     },

@@ -23,7 +23,11 @@ const helpSource = join(source, "help");
 const helpTarget = join(here, "../src/generated/help-articles");
 rmSync(helpTarget, { recursive: true, force: true });
 mkdirSync(helpTarget, { recursive: true });
-for (const name of readdirSync(helpSource).filter((file) => file.endsWith(".md"))) {
+// «Что ожидается» (roadmap.md) — рабочий список архитектора: сотрудникам не показывается и в сборку не идёт
+const NOT_IN_BUILD = ["roadmap.md"];
+for (const name of readdirSync(helpSource).filter(
+  (file) => file.endsWith(".md") && !NOT_IN_BUILD.includes(file),
+)) {
   copyFileSync(join(helpSource, name), join(helpTarget, name));
 }
 console.log(`help-articles: скопировано в ${helpTarget}`);

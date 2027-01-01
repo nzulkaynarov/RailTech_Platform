@@ -293,6 +293,13 @@ async def test_every_row_opens_the_screen_where_it_can_be_handled(web: Web, be: 
                 "can_open": False,
                 "document_id": "7f6b2c1e-0000-4000-8000-000000000009",
             },
+            # route open, document closed: the approval card reads the document first, so no link
+            {
+                **step,
+                "id": "7f6b2c1e-0000-4000-8000-000000000010",
+                "document_visible": False,
+                "document_id": "7f6b2c1e-0000-4000-8000-000000000011",
+            },
         ],
     }
     be.router.get(f"{CRM_URL}/api/v1/unowned").mock(return_value=httpx.Response(200, json=crm))
@@ -326,4 +333,5 @@ async def test_every_row_opens_the_screen_where_it_can_be_handled(web: Web, be: 
         "eds:approval:7f6b2c1e-0000-4000-8000-000000000007": (
             "/eds/documents?scope=all&doc=7f6b2c1e-0000-4000-8000-000000000009&panel=open"
         ),
+        "eds:approval:7f6b2c1e-0000-4000-8000-000000000010": None,
     }

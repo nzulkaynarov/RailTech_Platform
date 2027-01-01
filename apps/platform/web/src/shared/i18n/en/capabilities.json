@@ -111,10 +111,10 @@
     "openTasks": "Open my tasks"
   },
   "denied": {
-    "title": "“{{name}}” is not granted to you",
+    "title": "You do not have the capability “{{name}}”",
     "need": "To {{needed}} here you need the capability “{{name}}”.",
     "needPartial": "You have “{{name}}”, but only to {{current}}; here you need to {{needed}}.",
-    "who": "Capabilities are granted by the administrator.",
+    "who": "Capabilities are granted by those who manage employees.",
     "ask": "Ask for a capability",
     "askBody": "Please let me {{level}} here: capability “{{name}}”.",
     "grantors": "Capabilities are granted by: {{names}}.",
@@ -144,7 +144,10 @@
         "work": "work with the document registry"
       }
     },
-    "assignBy": "Who can assign it: {{names}}."
+    "assignBy": "Who can assign it: {{names}}.",
+    "titlePartial": "“{{name}}”: your level is not enough here",
+    "grantByHolder": "This capability can be granted by someone who already has it.",
+    "grantSelfAction": "Grant it to myself"
   },
   "edit": {
     "saved": "Saved",

@@ -40,6 +40,9 @@ class OrderActionsSerializer(serializers.Serializer):
     confirm = serializers.BooleanField()
     ship = serializers.BooleanField(help_text="ПАРТНЁР-ЗА-2: подтверждённый заказ — записать отгрузку партнёра")
     receive = serializers.BooleanField()
+    reschedule = serializers.BooleanField(
+        help_text="ORDER-DATE-1: отправленный или подтверждённый заказ — назначить новую ожидаемую дату (POST …/expected-date/)"
+    )
     cancel = serializers.BooleanField()
 
 
@@ -445,6 +448,9 @@ class SupplyTaskSerializer(serializers.Serializer):
         "order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать; ship_project: in_transit или delivered — "
         "товар уже отгружен, ждёт этой отметки",
     )
+    needs_supplier = serializers.BooleanField(
+        required=False, help_text="send_order: у черновика не выбран поставщик — сначала выбрать его"
+    )
     acting_for = serializers.IntegerField(
         required=False,
         help_text="Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё",
@@ -534,6 +540,13 @@ class OrderPriceRequestInSerializer(serializers.Serializer):
     )
     note = serializers.CharField(required=False, allow_blank=True, max_length=1000, default="")
     to_email = serializers.EmailField(required=False, allow_blank=True, default="")
+
+
+class OrderExpectedDateInSerializer(serializers.Serializer):
+    """ORDER-DATE-1: new expected date of a sent or confirmed order."""
+
+    expected_date = serializers.DateField(help_text="Не раньше сегодня и не та же, что сейчас")
+    reason = serializers.CharField(max_length=300, help_text="Кто сообщил и почему; партнёру не уходит")
 
 
 class OrderConfirmInSerializer(serializers.Serializer):

@@ -317,7 +317,7 @@
       "duplicate": "one employee is listed twice in the same zone",
       "invalid_state": "the letter is no longer awaiting resolution, refresh the card",
       "eds_not_granted": "you have no access to document flow",
-      "forbidden": "this action is not allowed for your role",
+      "forbidden": "this action is not open to you",
       "forbiddenSection": "no access to the section «{{section}}»",
       "unavailable": "document flow is not responding",
       "validation": "check the fields",
@@ -442,7 +442,7 @@
       "file_ids": "Attach the letter file and wait for the upload.",
       "document_due": "This document type needs a due date — take it from the letter.",
       "related_number": "No document with this number. Check the incoming or outgoing number.",
-      "forbidden": "registering incoming letters is not part of your role",
+      "forbidden": "registering incoming letters is not open to you",
       "server": "the server did not accept the data, try again in a minute"
     },
     "draft": {
@@ -757,15 +757,13 @@
       "action": "Open Connections"
     },
     "empty": {
-      "title": "No new letters",
-      "text": "Shared mailbox letters appear here a few minutes after they arrive.",
       "new": {
         "title": "No new letters",
         "text": "Shared mailbox letters appear here a few minutes after they arrive."
       },
       "mine": {
         "title": "Nothing in progress with you",
-        "text": "Take a letter from New and it will show up here."
+        "text": "Take a letter on the “New” tab and it will show up here."
       },
       "in_work": {
         "title": "Nothing in progress",
@@ -790,6 +788,20 @@
       "search": {
         "title": "Nothing found",
         "text": "Change the query: we search by sender and subject."
+      },
+      "own": {
+        "mine": {
+          "title": "Nothing in progress with you",
+          "text": "Letters handed over to you or addressed to you personally will be here."
+        },
+        "done": {
+          "title": "No handled letters yet",
+          "text": "Your letters with an outcome will be here: incoming number, lead, reply or archive."
+        },
+        "all": {
+          "title": "No letters for you yet",
+          "text": "Letters handed over to you or addressed to you personally will be here."
+        }
       }
     },
     "status": {

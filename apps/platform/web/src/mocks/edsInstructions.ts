@@ -345,6 +345,9 @@ export function letterTaskQueueItems(view: readonly MockRole[]): QueueItem[] {
           subtitle: [sender, letter.subject].filter(Boolean).join(" · "),
           due_label: label,
           due_at: `${i.due}T18:00:00+05:00`,
+          ...(i.kind === "reply"
+            ? { action_label: "Подготовить ответ", action_key: "instruction_reply" }
+            : {}),
           object,
         });
       }

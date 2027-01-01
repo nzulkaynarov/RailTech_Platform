@@ -593,6 +593,23 @@ def _relink_offers(order: SupplierOrder) -> None:
             line.save(update_fields=["supplier_offer"])
 
 
+_EXPECTED_DATE_FIELDS = (
+    "expected_date",
+    "overdue_notified_at",
+    "partner_requested_date",
+    "partner_requested_at",
+    "partner_requested_reason",
+)
+
+
+def _apply_expected_date(order: SupplierOrder, value: Optional[date]) -> None:
+    order.expected_date = value
+    order.overdue_notified_at = None  # новая дата — о просрочке можно сообщить заново
+    order.partner_requested_date = None  # сотрудник решил: запрос партнёра на перенос закрыт (FX-7)
+    order.partner_requested_at = None
+    order.partner_requested_reason = ""
+
+
 @transaction.atomic
 def update_order(user, order_id: int, data: OrderInput) -> SupplierOrder:
     require_supply(user)
@@ -607,17 +624,16 @@ def update_order(user, order_id: int, data: OrderInput) -> SupplierOrder:
         raise StockError("ORDER_NOT_DRAFT", 409)
     if order.status in (OrderStatus.RECEIVED, OrderStatus.CANCELLED):
         raise StockError("ORDER_CLOSED", 409)
+    # ORDER-DATE-1: after the order goes out the date has one door, with a reason and a history line.
+    if order.status != OrderStatus.DRAFT and data.expected_given and data.expected_date != order.expected_date:
+        raise StockError("EXPECTED_DATE_BY_ACTION", 409)
     changed = []
     if data.supplier_id is not None and data.supplier_id != order.supplier_id:
         order.supplier = get_supplier(data.supplier_id)
         changed.append("поставщик")
         _relink_offers(order)
     if data.expected_given and data.expected_date != order.expected_date:
-        order.expected_date = data.expected_date
-        order.overdue_notified_at = None  # новая дата — о просрочке можно сообщить заново
-        order.partner_requested_date = None  # сотрудник решил: запрос партнёра на перенос закрыт (FX-7)
-        order.partner_requested_at = None
-        order.partner_requested_reason = ""
+        _apply_expected_date(order, data.expected_date)
         changed.append("ожидаемая дата")
     if data.note is not None and data.note != order.note:
         order.note = data.note[:5000]
@@ -1398,6 +1414,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             and order.supplier_id is not None,
             "resend": bool(detail and manage and status == OrderStatus.SENT and can_send_again(order, mail)),
             "confirm": manage and status == OrderStatus.SENT,
+            "reschedule": manage and status in OVERDUE_STATUSES,
             "ship": manage and status == OrderStatus.CONFIRMED and not shipped,
             "receive": manage and status == OrderStatus.CONFIRMED,
             "cancel": manage
@@ -1591,6 +1608,33 @@ def present_detail(user, order: SupplierOrder) -> dict:
     return _detail(user, _list_queryset().get(pk=order.pk))
 
 
+@transaction.atomic
+def change_expected_date(user, order_id: int, *, expected_date: date, reason: str) -> SupplierOrder:
+    """ORDER-DATE-1: a new expected date for a sent or confirmed order that is not fully received.
+
+    The date is part of the draft only until the order goes out; afterwards it changes as a fact, with a reason kept in the
+    order history. Nothing goes to the partner from here; the partner's request to move is answered by this date.
+    """
+    require_supply(user)
+    order = _order_or_404(order_id, lock=True)
+    if order.status in (OrderStatus.RECEIVED, OrderStatus.CANCELLED):
+        raise StockError("ORDER_CLOSED", 409)
+    if order.status not in OVERDUE_STATUSES:
+        raise StockError("TRANSITION_NOT_ALLOWED", 409, current=order.status)
+    reason = (reason or "").strip()
+    if not reason:
+        raise StockError("REASON_REQUIRED", 409)
+    if expected_date == order.expected_date:
+        raise StockError("EXPECTED_DATE_UNCHANGED", 409)
+    if expected_date < today():
+        raise StockError("EXPECTED_DATE_PAST", 409)
+    old = text_date(order.expected_date) or "не задана"
+    _apply_expected_date(order, expected_date)
+    order.save(update_fields=[*_EXPECTED_DATE_FIELDS, "updated_at"])
+    _log(order, OrderLogKind.EDITED, user, f"Ожидаемая дата: {old} → {text_date(expected_date)}. {reason}")
+    return order
+
+
 # ── просрочка ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -1634,24 +1678,25 @@ def notify_overdue() -> int:
     for order in qs:
         with transaction.atomic():
             fresh = SupplierOrder.objects.select_for_update().get(pk=order.pk)
-            if fresh.overdue_notified_at is not None:
+            # the date may have moved since the list was read: judge the order as it is now, under the lock
+            if fresh.overdue_notified_at is not None or not is_overdue(fresh):
                 continue
             recipients = {u.pk: u for u in holders}
             if company_id and order.created_by_id:
                 creator = platform_employees(company_id).filter(pk=order.created_by_id).first()
                 if creator is not None:
                     recipients[creator.pk] = creator
-            days = (today() - order.expected_date).days
+            days = (today() - fresh.expected_date).days
             notice = dict(
                 title=f"Заказ {order.number} просрочен",
-                message=f"Поставщик {order.supplier.name} не поставил товар к {order.expected_date.strftime('%d.%m.%Y')} (просрочка {days} дн.)",
+                message=f"Поставщик {order.supplier.name} не поставил товар к {fresh.expected_date.strftime('%d.%m.%Y')} (просрочка {days} дн.)",
                 link=f"/erp/stock/{order.number}",
                 type_code="WARNING",
                 event_code="supplier_order.overdue",
                 event_params={
                     "number": order.number,
                     "supplier": order.supplier.name,
-                    "expected_date": order.expected_date.isoformat(),
+                    "expected_date": fresh.expected_date.isoformat(),
                     "days": days,
                 },
             )

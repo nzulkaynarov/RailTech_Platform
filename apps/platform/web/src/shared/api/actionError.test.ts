@@ -25,7 +25,7 @@ describe("причина отказа действия словами", () => {
   it("ru: 403 с подкодом называет причину, а не «не удалось» без неё", () => {
     const t = i18n.getFixedT("ru", "stock") as unknown as Parameters<typeof actionReason>[0];
     expect(actionReason(t, error(403, { reason: "role_not_permitted" }), "stock")).toBe(
-      "Это действие не положено вашей роли.",
+      "Это действие вам не открыто.",
     );
     // модуль без своих слов — общий словарь
     expect(actionReason(t, error(403), "ui")).toBe("У вас нет такой возможности.");

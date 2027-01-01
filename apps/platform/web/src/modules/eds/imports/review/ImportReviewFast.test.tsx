@@ -130,8 +130,8 @@ describe("Окно проверки на 1000 строк (IMPORT-REVIEW-FAST)", 
 describe("Откуда в архиве", () => {
   it("ключ окна «Импорт» названо словами", () => {
     const t = (key: string) => key;
-    expect(sourceRefText("section:price_list", t)).toBe("legacy.section.price_list");
-    expect(sourceRefText("section:request", t)).toBe("legacy.section.request");
+    expect(sourceRefText("section:price_list", t)).toBe("types.price_list");
+    expect(sourceRefText("section:request", t)).toBe("types.request");
     expect(sourceRefText("legacy:price", t)).toBe("legacy.price");
   });
 });

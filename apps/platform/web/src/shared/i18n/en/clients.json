@@ -23,8 +23,28 @@
     "done": "In records"
   },
   "empty": {
-    "title": "No clients yet",
-    "text": "A client appears with the first request.",
+    "views": {
+      "all": {
+        "title": "No counterparties yet",
+        "text": "A client appears with the first request."
+      },
+      "clients": {
+        "title": "No clients yet",
+        "text": "A client appears with the first request."
+      },
+      "partners": {
+        "title": "No partners yet",
+        "text": "A partner appears once added or once a join request is approved."
+      },
+      "do_not_work": {
+        "title": "No companies marked “Do not work”",
+        "text": "The mark is set on the counterparty card."
+      },
+      "test": {
+        "title": "No test companies",
+        "text": "The “Test” mark is set on the counterparty card."
+      }
+    },
     "filteredTitle": "Nothing found",
     "filteredText": "Check the name or TIN."
   },

@@ -244,6 +244,85 @@ test.describe("Склад и закупки: снабженец", () => {
     await expectNoViolations(page, "карточка просроченного заказа");
   });
 
+  test("просроченный заказ получает новую ожидаемую дату (ORDER-DATE-1)", async ({ page }) => {
+    const dir = process.env["E2E_SCREENSHOT_DIR"];
+    const shot = async (name: string) => {
+      await waitForMotionEnd(page);
+      if (dir) await page.screenshot({ path: `${dir}/${name}.png` });
+    };
+    await loginAndWait(page, "supply@demo.example");
+    await spaGoto(page, `/erp/stock/${encodeURIComponent(OVERDUE)}`);
+    const change = page.getByRole("button", { name: "Изменить ожидаемую дату" });
+    await expect(page.getByText(/просрочка 3\sдн\./)).toBeVisible();
+    for (const width of [1920, 1512, 1280, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await expect(change).toBeVisible();
+      await shot(`order-overdue-${String(width)}`);
+      await expectNoViolations(page, `просроченный заказ, ${String(width)} px`);
+    }
+    const next = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+    for (const width of [390, 1920, 1280, 1512]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await change.click();
+      const sheet = page.getByRole("dialog");
+      await fillDate(sheet.getByLabel("Новая дата"), next);
+      await sheet
+        .getByRole("textbox", { name: "Причина" })
+        .fill("Партнёр сообщил по телефону: задержка производства");
+      await shot(`sheet-${String(width)}`);
+      await expectNoViolations(page, `новая дата, ${String(width)} px`);
+      if (width !== 1512) {
+        await sheet.getByRole("button", { name: "Отмена" }).click();
+        await page.getByRole("button", { name: "Выйти без сохранения" }).click();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+      }
+    }
+    await page.getByRole("dialog").getByRole("button", { name: "Изменить дату" }).click();
+    await expect(page.getByText(/просрочка/)).toHaveCount(0);
+    await expect(change).toBeVisible();
+    await shot("order-rescheduled-1512");
+    const history = await orderHistory(page);
+    await expect(history.getByText(/задержка производства/)).toBeVisible();
+    await shot("order-history-1512");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(change).toBeVisible();
+    await shot("order-rescheduled-390");
+
+    // такой черновик заводит система при принятии КП; в демо-данных его нет — делаем из существующего заказа
+    await page.evaluate((number) => {
+      const key = "rt-pf-mock-stock-v1";
+      const state = JSON.parse(window.localStorage.getItem(key) ?? "null") as {
+        orders: Record<string, unknown>[];
+      };
+      const order = state.orders.find((o) => o["number"] === number);
+      Object.assign(order ?? {}, { status: "draft", supplierId: 0, expectedDate: null });
+      window.localStorage.setItem(key, JSON.stringify(state));
+    }, OVERDUE);
+    await page.reload();
+    await page.setViewportSize({ width: 1512, height: 900 });
+    await expect(page.getByText(/кнопка «Выбрать поставщика»/)).toBeVisible();
+    for (const width of [1920, 1512, 1280, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await waitForMotionEnd(page);
+      if (dir) await page.screenshot({ path: `${dir}/draft-no-supplier-${String(width)}.png` });
+      await expectNoViolations(page, `черновик без поставщика, ${String(width)} px`);
+    }
+    // строка в «Задачах» называет тот же шаг, что и карточка, и на кнопке тоже
+    await page.setViewportSize({ width: 1512, height: 900 });
+    await spaGoto(page, "/dashboard/queue");
+    const row = page
+      .getByRole("listitem")
+      .filter({ hasText: `Выбрать поставщика для заказа ${OVERDUE}` });
+    await expect(row.getByText("Выбрать поставщика", { exact: true })).toBeVisible();
+    for (const width of [1512, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await row.scrollIntoViewIfNeeded();
+      await waitForMotionEnd(page);
+      if (dir) await page.screenshot({ path: `${dir}/queue-no-supplier-${String(width)}.png` });
+      await expectNoViolations(page, `«Задачи», черновик без поставщика, ${String(width)} px`);
+    }
+  });
+
   test("СЦ-9: строки снабжения по проекту в «Моих задачах» открывают экраны с предзаполнением", async ({
     page,
   }) => {

@@ -37,8 +37,8 @@
       "text": "Keyinroq qayta uriniş."
     },
     "forbidden": {
-      "title": "Rolingizga oçiq emas",
-      "text": "Bu maʼlumotlar «Barça lidlar» bölimi bor rollarga yoki administratorga oçiq."
+      "title": "Sizga oçiq emas",
+      "text": "Bu maʼlumotlar «Lidlar» imkoniyati oçiq bölgan xodimga yoki administratorga körinadi."
     }
   },
   "fields": {
@@ -300,7 +300,7 @@
   },
   "errors": {
     "DEFAULT": "Amal bajarilmadi. Keyinroq qayta urinib köring yoki administratorga murojaat qiling.",
-    "FORBIDDEN": "Bu amal rolingizga ruxsat etilmagan.",
+    "FORBIDDEN": "Bu amal sizga oçiq emas.",
     "NOT_FOUND": "Obyekt topilmadi: ehtimol, u özgartirilgan. Sahifani yangilang.",
     "BACKEND_UNAVAILABLE": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",
     "INTEGRATION_FAILED": "Javob uçun kerakli xizmat javob bermadi. Keyinroq qayta urinib köring.",

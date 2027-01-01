@@ -10,7 +10,7 @@ import {
 } from "./support/app";
 
 // W-REL на MSW: окно «Платформа обновлена» после выкладки и отметка «Новое» у «?», «Что нового» по датам с ролями,
-// «Что ожидается», «О системе» (версия, сервисы, данные для поддержки), версия внизу меню аватара, «Помогла?» и
+// «О системе» (версия, сервисы, данные для поддержки), версия внизу меню аватара, «Помогла?» и
 // «Здесь устарело» под статьёй. axe 0 на 1440 и 390, без горизонтальной прокрутки (`E2E_SCREENSHOT_DIR` — снимки).
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
@@ -85,9 +85,7 @@ for (const width of [1440, 390] as const) {
       await expect(page.getByRole("region", { name: "Платформа обновлена" })).toBeHidden();
     });
 
-    test(`«О системе»: версия, сервисы, данные для поддержки; «Что ожидается»${tag}`, async ({
-      page,
-    }) => {
+    test(`«О системе»: версия, сервисы, данные для поддержки${tag}`, async ({ page }) => {
       await loginAndWait(page, "manager@demo.example");
       await page.goto("/help/about");
       await expect(page.getByText("Платформа 2026.10.28 · 1a2b3c4").first()).toBeVisible();
@@ -97,14 +95,6 @@ for (const width of [1440, 390] as const) {
       await noHorizontalScroll(page);
       await expectNoViolations(page, `«О системе» ${String(width)}`);
       await settledScreenshot(page, "about");
-
-      await page.goto("/help/roadmap");
-      await expect(page.getByRole("heading", { name: "Сейчас делаем" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Дальше" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Позже" })).toBeVisible();
-      await noHorizontalScroll(page);
-      await expectNoViolations(page, `«Что ожидается» ${String(width)}`);
-      await settledScreenshot(page, "roadmap");
     });
 
     test(`под статьёй: «Помогла?» и «Здесь устарело» — обращение со ссылкой${tag}`, async ({

@@ -317,7 +317,7 @@
       "duplicate": "bir xodim bir zonada ikki marta körsatilgan",
       "invalid_state": "xat endi rezolyutsiya kutmayapti, kartoçkani yangilang",
       "eds_not_granted": "hujjat aylanişiga ruxsatingiz yöq",
-      "forbidden": "bu amal rolingizga ruxsat etilmagan",
+      "forbidden": "bu amal sizga oçiq emas",
       "forbiddenSection": "«{{section}}» bölimiga kiriş yöq",
       "unavailable": "hujjat aylanişi javob bermayapti",
       "validation": "maydonlarni tekşiring",
@@ -442,7 +442,7 @@
       "file_ids": "Xat faylini biriktiring va yuklanişini kuting.",
       "document_due": "Bu hujjat turi uçun hujjatdagi muddat kerak — uni xatdan oling.",
       "related_number": "Bunday raqamli hujjat yöq. Kiruvçi yoki çiquvçi raqamni tekşiring.",
-      "forbidden": "kiruvçi hujjatlarni röyxatga oliş rolingizga berilmagan",
+      "forbidden": "kiruvçi hujjatlarni röyxatga oliş sizga oçiq emas",
       "server": "server maʼlumotni qabul qilmadi, bir daqiqadan söng qayta urining"
     },
     "draft": {
@@ -757,15 +757,13 @@
       "action": "Ulanişlarni oçiş"
     },
     "empty": {
-      "title": "Yangi xatlar yöq",
-      "text": "Umumiy qutidagi xatlar kelganidan bir neça daqiqa keyin şu yerda paydo böladi.",
       "new": {
         "title": "Yangi xatlar yöq",
         "text": "Umumiy qutidagi xatlar kelganidan bir neça daqiqa keyin şu yerda paydo böladi."
       },
       "mine": {
         "title": "Sizning işingizda xat yöq",
-        "text": "«Yangi»dan xatni işga oling — u şu yerda paydo böladi."
+        "text": "«Yangi» yorliğida xatni işga oling — u şu yerda paydo böladi."
       },
       "in_work": {
         "title": "Işda xat yöq",
@@ -790,6 +788,20 @@
       "search": {
         "title": "Heç narsa topilmadi",
         "text": "Sörovni özgartiring: jönatuvçi va mavzu böyiça qidiramiz."
+      },
+      "own": {
+        "mine": {
+          "title": "Sizning işingizda xat yöq",
+          "text": "Bu yerda sizga topşirilgan yoki şaxsan yozilgan xatlar böladi."
+        },
+        "done": {
+          "title": "Körib çiqilgan xatlar hali yöq",
+          "text": "Bu yerda sizning natijali xatlaringiz böladi: kiruvçi raqam, lid, javob yoki arxiv."
+        },
+        "all": {
+          "title": "Siz uçun hozirça xat yöq",
+          "text": "Bu yerda sizga topşirilgan yoki şaxsan yozilgan xatlar böladi."
+        }
       }
     },
     "status": {

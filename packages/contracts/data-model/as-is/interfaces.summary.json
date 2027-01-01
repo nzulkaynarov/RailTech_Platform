@@ -524,14 +524,14 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 138,
     "openapi_files": 6,
-    "openapi_schemas": 2876,
-    "operations": 1857,
-    "operations_with_operation_id": 1857,
-    "properties_all_nested": 15944,
+    "openapi_schemas": 2878,
+    "operations": 1859,
+    "operations_with_operation_id": 1859,
+    "properties_all_nested": 15952,
     "properties_all_nested_events": 820,
-    "properties_with_description": 5580,
+    "properties_with_description": 5588,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1497,
+    "properties_with_max_length": 1499,
     "properties_with_pattern": 435
   },
   "enum_case": {
@@ -589,13 +589,13 @@
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3970,
-        "ErrorDetail": 1615,
+        "Error": 3976,
+        "ErrorDetail": 1616,
         "ErrorOut": 292,
         "Health": 2,
         "ImportError": 60,
         "ReadyResponse": 1,
-        "StockError": 90,
+        "StockError": 94,
         "SystemSettingsPatchError": 1
       },
       "schema_shapes": {
@@ -792,11 +792,11 @@
     "erp-internal": {
       "extensions": 8,
       "openapi": "3.0.3",
-      "operations": 638,
-      "operations_with_operation_id": 638,
-      "properties_all_nested": 4695,
-      "properties_top_level": 4695,
-      "schemas": 872
+      "operations": 639,
+      "operations_with_operation_id": 639,
+      "properties_all_nested": 4699,
+      "properties_top_level": 4699,
+      "schemas": 873
     },
     "erp-portal": {
       "extensions": 5,
@@ -810,11 +810,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 679,
-      "operations_with_operation_id": 679,
-      "properties_all_nested": 5955,
-      "properties_top_level": 5793,
-      "schemas": 1160
+      "operations": 680,
+      "operations_with_operation_id": 680,
+      "properties_all_nested": 5959,
+      "properties_top_level": 5797,
+      "schemas": 1161
     }
   }
 }

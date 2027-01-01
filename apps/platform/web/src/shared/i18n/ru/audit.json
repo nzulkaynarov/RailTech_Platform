@@ -533,5 +533,13 @@
     "reason_text": "Причина"
   },
   "unknownAction": "Действие в системе",
-  "unknownEntity": "Запись"
+  "unknownEntity": "Запись",
+  "reference": {
+    "project": "проект {{number}}",
+    "projectNoNumber": "проект",
+    "invoice": "счёт",
+    "contract": "договор",
+    "act": "акт",
+    "quote": "КП"
+  }
 }

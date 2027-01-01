@@ -404,6 +404,8 @@ def _draft_rows(user, orders, covered: dict[int, int]) -> list[dict]:
                 extra = _acting(next(acting_for for mine, acting_for in seats if mine))
         if order.created_by_id is None:
             extra |= {"status": "auto", "note": ", ".join(filter(None, deals.values())) or None}
+        if order.supplier_id is None:
+            extra["needs_supplier"] = True  # the step is choosing a supplier, not sending (ORDER-DATE-1)
         rows.append(_order_row(order, "send_order", order.created_at, **extra))
     return rows
 

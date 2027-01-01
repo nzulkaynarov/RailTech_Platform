@@ -70,7 +70,9 @@ export function AuditList({
           <span className="pf-hint">
             {format.date(entry.at, "datetime")} · {actorText(t, entry, names)}
           </span>
-          <span className="pf-hint">{entityText(t, entry, names)}</span>
+          <span className="pf-hint" title={entry.entity_id}>
+            {entityText(t, entry, names)}
+          </span>
         </li>
       ))}
     </ul>
@@ -116,7 +118,7 @@ export function AuditList({
           id: "entity",
           header: t("columns.entity"),
           width: 308,
-          cell: (entry) => entityText(t, entry, names),
+          cell: (entry) => <span title={entry.entity_id}>{entityText(t, entry, names)}</span>,
         },
       ]}
     />

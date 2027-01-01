@@ -453,7 +453,7 @@ def confirm_partner_order(company, user, order_id: int, expected_date: date) -> 
 
 
 def request_partner_date_change(company, user, order_id: int, requested_date: date, reason: str = "") -> Optional[dict]:
-    """Запрос на перенос срока подтверждённого заказа. Срок и OTIF не меняются; решение — у снабжения (`update_order`)."""
+    """Запрос на перенос срока подтверждённого заказа. Срок и OTIF не меняются; решение — у снабжения (`change_expected_date`)."""
     with transaction.atomic():
         order = _locked_order(company, order_id)
         if order is None:

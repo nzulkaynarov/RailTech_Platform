@@ -72,19 +72,19 @@ def _crm_path(kind: str, object_id: int) -> str | None:
 
 
 def _step_path(row: dict[str, Any]) -> str | None:
-    """A visa opens its document; a quote route has none and opens by the route id. A viewer whom
-    EDS keeps out of the route still reads a document open to him in the register; with both closed
-    there is no link. The step is passed on from the row in every case."""
+    """A visa opens its document's approval card; a quote route has none and opens by the route id.
+    Both cards read the document first, so a closed document means no link. A viewer whom EDS keeps
+    out of the route still reads a document open to him in the register. The step is passed on from
+    the row in every case."""
+    can_open = row.get("can_open") is True
     document_id = row.get("document_id")
     if not (isinstance(document_id, str) and document_id):
-        document_id = None
-    if row.get("can_open") is True:
-        if document_id:
-            return f"/eds/approvals/{segment(document_id)}"
-        return quote_route_path(str(row["id"]))
-    if document_id and row.get("document_visible") is True:
-        return outgoing_document_path(document_id)
-    return None
+        return quote_route_path(str(row["id"])) if can_open else None
+    if row.get("document_visible") is not True:
+        return None
+    if can_open:
+        return f"/eds/approvals/{segment(document_id)}"
+    return outgoing_document_path(document_id)
 
 
 async def collect(call: Call) -> UnownedList:
