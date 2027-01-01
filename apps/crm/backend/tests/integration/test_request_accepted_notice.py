@@ -706,7 +706,10 @@ async def test_telegram_linked_while_waiting_closes_the_letter(
 
 
 async def test_giving_up_does_not_cross_a_letter_being_sent(
-    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+    harness: Harness,
+    mail: FakeMail,
+    sessions: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A day has passed while a worker holds the lease and sends: sent, not «not sent» too."""
     client_id, _ = await harness.seed_client(tg_user_id=None)
@@ -725,7 +728,7 @@ async def test_giving_up_does_not_cross_a_letter_being_sent(
         await answer.wait()
         return await read(company_id)
 
-    harness.erp_contacts.company_contacts = slow  # type: ignore[method-assign]
+    monkeypatch.setattr(harness.erp_contacts, "company_contacts", slow)
     sending = asyncio.create_task(harness.notices.deliver(event_id))
     await asked.wait()
     await harness.notices.sweep()
