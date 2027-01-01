@@ -107,9 +107,9 @@ _REASONS: Final[dict[str, dict[Reason, str]]] = {
 }
 _TITLES: Final[dict[str, dict[str, str]]] = {
     "ru": {
-        LEAD_REPLY: "Письмо лиду {who} не доставлено",
-        INVITE: "Приглашение не доставлено: {who}",
-        PASSWORD_RESET: "Письмо для сброса пароля не доставлено: {who}",
+        LEAD_REPLY: "Письмо лиду {who} не дошло",
+        INVITE: "Приглашение не дошло: {who}",
+        PASSWORD_RESET: "Письмо для сброса пароля не дошло: {who}",
     },
     "uz": {
         LEAD_REPLY: "{who} lidiga xat yetib bormadi",

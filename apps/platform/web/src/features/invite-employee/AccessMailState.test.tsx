@@ -50,7 +50,7 @@ describe("Письмо сотруднику со ссылкой входа (SEND
     );
     show({ kind, state: "failed", reason: "unreachable" });
 
-    expect(screen.getByText(`${label} · Не доставлено. Почтовый сервер не отвечает`)).toBeVisible();
+    expect(screen.getByText(`${label} · Не дошло. Почтовый сервер не отвечает`)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Отправить ещё раз" }));
 
     expect(await screen.findByText(new RegExp(toast))).toBeVisible();

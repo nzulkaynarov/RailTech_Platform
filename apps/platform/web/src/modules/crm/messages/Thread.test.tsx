@@ -210,7 +210,7 @@ describe("Переписка лида: состояние письма отве�
     );
     showThread();
 
-    expect(await screen.findByText("Не доставлено. Такого почтового ящика нет")).toBeVisible();
+    expect(await screen.findByText("Не дошло. Такого почтового ящика нет")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Отправить ещё раз" }));
 
     expect(await screen.findByText("Поставлено в отправку")).toBeVisible();
@@ -234,7 +234,7 @@ describe("Переписка лида: состояние письма отве�
     showThread();
 
     expect(await screen.findByText("Принято почтовым сервером")).toBeVisible();
-    expect(screen.getByText("Не доставлено. Почтовый сервер его не принял")).toBeVisible();
+    expect(screen.getByText("Не дошло. Почтовый сервер его не принял")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Отправить ещё раз" })).toBeNull();
   });
 });

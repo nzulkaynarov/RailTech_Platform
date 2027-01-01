@@ -466,7 +466,7 @@ async def test_an_undelivered_letter_leads_to_its_item(
 ) -> None:
     """SEND-TRUE-1: письмо лиду — к переписке, письмо сотруднику — ссылкой на его карточку."""
     m = fb.m
-    note = {"tab": "decisions", "title": "Письмо не доставлено"}
+    note = {"tab": "decisions", "title": "Письмо не дошло"}
     fb.state["crm_notifications"] = {
         "items": [
             crm_note(

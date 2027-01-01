@@ -14,7 +14,7 @@ describe("Уведомление без объекта своего вида (SE
           {
             id: "crm:5",
             tab: "decisions",
-            title: "Приглашение не доставлено: Новый Сотрудник",
+            title: "Приглашение не дошло: Новый Сотрудник",
             link: "/admin/org/101",
             created_at: "2026-12-16T09:00:00Z",
             read: false,
@@ -23,7 +23,7 @@ describe("Уведомление без объекта своего вида (SE
       />,
     );
 
-    expect(screen.getByRole("link", { name: /Приглашение не доставлено/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Приглашение не дошло/ })).toHaveAttribute(
       "href",
       "/admin/org/101",
     );

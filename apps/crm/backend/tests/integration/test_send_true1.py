@@ -174,7 +174,7 @@ async def test_refused_reply_shows_on_the_message_and_rings_the_author(
     assert (mail["state"], mail["reason"], mail["can_resend"]) == ("failed", "refused", True)
     [notice] = await notices(sessions, author)
     assert (notice.tab, notice.object_kind, notice.object_id) == ("decisions", "lead", str(lead_id))
-    assert "не доставлено" in notice.title
+    assert "не дошло" in notice.title
     assert notice.read_at is None
 
 
@@ -338,7 +338,7 @@ async def test_refused_invitation_shows_on_the_employee_and_rings_the_admin(
     }
     [notice] = await notices(sessions, admin_id)
     assert (notice.object_kind, notice.object_id) == ("employee", str(employee))
-    assert "Приглашение не доставлено" in notice.title
+    assert "Приглашение не дошло" in notice.title
 
     again = client.post(f"/api/v1/users/{employee}/invite", headers=admin)
     assert again.status_code == 200, again.text

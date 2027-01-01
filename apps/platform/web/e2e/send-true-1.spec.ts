@@ -13,7 +13,7 @@ async function shot(page: Page, name: string, width: number) {
 }
 
 for (const width of WIDTHS) {
-  test(`письмо в отправке и не доставлено, ${String(width)} px`, async ({ page }) => {
+  test(`письмо в отправке и не дошло, ${String(width)} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await loginAndWait(page, "manager@demo.example");
     await page.goto("/crm/leads?lead=L-2081&panel=open&tab=dialog");
@@ -34,7 +34,7 @@ for (const width of WIDTHS) {
     await editor.click();
     await page.keyboard.type("Цены во вложении");
     await page.getByRole("button", { name: "Отправить", exact: true }).click();
-    const failed = page.getByText("Не доставлено. Такого почтового ящика нет", { exact: true });
+    const failed = page.getByText("Не дошло. Такого почтового ящика нет", { exact: true });
     await expect(failed).toBeVisible();
     await failed.scrollIntoViewIfNeeded();
     await shot(page, "reply-failed", width);
@@ -44,14 +44,14 @@ for (const width of WIDTHS) {
     await shot(page, "reply-resent", width);
   });
 
-  test(`приглашение не доставлено и колокольчик, ${String(width)} px`, async ({ page }) => {
+  test(`приглашение не дошло и колокольчик, ${String(width)} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript((key) => {
       window.localStorage.setItem(key, "1");
     }, REFUSED);
     await loginAndWait(page, "admin@demo.example");
     await page.goto("/admin/org/u-demo-new");
-    const failed = page.getByText("Приглашение · Не доставлено. Почтовый сервер его не принял", {
+    const failed = page.getByText("Приглашение · Не дошло. Почтовый сервер его не принял", {
       exact: true,
     });
     await expect(failed).toBeVisible();
@@ -60,7 +60,7 @@ for (const width of WIDTHS) {
     await expectNoViolations(page, `SEND-TRUE-1 ${String(width)}`);
 
     await page.getByRole("button", { name: /Центр уведомлений/ }).click();
-    const note = page.getByRole("link", { name: /Приглашение не доставлено/ }).first();
+    const note = page.getByRole("link", { name: /Приглашение не дошло/ }).first();
     await expect(note).toBeVisible();
     await shot(page, "bell", width);
     await note.click();
