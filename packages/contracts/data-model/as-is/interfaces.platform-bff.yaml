@@ -4319,6 +4319,7 @@ schemas:
     used_by: {"request": [], "response": ["listContractTemplates"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
+      "can_approve": {"description": "Читающий может «Утвердить» и «Вернуть в черновик» (возможность «Шаблоны договоров: решать»)", "required": true, "type": "boolean"}
       "items": {"items": {"ref": "ContractTemplate"}, "required": true, "type": "array"}
   "ContractTemplateIn":
     used_by: {"request": ["createContractTemplate"], "response": []}
