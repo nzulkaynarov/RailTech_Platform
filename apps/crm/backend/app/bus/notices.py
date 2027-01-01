@@ -42,10 +42,11 @@ from app.bus import notice_mail
 from app.config import Settings
 from app.integrations.erp_contacts import ErpContactsReader
 from app.models.auth import User
+from app.models.clients import Client
 from app.models.integrations import ErpEventNotice
 from app.models.notices import ClientNotice
 from app.models.staff_tickets import StaffNotification
-from app.services import contact_master, staff_notifications
+from app.services import contact_master, test_delivery
 from app.services.mail import MailService
 from app.services.mail_templates import RenderedEmail
 
@@ -472,22 +473,27 @@ async def _ring(
     title: str,
     subtitle: str,
 ) -> None:
-    """Колокольчик ответственному — один раз на `notice_key`."""
+    """Колокольчик ответственному — один раз на `notice_key`, через шлюз (`test_delivery`)."""
     if user_id is None:
         logger.warning("erp_event_mail_nobody_to_tell", client_id=client_id)
         return
     told = await session.scalar(
         select(StaffNotification.id).where(StaffNotification.notice_key == notice_key).limit(1)
     )
-    if told is None:
-        staff_notifications.add_in(
-            session,
-            [user_id],
-            kind="client_letter_not_sent",
-            tab="clients",
-            title=title,
-            subtitle=subtitle,
-            object_kind="client",
-            object_id=str(client_id),
-            notice_key=notice_key,
-        )
+    if told is not None:
+        return
+    is_test = await session.scalar(select(Client.is_test).where(Client.id == client_id))
+    await test_delivery.deliver_staff(
+        session,
+        [user_id],
+        test=bool(is_test),
+        bell={
+            "kind": "client_letter_not_sent",
+            "tab": "clients",
+            "title": title,
+            "subtitle": subtitle,
+            "object_kind": "client",
+            "object_id": str(client_id),
+            "notice_key": notice_key,
+        },
+    )

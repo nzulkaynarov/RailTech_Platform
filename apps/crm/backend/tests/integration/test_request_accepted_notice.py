@@ -544,3 +544,20 @@ async def test_waiting_letter_with_no_address_left_in_erp_is_closed_and_said(
     assert (row.status, row.error) == ("skipped", "CONTACT_CHANNEL_REQUIRED")
     [bell] = await _bells(sessions)
     assert "не отправлено" in bell.title
+
+
+async def test_waiting_letter_of_a_test_company_rings_only_those_who_see_test_records(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    client_id, _ = await harness.seed_client(tg_user_id=None)
+    await _owner(sessions, client_id)
+    async with sessions() as session, session.begin():
+        await session.execute(update(Client).where(Client.id == client_id).values(is_test=True))
+    await _linked(sessions, client_id, "old@client.uz")
+    harness.erp_contacts.error = UpstreamUnavailableError("erp is down")
+    event_id = await _deliver_letter(harness, client_id)
+
+    await _age(sessions, event_id, timedelta(minutes=20))
+    await harness.notices.sweep()
+
+    assert await _bells(sessions) == []
