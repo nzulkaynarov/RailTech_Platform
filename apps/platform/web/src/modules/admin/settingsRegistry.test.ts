@@ -75,9 +75,16 @@ describe("реестр настроек (SET-IA)", () => {
     for (const key of ["telegram", "mail", "forms", "integrations", "spend", "exports"]) {
       expect(resourceOf(key), key).toBe("admin.system");
     }
-    for (const key of ["sales", "taxes", "templates", "company", "numbering"]) {
+    for (const key of ["sales", "taxes", "company", "numbering"]) {
       expect(resourceOf(key), key).toBe("company.settings");
     }
+    // «Шаблоны» открывает правило сервера (TEMPLATE-DOOR-1): настройки компании и те, кому отдают шаблоны договоров
+    const templates = SETTINGS.find((s) => s.key === "templates")?.access;
+    expect(templates && "anyOf" in templates ? templates.anyOf : []).toEqual([
+      "company.settings",
+      "eds.projects",
+      "eds.visa.legal",
+    ]);
     // каталог: директор получает коммерческий раздел полностью, раздела фундамента у него нет вовсе
     expect((SYSTEM_ROLES.DIRECTOR.access as Record<string, string>)["company.settings"]).toBe(
       "full",
@@ -96,7 +103,9 @@ describe("реестр настроек (SET-IA)", () => {
       "admin",
       "admin.system",
       "company.settings",
+      "eds.projects",
       "eds.signing.manage",
+      "eds.visa.legal",
     ]);
   });
 });

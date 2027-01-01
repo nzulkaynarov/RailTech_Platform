@@ -29,6 +29,18 @@ export function canSee(me: Me, rule: AccessRule): boolean {
   return rule.level === undefined || RANK[level] >= RANK[rule.level];
 }
 
+/**
+ * Показывать ли пункт в меню и поиске. У страницы Настроек (есть `group`) меню может быть уже адреса (`menuAccess`,
+ * секция `menu` каталога): по ссылке читатель не упирается в «Нет доступа», а модуль Настроек не появляется у каждого
+ * (TEMPLATE-DOOR-1).
+ */
+export function canList(
+  me: Me,
+  item: { access: AccessRule; menuAccess?: AccessRule; group?: string },
+): boolean {
+  return canSee(me, item.group && item.menuAccess ? item.menuAccess : item.access);
+}
+
 export function canEdit(me: Me, resource: string): boolean {
   return levelOf(me, resource) === "full";
 }
@@ -46,15 +58,15 @@ export function canEditSystem(me: Me): boolean {
  * же выбирается «домой» — второго списка «куда вести» нет.
  */
 export function railModulesOf(me: Me): readonly ModuleConfig[] {
-  return MODULES.filter((m) => visibleItems(m.code, (s) => canSee(me, s.access)).length > 0);
+  return MODULES.filter((m) => visibleItems(m.code, (s) => canList(me, s)).length > 0);
 }
 
 /** Куда ведёт значок модуля в рейле: первый пункт его меню (у Настроек — «Состояние», затем страницы по группам). */
 export function moduleEntryPath(me: Me, code: ModuleCode): string | undefined {
-  const items = visibleItems(code, (s) => canSee(me, s.access));
+  const items = visibleItems(code, (s) => canList(me, s));
   if (code !== "admin") return items[0]?.to;
   const state = items.find(({ item }) => item.key === "state");
-  return state?.to ?? settingsInMenuOrder(SETTINGS.filter((e) => canSee(me, e.access)))[0]?.path;
+  return state?.to ?? settingsInMenuOrder(SETTINGS.filter((e) => canList(me, e)))[0]?.path;
 }
 
 /**

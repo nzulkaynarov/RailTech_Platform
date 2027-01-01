@@ -340,7 +340,7 @@ export const MENU = {
     legal: ["company.settings"],
     timing: ["admin"],
     dictionaries: ["admin", "company.settings"],
-    templates: ["company.settings"],
+    templates: ["company.settings", "eds.visa.legal"],
     notifications: ["admin"],
     telegram: ["admin.system"],
     mail: ["admin.system"],
@@ -410,6 +410,10 @@ export const QUEUE = {
   },
   approve_memo: {
     resource: "eds.memo.approve",
+    level: "full",
+  },
+  approve_contract_template: {
+    resource: "eds.visa.legal",
     level: "full",
   },
   rework_document: {

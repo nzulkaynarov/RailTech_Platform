@@ -94,7 +94,11 @@ export function actionKeyOf(
   return ACTION_KINDS.has(item.kind) ? item.kind : null;
 }
 
-const STEP_KEYS: ReadonlySet<string> = new Set(["choose_supplier", "instruction_reply"]);
+const STEP_KEYS: ReadonlySet<string> = new Set([
+  "choose_supplier",
+  "instruction_reply",
+  "approve_template",
+]);
 
 const ACTION_KINDS: ReadonlySet<string> = new Set([
   "sign_document",

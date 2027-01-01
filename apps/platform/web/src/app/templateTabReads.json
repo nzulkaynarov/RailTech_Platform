@@ -1,0 +1,8 @@
+{
+  "documents": "listDocumentTemplates",
+  "contracts": "listContractTemplates",
+  "letters": "listEdsTemplates",
+  "emails": "listEmailTemplates",
+  "signature": "getBotSettings",
+  "resolutions": "listResolutionTemplates"
+}

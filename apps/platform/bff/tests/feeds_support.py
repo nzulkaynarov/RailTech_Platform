@@ -88,6 +88,8 @@ class FeedBackends:
             "crm_zones": {"zones_total": 0, "without_responsible": 0, "with_problems": 0},
             # Просроченные заказы поставщикам (ERP `stock/overdue`, D2-2): пусто, пока нет строк
             "overdue": {"results": []},
+            # Шаблоны договоров (ERP `document-templates/contracts`, TEMPLATE-DOOR-1)
+            "contract_templates": [],
             # Дела снабженца (ERP `stock/tasks`, план 0.7): пусто, пока нет строк
             "supply_tasks": {"results": []},
             "activity_logs": (403, {"detail": "PLATFORM_ADMIN_REQUIRED"}),
@@ -162,6 +164,9 @@ class FeedBackends:
             "timeline": self._erp("timeline", router.get(f"{base}/crm/timeline/")),
             "overdue": self._erp("overdue", router.get(f"{base}/stock/overdue/")),
             "supply_tasks": self._erp("supply_tasks", router.get(f"{base}/stock/tasks/")),
+            "contract_templates": self._erp(
+                "contract_templates", router.get(f"{base}/crm/document-templates/contracts/")
+            ),
             "calc_tasks": self._erp("calc_tasks", router.get(f"{base}/calc/tasks/")),
             "receivables": router.get(f"{base}/finance/receivables/").mock(
                 side_effect=self._receivables

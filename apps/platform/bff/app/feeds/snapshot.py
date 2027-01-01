@@ -99,6 +99,8 @@ class Snapshot:
     mail_configured: bool = True
     # Просроченные заказы поставщикам (ERP `stock/overdue`): снабженцу — «Мои задачи» (D2-2).
     overdue_orders: list[dict[str, Any]] = field(default_factory=list)
+    # TEMPLATE-DOOR-1: шаблоны договоров на утверждении (ERP) — тому, кто может утвердить
+    contract_templates: list[dict[str, Any]] = field(default_factory=list)
     # План 0.7 (FR-6): дела снабженца — ERP `/stock/tasks/`
     supply_tasks: list[dict[str, Any]] = field(default_factory=list)
     # P8b: мои поручения, переносы на решение и ознакомления (EDS `GET /letter-tasks`); `None` —
@@ -310,6 +312,7 @@ async def _quote_snapshots(feed: Feed, routes: list[dict[str, Any]]) -> dict[str
 
 
 OVERDUE_PATH = "/api/v1/stock/overdue/"
+CONTRACT_TEMPLATES_PATH = "/api/v1/crm/document-templates/contracts/"
 SUPPLY_TASKS_PATH = "/api/v1/stock/tasks/"
 # ЕВ-З: сигнал «зона без ответственного» держателям `company.settings` (CRM `ticket_label:read`).
 ZONES_SUMMARY_PATH = "/api/v1/responsibility-zones/summary"
@@ -469,6 +472,13 @@ async def load_snapshot(
             )
             snap.supply_tasks = rows(payload)
 
+    async def load_contract_templates() -> None:
+        if work and view.wants("approve_contract_template"):
+            payload = await feed.get("erp", CONTRACT_TEMPLATES_PATH, ttl=SNAPSHOT_TTL_SECONDS)
+            snap.contract_templates = [
+                row for row in rows(payload) if row.get("approval_status") == "on_approval"
+            ]
+
     async def load_claims() -> None:
         # CLAIM-LATE-1: претензия подаётся и по выполненному проекту, поэтому без фильтра по шагу
         if not (work and wants_work(view, "problem_project")):
@@ -523,6 +533,7 @@ async def load_snapshot(
         load_invoices(),
         load_project_work(),
         load_claims(),
+        load_contract_templates(),
         load_inbox(),
         load_approvals(),
         load_deals(),

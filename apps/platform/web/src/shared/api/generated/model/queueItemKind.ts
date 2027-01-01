@@ -17,6 +17,7 @@ export const QueueItemKind = {
   resolve_letter: "resolve_letter",
   approve_quote: "approve_quote",
   approve_memo: "approve_memo",
+  approve_contract_template: "approve_contract_template",
   rework_document: "rework_document",
   problem_project: "problem_project",
   calc_task: "calc_task",
