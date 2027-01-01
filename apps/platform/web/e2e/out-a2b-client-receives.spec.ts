@@ -95,7 +95,10 @@ for (const width of WIDTHS) {
 
     test("приёмка заказа поставщику", async ({ page }) => {
       await open(page, width, "supply@demo.example", "/erp/stock?view=orders");
-      await spaGoto(page, `/erp/stock/${encodeURIComponent(`ЗП-${String(new Date().getFullYear())}-028`)}`);
+      await spaGoto(
+        page,
+        `/erp/stock/${encodeURIComponent(`ЗП-${String(new Date().getFullYear())}-028`)}`,
+      );
       await page.getByRole("button", { name: "Принять товар" }).click();
       await shows(page, /Партнёру уйдёт: «Склад принял поставку/, "receive-goods");
     });
