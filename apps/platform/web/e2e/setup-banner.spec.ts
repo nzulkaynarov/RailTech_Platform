@@ -20,7 +20,7 @@ async function freshSetup(page: Page): Promise<void> {
 
 /** Сотрудник с «Настройками», но без каналов, подключений и прав подписи. */
 async function partialAccess(page: Page): Promise<void> {
-  const access: Record<string, string> = { ...accessOf("ADMIN") };
+  const access: Partial<Record<string, string>> = { ...accessOf("ADMIN") };
   delete access["admin.system"];
   delete access["eds.signing.manage"];
   const roles = [
