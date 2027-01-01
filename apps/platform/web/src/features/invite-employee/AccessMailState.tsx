@@ -58,7 +58,7 @@ export function AccessMailState({ employee, mail }: { employee: Employee; mail: 
   };
   const tooMany = action.error instanceof ApiError && action.error.code === "TOO_MANY_REQUESTS";
   return (
-    <div className="pf-panel-stack" style={{ gap: 8 }}>
+    <div className="pf-mail-access">
       <MailState
         state={mail.state}
         reason={mail.reason}

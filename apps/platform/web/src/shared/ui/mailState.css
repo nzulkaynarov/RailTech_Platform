@@ -3,14 +3,21 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 0.25rem 0.5rem;
   margin: 0;
-  font-size: 12px;
-  line-height: 20px;
+  font-size: var(--rt-font-size-xs);
+  line-height: var(--rt-line-height-base);
   color: var(--rt-color-text-secondary);
   overflow-wrap: anywhere;
 }
 
 .pf-mail-state--failed {
   color: var(--rt-color-error-text);
+}
+
+/* Письмо и отказ повтора под ним — столбцом */
+.pf-mail-access {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
