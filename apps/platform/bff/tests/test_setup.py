@@ -12,10 +12,11 @@ import httpx
 import pytest
 
 from app.cookies import CSRF_COOKIE
-from tests.backends import PASSWORD, Backends, personal_of_refs, refs
+from tests.backends import PASSWORD, Backends, personal_of_refs
 from tests.conftest import ContractChecker, Web
 from tests.consts import CRM_URL, EDS_URL, ERP_URL
 from tests.integrations_support import CrmIntegrationsFake, erp_status, service, services_out
+from tests.roles import refs
 from tests.test_admin_users import CrmUsers, crm_user
 
 ADMIN_ID = 7
