@@ -36,8 +36,11 @@ router = APIRouter(tags=["erp-catalog"])
 # Читает снабжение и держатель зоны «Право» (ему нужен договор для решения); действия — снабжение
 Reader = Annotated[Authed, Depends(require_any(("erp.stock", "read"), ("eds.visa.legal", "read")))]
 Writer = Annotated[Authed, Depends(require("erp.stock", "full"))]
-# Решение по договору — держатель зоны «Право» (как утверждение шаблонов); само право проверяет ERP
-Decider = Annotated[Authed, Depends(require_any(("eds.visa.legal", "full"), ("admin", "full")))]
+# Решение по договору — кому ERP это разрешает: «Право» (`contract.approve_template`) или подпись
+# (`contract.sign`, раздел «Проекты»); само право и разделение обязанностей проверяет ERP
+Decider = Annotated[
+    Authed, Depends(require_any(("eds.visa.legal", "full"), ("eds.projects", "full")))
+]
 ApplicationId = Annotated[str, Path(pattern=r"^[0-9]+$")]
 
 
@@ -297,7 +300,7 @@ async def record_from_archive(
 async def decide_contract(
     id: ApplicationId, body: PartnerContractDecisionRequest, authed: Decider
 ) -> PartnerApplicationItem:
-    """Решение держателя зоны «Право»; право проверяет ERP (`contract.approve_template`)."""
+    """Решение по договору кандидата; право проверяет ERP."""
     raw = await _erp(authed).data("POST", _path(id, "contract-decision/"), json=body.sent())
     return to_partner_application(raw)
 

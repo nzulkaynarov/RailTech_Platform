@@ -2,7 +2,7 @@
 
 Руками не правится: `bff/app/capabilities_generated.py` — данные для `app/capabilities.py` (JSON внутри строки: `ruff
 format` строку не трогает). Вместе с каталогом в файл попадают таблицы «раздел → уровень → коды бэкендов» из
-`platform-rbac.yaml` (с накоплением: `full` включает `read`), поля с ограничением и полный список кодов ERP — по ним BFF
+`platform-rbac.yaml` (с накоплением: `full` включает `read`), поля с ограничением и коды владельца платформы (`owner_erp`) — по ним BFF
 считает, какие действия включены у сотрудника, ровно так, как права считает CRM.
 
 Использование (из apps/platform/bff): `uv run python ../scripts/gen_capabilities.py [--check]`; через make —
@@ -125,6 +125,9 @@ def build() -> dict[str, Any]:
                 missing = set(action.get("fields", [])) - fields
                 if missing:
                     raise SystemExit(f"{cap['key']}.{action['key']}: нет полей {sorted(missing)}")
+    unknown = set(spec["owner_erp"]) - set(erp_api["components"]["schemas"]["ErpPermission"]["enum"])
+    if unknown:
+        raise SystemExit(f"owner_erp: нет кодов ERP {sorted(unknown)}")
     write = _write(spec, resources, fields)
     # Порядок уровней фиксирован: смотреть → работать → решать.
     capabilities = [
@@ -146,12 +149,8 @@ def build() -> dict[str, Any]:
         "field_erp": {
             name: list(f["backend"].get("erp", [])) for name, f in rbac["restricted_fields"].items()
         },
-        # «Все права» — без права-ограничителя (оно сужает, а не даёт): `catalog.own_only`
-        "erp_all": [
-            code
-            for code in erp_api["components"]["schemas"]["ErpPermission"]["enum"]
-            if code != "catalog.own_only"
-        ],
+        # Коды владельца платформы без своего набора (RESP-OWNER-1)
+        "owner_erp": spec["owner_erp"],
     }
 
 

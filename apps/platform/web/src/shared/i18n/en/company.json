@@ -840,6 +840,7 @@
     }
   },
   "contractTemplates": {
+    "approveBy": "Approval needs the capability “Contract templates: decide”.",
     "title": "Contract templates",
     "hint": "A template is approved once — in a project only approved templates are chosen.",
     "add": "New template",

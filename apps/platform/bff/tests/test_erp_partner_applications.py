@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 import httpx
+import pytest
 import respx
 
 from tests.conftest import ContractChecker, Web
@@ -717,3 +718,18 @@ async def test_remarks_with_file_go_to_erp_as_multipart(
     plain = await call(web, "POST", f"{BASE}/15/remarks-file", REMARKS_BODY)
     assert plain.status_code == 422
     assert plain.json()["details"]["reason"] == "multipart_required"
+
+
+@pytest.mark.parametrize(
+    ("role", "allowed"), [("LAWYER", True), ("DIRECTOR", True), ("ADMIN", False), ("SUPPLY", False)]
+)
+async def test_contract_decision_opens_by_the_capability_erp_checks(
+    web: Web, be: Any, role: str, allowed: bool
+) -> None:
+    """RESP-OWNER-1: «Право» или подпись («Проекты»), а не раздел администратора."""
+    await web.login([role])
+    route = mock(be).post(f"{API}/catalog/partner-applications/15/contract-decision/")
+    route.mock(return_value=httpx.Response(200, json=APPLICATION_RAW))
+    response = await call(web, "POST", f"{BASE}/15/contract-decision", {"decision": "approve"})
+    assert (response.status_code != 403) is allowed, response.text
+    assert route.called is allowed

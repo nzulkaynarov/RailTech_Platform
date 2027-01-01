@@ -17804,6 +17804,8 @@ export interface components {
       updated_at: string;
     };
     ContractTemplateList: {
+      /** @description Читающий может «Утвердить» и «Вернуть в черновик» (возможность «Шаблоны договоров: решать») */
+      can_approve: boolean;
       items: components["schemas"]["ContractTemplate"][];
     };
     ContractTemplateIn: {

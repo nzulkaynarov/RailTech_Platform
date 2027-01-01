@@ -6,6 +6,7 @@
   "additionalProperties": false,
   "required": [
     "version",
+    "owner_erp",
     "free_for_all",
     "groups",
     "capabilities",
@@ -167,6 +168,15 @@
     }
   },
   "properties": {
+    "owner_erp": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z_]+\\.[a-z_]+$"
+      }
+    },
     "version": {
       "const": 2
     },

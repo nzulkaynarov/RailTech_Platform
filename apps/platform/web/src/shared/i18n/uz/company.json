@@ -840,6 +840,7 @@
     }
   },
   "contractTemplates": {
+    "approveBy": "Tasdiqlaş uçun «Şartnoma şablonlari: qaror qiliş» imkoniyati kerak.",
     "title": "Şartnoma şablonlari",
     "hint": "Şablon bir marta tasdiqlanadi — loyihada faqat tasdiqlanganlari tanlanadi.",
     "add": "Yangi şablon",
