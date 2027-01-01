@@ -5,13 +5,14 @@
 итог — в `client_notices`.
 """
 
+import asyncio
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.errors import ConflictError, Reason, UpstreamUnavailableError
@@ -72,11 +73,16 @@ async def set_cabinet(sessions: async_sessionmaker[AsyncSession]) -> None:
     )
 
 
-async def add_email(sessions: async_sessionmaker[AsyncSession], client_id: int, email: str) -> None:
-    async with sessions() as session, session.begin():
-        session.add(
-            ClientContact(client_id=client_id, full_name="Порядок", email=email, is_primary=True)
+async def add_email(harness: Harness, client_id: int, email: str) -> None:
+    """The client's contact with this address, in CRM and, as after a hand-over, in ERP."""
+    async with harness.sessions() as session, session.begin():
+        contact = ClientContact(
+            client_id=client_id, full_name="Порядок", email=email, is_primary=True
         )
+        session.add(contact)
+        await session.flush()
+        contact_id = contact.id
+    harness.erp_contacts.links = [_link(contact_id, email)]
 
 
 async def notice_rows(sessions: async_sessionmaker[AsyncSession]) -> list[ClientNotice]:
@@ -136,7 +142,7 @@ async def test_client_without_telegram_gets_a_letter_once(
 ) -> None:
     await set_cabinet(sessions)
     client_id, _ = await harness.seed_client(tg_user_id=None)
-    await add_email(sessions, client_id, "ivan@client.uz")
+    await add_email(harness, client_id, "ivan@client.uz")
     event_id = await harness.store("request.created", client_id)
 
     assert await harness.process(event_id) == "processed"
@@ -210,7 +216,7 @@ async def test_mail_not_configured_is_recorded_and_not_retried_forever(
     harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     client_id, _ = await harness.seed_client(tg_user_id=None)
-    await add_email(sessions, client_id, "ivan@client.uz")
+    await add_email(harness, client_id, "ivan@client.uz")
     mail.error = ConflictError("no smtp", reason=Reason.SMTP_NOT_CONFIGURED)
     event_id = await harness.store("request.created", client_id)
 
@@ -227,7 +233,7 @@ async def test_unexpected_mail_failure_is_retried_by_the_sweeper(
     harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     client_id, _ = await harness.seed_client(tg_user_id=None)
-    await add_email(sessions, client_id, "ivan@client.uz")
+    await add_email(harness, client_id, "ivan@client.uz")
     mail.error = RuntimeError("queue is down")
     event_id = await harness.store("request.created", client_id)
 
@@ -265,7 +271,7 @@ async def test_letter_goes_even_when_the_bot_is_down_and_the_telegram_part_waits
 ) -> None:
     """Письмо не ждёт бота, а сообщение сотруднику в Telegram не теряется: уйдёт сборщиком."""
     client_id, _ = await harness.seed_client(tg_user_id=None)
-    await add_email(sessions, client_id, "ivan@client.uz")
+    await add_email(harness, client_id, "ivan@client.uz")
     staff, _ = await make_user(sessions, "wait@railtech.uz", ["manager"])
     async with sessions() as session, session.begin():
         await session.execute(update(User).where(User.id == staff.id).values(tg_user_id=9001))
@@ -331,7 +337,7 @@ async def test_invite_switch_off_sends_acceptance_letter_without_the_cabinet_lin
 ) -> None:
     await set_cabinet(sessions)
     client_id, lead_id = await harness.seed_client(tg_user_id=None)
-    await add_email(sessions, client_id, "ivan@client.uz")
+    await add_email(harness, client_id, "ivan@client.uz")
     await _local_deal(harness, client_id, lead_id, invite=False)
     event_id = await harness.store("request.created", client_id)
 
@@ -351,7 +357,7 @@ async def test_invite_switch_on_keeps_the_cabinet_link_in_the_letter(
     """Парный случай: приглашение включено — ссылка на кабинет на месте."""
     await set_cabinet(sessions)
     client_id, lead_id = await harness.seed_client(tg_user_id=None)
-    await add_email(sessions, client_id, "ivan@client.uz")
+    await add_email(harness, client_id, "ivan@client.uz")
     await _local_deal(harness, client_id, lead_id, invite=True)
     event_id = await harness.store("request.created", client_id)
 
@@ -560,4 +566,171 @@ async def test_waiting_letter_of_a_test_company_rings_only_those_who_see_test_re
     await _age(sessions, event_id, timedelta(minutes=20))
     await harness.notices.sweep()
 
+    assert await _bells(sessions) == []
+
+
+# --- the lead's e-mail and the CRM copy are never a way around ERP ---------------------------
+
+
+async def _lead_email(sessions: async_sessionmaker[AsyncSession], lead_id: int, email: str) -> None:
+    async with sessions() as session, session.begin():
+        await session.execute(update(Lead).where(Lead.id == lead_id).values(email=email))
+
+
+async def _platform_owner(sessions: async_sessionmaker[AsyncSession]) -> int:
+    account, _ = await make_user(sessions, "boss@example.com", ["manager"])
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(User).where(User.id == account.id).values(is_platform_owner=True)
+        )
+    return account.id
+
+
+@pytest.mark.parametrize(
+    ("copy", "lead", "erp", "archived", "deleted"),
+    [
+        ("gone@client.uz", "gone@client.uz", "gone@client.uz", True, True),
+        ("old@client.uz", "new@client.uz", "new@client.uz", True, False),
+        (None, "old@client.uz", None, False, False),
+    ],
+    ids=["deleted-in-crm", "archived-copy-lags", "erased-in-erp-and-copy"],
+)
+async def test_lead_address_is_no_way_around_erp(
+    harness: Harness,
+    mail: FakeMail,
+    sessions: async_sessionmaker[AsyncSession],
+    copy: str | None,
+    lead: str,
+    erp: str | None,
+    archived: bool,
+    deleted: bool,
+) -> None:
+    client_id, lead_id = await harness.seed_client(tg_user_id=None)
+    [contact] = await _linked(sessions, client_id, "x@client.uz")
+    async with sessions() as session, session.begin():
+        if deleted:
+            await session.execute(delete(ClientContact).where(ClientContact.id == contact))
+        else:
+            await session.execute(update(ClientContact).values(email=copy))
+    await _lead_email(sessions, lead_id, lead)
+    harness.erp_contacts.links = [_link(contact, erp, archived=archived)]
+
+    await _deliver_letter(harness, client_id)
+
+    assert mail.sent == []
+
+
+async def test_lead_address_serves_a_company_erp_keeps_no_contacts_of(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    client_id, lead_id = await harness.seed_client(tg_user_id=None)
+    await _lead_email(sessions, lead_id, "lead@client.uz")
+
+    await _deliver_letter(harness, client_id)
+
+    assert [to for _, to, _ in mail.sent] == ["lead@client.uz"]
+
+
+@pytest.mark.parametrize(
+    ("links", "why"),
+    [(None, "нет компании"), ([], "нет в ERP")],
+    ids=["no-such-company", "no-link-for-the-contact"],
+)
+async def test_the_copy_is_never_a_source_and_the_refusal_is_said_once(
+    harness: Harness,
+    mail: FakeMail,
+    sessions: async_sessionmaker[AsyncSession],
+    links: list[ErpContactLink] | None,
+    why: str,
+) -> None:
+    client_id, _ = await harness.seed_client(tg_user_id=None)
+    owner = await _owner(sessions, client_id)
+    await _linked(sessions, client_id, "old@client.uz")
+    harness.erp_contacts.links = links
+
+    event_id = await _deliver_letter(harness, client_id)
+    await harness.notices.deliver(event_id)
+
+    assert mail.sent == []
+    [row] = await notice_rows(sessions)
+    assert (row.status, row.error) == ("skipped", "CONTACT_CHANNEL_REQUIRED")
+    [bell] = await _bells(sessions)
+    assert (bell.user_id, bell.object_kind, bell.object_id) == (owner, "client", str(client_id))
+    assert why in (bell.subtitle or "")
+    assert "@" not in f"{bell.title} {bell.subtitle}"
+
+
+@pytest.mark.parametrize("disabled", [True, False], ids=["disabled-responsible", "no-responsible"])
+async def test_one_active_person_is_told_when_there_is_no_active_responsible(
+    harness: Harness,
+    mail: FakeMail,
+    sessions: async_sessionmaker[AsyncSession],
+    disabled: bool,
+) -> None:
+    client_id, _ = await harness.seed_client(tg_user_id=None)
+    if disabled:
+        owner = await _owner(sessions, client_id)
+        async with sessions() as session, session.begin():
+            await session.execute(update(User).where(User.id == owner).values(is_active=False))
+    fallback = await _platform_owner(sessions)
+    await make_user(sessions, "other@example.com", ["manager"])
+    await _linked(sessions, client_id, "old@client.uz")
+    harness.erp_contacts.error = UpstreamUnavailableError("erp is down")
+    event_id = await _deliver_letter(harness, client_id)
+
+    await _age(sessions, event_id, timedelta(minutes=20))
+    await harness.notices.sweep()
+
+    assert [bell.user_id for bell in await _bells(sessions)] == [fallback]
+
+
+async def test_telegram_linked_while_waiting_closes_the_letter(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    client_id, lead_id = await harness.seed_client(tg_user_id=None)
+    await _linked(sessions, client_id, "old@client.uz")
+    harness.erp_contacts.error = UpstreamUnavailableError("erp is down")
+    event_id = await _deliver_letter(harness, client_id)
+    async with sessions() as session, session.begin():
+        session.add(
+            TelegramIdentity(
+                tg_user_id=778, client_id=client_id, lead_id=lead_id, tg_first_name="A"
+            )
+        )
+
+    await harness.notices.deliver(event_id)
+
+    assert len(harness.bot.sent) == 1
+    rows = {(row.channel, row.status, row.error) for row in await notice_rows(sessions)}
+    assert rows == {("email", "skipped", None), ("telegram", "sent", None)}
+
+
+async def test_giving_up_does_not_cross_a_letter_being_sent(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """A day has passed while a worker holds the lease and sends: sent, not «not sent» too."""
+    client_id, _ = await harness.seed_client(tg_user_id=None)
+    await _owner(sessions, client_id)
+    [contact] = await _linked(sessions, client_id, "old@client.uz")
+    harness.erp_contacts.error = UpstreamUnavailableError("erp is down")
+    event_id = await _deliver_letter(harness, client_id)
+    await _age(sessions, event_id, timedelta(hours=24, minutes=1))
+    harness.erp_contacts.error = None
+    harness.erp_contacts.links = [_link(contact, "new@client.uz")]
+    asked, answer = asyncio.Event(), asyncio.Event()
+    read = harness.erp_contacts.company_contacts
+
+    async def slow(company_id: int) -> list[ErpContactLink] | None:
+        asked.set()
+        await answer.wait()
+        return await read(company_id)
+
+    harness.erp_contacts.company_contacts = slow  # type: ignore[method-assign]
+    sending = asyncio.create_task(harness.notices.deliver(event_id))
+    await asked.wait()
+    await harness.notices.sweep()
+    answer.set()
+    await sending
+
+    assert [to for _, to, _ in mail.sent] == ["new@client.uz"]
     assert await _bells(sessions) == []

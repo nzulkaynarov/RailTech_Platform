@@ -47,8 +47,6 @@ from app.services.request_contacts import (
 
 logger = structlog.get_logger(__name__)
 
-#: A client card does not wait for ERP longer than this: it shows the CRM copy instead
-
 #: A save: wait for its turn, then for ERP. Together less than the 5 s the BFF waits for CRM.
 EDIT_WAIT_S = 1.0
 ERP_WRITE_TIMEOUT_S = 3.0

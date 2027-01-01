@@ -4,15 +4,20 @@
 в ERP переписывает непустое значение, только если её сделал человек (`contact_person`), а архив
 связи копию не трогает. Всё, что уходит клиенту, берёт значение здесь, а не из копии:
 
-* у контакта есть связь ERP — действует она; пустое в ERP — пусто, архивный контакт не получает;
-* связи нет (клиент не передан, контакт ERP неизвестен) — действует копия CRM: другого значения
-  нет;
+* клиент не передан — у CRM единственная запись: копия контакта, затем почта лида;
+* клиент передан — адрес письма берётся только из связей ERP по контактам карточки: пустое в ERP —
+  пусто, архивный контакт не получает, контакт без связи и компания, которой в ERP нет, — никому.
+  Копия для отправки не источник никогда;
+* почта лида у переданного клиента — только когда ERP не знает у компании ни одного контакта и в
+  карточке их нет: иначе это обход стёртого, заменённого или архивного адреса;
 * ERP не ответила за `ERP_READ_TIMEOUT_S` — `ErpSilentError`. Что делать, решает вызывающий: письмо
   не уходит на адрес, который нечем проверить (карточка клиента в той же ситуации показывает копию —
   показ человек может перепроверить, отправленное письмо не вернуть).
 """
 
 import asyncio
+from dataclasses import dataclass
+from enum import StrEnum
 from typing import Final
 
 import structlog
@@ -35,30 +40,53 @@ class ErpSilentError(Exception):
     """ERP не ответила: какое значение действует, сейчас неизвестно."""
 
 
-async def links_of(erp: ErpContactsReader, erp_company_id: int) -> dict[int, ErpContactLink]:
-    """Связи компании по номеру контакта CRM. Соединение с базой на это время не держать."""
+async def _company_links(
+    erp: ErpContactsReader, erp_company_id: int
+) -> list[ErpContactLink] | None:
+    """Связи компании, `None` — такой компании в ERP нет. Соединение с базой на это время не
+    держать."""
     try:
         async with asyncio.timeout(ERP_READ_TIMEOUT_S):
-            links = await erp.company_contacts(erp_company_id)
+            return await erp.company_contacts(erp_company_id)
     except (DomainError, TimeoutError) as exc:
         logger.warning(
             "erp_contacts_unanswered", erp_company_id=erp_company_id, error=type(exc).__name__
         )
         raise ErpSilentError from exc
+
+
+def _by_contact(links: list[ErpContactLink] | None) -> dict[int, ErpContactLink]:
     return {link.crm_contact_id: link for link in links or [] if link.crm_contact_id}
 
 
-def _key(email: str | None) -> str:
-    return (email or "").strip().lower()
+async def links_of(erp: ErpContactsReader, erp_company_id: int) -> dict[int, ErpContactLink]:
+    """Связи компании по номеру контакта CRM."""
+    return _by_contact(await _company_links(erp, erp_company_id))
+
+
+class Refusal(StrEnum):
+    """Почему переданному клиенту некуда писать, хотя ERP ответила."""
+
+    NO_COMPANY = "no_company"
+    NO_CONTACT = "no_contact"
+    NO_ADDRESS = "no_address"
+
+
+@dataclass(frozen=True, slots=True)
+class Recipient:
+    email: str | None = None
+    #: `None` при пустом `email` — писать было некому с самого начала, говорить не о чем
+    refusal: Refusal | None = None
+
+
+def _filled(value: str | None) -> str | None:
+    return (value or "").strip() or None
 
 
 async def client_email(
     sessions: async_sessionmaker[AsyncSession], erp: ErpContactsReader, client_id: int
-) -> str | None:
-    """Куда писать клиенту: основной контакт, любой контакт с адресом, почта лида клиента.
-
-    Почта лида не берётся, если это прежний адрес копии у контакта, которого ведёт ERP: там он
-    заменён, стёрт или контакт убран."""
+) -> Recipient:
+    """Куда писать клиенту: основной контакт, любой контакт с адресом, почта лида клиента."""
     async with sessions() as session:
         company_id = await session.scalar(
             select(Client.erp_company_id).where(Client.id == client_id)
@@ -70,24 +98,34 @@ async def client_email(
                 .order_by(ClientContact.is_primary.desc(), ClientContact.id)
             )
         ).all()
-        lead = await session.scalar(
-            select(Lead.email)
-            .where(Lead.client_id == client_id, Lead.email.is_not(None), Lead.erased_at.is_(None))
-            .order_by(Lead.id.desc())
-            .limit(1)
+        lead = _filled(
+            await session.scalar(
+                select(Lead.email)
+                .where(
+                    Lead.client_id == client_id, Lead.email.is_not(None), Lead.erased_at.is_(None)
+                )
+                .order_by(Lead.id.desc())
+                .limit(1)
+            )
         )
-    links = await links_of(erp, company_id) if company_id and rows else {}
-    replaced: set[str] = set()
-    for contact_id, copy in rows:
-        value = copy
-        if (link := links.get(contact_id)) is not None:
-            value = None if link.archived else contact_person.master_values(link)["email"]
-            replaced.add(_key(copy))
-        if value and value.strip():
-            return value.strip()
-    if lead and lead.strip() and _key(lead) not in replaced:
-        return lead.strip()
-    return None
+    if company_id is None:
+        copies = (_filled(copy) for _, copy in rows)
+        return Recipient(next((email for email in copies if email), lead))
+    links = await _company_links(erp, company_id)
+    if links is None:
+        return Recipient(refusal=Refusal.NO_COMPANY)
+    known = _by_contact(links)
+    for contact_id, _ in rows:
+        link = known.get(contact_id)
+        if link is None or link.archived:
+            continue
+        if email := _filled(contact_person.master_values(link)["email"]):
+            return Recipient(email)
+    if rows and not any(contact_id in known for contact_id, _ in rows):
+        return Recipient(refusal=Refusal.NO_CONTACT)
+    if not rows and not links:
+        return Recipient(lead)
+    return Recipient(refusal=Refusal.NO_ADDRESS)
 
 
 async def contact_name(

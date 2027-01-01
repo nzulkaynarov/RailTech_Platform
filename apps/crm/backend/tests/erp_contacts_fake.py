@@ -11,7 +11,7 @@ class FakeErpContacts:
         self.error = error
         self.edits: list[dict[str, Any]] = []
         #: Связи, которые отдаёт чтение; `error` отказывает и ему
-        self.links: list[ErpContactLink] = []
+        self.links: list[ErpContactLink] | None = []
         #: Что происходит, пока ERP отвечает на первую правку: чужие записи в CRM
         self.during_first_edit: Callable[[], Awaitable[None]] | None = None
 
