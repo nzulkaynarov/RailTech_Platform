@@ -1,6 +1,6 @@
 """«Документы · Шаблоны · Договоры» (ДОК-10): BFF переводит ответ ERP; решает ERP."""
 
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import pytest
@@ -303,7 +303,11 @@ ONLY_APPROVES = {"access": {"eds.visa.legal": "full"}, "restricted_fields": [], 
     ],
 )
 async def test_the_right_to_approve_alone_does_not_prepare(
-    web: Web, be: Backends, method: str, path: str, body: dict[str, Any] | None
+    web: Web,
+    be: Backends,
+    method: Literal["POST", "PATCH", "DELETE"],
+    path: str,
+    body: dict[str, Any] | None,
 ) -> None:
     be.profile["personal_access"] = ONLY_APPROVES
     erp = be.router.route(url__startswith=f"{ERP}/").mock(return_value=httpx.Response(200))
