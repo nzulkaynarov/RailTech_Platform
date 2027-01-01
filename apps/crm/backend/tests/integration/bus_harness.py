@@ -29,6 +29,7 @@ from app.services.erp_acceptance_code import AcceptanceCodeDelivery
 from app.services.erp_events import ErpEventsService
 from app.services.settings import SettingsService
 from tests.bus_events import WEBHOOK_SECRET, envelope_for, signed_request
+from tests.erp_contacts_fake import FakeErpContacts
 
 ERP_COMPANY = 202
 ERP_DEAL = 9001
@@ -137,7 +138,10 @@ class Harness:
         self.enqueue_error: Exception | None = None
         self.config = Settings(_env_file=None, app_env="test", telegram_dry_run=telegram_dry_run)
         settings_service = SettingsService(sessions)
-        self.notices = ErpEventNotices(sessions, cast(Any, self._bot), self.config)
+        self.erp_contacts = FakeErpContacts()
+        self.notices = ErpEventNotices(
+            sessions, cast(Any, self._bot), self.config, contacts=self.erp_contacts
+        )
         self.service = ErpEventsService(
             settings_service,
             self.notices,
