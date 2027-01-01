@@ -5,8 +5,10 @@
 import type { SetupCompanyBlocker } from "./setupCompanyBlocker";
 import type { SetupCompanyStatus } from "./setupCompanyStatus";
 import type { SetupStep } from "./setupStep";
+import type { SetupWizard } from "./setupWizard";
 
 export interface SetupChecklist {
+  wizard: SetupWizard;
   /** Всегда пять шагов в порядке `SetupStepKey` */
   steps: SetupStep[];
   /** @minimum 0 */

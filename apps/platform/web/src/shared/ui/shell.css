@@ -361,8 +361,41 @@
 }
 
 /* A side window laid over the page must not cover the right edge of the setup banner and its buttons. */
-.pf-setup-banner {
+.pf-setup-banner,
+.pf-shell-notices > * {
   margin-inline-end: var(--pf-overlay-inset, 0px);
+}
+
+/* Полосы страницы над баннером настройки (SETUP-BANNER-1): их расставляет сама оболочка, как свои блоки */
+.pf-shell-notices {
+  display: contents;
+}
+
+/* Строки экрана над баннером ещё неизвестны: место занято, но не видно */
+.pf-setup-banner--held {
+  visibility: hidden;
+}
+
+/* Телефон: баннер настройки — одна строка с теми же двумя действиями («Скрыть» — крестиком), заголовок страницы на
+   первом экране; счёт не обрезается и не переносится */
+.pf-setup-banner.pf-setup-banner--compact {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.pf-setup-banner--compact .pf-setup-banner-text {
+  flex: 1;
+}
+
+.pf-setup-banner--compact .pf-setup-banner-title {
+  font-size: var(--rt-font-size-sm);
+  white-space: nowrap;
+}
+
+.pf-setup-banner--compact .pf-setup-banner-actions {
+  flex: none;
+  flex-wrap: nowrap;
 }
 
 /* A phone toast is the full width with equal margins, and its title keeps room for the cross (UI-SMALLS-2). */
@@ -380,5 +413,13 @@
   .ant-notification.ant-notification-bottomRight
     .ant-notification-notice-message.ant-notification-notice-message {
     padding-inline-end: 2.5em;
+  }
+}
+
+/* «Состояние» на телефоне: кнопка, перенесённая под заголовок «Готовность», не прижимается к краю карточки */
+@media (max-width: 47.9375em) {
+  .pf-set-state-bar > .ant-btn {
+    margin-inline-start: 1.25rem;
+    margin-block-end: 0.5rem;
   }
 }

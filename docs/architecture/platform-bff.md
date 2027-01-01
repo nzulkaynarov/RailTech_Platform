@@ -140,6 +140,9 @@ SPA  POST /api/v1/setup/admin {code, name, email, password}
   503 `BACKEND_UNAVAILABLE` с `source = erp`, а экран предлагает «Проверить снова»); чек-лист из пяти шагов
   (`GET /setup/checklist`) — бот и модели из CRM `/setup/checklist`, ERP — `/integrations/erp`, почта — `/integrations/smtp`,
   первый сотрудник — `/users` (есть активный сотрудник кроме администратора). Чего бэкенд не сказал, то `unknown`.
+  Тот же ответ несёт `wizard` (SETUP-BANNER-1, `api/setup_wizard.py`): все шаги мастера, `can` по тому же гварду, что у
+  маршрута самого шага, `who_can` для чужих, `done`/`total` и `complete` (каждый источник отдал настоящее состояние; 403, 429, 5xx и тайм-аут — нет) — клиент своих правил
+  прав и своего счёта не держит.
 - Сотрудник без почты: `POST /admin/users` (CRM `POST /users`) и `POST /admin/users/{id}/temporary-password` (CRM
   `POST /users/{id}/reset-password`) отдают **временный пароль один раз** в теле ответа с `Cache-Control: no-store`.
   CRM хранит только хеш, поэтому повторно получить пароль нельзя — выдают новый, а прежний и сессии сотрудника гаснут.

@@ -122,6 +122,28 @@ async def _part[T: BaseModel](fetch: Callable[[], Awaitable[T]]) -> Part[T]:
     operation_id="getIntegrationsOverview",
 )
 async def get_overview(authed: Reader) -> IntegrationsOverview:
+    parts = await _overview_parts(authed, _OVERVIEW_PARTS)
+    states = {p.state for p in parts.all()}
+    if "ok" not in states and "unavailable" in states:
+        raise backend_unavailable("crm", "overview")
+    return build_overview(parts)
+
+
+_OVERVIEW_PARTS = ("services", "system", "erp", "telegram", "models", "backups", "spend")
+# Из чего складываются карточки шагов первого запуска: ERP, Telegram, почта, модели
+_STEP_PARTS = ("services", "system", "erp", "telegram", "models")
+
+
+async def step_overview(authed: Authed) -> tuple[IntegrationsOverview, bool]:
+    """Карточки служб для шагов первого запуска (те же слова, что в «Сервисах») и пришли ли все
+    их части. Любая спрошенная часть не «ok» (в том числе отказ в праве) — счёту «готово N из M»
+    верить нельзя."""
+    parts = await _overview_parts(authed, _STEP_PARTS)
+    return build_overview(parts), all(getattr(parts, name).state == "ok" for name in _STEP_PARTS)
+
+
+async def _overview_parts(authed: Authed, wanted: tuple[str, ...]) -> Parts:
+    """Части обзора, спрошенные у CRM; не спрошенные — «нет данных» (`forbidden`)."""
     api = _crm(authed)
 
     async def services() -> ExternalServiceList:
@@ -158,23 +180,19 @@ async def get_overview(authed: Reader) -> IntegrationsOverview:
             await api.get_model(crm.SpendReport, "GET", f"{API}/spend", params={"days": 7}),
         )
 
-    first, second = await asyncio.gather(
-        asyncio.gather(_part(services), _part(system), _part(erp), _part(telegram)),
-        asyncio.gather(_part(models), _part(backups), _part(spend)),
+    fetchers: dict[str, Callable[[], Awaitable[BaseModel]]] = {
+        "services": services,
+        "system": system,
+        "erp": erp,
+        "telegram": telegram,
+        "models": models,
+        "backups": backups,
+        "spend": spend,
+    }
+    found = dict(
+        zip(wanted, await asyncio.gather(*[_part(fetchers[k]) for k in wanted]), strict=True)
     )
-    parts = Parts(
-        services=first[0],
-        system=first[1],
-        erp=first[2],
-        telegram=first[3],
-        models=second[0],
-        backups=second[1],
-        spend=second[2],
-    )
-    states = {p.state for p in parts.all()}
-    if "ok" not in states and "unavailable" in states:
-        raise backend_unavailable("crm", "overview")
-    return build_overview(parts)
+    return Parts(**{name: found.get(name, Part("forbidden")) for name in _OVERVIEW_PARTS})  # type: ignore[arg-type]
 
 
 def _group_card(group: crm.ServiceGroupOut, cards: dict[str, CardKey | None]) -> CardKey | None:

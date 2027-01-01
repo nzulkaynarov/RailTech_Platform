@@ -6,7 +6,7 @@ import {
   bankDetailsMissing,
   needsSetup,
   nextStep,
-  progress,
+  nextDoable,
   staysOnCompany,
   stepAfter,
   visibleSteps,
@@ -19,6 +19,7 @@ function checklist(
     can_setup: false,
     bank_details_ready: true,
   },
+  closed: readonly string[] = [],
 ): SetupChecklist {
   const keys = ["erp", "bot", "mail", "models", "first_employee"] as const;
   const steps = keys.map((key, index) => ({ key, state: states[index] ?? "done" }));
@@ -28,6 +29,17 @@ function checklist(
     total: 5,
     company,
     company_blocker: null,
+    wizard: {
+      steps: steps.map((step) => ({
+        ...step,
+        ready: step.state === "done",
+        can: !closed.includes(step.key),
+        who_can: closed.includes(step.key) ? [{ name: "Анна Демова" }] : null,
+      })),
+      done: steps.filter((s) => s.state === "done").length,
+      total: steps.length,
+      complete: true,
+    },
   };
 }
 
@@ -104,24 +116,20 @@ describe("шаги чек-листа", () => {
   });
 });
 
-describe("шаг «Права подписи» (ПОДПИСЬ-1)", () => {
-  const signing = (extra: Parameters<typeof visibleSteps>[1]) =>
-    visibleSteps(checklist([]), extra).find((s) => s.key === "signing");
+describe("чужой шаг — не «Дальше» (SETUP-BANNER-1)", () => {
+  const states: SetupStepState[] = ["done", "todo", "todo", "done", "done"];
 
-  it("нет права выдавать полномочия или ответ не пришёл — строки нет", () => {
-    expect(signing({ cabinetUrl: "https://c.example" })).toBeUndefined();
+  it("следующим называется первый шаг, который сотрудник может сделать", () => {
+    expect(nextDoable(checklist(states, null, ["bot"]))).toBe("mail");
+    expect(nextDoable(checklist(states, null, ["bot", "mail"]))).toBeUndefined();
   });
 
-  it("реестр проверен: есть действующее — «Готово», нет — «Сделать»", () => {
-    expect(signing({ signing: true })?.verdict).toBe("done");
-    expect(signing({ signing: false })?.verdict).toBe("todo");
+  it("«Дальше» в окне шага тоже пропускает чужие", () => {
+    expect(stepAfter(checklist(states, null, ["mail"]), "bot")).toBeUndefined();
   });
 
-  it("проверить не удалось — строка остаётся словом «Не удалось проверить», не готовая и не «Дальше»", () => {
-    const steps = visibleSteps(checklist([]), { signing: "unknown" });
-    const row = steps.find((s) => s.key === "signing");
-    expect(row?.verdict).toBe("unknown");
-    expect(progress(steps).next?.key).not.toBe("signing");
-    expect(progress(steps).done).toBeLessThan(progress(steps).total);
+  it("шаг несёт право и тех, кто может, в список мастера", () => {
+    const [, bot] = visibleSteps(checklist(states, null, ["bot"]));
+    expect(bot).toMatchObject({ key: "bot", can: false, whoCan: [{ name: "Анна Демова" }] });
   });
 });

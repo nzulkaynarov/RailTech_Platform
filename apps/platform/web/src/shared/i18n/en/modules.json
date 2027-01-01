@@ -615,6 +615,10 @@
       },
       "listLabel": "Setup steps",
       "banner": {
+        "titlePlain": "Platform setup is not finished",
+        "titleShort": "Setup: {{done}} of {{total}}",
+        "titlePlainShort": "Setup",
+        "openShort": "Continue",
         "label": "Platform setup",
         "title": "Platform setup: {{done}} of {{total}} done",
         "company": "Your company is not in ERP yet.",
@@ -645,7 +649,7 @@
       "bankTitle": "Invoicing details",
       "bankDone": "Tax ID, legal address and bank account are set: invoices can be issued.",
       "bankTodo": "Without the tax ID, legal address and bank account an invoice cannot be issued. Enter them in “Settings · Details and letterhead”.",
-      "bankWaitCompany": "Create your company first: bank details are entered in its card.",
+      "bankWaitCompany": "Bank details are entered in your company card once the company is created.",
       "bankUnknown": "No data yet — the bank details state appears once the server answers.",
       "bankOpen": "Open “Details & letterhead”",
       "signing": {

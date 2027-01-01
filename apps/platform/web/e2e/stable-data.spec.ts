@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, screenshot, settledScreenshot, waitForMotionEnd } from "./support/app";
+import {
+  loginAndWait,
+  screenshot,
+  settledScreenshot,
+  spaGoto,
+  waitForMotionEnd,
+} from "./support/app";
 
 // UX-1c «Данные без мигания» (аудит 2026-10-30, S8–S10; platform-frontend.md §4.1, инвариант 6): смена фильтра и вкладки
 // оставляет прежние строки с признаком загрузки, высота блока и границы колонок стоят; «Задачи» администратора
@@ -11,24 +17,17 @@ import { loginAndWait, screenshot, settledScreenshot, waitForMotionEnd } from ".
 /** Ключ состояния первого запуска в моке (как в first-run.spec.ts). */
 const SETUP_KEY = "rt-pf-mock-setup";
 
-/** Ответы API задержаны на 600 мс; чек-лист настройки — ещё на `setupExtra` (поздний ответ после показа экрана, UX-2b). */
-const slowApi = (
-  setupExtra = 0,
-  othersExtra = 0,
-  overviewExtra = othersExtra,
-  stripsExtra = othersExtra,
-) => `(() => {
+/** Ответы API задержаны на 600 мс; чек-лист настройки — ещё на `setupExtra` (поздний ответ после показа экрана). */
+const slowApi = (setupExtra = 0, othersExtra = 0, stripsExtra = othersExtra) => `(() => {
   const original = window.fetch.bind(window);
   window.fetch = (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const path = new URL(url, location.href).pathname;
     if (path.startsWith("/api")) {
       const setup = path.startsWith("/api/v1/setup/checklist");
-      // остальные запросы баннера (обзор «Сервисов», адрес кабинета, права подписи) — отдельная группа
-      const banner = path === "/api/v1/integrations/overview" || path === "/api/v1/setup/cabinet" || path === "/api/v1/eds/signing/setup-hint";
       // ответы, от которых зависят полосы «Главной» над очередью (HOME-SHIFT-1)
       const strips = path === "/api/v1/me/notification-settings" || path === "/api/v1/admin/telegram/web-lead-signal";
-      const delay = 600 + (setup ? ${String(setupExtra)} : banner ? ${String(overviewExtra)} : strips ? ${String(stripsExtra)} : ${String(othersExtra)});
+      const delay = 600 + (setup ? ${String(setupExtra)} : strips ? ${String(stripsExtra)} : ${String(othersExtra)});
       return new Promise((resolve) => setTimeout(resolve, delay)).then(() => original(input, init));
     }
     return original(input, init);
@@ -204,14 +203,14 @@ test.describe("Данные без мигания", () => {
     });
   }
 
-  // HOME-SHIFT-1: ответ полосы Telegram пришёл после показа экрана — полоса встаёт под очередью, а не сдвигает её
+  // SETUP-BANNER-1: ответ полосы Telegram пришёл после показа экрана — на нём полосы нет, со следующего перехода она сверху
   for (const width of [1440, 390] as const) {
     for (const late of [false, true]) {
-      test(`Задачи на ${String(width)}: полоса Telegram ${late ? "с поздним ответом — под очередью" : "вовремя — над очередью"}, без сдвига`, async ({
+      test(`Задачи на ${String(width)}: полоса Telegram ${late ? "с поздним ответом — со следующего перехода" : "вовремя — над очередью"}, без сдвига`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height: 900 });
-        await page.addInitScript({ content: slowApi(0, 0, 0, late ? 3000 : -500) });
+        await page.addInitScript({ content: slowApi(0, 0, late ? 3000 : -500) });
         await page.goto("/login");
         await page.getByLabel("Электронная почта").fill("all@demo.example");
         await page.getByLabel("Пароль").fill("demo-pass-1");
@@ -224,13 +223,23 @@ test.describe("Данные без мигания", () => {
         await expect(page.locator(".pf-counter-skel")).toHaveCount(0);
         const top = async (of: typeof title) => Math.round((await of.boundingBox())?.y ?? 0);
         const before = await top(title);
+        if (late) {
+          await page.waitForTimeout(3000);
+          await expect(strip).toHaveCount(0);
+          expect(await top(title)).toBe(before);
+          expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
+          await spaGoto(page, "/me");
+          await spaGoto(page, "/dashboard/queue");
+        }
         await expect(strip).toBeVisible({ timeout: 20_000 });
-        await page.waitForTimeout(800);
-        // поздняя полоса — под очередью и очередь не трогает; успевшая — над ней
-        expect((await top(strip)) > (await top(title))).toBe(late);
-        expect(await top(title)).toBe(before);
-        expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
-        if (late) await strip.scrollIntoViewIfNeeded();
+        await expect(title).toBeVisible();
+        // полоса — всегда над очередью
+        await expect.poll(async () => (await top(strip)) < (await top(title))).toBe(true);
+        if (!late) {
+          await page.waitForTimeout(800);
+          expect(await top(title)).toBe(before);
+          expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
+        }
         await settledScreenshot(page, late ? "queue-strip-late" : "queue-strip-fast");
         await expectNoViolations(page, "Задачи, полоса Telegram");
       });
@@ -239,7 +248,7 @@ test.describe("Данные без мигания", () => {
 
   // Снимки для PR (`E2E_SCREENSHOT_DIR=docs/screens/nestab`): «Задачи» администратора до и после загрузки; без папки — пропуск
   for (const width of [1512, 390] as const) {
-    test(`Снимки «Задач» администратора на ${String(width)}: рабочая область держится до ответа всех запросов баннера`, async ({
+    test(`Снимки «Задач» администратора на ${String(width)}: рабочая область держится до ответа чек-листа`, async ({
       page,
     }) => {
       test.skip(!process.env["E2E_SCREENSHOT_DIR"], "только для снимков PR");
@@ -268,7 +277,7 @@ test.describe("Данные без мигания", () => {
     });
   }
 
-  test("чек-лист ответил раньше остального для баннера, но в пределах ожидания: экран не открывается без баннера и не сдвигается (НЕСТАБ-1)", async ({
+  test("чек-лист ответил в пределах ожидания: экран не открывается без баннера и не сдвигается (НЕСТАБ-1)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 900 });
@@ -282,10 +291,9 @@ test.describe("Данные без мигания", () => {
     await page.addInitScript(
       `if (!window.localStorage.getItem(${JSON.stringify(SETUP_KEY)})) window.localStorage.setItem(${JSON.stringify(SETUP_KEY)}, ${JSON.stringify(fresh)});`,
     );
-    // чек-лист — через 0,1 с, обзор «Сервисов» и остальное баннера — через 0,6 с, данные экрана — через 0,3 с: чек-лист
-    // ответил, а баннер ещё нет — без ожидания всех его запросов экран открылся бы раньше и баннер вставился бы над ним
-    // (запас до ожидания 1,2 с — 0,6 с); тест ждёт состояния «баннер виден», а не времени
-    await page.addInitScript({ content: slowApi(-500, -300, 0) });
+    // чек-лист — через 0,9 с, данные экрана — через 0,3 с: без ожидания ответа экран открылся бы раньше и баннер вставился бы
+    // над ним (запас до ожидания 1,2 с — 0,3 с); тест ждёт состояния «баннер виден», а не времени
+    await page.addInitScript({ content: slowApi(300, -300) });
     await page.goto("/login");
     await page.getByLabel("Электронная почта").fill("all@demo.example");
     await page.getByLabel("Пароль").fill("demo-pass-1");
@@ -305,7 +313,7 @@ test.describe("Данные без мигания", () => {
     expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
   });
 
-  test("чек-лист ответил после показа экрана: баннер под экраном, готовый экран не сдвигается (UX-2b)", async ({
+  test("чек-лист ответил после показа экрана: на нём баннера нет, со следующего перехода — сверху (SETUP-BANNER-1)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 900 });
@@ -328,15 +336,10 @@ test.describe("Данные без мигания", () => {
     await page.getByRole("button", { name: "Войти" }).click();
     await expect(page).toHaveURL(/\/dashboard\/queue$/);
     const banner = page.getByRole("region", { name: "Настройка Платформы" });
-    await expect(banner).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(500);
+    await expect(page.getByRole("heading", { level: 2, name: "Что ждёт вас" })).toBeVisible();
+    await page.waitForTimeout(2000);
+    await expect(banner).toHaveCount(0);
     expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
-    // баннер — последним в рабочей области, после экрана
-    expect(
-      await page.evaluate(
-        `document.querySelector("#main-content > .pf-setup-banner") === document.querySelector("#main-content").lastElementChild`,
-      ),
-    ).toBe(true);
     // со следующего перехода — на своём месте сверху
     await page
       .getByRole("navigation", { name: "Модули" })
@@ -345,13 +348,12 @@ test.describe("Данные без мигания", () => {
       .click();
     await expect(page).not.toHaveURL(/\/dashboard\/queue$/);
     await expect(banner).toBeVisible();
-    // баннер переезжает наверх при отрисовке нового экрана — ждём кадр, а не читаем DOM в момент перехода
     await expect
-      .poll(() =>
-        page.evaluate(
-          `document.querySelector("#main-content > .pf-setup-banner") === document.querySelector("#main-content").firstElementChild`,
-        ),
-      )
+      .poll(async () => {
+        const box = await banner.boundingBox();
+        const title = await page.getByRole("heading", { level: 1 }).first().boundingBox();
+        return box !== null && title !== null && box.y + box.height <= title.y;
+      })
       .toBe(true);
   });
 });

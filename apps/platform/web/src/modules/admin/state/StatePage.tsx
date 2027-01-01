@@ -182,7 +182,6 @@ export function StatePage() {
 function StateBody() {
   const { t } = useTranslation(["modules", "integrations"]);
   const { me } = useAuth();
-  const admin = canEdit(me, "admin");
   const systemEditor = canEditSystem(me);
   const withCompany = canSee(me, { resource: "company.settings" });
   const withSigning = canSee(me, { resource: "eds.signing.manage" });
@@ -192,7 +191,7 @@ function StateBody() {
   const counters = useGetMenuCounters({
     query: { enabled: canSee(me, { resource: "dashboard.queue" }) },
   });
-  const setup = useSetupProgress(admin);
+  const setup = useSetupProgress();
   const signing = useListSigningAuthorities(
     { status: "all" },
     { query: { enabled: withSigning, retry: false } },
@@ -239,7 +238,6 @@ function StateBody() {
       return state === "works" || state === "off";
     });
 
-  const done = setup.done;
   // Бланк и адрес поддержки — не шаги мастера: в счёт «N из M» не входят (счёт один с «Первым запуском»)
   const extras = [
     ...(brand.data
@@ -351,8 +349,8 @@ function StateBody() {
           <Card styles={{ body: { padding: 0 } }}>
             <div className="pf-set-state-bar">
               <h2 className="pf-set-h2 pf-set-state-head" id="pf-set-state-ready">
-                {setup.steps.length > 0
-                  ? t("modules:admin.state.readiness", { done, total: setup.steps.length })
+                {setup.count
+                  ? t("modules:admin.state.readiness", { ...setup.count })
                   : t("modules:admin.state.readinessPlain")}
               </h2>
               {setup.next ? (
@@ -367,9 +365,15 @@ function StateBody() {
             >
               {setup.steps.map((step) => (
                 <li key={step.key} data-state={step.verdict}>
-                  <Link className="pf-focusable pf-set-state-title" to={step.to}>
-                    {t(`modules:${visibleTitleKey(step.key)}`)}
-                  </Link>
+                  {step.can ? (
+                    <Link className="pf-focusable pf-set-state-title" to={step.to}>
+                      {t(`modules:${visibleTitleKey(step.key)}`)}
+                    </Link>
+                  ) : (
+                    <span className="pf-set-state-title">
+                      {t(`modules:${visibleTitleKey(step.key)}`)}
+                    </span>
+                  )}
                   {step.fact && step.state === "done" ? (
                     <StatusStrip
                       fact={step.fact}

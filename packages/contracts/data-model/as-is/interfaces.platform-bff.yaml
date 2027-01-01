@@ -1892,10 +1892,31 @@ schemas:
       "required": {"description": "Своей компании в ERP ещё нет", "required": true, "type": "boolean"}
       "can_setup": {"description": "Текущий сотрудник может её создать (суперпользователь ERP)", "required": true, "type": "boolean"}
       "bank_details_ready": {"description": "Шаг «Реквизиты для счетов» (D26G-6, СЦ-3): у своей компании есть ИНН, юридический адрес и расчётный счёт — без них ERP не выставит счёт (ERP `setup/status` `bank_details_ready`; компании нет — `true`)", "required": true, "type": "boolean"}
+  "SetupWizardStepKey":
+    used_by: {"request": [], "response": ["getSetupChecklist"]}
+    meta: {"description": "Шаг мастера «Первый запуск» в порядке выполнения; `signing` есть только у того, кто ведёт права подписи", "enum": ["admin", "erp", "company", "bank", "cabinet", "bot", "mail", "models", "first_employee", "signing"], "type": "string"}
+  "SetupWizardStep":
+    used_by: {"request": [], "response": ["getSetupChecklist"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "key": {"ref": "SetupWizardStepKey", "required": true}
+      "state": {"ref": "SetupStepState", "required": true}
+      "ready": {"description": "Шаг входит в «готово»; сохранённый, но не работающий шаг службы — `false`", "required": true, "type": "boolean"}
+      "can": {"description": "Этот сотрудник может сделать шаг сейчас; `false` — нет права или шаг ждёт другого шага", "required": true, "type": "boolean"}
+      "who_can": {"description": "Кто может сделать шаг, который сотруднику не сделать из-за права; `null` — не нужно или список не прочитался", "items": {"ref": "RefusalPerson"}, "nullable": true, "required": true, "type": "array"}
+  "SetupWizard":
+    used_by: {"request": [], "response": ["getSetupChecklist"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "steps": {"items": {"ref": "SetupWizardStep"}, "required": true, "type": "array"}
+      "done": {"description": "Сколько шагов `ready`", "minimum": 0, "required": true, "type": "integer"}
+      "total": {"minimum": 1, "required": true, "type": "integer"}
+      "complete": {"description": "Все источники ответили; `false` — `done` нельзя показывать как счёт", "required": true, "type": "boolean"}
   "SetupChecklist":
     used_by: {"request": [], "response": ["getSetupChecklist"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
+      "wizard": {"ref": "SetupWizard", "required": true}
       "steps": {"description": "Всегда пять шагов в порядке `SetupStepKey`", "items": {"ref": "SetupStep"}, "required": true, "type": "array"}
       "done": {"minimum": 0, "required": true, "type": "integer"}
       "total": {"maximum": 5, "minimum": 5, "required": true, "type": "integer"}

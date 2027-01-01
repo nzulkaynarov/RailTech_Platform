@@ -7,6 +7,8 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { StatusStrip } from "../../../shared/ui/StatusStrip";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 
+import { StepRefusal } from "./StepRefusal";
+
 import "../../../features/first-run/first-run.css";
 
 /** Текст и кнопка строки: у шагов чек-листа — свои ключи, у «Прав подписи» (СЦ-3) — `admin.setup.signing`. */
@@ -48,9 +50,13 @@ export function ConnectionsStep({ steps }: { steps: readonly VisibleStep[] }) {
             </span>
             <span className="pf-hint">{t(textKey(step, "text"))}</span>
           </div>
-          <LinkButton type={step.state === "todo" ? "primary" : "default"} to={step.to}>
-            {t(textKey(step, "action"))}
-          </LinkButton>
+          {step.can ? (
+            <LinkButton type={step.state === "todo" ? "primary" : "default"} to={step.to}>
+              {t(textKey(step, "action"))}
+            </LinkButton>
+          ) : (
+            <StepRefusal whoCan={step.whoCan} />
+          )}
         </li>
       ))}
     </ul>
