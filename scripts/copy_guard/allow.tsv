@@ -4,3 +4,4 @@ countryMask\.vatDe	mixed	USt-IdNr. is the official name of the German VAT number
 notifications\.text\.delivery_status_changed	code	the value is the delivery status label rendered by lib/notifications.ts, not a code	cabinet
 verify\.notFoundText	code	the value is the code the user typed or scanned, shown back to them	cabinet
 kb:format\.rules\[0\]	mixed	the literal field names of the knowledge base file format, the user types them as written	platform
+capabilities:denied\.unnamedHolders	jobtitle	WHO-CAN-TRUE-1: ACCESS-HINT (2026-12-16) forbids naming the platform owner, so the name of the role is the only way out this hint can give; without it the text said «nobody can», which was false	platform
