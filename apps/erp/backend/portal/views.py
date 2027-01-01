@@ -1688,15 +1688,18 @@ def _require_security_keeper(request) -> None:
 
 
 class CompanySecurityLogView(BasePortalView):
-    """GET /company/security-log — Журнал событий безопасности (J2-audit): администратору и основному контакту любой
-    компании кабинета."""
+    """GET /company/security-log — Журнал событий безопасности (J2-audit) компании кабинета: администратору — весь,
+    основному контакту без этих прав — только входы с новых устройств (о них он получает уведомления)."""
 
     required_module = ANY_MODULE
 
     def get(self, request):
         _require_security_keeper(request)
 
-        events = PortalSecurityEvent.objects.filter(company=request.portal_company).order_by("-created_at")[:100]
+        events = PortalSecurityEvent.objects.filter(company=request.portal_company)
+        if not request.portal_contact.is_admin:
+            events = events.filter(event_type=PortalSecurityEvent.EventType.LOGIN_NEW_DEVICE)
+        events = events.order_by("-created_at")[:100]
 
         return Response({"items": PortalSecurityEventSerializer(events, many=True).data})
 
@@ -1728,7 +1731,7 @@ class CompanySecurityEventEndSessionView(BasePortalView):
             target_contact=target,
             ip_address=_client_ip(request),
             user_agent=request.META.get("HTTP_USER_AGENT", ""),
-            details="Сеанс с нового устройства завершён администратором или основным контактом",
+            details="Вход с нового устройства завершён администратором или основным контактом",
         )
         return Response(status=status.HTTP_204_NO_CONTENT)
 

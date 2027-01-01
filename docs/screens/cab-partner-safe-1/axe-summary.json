@@ -24,6 +24,54 @@
     "violations": []
   },
   {
+    "screen": "primary-partner-profile-ru",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-partner-profile-ru",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-partner-profile-ru",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-client-company-ru",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 39,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-client-company-ru",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 39,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-client-company-ru",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 39,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
     "screen": "client-profile-ru",
     "width": 1512,
     "axe": true,
@@ -92,6 +140,54 @@
     "width": 390,
     "axe": true,
     "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-partner-profile-en",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-partner-profile-en",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-partner-profile-en",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-client-company-en",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 39,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-client-company-en",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 39,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "primary-client-company-en",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 39,
     "overflowPx": 0,
     "violations": []
   },

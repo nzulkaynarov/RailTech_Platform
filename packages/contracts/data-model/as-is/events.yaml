@@ -466,7 +466,7 @@ defs:
         "erp_contact_id": {"description": "Контакт в ERP", "required": true, "type": "integer"}
         "crm_contact_id": {"description": "Контакт в CRM (CrmContactMapping): его привязанный Telegram получит сообщение", "required": true, "type": "integer"}
         "language": {"description": "Язык контакта в ERP", "enum": ["ru", "uz", "en"], "required": false, "type": "string"}
-        "place": {"description": "Где в кабинете получателя журнал безопасности: «Компания» → «Журнал безопасности» или «Профиль» → «Безопасность»", "enum": ["company", "profile"], "required": true, "type": "string"}
+        "place": {"description": "Раздел кабинета получателя, где завершить вход. Администратор: «Компания» → «Журнал безопасности» (company) или «Профиль» → «Безопасность» (profile). Основной контакт без прав администратора: «Компания» или «Профиль» → «Входы с новых устройств» (company_sign_ins, profile_sign_ins)", "enum": ["company", "profile", "company_sign_ins", "profile_sign_ins"], "required": true, "type": "string"}
     "ContactTelegramTestRequested":
       meta: {"additionalProperties": false, "description": "Кому прислать проверочное сообщение (NOTIFY-1)", "type": "object"}
       properties:

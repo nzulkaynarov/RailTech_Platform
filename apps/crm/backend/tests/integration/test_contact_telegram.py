@@ -487,7 +487,12 @@ async def test_security_notice_goes_to_the_contacts_own_telegram_in_its_language
 
 @pytest.mark.parametrize(
     ("place", "section"),
-    [("company", "«Kompaniya» → «Xavfsizlik jurnali»"), ("profile", "«Profil» → «Xavfsizlik»")],
+    [
+        ("company", "«Kompaniya» → «Xavfsizlik jurnali»"),
+        ("profile", "«Profil» → «Xavfsizlik»"),
+        ("company_sign_ins", "«Kompaniya» → «Yangi qurilmalardan kirişlar»"),
+        ("profile_sign_ins", "«Profil» → «Yangi qurilmalardan kirişlar»"),
+    ],
 )
 async def test_new_device_notice_names_the_section_the_recipient_has(
     sessions: async_sessionmaker[AsyncSession],

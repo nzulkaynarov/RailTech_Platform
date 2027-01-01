@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import ast
 import pathlib
+import re
 
 import pytest
 from django.template.loader import render_to_string
+from django.utils import translation
 from integration.models import CrmClientMapping, CrmContactMapping
 from integration.tests import bus_support
 from parties.models import Company, CompanyRelationship, CompanyType, Contact, RelationshipRole, RelationshipStatus
@@ -52,8 +54,41 @@ ROLE_TEMPLATES = {
     "client_and_partner": (True, PARTNER_TOGGLEABLE),
 }
 
-#: Названия разделов, которые текст уведомления может произнести, и модуль, которым раздел открыт.
-SECTION_NAMES = {"«Компания»": "company", "«Команда»": "team"}
+#: Как текст уведомления называет раздел (ru «…», uz «…», en «… →») и каким модулем раздел открыт.
+SECTION_NAMES = {
+    "ru": {"«Компания»": "company", "«Команда»": "team", "«Профиль»": "profile", "«Сообщения»": "messages"},
+    "uz": {"«Kompaniya»": "company", "«Jamoa»": "team", "«Profil»": "profile", "«Xabarlar»": "messages"},
+    "en": {"Company →": "company", "Team →": "team", "Profile →": "profile", "Messages →": "messages"},
+}
+#: Журнал в «Профиле» есть только там, где нет «Компании».
+PROFILE_SECURITY = {"ru": "«Безопасность»", "uz": "«Xavfsizlik»", "en": "→ Security."}
+
+BACKEND = pathlib.Path(doors.__file__).resolve().parents[2]
+#: Импорт модуля уведомлений кабинета или его `notify`.
+IMPORTS_NOTICES = re.compile(
+    r"^\s*from (?:\.|\.\.services|portal\.services) import [^\n]*\bnotices\b|^\s*from (?:\.|portal\.services\.)notices import [^\n]*\bnotify\b",
+    re.MULTILINE,
+)
+
+
+def notice_links() -> dict[str, list[str]]:
+    """Все `link=` вызовов `notify` в модулях, которые берут уведомления кабинета: список файлов не ведётся руками."""
+    found: dict[str, list[str]] = {}
+    for path in BACKEND.rglob("*.py"):
+        if "tests" in path.parts or any(part.startswith(".") for part in path.relative_to(BACKEND).parts):
+            continue
+        source = path.read_text()
+        if not IMPORTS_NOTICES.search(source):
+            continue
+        for node in ast.walk(ast.parse(source)):
+            if not isinstance(node, ast.Call) or getattr(node.func, "id", getattr(node.func, "attr", "")) != "notify":
+                continue
+            for keyword in node.keywords:
+                if keyword.arg == "link":
+                    value = keyword.value.values[0] if isinstance(keyword.value, ast.JoinedStr) else keyword.value
+                    assert isinstance(value, ast.Constant), f"{path.name}: link= должен начинаться строкой"
+                    found.setdefault(path.name, []).append(value.value)
+    return found
 
 
 def make_company(name: str, is_client: bool, partner_modules) -> Company:
@@ -75,23 +110,15 @@ def test_every_kind_has_a_link_in_the_table():
 
 
 def test_every_link_of_a_source_leads_to_a_known_screen():
-    """Новый экран в `link=` источника заносится в `doors.SCREEN_MODULES` и в таблицу выше."""
-    services = pathlib.Path(doors.__file__).parent
-    links = []
-    for name in ("notice_sources.py", "new_device.py", "bank_details_change.py"):
-        for node in ast.walk(ast.parse((services / name).read_text())):
-            if not isinstance(node, ast.Call) or getattr(node.func, "id", getattr(node.func, "attr", "")) != "notify":
-                continue
-            for keyword in node.keywords:
-                if keyword.arg != "link":
-                    continue
-                value = keyword.value.values[0] if isinstance(keyword.value, ast.JoinedStr) else keyword.value
-                links.append(value.value)
-    assert links
+    """Новый экран в `link=` источника заносится в `doors.SCREEN_MODULES` и в таблицу выше; новый файл-источник
+    виден здесь же — его ссылки проверяются, а список пополняется вместе с таблицей."""
+    links = notice_links()
+    assert set(links) == {"notice_sources.py", "new_device.py", "bank_details_change.py"}
     known = {doors.screen_module(link) for link in KIND_LINKS.values()}
-    for link in links:
-        # «/quotes/» — начало f-строки с номером объекта
-        assert doors.screen_module(link.rstrip("/")) in known, link
+    for name, found in links.items():
+        for link in found:
+            # «/quotes/» — начало f-строки с номером объекта
+            assert doors.screen_module(link.rstrip("/")) in known, (name, link)
 
 
 @pytest.mark.parametrize("template", ROLE_TEMPLATES)
@@ -121,9 +148,12 @@ def test_no_notice_leads_outside_the_recipients_modules(db, template, django_cap
         context = notices.email_context(notice)
         path = context["open_url"].removeprefix(notices.cabinet_url())
         assert doors.screen_module(path) in modules, (kind, path)
-        body = render_to_string("emails/_portal_notice_body.txt", context)
-        for section, module in SECTION_NAMES.items():
-            assert module in modules or section not in body, (kind, body)
+        for language, sections in SECTION_NAMES.items():
+            with translation.override(language):
+                body = render_to_string("emails/_portal_notice_body.txt", context)
+            for section, module in sections.items():
+                assert module in modules or section not in body, (kind, language, body)
+            assert "company" not in modules or PROFILE_SECURITY[language] not in body, (kind, language, body)
 
     place = "company" if "company" in modules else "profile"
     [event] = [
@@ -147,3 +177,22 @@ def test_feed_and_letter_repair_a_stored_link(db, template):
     assert PortalNotificationSerializer(notice, context={"modules": modules}).data["link"] == expected
     assert notices.email_context(notice)["open_url"].endswith(expected)
     assert contact.pk == notice.contact_id
+
+
+@pytest.mark.parametrize(
+    "language,expected",
+    [
+        ("ru", "завершите вход: «Компания» → «Входы с новых устройств»."),
+        ("en", "end the sign-in: Company → New device sign-ins."),
+        ("uz", "kirişni tugating: «Kompaniya» → «Yangi qurilmalardan kirişlar»."),
+    ],
+)
+def test_letter_names_the_card_a_primary_contact_without_admin_sees(db, language, expected):
+    company = make_company("sign-ins", True, None)
+    Contact.objects.create(company=company, name="Demo Contact", email="contact@demo.example", is_primary=True)
+    [notice] = notices.notify("new_device_login", company=company, object_id=1, link="/company", dedup="1")
+
+    with translation.override(language):
+        body = render_to_string("emails/_portal_notice_body.txt", notices.email_context(notice))
+
+    assert expected in body

@@ -857,8 +857,8 @@
         },
         "place": {
           "type": "string",
-          "enum": ["company", "profile"],
-          "description": "Где в кабинете получателя журнал безопасности: «Компания» → «Журнал безопасности» или «Профиль» → «Безопасность»"
+          "enum": ["company", "profile", "company_sign_ins", "profile_sign_ins"],
+          "description": "Раздел кабинета получателя, где завершить вход. Администратор: «Компания» → «Журнал безопасности» (company) или «Профиль» → «Безопасность» (profile). Основной контакт без прав администратора: «Компания» или «Профиль» → «Входы с новых устройств» (company_sign_ins, profile_sign_ins)"
         }
       },
       "additionalProperties": false

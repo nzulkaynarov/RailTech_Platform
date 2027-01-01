@@ -333,12 +333,6 @@ msgstr "Biz parol va kodni xatda yoki telefonda söramaymiz. Bu kodni heç kimga
 msgid "%(name)s вошёл в личный кабинет с нового устройства."
 msgstr "%(name)s şaxsiy kabinetga yangi qurilmadan kirdi."
 
-msgid "Если это не ваш сотрудник, завершите сеанс: «Компания» → «Журнал безопасности»."
-msgstr "Agar bu sizning xodimingiz bölmasa, seansni yakunlang: «Kompaniya» → «Xavfsizlik jurnali»."
-
-msgid "Если это не ваш сотрудник, завершите сеанс: «Профиль» → «Безопасность»."
-msgstr "Agar bu sizning xodimingiz bölmasa, seansni yakunlang: «Profil» → «Xavfsizlik»."
-
 msgid "Вход в кабинет с нового устройства"
 msgstr "Kabinetga yangi qurilmadan kiriş"
 
@@ -925,3 +919,15 @@ msgstr "Kartoçkalarni tuzatib, qayta tekşiruvga yuboring."
 
 msgid "Исправьте карточки и отправьте их на проверку снова:"
 msgstr "Kartoçkalarni tuzatib, qayta tekşiruvga yuboring:"
+
+msgid "Если это не ваш сотрудник, завершите вход: «Профиль» → «Безопасность»."
+msgstr "Agar bu sizning xodimingiz bölmasa, kirişni tugating: «Profil» → «Xavfsizlik»."
+
+msgid "Если это не ваш сотрудник, завершите вход: «Профиль» → «Входы с новых устройств»."
+msgstr "Agar bu sizning xodimingiz bölmasa, kirişni tugating: «Profil» → «Yangi qurilmalardan kirişlar»."
+
+msgid "Если это не ваш сотрудник, завершите вход: «Компания» → «Входы с новых устройств»."
+msgstr "Agar bu sizning xodimingiz bölmasa, kirişni tugating: «Kompaniya» → «Yangi qurilmalardan kirişlar»."
+
+msgid "Если это не ваш сотрудник, завершите вход: «Компания» → «Журнал безопасности»."
+msgstr "Agar bu sizning xodimingiz bölmasa, kirişni tugating: «Kompaniya» → «Xavfsizlik jurnali»."

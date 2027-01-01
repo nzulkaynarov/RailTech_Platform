@@ -14,7 +14,7 @@ const SIZES = [
 
 const PARTNER = { roles: ['partner'], modules: ['my_products', 'letters', 'messages', 'profile'] };
 
-async function prepare(page: Page, lang: 'ru' | 'en', access?: typeof PARTNER) {
+async function prepare(page: Page, lang: 'ru' | 'en', access?: typeof PARTNER, role: 'actor' | 'primary' = 'actor') {
   await page.route('https://telegram.org/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
   await page.addInitScript(
     ([session, language]) => {
@@ -22,7 +22,7 @@ async function prepare(page: Page, lang: 'ru' | 'en', access?: typeof PARTNER) {
       window.localStorage.setItem('cabinet.language', language);
       window.localStorage.setItem('rt-cab-sidebar-collapsed-v1', 'false');
     },
-    [JSON.stringify({ role: 'actor', auth_method: 'magic_link', dataset: 'demo', access }), lang] as const,
+    [JSON.stringify({ role, auth_method: 'magic_link', dataset: 'demo', access }), lang] as const,
   );
 }
 
@@ -34,6 +34,19 @@ for (const lang of ['ru', 'en'] as const) {
     await page.goto('/profile#security');
     await expect(page.getByRole('list', { name: journal })).toBeVisible();
     await snap(page, `partner-profile-${lang}`, { widths: SIZES });
+  });
+
+  test(`основной контакт без прав администратора, ${lang}: только входы с новых устройств`, async ({ page }) => {
+    const signIns = lang === 'ru' ? 'Входы с новых устройств' : 'New device sign-ins';
+    await prepare(page, lang, PARTNER, 'primary');
+    await page.goto('/profile#security');
+    await expect(page.getByRole('list', { name: signIns })).toBeVisible();
+    await snap(page, `primary-partner-profile-${lang}`, { widths: SIZES });
+    const client = await page.context().newPage();
+    await prepare(client, lang, undefined, 'primary');
+    await client.goto('/company');
+    await expect(client.getByRole('list', { name: signIns })).toBeVisible();
+    await snap(client, `primary-client-company-${lang}`, { widths: SIZES });
   });
 
   test(`клиент, ${lang}: журнал на «Компании», в «Профиле» его нет`, async ({ page }) => {

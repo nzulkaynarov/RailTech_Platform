@@ -8,14 +8,15 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDateTime } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { useMe } from '@/session/useMe';
 
 /**
  * The company security journal with ending a sign-in from a new device. It stands on «Company» for those who have that
- * section and in «Profile» → «Security» for those who do not; who may see it is decided by ERP (administrator or primary
- * contact).
+ * section and in «Profile» → «Security» for those who do not; who sees what is decided by ERP: the administrator gets the
+ * whole journal, a primary contact without those rights gets the new-device sign-ins only, and the card is named so.
  */
 interface SecurityLogCardProps {
-  /** Card title; «Company security log» by default. */
+  /** Card title for the administrator; «Company security log» by default. */
   heading?: string;
   about?: string;
   className?: string;
@@ -25,6 +26,8 @@ export function SecurityLogCard({ heading, about, className }: SecurityLogCardPr
   const { t } = useTranslation();
   const securityLog = useCompanySecurityLog();
   const endSession = useEndSecurityEventSession();
+  const full = useMe().data?.contact.is_admin === true;
+  const title = full ? (heading ?? t('pages.company.securityLog.title')) : t('pages.company.securityLog.signInsTitle');
 
   return (
     <Card id="security" className={className}>
@@ -32,26 +35,30 @@ export function SecurityLogCard({ heading, about, className }: SecurityLogCardPr
         <CardTitle>
           <h2 className="flex items-center gap-2 text-base">
             <Shield className="size-4 text-primary" aria-hidden="true" />
-            {heading ?? t('pages.company.securityLog.title')}
+            {title}
           </h2>
         </CardTitle>
-        <CardDescription>{about ?? t('pages.company.securityLog.description')}</CardDescription>
+        <CardDescription>
+          {full
+            ? (about ?? t('pages.company.securityLog.description'))
+            : t('pages.company.securityLog.signInsDescription')}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {securityLog.isPending ? (
           <ListSkeleton />
         ) : securityLog.isError ? (
           <p className="text-sm text-destructive">
-            {t('pages.company.securityLog.error', 'Не удалось загрузить журнал безопасности')}
+            {t(full ? 'pages.company.securityLog.error' : 'pages.company.securityLog.signInsError')}
           </p>
         ) : !securityLog.data?.items?.length ? (
           <p className="text-sm text-muted-foreground">
-            {t('pages.company.securityLog.empty', 'Событий безопасности пока не зафиксировано')}
+            {t(full ? 'pages.company.securityLog.empty' : 'pages.company.securityLog.signInsEmpty')}
           </p>
         ) : (
           <ul
             className="flex flex-col divide-y divide-border text-sm"
-            aria-label={t('pages.company.securityLog.title', 'Журнал безопасности компании')}
+            aria-label={full ? t('pages.company.securityLog.title') : title}
           >
             {securityLog.data.items.map((event) => (
               <li key={event.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">

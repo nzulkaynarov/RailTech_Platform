@@ -11,6 +11,7 @@ import { expectNoAxeViolations, heading } from '@/test/screens';
 const PARTNER = { roles: ['partner'] as ['partner'], modules: ['my_products', 'letters', 'messages', 'profile'] };
 const SECURITY = { name: 'Безопасность' };
 const JOURNAL = 'Журнал безопасности компании';
+const SIGN_INS = { name: 'Входы с новых устройств' };
 
 /** `/me` of a primary contact who is neither an administrator nor able to act, or of an ordinary contact. */
 function meAs(changes: Partial<typeof fixtures.contactActor>) {
@@ -30,16 +31,40 @@ describe('a supplier company: security journal and words', () => {
     expect(await screen.findByRole('heading', SECURITY)).toBeInTheDocument();
     const journal = await screen.findByRole('list', { name: JOURNAL });
     await user.click(within(journal).getByRole('button', { name: 'Завершить вход' }));
-    expect(await screen.findByText('Сеанс завершён')).toBeInTheDocument();
+    expect(await screen.findByText('Вход завершён')).toBeInTheDocument();
     await waitFor(() => expect(within(journal).queryByRole('button', { name: 'Завершить вход' })).toBeNull());
     await expectNoAxeViolations();
   });
 
-  it('the primary contact who is not an administrator sees it too', async () => {
+  it('the primary contact who is not an administrator gets the new-device sign-ins only, named so', async () => {
     signedIn('actor', 'demo', PARTNER);
     meAs({ is_admin: false, is_primary: true });
+    portalServer.use(
+      http.get('*/api/portal/v1/company/security-log', () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: 7,
+              event_type: 'login_new_device',
+              created_at: new Date().toISOString(),
+              actor_name: 'Demo Colleague',
+              actor_email: 'colleague@example.uz',
+              ip_address: '203.0.113.20',
+              user_agent: 'Chrome',
+              target_name: null,
+              details: 'Chrome · Windows',
+              can_end_session: true,
+            },
+          ],
+        }),
+      ),
+    );
     renderApp('/profile');
-    expect(await screen.findByRole('heading', SECURITY)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', SIGN_INS)).toBeInTheDocument();
+    expect(await screen.findByRole('list', SIGN_INS)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', SECURITY)).toBeNull();
+    expect(screen.queryByText(JOURNAL)).toBeNull();
+    await expectNoAxeViolations();
   });
 
   it('an ordinary contact has no journal', async () => {

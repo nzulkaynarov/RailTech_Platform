@@ -358,7 +358,9 @@ def _request_security_telegram(contact: Contact, crm_contact_id: int, kind_code:
     from integration.services import events
 
     if kind_code == doors.NEW_DEVICE_KIND:
-        events.publish_contact_new_device_notice_requested(contact, crm_contact_id, doors.security_place(modules))
+        events.publish_contact_new_device_notice_requested(
+            contact, crm_contact_id, doors.security_place(modules, contact.is_admin)
+        )
     else:
         events.publish_contact_security_notice_requested(contact, crm_contact_id, kind_code)
 
@@ -683,7 +685,7 @@ def email_context(notice: PortalNotice) -> dict:
     modules = company_access(notice.company_id)[1]
     return {
         "kind": notice.kind,
-        "place": doors.security_place(modules),
+        "place": doors.security_place(modules, notice.contact.is_admin),
         "contact_name": notice.contact.name,
         "company_name": notice.company.name,
         "number": params.get("number") or notice.object_number,
