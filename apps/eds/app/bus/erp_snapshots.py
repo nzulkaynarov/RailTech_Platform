@@ -128,6 +128,14 @@ class SigningPerson(_Tolerant):
     position: str = ""
 
 
+class RecordedSigner(_Tolerant):
+    """The event schema asks for the account only."""
+
+    crm_user_id: int
+    name: str = ""
+    position: str = ""
+
+
 class SigningRequestedEvent(_Tolerant):
     """`data` события `uz.railtech.erp.signing.requested.v1` (SIGN-4, ADR-0024)."""
 
@@ -135,7 +143,7 @@ class SigningRequestedEvent(_Tolerant):
     requested_by: SigningPerson
     requested_signer: SigningPerson | None = None
     #: SIGN-DEPUTY-3: who ERP already recorded as our signer of this document
-    recorded_signer: SigningPerson | None = None
+    recorded_signer: RecordedSigner | None = None
     actor: dict[str, Any] = Field(default_factory=dict)
 
 

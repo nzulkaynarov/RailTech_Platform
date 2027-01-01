@@ -36,6 +36,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.units import unit_resolver
+from sourcing.price_headers import PRICE_FROM
 
 from ..models import ImportDraft, ImportDraftRow
 from . import request_apply
@@ -80,17 +81,11 @@ def maker_of(values: dict) -> tuple[str, str]:
 
 
 def canonical_values(values: dict) -> dict:
-    """Значения строки прайса с изготовителем и артикулом под заголовками шаблона; заголовки файла, из которых они взяты,
-    убраны, чтобы импорт не увидел одно поле дважды."""
-    brand, mpn = maker_of(values)
-    result = dict(values)
-    for logical, header, text in (("brand", PRICE_FIELDS["brand"], brand), ("mpn", PRICE_FIELDS["mpn"], mpn)):
-        # Все исходные ключи-алиасы убираются всегда: значение под заголовком шаблона — то, что видел человек.
-        while (source := _alias_key(result, logical)) is not None and source != header:
-            result.pop(source)
-        if text or header in values:
-            result[header] = text
-    return result
+    """Значения строки прайса под заголовками шаблона: окно проверки показывает, правит, проверяет и записывает одно и то
+    же, с какими бы заголовками ни пришёл файл (`sourcing.price_rows`)."""
+    from sourcing.price_rows import template_row
+
+    return template_row(values)
 
 
 class ReviewError(Exception):
@@ -156,19 +151,29 @@ def _number(text: str) -> Decimal | None:
         return None
 
 
+def _price(cell) -> tuple[Decimal | None, bool]:
+    """Цена ячейки тем же разбором, что пишет прайс: `(число или None, прочиталась ли)`; пустая ячейка прочитана."""
+    from sourcing.price_values import parse_price
+
+    try:
+        return parse_price(cell)[0], True
+    except ValueError:
+        return None, False
+
+
 def problems_of(kind: str | None, values: dict, resolve_unit=None) -> list[str]:
     """Коды непройденных проверок строки; пусто — «проверка сошлась»."""
     found: list[str] = []
     if kind == PRICE_LIST_TYPE:
+        values = canonical_values(values)
         if not _text(values, PRICE_FIELDS["name"]):
             found.append("name_missing")
-        price = _text(values, PRICE_FIELDS["price"])
-        number = _number(price) if price else None
-        if price and (number is None or number <= 0):
+        number, price_read = _price(values.get(PRICE_FIELDS["price"]))
+        if not price_read:
             found.append("price_invalid")
         quantity, total = _text(values, PRICE_FIELDS["quantity"]), _text(values, PRICE_FIELDS["total"])
-        if price and number is not None and quantity and total:
-            q, t = _number(quantity), _number(total)
+        if number is not None and quantity and total:
+            q, t = _number(quantity), _price(values.get(PRICE_FIELDS["total"]))[0]
             if q is None or t is None or abs(q * number - t) > Decimal("0.01"):
                 found.append("sum_mismatch")
     elif kind == REQUEST_TYPE:
@@ -563,6 +568,8 @@ def edit_row(import_id: uuid.UUID, row_id: uuid.UUID, values: dict, user=None) -
         before = dict(current)
         changed = [key for key, value in cleaned.items() if current.get(key) != value]
         current.update(cleaned)
+        if PRICE_FIELDS["price"] in changed:
+            current.pop(PRICE_FROM, None)  # the person has typed the price: nothing left to check
         edited = sorted(set(row.data.get("edited", [])) | set(changed))
         row.data = {
             **row.data,

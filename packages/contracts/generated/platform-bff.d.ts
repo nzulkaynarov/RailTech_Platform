@@ -17375,6 +17375,10 @@ export interface components {
       off_system_signers?: string[];
       /** @description false — окна выбора на этом маршруте нет: других не называют */
       choosable?: boolean;
+      /** @description Шаг у заместителя подписанта, и он подписать может: отказывать не советуют */
+      deputy_signs?: components["schemas"]["SigningBlockPerson"] | null;
+      /** @description Наоборот: под запретом заместитель, а замещаемый им может взять шаг и подписать (договор) */
+      holder_signs?: components["schemas"]["SigningBlockPerson"] | null;
       /** @description false — подпись вносится вне маршрута: отказывать нечего */
       refusable?: boolean;
       end_replacement_by: components["schemas"]["SigningBlockPerson"][];

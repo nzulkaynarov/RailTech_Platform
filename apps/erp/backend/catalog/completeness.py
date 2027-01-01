@@ -289,7 +289,7 @@ def completeness(product, ctx: CompletenessContext | None = None) -> dict:
     }
 
 
-def summarize_completeness(products) -> dict:
+def summarize_completeness(products, waived: dict | None = None) -> dict:
     """Сводка по ПАЧКЕ карточек: `{unpublishable, missing_breakdown}`.
 
     Зачем отдельная функция: массовая загрузка прайс-листа создаёт тысячи черновиков, и
@@ -300,6 +300,9 @@ def summarize_completeness(products) -> dict:
 
     Цена в запросах не растёт со строками: один `CompletenessContext` на всю пачку +
     пакетная догрузка `equipment_groups` вместо `.exists()` на карточку.
+
+    `waived` — `{pk: коды}`: пункты, которые у этой карточки дополнит не тот, кто читает сводку (категорию, не узнанную
+    в прайсе партнёра, ставит сотрудник).
     """
     products = [product for product in products if product is not None]
     if not products:
@@ -311,10 +314,12 @@ def summarize_completeness(products) -> dict:
     unpublishable = 0
     for product in products:
         report = completeness(product, ctx)
-        if report["is_publishable"]:
+        skipped = (waived or {}).get(product.pk, ())
+        missing = [item for item in report["missing"] if item["code"] not in skipped]
+        if report["is_publishable"] or not missing:
             continue
         unpublishable += 1
-        for item in report["missing"]:
+        for item in missing:
             counts[item["code"]] = counts.get(item["code"], 0) + 1
             labels[item["code"]] = item["label"]
 

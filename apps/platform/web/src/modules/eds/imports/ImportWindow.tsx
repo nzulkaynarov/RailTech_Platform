@@ -52,7 +52,7 @@ export function ImportWindow({
   /** Вид справочника, с экрана которого открыто окно (`type="dictionary"`): проверка подставит его сама */
   dictionaryKind?: string;
 }) {
-  const { t } = useTranslation("imports");
+  const { t, i18n } = useTranslation("imports");
   const { mobile } = useViewport();
   const queryClient = useQueryClient();
   const register = useRegisterEdsImport();
@@ -232,6 +232,8 @@ export function ImportWindow({
                   void downloadFile(
                     getDownloadImportPriceTemplateUrl(),
                     "price-template.xlsx",
+                    // the template speaks the interface language, not the browser's
+                    { "Accept-Language": i18n.language.slice(0, 2) },
                   ).catch(() => {
                     setError(t("window.templateError"));
                   });
