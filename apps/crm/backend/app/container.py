@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from app.bus.runtime import CrmBus
     from app.domain.backoffice import BackofficeMode
     from app.integrations.erp import ErpClient
+    from app.integrations.erp_contacts import HttpxErpContactsClient
     from app.integrations.erp_externals import ErpSwitchClient
     from app.integrations.erp_transport import SharedAsyncClient
     from app.services.ai_spend import AiSpendService
@@ -715,7 +716,11 @@ class Container:
         from app.bus.notices import ErpEventNotices
 
         return ErpEventNotices(
-            self.session_factory, self.telegram_bot, self.settings, mail=self.mail_service
+            self.session_factory,
+            self.telegram_bot,
+            self.settings,
+            mail=self.mail_service,
+            contacts=self.erp_contacts,
         )
 
     @cached_property
@@ -751,6 +756,7 @@ class Container:
                 self.telegram_bot,
                 self.settings,
                 self.portal_invites,
+                contacts=self.erp_contacts,
             ),
         )
 
@@ -1155,14 +1161,18 @@ class Container:
         return await self.erp_connector.mode()
 
     @cached_property
-    def contact_service(self) -> "ClientContactService":
+    def erp_contacts(self) -> "HttpxErpContactsClient":
         from app.integrations.erp_contacts import HttpxErpContactsClient
-        from app.services.client_contacts import ClientContactService
 
-        erp = HttpxErpContactsClient(
+        return HttpxErpContactsClient(
             self.secrets_store, self.settings, self.settings_service, http=self.erp_http
         )
-        return ClientContactService(self.session_factory, erp)
+
+    @cached_property
+    def contact_service(self) -> "ClientContactService":
+        from app.services.client_contacts import ClientContactService
+
+        return ClientContactService(self.session_factory, self.erp_contacts)
 
     @cached_property
     def document_service(self) -> "DocumentService":

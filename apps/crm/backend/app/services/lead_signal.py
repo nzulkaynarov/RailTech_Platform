@@ -114,6 +114,17 @@ async def desk(session: AsyncSession) -> Desk:
     )
 
 
+async def one_responsible(session: AsyncSession, preferred: int | None) -> int | None:
+    """One person for a signal about a client: `preferred` while he can act, else the one a new
+    request would go to. Never everybody."""
+    if preferred is not None:
+        user = await session.get(User, preferred)
+        if user is not None and _can_act(user):
+            return preferred
+    route = (await desk(session)).route
+    return route.user_id if route is not None else None
+
+
 async def recipients(
     session: AsyncSession, lead: Lead, *, repeat: bool = False, overdue: bool = False
 ) -> list[int]:

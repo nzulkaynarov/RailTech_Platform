@@ -14,6 +14,10 @@
 элемент с `email` уходит письмом тому, у кого не нашлось чата. Письмо ставит в очередь `MailService`
 (повторы и итог — в `email_log`); ключ `"<номер>:mail"` в `sent` не даёт отправить его дважды. Итог
 элементов с `track` записывается в `client_notices` для карточки клиента.
+
+Адрес письма берётся в момент отправки (`contact_master`): у переданного клиента его ведёт ERP. Пока
+она не отвечает, письмо не уходит и повторяется сборщиком; в `client_notices` — «ждёт», через
+`WARN_AFTER` ответственному уходит колокольчик, а через сутки — ещё один: «не отправлено».
 """
 
 import uuid
@@ -31,13 +35,18 @@ from aiogram.exceptions import (
     TelegramServerError,
 )
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
-from sqlalchemy import select, update
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import notice_mail
 from app.config import Settings
+from app.integrations.erp_contacts import ErpContactsReader
 from app.models.auth import User
+from app.models.clients import Client
 from app.models.integrations import ErpEventNotice
+from app.models.notices import ClientNotice
+from app.models.staff_tickets import StaffNotification
+from app.services import contact_master, lead_signal, test_delivery
 from app.services.mail import MailService
 from app.services.mail_templates import RenderedEmail
 
@@ -53,6 +62,27 @@ SWEEP_LIMIT = 100
 SEND_TIMEOUT_S = 10
 #: Запас аренды сверх «число отправок × таймаут».
 LEASE_RESERVE_S = 30
+#: Сколько письмо ждёт ERP молча; дольше — ответственный узнаёт из колокольчика.
+WARN_AFTER = timedelta(minutes=15)
+#: Код `domain/notice_errors`: адрес ведёт ERP, а она не отвечает.
+ERP_SILENT = "erp_unavailable"
+NOT_SENT = "Письмо клиенту «Заявка принята» не отправлено"
+_WHY_NOWHERE = {
+    contact_master.Refusal.NO_COMPANY: (
+        "В ERP нет компании этого клиента, а адрес берётся оттуда. Сообщите о заявке сами."
+    ),
+    contact_master.Refusal.NO_CONTACT: (
+        "Контакты из карточки не связаны с контактами в ERP, а адрес берётся оттуда. "
+        "Сообщите о заявке сами."
+    ),
+    contact_master.Refusal.NO_ADDRESS: (
+        "У контактов из карточки в ERP нет действующего адреса. "
+        "Сообщите о заявке сами или добавьте адрес."
+    ),
+    contact_master.Refusal.ARCHIVED: (
+        "Контакты клиента в ERP в архиве, писать некому. Сообщите о заявке сами."
+    ),
+}
 
 BotProvider = Callable[[], Awaitable[Bot | None]]
 
@@ -70,11 +100,12 @@ class _Send:
 @dataclass(frozen=True, slots=True)
 class _Mail:
     key: str
-    to: str
     template: str
     content: RenderedEmail
     client_id: int
     track: str | None
+    staff_user_id: int | None
+    created_at: datetime
 
 
 # (track, канал, статус, код ошибки, клиент) — итог для `client_notices`.
@@ -116,11 +147,14 @@ class ErpEventNotices:
         bot_provider: BotProvider,
         config: Settings,
         mail: MailService | None = None,
+        *,
+        contacts: ErpContactsReader,
     ) -> None:
         self._sessions = sessions
         self._bot_provider = bot_provider
         self._config = config
         self._mail = mail
+        self._contacts = contacts
 
     @staticmethod
     def add(session: AsyncSession, event_id: str, items: list[dict[str, Any]]) -> None:
@@ -141,7 +175,20 @@ class ErpEventNotices:
         results: list[_Result] = []
         retry = await self._telegram(event_id, plan.sends, done, results) or plan.deferred
         for mail in plan.mails:
-            outcome = await notice_mail.send(self._mail, mail.template, mail.to, mail.content)
+            try:
+                recipient = await contact_master.client_email(
+                    self._sessions, self._contacts, mail.client_id
+                )
+            except contact_master.ErpSilentError:
+                retry = True
+                await self._waits(key, mail)
+                continue
+            if recipient.email is None:
+                await self._nowhere(key, mail, recipient.refusal)
+                continue
+            outcome = await notice_mail.send(
+                self._mail, mail.template, recipient.email, mail.content
+            )
             if outcome == "error":
                 retry = True
                 continue
@@ -205,14 +252,7 @@ class ErpEventNotices:
         """
         now = datetime.now(UTC)
         async with self._sessions() as session, session.begin():
-            await session.execute(
-                update(ErpEventNotice)
-                .where(
-                    ErpEventNotice.notified_at.is_(None),
-                    ErpEventNotice.created_at < now - UNSENT_MAX_AGE,
-                )
-                .values(notified_at=now)
-            )
+            await self._give_up(session, now)
             pending = list(
                 await session.scalars(
                     select(ErpEventNotice.event_id)
@@ -278,7 +318,107 @@ class ErpEventNotices:
                     channel=channel,
                     status=status,
                     error=error,
-                    dedupe_key=f"{track}:{key}:{channel}:{client_id}",
+                    dedupe_key=_dedupe_key(track, key, channel, client_id),
+                )
+                # Telegram подключили, пока письмо ждало ERP: ждать больше нечего.
+                if channel == "telegram" and (
+                    waiting := await _waiting(session, track, key, client_id)
+                ):
+                    waiting.status, waiting.error = "skipped", None
+
+    async def _waits(self, key: uuid.UUID, mail: _Mail) -> None:
+        """Письмо ждёт ERP: отметка в карточке, а долгое ожидание — в колокольчик."""
+        if mail.track is None:
+            return
+        async with self._sessions() as session, session.begin():
+            if await session.get(ErpEventNotice, key, with_for_update=True) is None:
+                return
+            await notice_mail.record(
+                session,
+                kind=mail.track,
+                client_id=mail.client_id,
+                channel="email",
+                status="queued",
+                error=ERP_SILENT,
+                dedupe_key=_dedupe_key(mail.track, key, "email", mail.client_id),
+            )
+            if mail.created_at <= datetime.now(UTC) - WARN_AFTER:
+                await _ring(
+                    session,
+                    mail.staff_user_id,
+                    mail.client_id,
+                    notice_key=f"erp_mail_wait:{key}",
+                    title="Письмо клиенту «Заявка принята» ещё не отправлено",
+                    subtitle="ERP не отвечает, а адрес берётся из неё. Отправим, когда ответит.",
+                )
+
+    async def _nowhere(
+        self, key: uuid.UUID, mail: _Mail, refusal: contact_master.Refusal | None
+    ) -> None:
+        """Писать некуда: письмо этой строки закрывается здесь же, в одной транзакции с
+        колокольчиком, — адрес, появившийся потом, не отправит его вслед «не отправлено»."""
+        async with self._sessions() as session, session.begin():
+            row = await session.get(ErpEventNotice, key, with_for_update=True)
+            if row is None:
+                return
+            row.sent = [*row.sent, mail.key]
+            if mail.track is None:
+                return
+            if refusal is None:
+                waiting = await _waiting(session, mail.track, key, mail.client_id)
+                if waiting is None:
+                    return
+                if mail.created_at > datetime.now(UTC) - WARN_AFTER:
+                    waiting.status, waiting.error = "skipped", None  # никто о нём не слышал
+                    return
+                refusal = contact_master.Refusal.NO_ADDRESS
+            await notice_mail.record(
+                session,
+                kind=mail.track,
+                client_id=mail.client_id,
+                channel="email",
+                status="skipped",
+                error="CONTACT_CHANNEL_REQUIRED",
+                dedupe_key=_dedupe_key(mail.track, key, "email", mail.client_id),
+            )
+            await _ring(
+                session,
+                mail.staff_user_id,
+                mail.client_id,
+                notice_key=f"erp_mail_lost:{key}",
+                title=NOT_SENT,
+                subtitle=_WHY_NOWHERE[refusal],
+            )
+
+    async def _give_up(self, session: AsyncSession, now: datetime) -> None:
+        """Закрыть сообщения старше суток; о письме, прождавшем ERP, — сказать. Строку, которую
+        сейчас отправляют (`lease_until`), не трогать: иначе «ушло» и «не отправлено» сразу."""
+        rows = await session.scalars(
+            select(ErpEventNotice)
+            .where(
+                ErpEventNotice.notified_at.is_(None),
+                ErpEventNotice.created_at < now - UNSENT_MAX_AGE,
+                or_(ErpEventNotice.lease_until.is_(None), ErpEventNotice.lease_until <= now),
+            )
+            .with_for_update(skip_locked=True)
+        )
+        for row in rows:
+            row.notified_at = now
+            for item in row.items:
+                track, client_id = item.get("track"), item.get("client_id", 0)
+                if not track or not item.get("email"):
+                    continue
+                waiting = await _waiting(session, track, row.event_id, client_id)
+                if waiting is None:
+                    continue
+                waiting.status = "failed"
+                await _ring(
+                    session,
+                    item.get("staff_user_id"),
+                    client_id,
+                    notice_key=f"erp_mail_lost:{row.event_id}",
+                    title=NOT_SENT,
+                    subtitle="ERP не отвечала сутки. Сообщите клиенту о заявке сами.",
                 )
 
     async def _targets(self, session: AsyncSession, row: ErpEventNotice) -> _Plan:
@@ -325,27 +465,79 @@ class ErpEventNotices:
                         )
                     )
             if kind == "client" and item.get("email") and not chats:
-                mail = await self._mail_for(session, index, item, already)
+                mail = _mail_for(index, item, already, row.created_at)
                 if mail is not None:
                     mails.append(mail)
         return _Plan(sends, mails)
 
-    @staticmethod
-    async def _mail_for(
-        session: AsyncSession, index: int, item: dict[str, Any], already: set[str]
-    ) -> _Mail | None:
-        """Письмо вместо бота: клиенту без Telegram, если есть куда писать и оно ещё не ушло."""
-        key = f"{index}:mail"
-        if key in already:
-            return None
-        to = await notice_mail.client_email(session, item["client_id"])
-        if to is None:
-            return None
-        return _Mail(
-            key,
-            to,
-            item.get("track") or "erp_event",
-            notice_mail.rendered(item),
-            item["client_id"],
-            item.get("track"),
+
+def _dedupe_key(track: str, event_id: uuid.UUID, channel: str, client_id: int) -> str:
+    return f"{track}:{event_id}:{channel}:{client_id}"
+
+
+async def _waiting(
+    session: AsyncSession, track: str, event_id: uuid.UUID, client_id: int
+) -> ClientNotice | None:
+    """Отметка письма, которое всё ещё ждёт ERP."""
+    return await session.scalar(
+        select(ClientNotice).where(
+            ClientNotice.dedupe_key == _dedupe_key(track, event_id, "email", client_id),
+            ClientNotice.error == ERP_SILENT,
+            ClientNotice.status == "queued",
         )
+    )
+
+
+def _mail_for(
+    index: int, item: dict[str, Any], already: set[str], created_at: datetime
+) -> _Mail | None:
+    """Письмо вместо бота: клиенту без Telegram, если оно ещё не ушло. Адрес — при отправке."""
+    key = f"{index}:mail"
+    if key in already:
+        return None
+    return _Mail(
+        key,
+        item.get("track") or "erp_event",
+        notice_mail.rendered(item),
+        item["client_id"],
+        item.get("track"),
+        item.get("staff_user_id"),
+        created_at,
+    )
+
+
+async def _ring(
+    session: AsyncSession,
+    user_id: int | None,
+    client_id: int,
+    *,
+    notice_key: str,
+    title: str,
+    subtitle: str,
+) -> None:
+    """Колокольчик одному ответственному (`lead_signal.one_responsible`) — один раз на
+    `notice_key`, через шлюз (`test_delivery`)."""
+    told = await session.scalar(
+        select(StaffNotification.id).where(StaffNotification.notice_key == notice_key).limit(1)
+    )
+    if told is not None:
+        return
+    person = await lead_signal.one_responsible(session, user_id)
+    if person is None:
+        logger.warning("erp_event_mail_nobody_to_tell", client_id=client_id)
+        return
+    is_test = await session.scalar(select(Client.is_test).where(Client.id == client_id))
+    await test_delivery.deliver_staff(
+        session,
+        [person],
+        test=bool(is_test),
+        bell={
+            "kind": "client_letter_not_sent",
+            "tab": "clients",
+            "title": title,
+            "subtitle": subtitle,
+            "object_kind": "client",
+            "object_id": str(client_id),
+            "notice_key": notice_key,
+        },
+    )
