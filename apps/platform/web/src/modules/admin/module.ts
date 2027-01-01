@@ -15,6 +15,7 @@ function sectionOf(entry: SettingEntry): SectionConfig {
     key: entry.key,
     path: entry.path,
     access: entry.access,
+    ...(entry.menuAccess ? { menuAccess: entry.menuAccess } : {}),
     group: entry.group,
     tabs: [{ key: "card" }],
     // Настройки занимают всё основное окно: боковое окно закрыто, пока страница сама не откроет его (`?panel=open`).

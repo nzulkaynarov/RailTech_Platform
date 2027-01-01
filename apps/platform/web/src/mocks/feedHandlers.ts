@@ -1,3 +1,4 @@
+import { contractTemplateQueueItems } from "./contractTemplates";
 import { HttpResponse, http } from "msw";
 
 import type { Notification, QueueItem, Sources } from "../shared/api/generated/model";
@@ -187,6 +188,7 @@ function ownQueue(view: readonly MockRole[]): QueueItem[] {
     ...signingQueueItems(view), // СЦ-9: подпись договора, счёта, акта на мне
     ...erpWorkQueueItems(view), // D2-8: расчёт, счета и платёжки, договор и акт (ERP)
     ...edsDecisionQueueItems(view), // D26G-4, D26G-9: КП на моём шаге и служебка к оплате (EDS)
+    ...contractTemplateQueueItems(view), // TEMPLATE-DOOR-1: шаблон ждёт утверждения (ERP)
     ...handOver, // D17G-1: разобрать лида, переданный лид
   ].filter((i) =>
     i.kind.endsWith("_lead") ||

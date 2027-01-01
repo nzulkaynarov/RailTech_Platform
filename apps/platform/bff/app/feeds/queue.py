@@ -35,6 +35,7 @@ from app.feeds.models import (
     QueueOwner,
 )
 from app.feeds.numbers import (
+    contract_template_ref,
     deal_title,
     lead_number,
     lead_ref,
@@ -1368,6 +1369,38 @@ def supply_task_rows(snap: Snapshot, view: View) -> list[Row]:
     return out
 
 
+def contract_template_rows(snap: Snapshot, view: View) -> list[Row]:
+    """TEMPLATE-DOOR-1: шаблон ждёт утверждения — строка у каждого, кто может его решить."""
+    out: list[Row] = []
+    role_id = _role_id(view, "approve_contract_template")
+    for row in snap.contract_templates:
+        template_id, name = row.get("id"), _text(row.get("name"))
+        if not isinstance(template_id, int) or not name:
+            continue
+        submitted = parse_dt(row.get("submitted_at"))
+        sent = _ddmm(row.get("submitted_at"))
+        edition = row.get("edition")
+        item = QueueItem(
+            id=f"contract_template:{template_id}",
+            role_id=role_id,
+            kind="approve_contract_template",
+            title=tr(
+                f"Шаблон договора ждёт утверждения · {name}",
+                f"Şartnoma şabloni tasdiq kutmoqda · {name}",
+                f"Contract template awaits approval · {name}",
+            ),
+            subtitle=join(
+                tr(f"ред. {edition}", f"{edition}-tahrir", f"edition {edition}"),
+                tr(f"отправлен {sent}", f"{sent} da yuborilgan", f"sent {sent}") if sent else None,
+            ),
+            action_key="approve_template",
+            due_label="later",
+            object=contract_template_ref(template_id, name),
+        )
+        out.append(Row(item, submitted))
+    return out
+
+
 def build_queue(feed: Feed, view: View, snap: Snapshot) -> list[QueueItem]:
     now = now_utc()
     rows_: list[Row] = []
@@ -1391,6 +1424,7 @@ def build_queue(feed: Feed, view: View, snap: Snapshot) -> list[QueueItem]:
     if wants_supplier_overdue(view):
         rows_ += supplier_rows(snap, now, view)
     rows_ += supply_task_rows(snap, view)
+    rows_ += contract_template_rows(snap, view)
 
     # D2-8: работа ERP — расчёт, счета и платёжки, договор и акт проекта
     def role_of(kind: QueueItemKind) -> str:

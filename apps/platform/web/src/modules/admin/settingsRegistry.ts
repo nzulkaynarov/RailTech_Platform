@@ -1,3 +1,5 @@
+import { readBy } from "../../app/gateRules";
+import { MENU } from "../../app/rbac.generated";
 import type { AccessRule } from "../types";
 
 /**
@@ -33,6 +35,8 @@ export interface SettingEntry {
   group: SettingsGroup;
   path: string;
   access: AccessRule;
+  /** Кому пункт показан в меню и поиске, если это уже адреса (`SectionConfig.menuAccess`) */
+  menuAccess?: AccessRule;
   name: Texts;
   /** Одна строка на карточке индекса, ≤ 60 знаков */
   description: Texts;
@@ -378,7 +382,9 @@ export const SETTINGS: readonly SettingEntry[] = [
     key: "templates",
     group: "rules",
     path: "/admin/templates",
-    access: COMPANY,
+    // TEMPLATE-DOOR-1: открыта тому, кому сервер отдаёт шаблоны документов или договоров (вкладки — по своим правилам)
+    access: readBy("listDocumentTemplates", "listContractTemplates"),
+    menuAccess: { anyOf: MENU.admin.templates },
     name: { ru: "Шаблоны", uz: "Şablonlar", en: "Templates" },
     description: {
       ru: "КП, договоры, счета, акты, письма и резолюции",

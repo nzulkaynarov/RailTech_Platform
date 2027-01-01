@@ -11041,6 +11041,113 @@ export const useReturnContractTemplateToDraft = <
   return useMutation(getReturnContractTemplateToDraftMutationOptions(options), queryClient);
 };
 
+export const getRecallContractTemplateUrl = (id: string) => {
+  return `/api/v1/document-templates/contracts/${id}/recall`;
+};
+
+/**
+ * Тот, кто вправе отправить шаблон на утверждение, забирает его, пока решения нет: шаблон снова черновик, в журнале остаётся, кто и когда. Уже утверждённый или возвращённый — 409.
+ * @summary Отозвать шаблон с утверждения
+ */
+export const recallContractTemplate = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ContractTemplate> => {
+  return http<ContractTemplate>(getRecallContractTemplateUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRecallContractTemplateMutationKey = () => ["recallContractTemplate"] as const;
+
+export const getRecallContractTemplateMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ContractTemplateConflictResponse
+    | ValidationFailedResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recallContractTemplate>>,
+    TError,
+    RecallContractTemplateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recallContractTemplate>>,
+  TError,
+  RecallContractTemplateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecallContractTemplateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recallContractTemplate>>,
+    RecallContractTemplateMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return recallContractTemplate(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecallContractTemplateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recallContractTemplate>>
+>;
+
+export type RecallContractTemplateMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ContractTemplateConflictResponse
+  | ValidationFailedResponse
+>;
+export type RecallContractTemplateMutationVariables = { id: string };
+
+/**
+ * @summary Отозвать шаблон с утверждения
+ */
+export const useRecallContractTemplate = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ContractTemplateConflictResponse
+    | ValidationFailedResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recallContractTemplate>>,
+      TError,
+      RecallContractTemplateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof recallContractTemplate>>,
+  TError,
+  RecallContractTemplateMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecallContractTemplateMutationOptions(options), queryClient);
+};
+
 export const getListTemplateCatalogUrl = () => {
   return `/api/v1/templates`;
 };

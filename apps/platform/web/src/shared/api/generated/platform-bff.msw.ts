@@ -3308,6 +3308,48 @@ export const getReturnContractTemplateToDraftResponseMock = (
   ...overrideResponse,
 });
 
+export const getRecallContractTemplateResponseMock = (
+  overrideResponse: Partial<Extract<ContractTemplate, object>> = {},
+): ContractTemplate => ({
+  id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  edition: faker.number.int(),
+  status: faker.helpers.arrayElement(["draft", "on_approval", "approved"] as const),
+  counterparty: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["client", "partner"] as const),
+    null,
+  ]),
+  subject: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["supply", "services"] as const),
+    null,
+  ]),
+  approved_by: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  approved_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  submitted_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  is_active: faker.datatype.boolean(),
+  locked: faker.datatype.boolean(),
+  languages: faker.helpers.arrayElements(["ru", "uz", "en"] as const),
+  unknown_placeholders: Array.from(
+    { length: faker.number.int({ min: 1, max: 10 }) },
+    (_, i) => i + 1,
+  ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+  base_role: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["partnership", "nda", "offer"] as const),
+    null,
+  ]),
+  updated_at: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
 export const getListTemplateCatalogResponseMock = (
   overrideResponse: Partial<Extract<TemplateCatalog, object>> = {},
 ): TemplateCatalog => ({
@@ -79276,6 +79318,30 @@ export const getReturnContractTemplateToDraftMockHandler = (
   );
 };
 
+export const getRecallContractTemplateMockHandler = (
+  overrideResponse?:
+    | ContractTemplate
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ContractTemplate> | ContractTemplate),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/document-templates/contracts/:id/recall",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getRecallContractTemplateResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getListTemplateCatalogMockHandler = (
   overrideResponse?:
     | TemplateCatalog
@@ -93042,6 +93108,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getSubmitContractTemplateMockHandler(),
   getApproveContractTemplateMockHandler(),
   getReturnContractTemplateToDraftMockHandler(),
+  getRecallContractTemplateMockHandler(),
   getListTemplateCatalogMockHandler(),
   getGetDocumentSignatureMockHandler(),
   getChooseMailSignatureMockHandler(),

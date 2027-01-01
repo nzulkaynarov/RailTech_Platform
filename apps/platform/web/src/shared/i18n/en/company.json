@@ -878,6 +878,7 @@
     "actions": {
       "edition": "New edition",
       "submit": "Send for approval",
+      "recall": "Recall from approval",
       "approve": "Approve",
       "back": "Return to draft"
     },
@@ -885,6 +886,7 @@
       "edition": "New edition created",
       "submit": "Sent for approval",
       "approve": "Template approved",
+      "recall": "Recalled from approval",
       "back": "Returned to draft",
       "create": "Template created"
     },
@@ -915,6 +917,7 @@
     "fileLanguage": "File language",
     "open": "Open",
     "sampleTitle": "Sample: {{name}}, ed. {{edition}}",
+    "cardTitle": "{{name}}, edition {{edition}}",
     "warn": {
       "unknown": "The template has unknown fields: {{list}}. A contract from it cannot be issued until they are fixed."
     },

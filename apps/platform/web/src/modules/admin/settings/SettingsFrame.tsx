@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 
-import { canSee } from "../../../app/access";
+import { canList } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { USER_SCOPE, panelsKey, usePanelsStore } from "../../../app/shell/panelsStore";
 import { useViewport } from "../../../app/shell/useViewport";
@@ -32,7 +32,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
   const onState = pathname.replace(/\/+$/, "") === SETTINGS_HOME;
   if (!current && !onState) return <>{children}</>;
   const showPicker = mobile || !menuOpen;
-  const ordered = settingsInMenuOrder(SETTINGS.filter((entry) => canSee(me, entry.access)));
+  const ordered = settingsInMenuOrder(SETTINGS.filter((entry) => canList(me, entry)));
   const stateLabel = t("admin.nav.state");
   const options = [
     { value: SETTINGS_HOME, label: stateLabel },
