@@ -1,3 +1,4 @@
+import { readBy } from "../../app/gateRules";
 import { RECORD_TAB_SET, type ModuleConfig } from "../types";
 
 const EDS_ANY = [
@@ -117,7 +118,7 @@ export const eds: ModuleConfig = {
       // «Договоры» в «Настройки · Шаблоны».
       key: "contracttpl",
       path: "/eds/contract-templates",
-      access: { anyOf: ["eds.visa.legal", "eds.projects"] },
+      access: readBy("listContractTemplates"),
       hidden: true,
       defaults: { panelOpen: false },
     },

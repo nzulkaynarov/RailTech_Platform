@@ -137,6 +137,16 @@ async def submit(id: ItemId, authed: Writer) -> ContractTemplate:
 
 
 @router.post(
+    "/document-templates/contracts/{id}/recall",
+    response_model=ContractTemplate,
+    operation_id="recallContractTemplate",
+)
+async def recall(id: ItemId, authed: Writer) -> ContractTemplate:
+    """Отозвать с утверждения, пока решения нет; кто вправе и не поздно ли — решает ERP."""
+    return to_contract_template(await _erp(authed).data("POST", f"{BASE}/{id}/recall/"))
+
+
+@router.post(
     "/document-templates/contracts/{id}/approve",
     response_model=ContractTemplate,
     operation_id="approveContractTemplate",

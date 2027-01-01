@@ -39,6 +39,7 @@ const CATEGORY: Record<QueueItemKind, Category> = {
   resolve_letter: "documents",
   approve_quote: "documents",
   approve_memo: "documents",
+  approve_contract_template: "documents",
   rework_document: "documents",
   issue_contract: "documents",
   attach_scan: "documents",

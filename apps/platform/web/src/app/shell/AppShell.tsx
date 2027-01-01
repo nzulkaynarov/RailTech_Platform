@@ -46,7 +46,7 @@ import { useCrumbTitleValue } from "../../shared/lib/crumbTitle";
 import { TopBar, type Crumb } from "../../shared/ui/TopBar";
 import { useKeyboardInset } from "../../shared/ui/useKeyboardInset";
 import "../../shared/ui/shell.css";
-import { canSee, moduleEntryPath, railModulesOf } from "../access";
+import { canList, canSee, moduleEntryPath, railModulesOf } from "../access";
 import { useAuth } from "../auth/useAuth";
 import { AvatarMenu } from "./AvatarMenu";
 import { CreateMenu } from "./CreateMenu";
@@ -203,7 +203,7 @@ export function AppShell() {
   const panelWidthPx = panels.panelWidth === "wide" ? PANEL_WIDE : PANEL_DEFAULT;
   const dockFits = useDockFits(!viewport.mobile && panels.menuOpen, panelWidthPx);
 
-  const sectionAllowed = (s: SectionConfig) => canSee(me, s.access);
+  const sectionAllowed = (s: SectionConfig) => canList(me, s);
   const railModules = useMemo(() => railModulesOf(me), [me]);
   const itemsOf = (code: (typeof MODULES)[number]["code"]) => visibleItems(code, sectionAllowed);
   const nav = match ? findNavItem(match, location.pathname, location.search) : undefined;
@@ -350,7 +350,7 @@ export function AppShell() {
           },
         ]
       : []),
-    ...settingsInMenuOrder(SETTINGS.filter((entry) => canSee(me, entry.access))).map((entry) => ({
+    ...settingsInMenuOrder(SETTINGS.filter((entry) => canList(me, entry))).map((entry) => ({
       key: `${SETTINGS_MODULE}.${entry.key}`,
       to: entry.path,
       label: t(`modules:admin.sections.${entry.key}`),
@@ -445,7 +445,7 @@ export function AppShell() {
   const settingsLink =
     settingsGroup &&
     canSee(me, { resource: "admin" }) &&
-    SETTINGS.some((entry) => entry.group === settingsGroup && canSee(me, entry.access))
+    SETTINGS.some((entry) => entry.group === settingsGroup && canList(me, entry))
       ? {
           to: `${SETTINGS_HOME}?group=${settingsGroup}`,
           label: t("menu.settings", { group: t(`modules:admin.groups.${settingsGroup}`) }),

@@ -77,6 +77,7 @@ async def test_offered_templates_come_from_the_erp_for_the_deal(
         ("12/submit", "12/submit/"),
         ("12/approve", "12/approve/"),
         ("12/return-to-draft", "12/return-to-draft/"),
+        ("12/recall", "12/recall/"),
     ],
 )
 async def test_actions_call_the_erp_operation(
@@ -220,3 +221,64 @@ async def test_create_with_a_base_role_sends_it(web: Web, be: Backends) -> None:
     import json
 
     assert json.loads(route.calls.last.request.content)["base_role"] == "nda"
+
+
+# --- TEMPLATE-DOOR-1 --------------------------------------------------------------------------
+
+
+async def test_the_standard_lawyer_reads_and_approves(web: Web, be: Backends) -> None:
+    be.router.get(f"{ERP}/contracts/").mock(
+        return_value=httpx.Response(200, json=[erp_row(approval_status="on_approval")])
+    )
+    route = be.router.post(f"{ERP}/12/approve/").mock(
+        return_value=httpx.Response(200, json=erp_row())
+    )
+    assert (await web.login(["LAWYER"])).status_code == 200
+    listed = await web.client.get("/api/v1/document-templates/contracts")
+    assert listed.status_code == 200
+    assert listed.json()["can_approve"] is True
+    response = await web.send("POST", "/api/v1/document-templates/contracts/12/approve")
+    assert response.status_code == 200
+    assert route.called
+
+
+@pytest.mark.parametrize("role", ["SUPPLY", "ENGINEER"])
+async def test_recall_is_for_those_who_prepare(web: Web, be: Backends, role: str) -> None:
+    route = be.router.post(f"{ERP}/12/recall/").mock(
+        return_value=httpx.Response(200, json=erp_row(approval_status="draft"))
+    )
+    assert (await web.login([role])).status_code == 200
+    response = await web.send("POST", "/api/v1/document-templates/contracts/12/recall")
+    assert response.status_code == 403
+    assert not route.called
+
+
+async def test_the_sender_takes_the_template_back(web: Web, be: Backends) -> None:
+    be.router.post(f"{ERP}/12/recall/").mock(
+        return_value=httpx.Response(200, json=erp_row(approval_status="draft"))
+    )
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.send("POST", "/api/v1/document-templates/contracts/12/recall")
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "draft"
+
+
+async def test_recall_after_the_decision_is_a_conflict(web: Web, be: Backends) -> None:
+    be.router.post(f"{ERP}/12/recall/").mock(
+        return_value=httpx.Response(400, json={"detail": "TEMPLATE_TRANSITION_NOT_ALLOWED"})
+    )
+    assert (await web.login(["MANAGER"])).status_code == 200
+    response = await web.send("POST", "/api/v1/document-templates/contracts/12/recall")
+    assert response.status_code == 409
+    assert "template_transition_not_allowed" in response.text
+
+
+async def test_without_either_right_the_refusal_says_who_can(web: Web, be: Backends) -> None:
+    be.crm_holders.mock(
+        return_value=httpx.Response(200, json=[{"id": 5, "full_name": "Вера Правова"}])
+    )
+    be.profile["personal_access"] = {"dashboard.queue": "full"}
+    assert (await web.login(["SUPPLY"])).status_code == 200
+    response = await web.client.get("/api/v1/document-templates/contracts")
+    assert response.status_code == 403
+    assert response.json()["who_can"] == [{"name": "Вера Правова"}]

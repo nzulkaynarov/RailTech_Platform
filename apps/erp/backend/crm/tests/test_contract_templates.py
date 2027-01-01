@@ -156,6 +156,46 @@ def test_submit_response_names_the_unknown_placeholders(pw, approver):  # noqa: 
     assert response.json()["unknown_placeholders"] == ["foo.bar"]
 
 
+# ── отзыв с утверждения ──────────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_whoever_may_send_takes_the_template_back(pw):  # noqa: F811
+    template = make_template(pw, status=TemplateApproval.DRAFT)
+    svc.submit_for_approval(template, pw.accountant)
+    response = api(pw.accountant).post(f"{TPL}{template.id}/recall/", {}, format="json")
+    assert response.status_code == 200, response.content
+    template.refresh_from_db()
+    assert (template.approval_status, template.submitted_at) == (TemplateApproval.DRAFT, None)
+    entry = ActivityLog.objects.get(event_code="contract_template.recalled", entity_id=template.id)
+    assert entry.user_id == pw.accountant.pk and entry.timestamp is not None
+
+
+def test_only_a_template_on_approval_is_recalled(pw, approver):  # noqa: F811
+    draft = make_template(pw, status=TemplateApproval.DRAFT)
+    assert svc.recall_from_approval(draft, pw.accountant) == (None, "TEMPLATE_TRANSITION_NOT_ALLOWED")
+    approved = make_template(pw, name="Утверждённый")
+    assert svc.recall_from_approval(approved, pw.accountant) == (None, "TEMPLATE_TRANSITION_NOT_ALLOWED")
+
+
+def test_without_the_right_to_send_there_is_no_recall(pw):  # noqa: F811
+    template = make_template(pw, status=TemplateApproval.ON_APPROVAL)
+    assert svc.recall_from_approval(template, pw.manager) == (None, "MEMBER_REQUIRED_FOR_ACTION")
+    assert api(pw.manager).post(f"{TPL}{template.id}/recall/", {}, format="json").status_code == 403
+    template.refresh_from_db()
+    assert template.approval_status == TemplateApproval.ON_APPROVAL
+
+
+@pytest.mark.parametrize("take_back", [svc.recall_from_approval, svc.return_to_draft])
+def test_a_decision_made_meanwhile_is_not_undone(pw, approver, take_back):  # noqa: F811
+    """Гонка: запрос прочитал «на утверждении», а пока он ждал, шаблон утвердили."""
+    template = make_template(pw, status=TemplateApproval.ON_APPROVAL)
+    stale = DocumentTemplate.objects.select_related("kind").get(pk=template.pk)
+    svc.approve(template, approver)
+    assert take_back(stale, approver) == (None, "TEMPLATE_TRANSITION_NOT_ALLOWED")
+    template.refresh_from_db()
+    assert template.approval_status == TemplateApproval.APPROVED
+
+
 # ── закреплённый текст и редакции ────────────────────────────────────────────────────────────────────────────────
 
 

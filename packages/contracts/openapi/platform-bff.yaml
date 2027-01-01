@@ -1,12 +1,15 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.167.0
+  version: 0.168.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.168.0 (TEMPLATE-DOOR-1) — добавление: отзыв шаблона договора с утверждения** (`recallContractTemplate`) и строка
+    «Задач» `approve_contract_template` у того, кто может утвердить.
 
     **0.167.0 (CONTRACT-TERMS-2) — добавление: `ProjectContract.extra_terms.approved` и `.printed`** (действующий текст
     одобрен держателем «Право»; в тексте договора для него есть место). Условия договора меняются только этим решением.
@@ -3176,6 +3179,35 @@ paths:
       summary: 'Вернуть шаблон в черновик'
       description: >-
         Держатель «Право» снимает шаблон с утверждения на доработку.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CompanyItemId'
+      responses:
+        '200':
+          description: Шаблон
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractTemplate'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ContractTemplateConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /document-templates/contracts/{id}/recall:
+    post:
+      tags: [templates]
+      operationId: recallContractTemplate
+      summary: 'Отозвать шаблон с утверждения'
+      description: >-
+        Тот, кто вправе отправить шаблон на утверждение, забирает его, пока решения нет: шаблон снова черновик, в журнале
+        остаётся, кто и когда. Уже утверждённый или возвращённый — 409.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
         - $ref: '#/components/parameters/CompanyItemId'
@@ -25992,6 +26024,7 @@ components:
         - resolve_letter
         - approve_quote
         - approve_memo
+        - approve_contract_template
         - rework_document
         - problem_project
         - calc_task
@@ -26324,7 +26357,7 @@ components:
           description: 'ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть»'
         action_key:
           type: string
-          description: 'Не зависящий от языка признак шага, когда вид строки его не называет: `choose_supplier` (черновик заказа без поставщика), `instruction_reply` (поручение «подготовить ответ»). Подпись кнопки экран берёт по нему; неизвестный — `action_label`'
+          description: 'Не зависящий от языка признак шага, когда вид строки его не называет: `choose_supplier` (черновик заказа без поставщика), `instruction_reply` (поручение «подготовить ответ»), `approve_template` (шаблон договора ждёт утверждения). Подпись кнопки экран берёт по нему; неизвестный — `action_label`'
         blocked:
           type: boolean
           description: 'SIGN-DEPUTY-2: действие строки сейчас невыполнимо (подписать пока некому) — строку только открывают'
