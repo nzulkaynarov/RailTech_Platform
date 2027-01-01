@@ -177,7 +177,11 @@ export function NotificationSettingsCard() {
                                         updateSettings.isPending
                                       }
                                       onCheckedChange={(checked) => handleToggle(group, channel, Boolean(checked))}
-                                      aria-label={`${t(`profile.notifications.groups.${group}.title`, group)} — ${name}`}
+                                      aria-label={[
+                                        `${t(`profile.notifications.groups.${group}.title`, group)} — ${name}`,
+                                        ...(locked ? [t('profile.notifications.channelAlways')] : []),
+                                      ].join('. ')}
+                                      title={locked ? t('profile.notifications.channelAlways') : undefined}
                                     />
                                   ) : (
                                     <>
@@ -199,13 +203,10 @@ export function NotificationSettingsCard() {
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground">
-              {t(
-                localGroups.money.channels.length
-                  ? 'profile.notifications.alwaysByEmail'
-                  : 'profile.notifications.alwaysByEmailDocs',
-              )}
-            </p>
+            {/* Только клиенту: у партнёра заказ и запрос цены выключает «Мои товары — E-mail» */}
+            {localGroups.money.channels.length > 0 && (
+              <p className="text-xs text-muted-foreground">{t('profile.notifications.alwaysByEmail')}</p>
+            )}
           </>
         )}
       </CardContent>

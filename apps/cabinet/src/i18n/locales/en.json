@@ -520,7 +520,7 @@
       "channelTelegram": "Telegram",
       "telegramNotConnected": "Telegram is not connected. Connect the bot above to get notifications there.",
       "alwaysByEmail": "Documents from your manager and payment reminders come by e-mail; this cannot be turned off.",
-      "alwaysByEmailDocs": "Documents from your manager come by e-mail; this cannot be turned off.",
+      "channelAlways": "Cannot be turned off",
       "channelNone": "Not sent",
       "alwaysOn": "Mandatory",
       "saved": "Notification settings updated",

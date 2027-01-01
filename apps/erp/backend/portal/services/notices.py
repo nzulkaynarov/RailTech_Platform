@@ -134,8 +134,10 @@ GROUPS = ("documents", "money", "deliveries", "messages", "partner_products", "s
 #: бот по личной ссылке, «Клиент получит» и письма мимо настроек ниже читают его).
 DOCUMENT_GROUPS = {"quote": "documents", "contract": "documents", "invoice": "money", "act": "documents"}
 
-#: Письма контрагенту, которые уходят мимо настроек уведомлений (код реестра `auto_messages`, группа, модуль сессии):
-#: документ, который сотрудник отправляет сам, и напоминание об оплате по таймеру. Доставляются, но не переключаются.
+#: Письма контрагенту, которые могут уйти мимо настроек уведомлений (код реестра `auto_messages`, группа, модуль сессии):
+#: документ, который сотрудник отправляет сам, напоминание об оплате по таймеру, решение по карточке партнёра. Заказ
+#: поставщику и запрос цены (`letter.supplier_order`, `letter.price_request`) идут уведомлением и слушаются настройки;
+#: мимо неё они уходят только получателю без права отвечать, без приглашения в кабинет или на общий адрес.
 DIRECT_LETTERS = (
     ("letter.quote", DOCUMENT_GROUPS["quote"], "quotes"),
     ("letter.contract", DOCUMENT_GROUPS["contract"], "contracts"),
@@ -147,7 +149,6 @@ DIRECT_LETTERS = (
     ("partner_card_published", "partner_products", "my_products"),
     ("letter.supplier_order", "partner_products", "my_products"),
     ("letter.price_request", "partner_products", "my_products"),
-    ("letter.partner_document", "partner_products", "my_products"),
 )
 
 

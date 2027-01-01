@@ -520,7 +520,7 @@
       "channelTelegram": "Telegram",
       "telegramNotConnected": "Telegram ulanmagan. Bildirişnomalarni oliş uçun yuqorida botni ulang.",
       "alwaysByEmail": "Menejer yuborgan hujjatlar va tölov eslatmalari e-mailga keladi — buni öçirib bölmaydi.",
-      "alwaysByEmailDocs": "Menejer yuborgan hujjatlar e-mailga keladi — buni öçirib bölmaydi.",
+      "channelAlways": "Öçirib bölmaydi",
       "channelNone": "Yuborilmaydi",
       "alwaysOn": "Majburiy",
       "saved": "Bildirişnoma sozlamalari yangilandi",

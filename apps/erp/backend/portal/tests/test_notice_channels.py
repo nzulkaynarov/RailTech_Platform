@@ -163,7 +163,8 @@ def test_every_sender_past_the_settings_is_named():
     listed = {code for code, _group, _module in notices.DIRECT_LETTERS}
     # напоминание и акт/договор шлёт та же функция, что и счёт; решение по карточке — одна функция на оба вида
     same_call = {"letter.invoice_reminder", "letter.act", "letter.contract", "partner_card_published"}
-    assert direct - OUTSIDE_THE_MATRIX == listed - same_call
+    through_a_notice = {"letter.partner_document"}  # письмо собирает уведомление: настройка действует
+    assert direct - OUTSIDE_THE_MATRIX - through_a_notice == listed - same_call
     assert listed <= set(auto_messages.REGISTRY) and not listed & OUTSIDE_THE_MATRIX
     for code in ("letter.invoice", "letter.invoice_reminder", "letter.act", "letter.contract", "letter.quote"):
         assert auto_messages.CHANNEL_EMAIL in auto_messages.REGISTRY[code].channels

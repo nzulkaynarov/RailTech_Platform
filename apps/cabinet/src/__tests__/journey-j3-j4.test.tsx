@@ -31,7 +31,7 @@ describe('Wave J3, J4 & J2-bank Journey Tests', () => {
 
       // Чекбокс безопасности отключен для редактирования (disabled)
       const securityTelegramCheckbox = within(matrix).getByRole('checkbox', {
-        name: 'Безопасность — Telegram',
+        name: 'Безопасность — Telegram. Не отключается',
       });
       expect(securityTelegramCheckbox).toBeDisabled();
 
@@ -67,13 +67,23 @@ describe('Wave J3, J4 & J2-bank Journey Tests', () => {
         expect(within(node).getByRole('table')).toBeInTheDocument();
         return node;
       });
-      const email = within(matrix).getByRole('checkbox', { name: 'Финансы — E-mail' });
+      const email = within(matrix).getByRole('checkbox', { name: 'Финансы — E-mail. Не отключается' });
       expect(email).toBeChecked();
       expect(email).toBeDisabled();
       expect(within(matrix).getByRole('checkbox', { name: 'Финансы — Telegram' })).toBeEnabled();
       expect(
         within(matrix).getByText('Документы от менеджера и напоминания об оплате приходят на e-mail — это не отключается.'),
       ).toBeInTheDocument();
+    });
+
+    it('партнёру о документах «всегда на e-mail» не говорим: заказы и запросы цен выключает его строка', async () => {
+      signedIn('actor', 'demo', { roles: ['partner'], modules: ['my_products', 'letters', 'messages', 'profile'] });
+      renderApp('/profile');
+
+      await heading('Профиль');
+      const matrix = document.getElementById('notification-settings-matrix')!;
+      expect(await within(matrix).findByRole('checkbox', { name: 'Мои товары — E-mail' })).toBeEnabled();
+      expect(within(matrix).queryByText(/это не отключается\.$/, { selector: 'p' })).not.toBeInTheDocument();
     });
 
     it('нет отправителя — нет переключателя: «Сообщения» без Telegram, «Мои товары» клиенту не показаны', async () => {
