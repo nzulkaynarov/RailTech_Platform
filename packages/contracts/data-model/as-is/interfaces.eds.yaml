@@ -1468,7 +1468,10 @@ schemas:
     properties:
       "kind": {"default": "approval", "enum": ["approval"], "required": true, "type": "string"}
       "id": {"description": "Маршрут согласования", "format": "uuid", "required": true, "type": "string"}
-      "title": {"required": true, "type": "string"}
+      "document_id": {"description": "Документ маршрута; пусто у КП — его экран открывается по id маршрута", "format": "uuid", "nullable": true, "required": true, "type": "string"}
+      "can_open": {"description": "Видит ли спросивший сам маршрут (то же правило, что у карточки); иначе ссылки на него нет", "required": true, "type": "boolean"}
+      "document_visible": {"description": "Открыт ли спросившему документ маршрута (то же правило, что у карточки документа); у КП документа нет", "required": true, "type": "boolean"}
+      "title": {"description": "Название маршрута; документ спросившему закрыт — только номер, без темы", "required": true, "type": "string"}
       "label": {"description": "Название шага", "required": true, "type": "string"}
       "person": {"ref": "PersonRef", "required": true}
   "StepReassignIn":

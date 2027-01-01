@@ -17,12 +17,21 @@ import structlog
 from app.clients.crm_proxy import crm_error
 from app.clients.eds import eds_error
 from app.errors import PlatformError
+from app.feeds.numbers import (
+    client_path,
+    lead_ref,
+    letter_task_path,
+    mail_ref,
+    outgoing_document_path,
+    quote_route_path,
+    request_path,
+)
+from app.feeds.text import segment
 from app.schemas_unowned import UnownedItem, UnownedList, UnownedProposed
 
 log = structlog.get_logger()
 Call = Callable[..., Awaitable[httpx.Response]]
 CRM_PATH, ERP_PATH, EDS_PATH = "/api/v1/unowned", "/api/v1/calc/orphans/", "/api/v1/orphans"
-_PATHS = {"lead": "/leads/{id}", "client": "/clients/{id}", "mail": "/mail/{id}"}
 
 
 async def _read(call: Call, backend: str, path: str) -> tuple[Any | None, bool]:
@@ -49,6 +58,33 @@ def _proposed(raw: Any) -> UnownedProposed | None:
 
 
 Reader = Callable[[Any, str], Awaitable[tuple[Any | None, bool]]]
+
+
+def _crm_path(kind: str, object_id: int) -> str | None:
+    """The screen of the row; a CRM deal has none — the row is only handed over."""
+    if kind == "lead":
+        return lead_ref(object_id, None).path
+    if kind == "client":
+        return client_path(object_id)
+    if kind == "mail":
+        return mail_ref(object_id, "", None).path
+    return None
+
+
+def _step_path(row: dict[str, Any]) -> str | None:
+    """A visa opens its document's approval card; a quote route has none and opens by the route id.
+    Both cards read the document first, so a closed document means no link. A viewer whom EDS keeps
+    out of the route still reads a document open to him in the register. The step is passed on from
+    the row in every case."""
+    can_open = row.get("can_open") is True
+    document_id = row.get("document_id")
+    if not (isinstance(document_id, str) and document_id):
+        return quote_route_path(str(row["id"])) if can_open else None
+    if row.get("document_visible") is not True:
+        return None
+    if can_open:
+        return f"/eds/approvals/{segment(document_id)}"
+    return outgoing_document_path(document_id)
 
 
 async def collect(call: Call) -> UnownedList:
@@ -86,7 +122,7 @@ async def collect_with(read: Reader) -> UnownedList:
                     former=former.get("name"),
                     former_id=str(former["id"]) if former.get("id") is not None else None,
                     proposed=_proposed(proposals.get(str(former.get("id")))),
-                    path=_PATHS.get(kind, "").format(id=row["id"]) or None,
+                    path=_crm_path(kind, int(row["id"])),
                 )
             )
 
@@ -102,7 +138,7 @@ async def collect_with(read: Reader) -> UnownedList:
                 title=f"{row.get('number') or ''} {row.get('title') or ''}".strip(),
                 former=row.get("former"),
                 former_id=str(row["former_crm_user_id"]) if row.get("former_crm_user_id") else None,
-                path=f"/erp/requests/{row['number']}" if row.get("number") else None,
+                path=request_path(str(row["number"])) if row.get("number") else None,
             )
         )
 
@@ -118,7 +154,7 @@ async def collect_with(read: Reader) -> UnownedList:
                 title=f"{row.get('letter_number') or ''} · {row.get('subject') or ''}".strip(" ·"),
                 former=(row.get("person") or {}).get("full_name") or None,
                 former_id=_crm_id((row.get("person") or {}).get("crm_user_id")),
-                path=f"/eds/letters/{row['letter_id']}",
+                path=letter_task_path(str(row["letter_id"])),
             )
         )
     for row in (body or {}).get("steps", []) if isinstance(body, dict) else []:
@@ -131,7 +167,7 @@ async def collect_with(read: Reader) -> UnownedList:
                 title=f"{row.get('title') or ''} · {row.get('label') or ''}".strip(" ·"),
                 former=(row.get("person") or {}).get("full_name") or None,
                 former_id=_crm_id((row.get("person") or {}).get("crm_user_id")),
-                path=f"/eds/approvals/{row['id']}",
+                path=_step_path(row),
             )
         )
     return UnownedList(items=items, total=len(items), partial=failed)

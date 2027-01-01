@@ -93,7 +93,7 @@ const lead = (id: number, title: string): ObjectRef => ({
   kind: "lead",
   number: `L-${String(id)}`,
   title,
-  path: `/crm/leads?lead=L-${String(id)}&panel=open&tab=card`,
+  path: `/crm/leads?lead=L-${String(id)}&panel=open&tab=lead`,
 });
 /** Лид, от которого ждут ответа (передача бота, новое сообщение): строка очереди и уведомление ведут в диалог «Ждут ответа» (D1-6). */
 const leadDialog = (id: number, title: string): ObjectRef => ({
@@ -184,14 +184,14 @@ function cardsFor(preset: PresetCode): QueueCard[] {
           label: "КП на одобрение",
           count: 0,
           hint: "Документы · Исходящие",
-          path: "/eds/drafts",
+          path: "/eds/documents?box=outgoing&kind=quote",
         },
         {
           key: "memos_to_approve",
           label: "Служебные записки",
           count: 1,
           hint: "Документы · Внутренние",
-          path: "/eds/approvals",
+          path: "/eds/documents?box=internal",
         },
         PROJECTS_CARD,
       ];

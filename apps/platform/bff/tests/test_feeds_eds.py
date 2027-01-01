@@ -402,7 +402,7 @@ async def test_director_cards_and_menu_badges_count_eds_work(
     assert cards["letters_without_resolution"]["count"] == 3
     assert cards["letters_without_resolution"]["path"] == "/eds/inbox"
     assert cards["memos_to_approve"]["count"] == 1
-    assert cards["memos_to_approve"]["path"] == "/eds/approvals"
+    assert cards["memos_to_approve"]["path"] == "/eds/documents?box=internal"
     # EDS отдал одну строку и ещё страницу: число — строки очереди, подсказка «не меньше»
     assert cards["quotes_to_approve"]["count"] == 1
     assert cards["quotes_to_approve"]["hint"] == "Документы · Исходящие · не меньше"

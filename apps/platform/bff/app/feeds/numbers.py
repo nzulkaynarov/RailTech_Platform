@@ -101,6 +101,16 @@ def deal_ref(deal: dict[str, Any]) -> ObjectRef:
     )
 
 
+def client_path(client_id: object) -> str:
+    """The client card in «Контакты · Контрагенты»."""
+    return f"/crm/clients/{segment(str(client_id))}?panel=open&tab=card"
+
+
+def quote_route_path(route_id: str) -> str:
+    """A quote by the id of its EDS route: the «Одобрение» tab with the decision."""
+    return f"/eds/drafts/{segment(route_id)}?panel=open&tab=approve"
+
+
 def lead_ref(
     lead_id: int, title: str | None, *, conversation: bool = False, is_test: bool = False
 ) -> ObjectRef:
@@ -108,11 +118,8 @@ def lead_ref(
     (`conversation`: передача бота, новое сообщение, лид без менеджера), — диалогом в «Ждут
     ответа» (D1-6): там «Забрать», лента и ответ."""
     number = lead_number(lead_id)
-    path = (
-        f"/crm/leads?scope=waiting&lead={segment(number)}"
-        if conversation
-        else f"/crm/leads?lead={segment(number)}&panel=open&tab=card"
-    )
+    tab = "dialog" if conversation else "lead"
+    path = f"/crm/leads?lead={segment(number)}&panel=open&tab={tab}"
     return ObjectRef(kind="lead", number=number, title=title, path=path, is_test=is_test)
 
 
@@ -140,7 +147,8 @@ def letter_task_path(letter_id: str) -> str:
 
 
 def outgoing_document_path(document_id: str) -> str:
-    """Наш ИСХ (и черновик, переданный на регистрацию) — «Все документы» с открытой карточкой."""
+    """Документ реестра (наш ИСХ, черновик на регистрацию, документ без доступа к маршруту) —
+    «Все документы» с открытой карточкой."""
     return f"/eds/documents?scope=all&doc={segment(document_id)}&panel=open"
 
 
@@ -202,7 +210,7 @@ def partner_application_ref(company: str) -> ObjectRef:
     return ObjectRef(
         kind="partner_application",
         number=company,
-        path="/crm/clients?kind=applications",
+        path="/crm/clients?view=waiting",
     )
 
 

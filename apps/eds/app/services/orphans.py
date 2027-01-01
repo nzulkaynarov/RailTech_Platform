@@ -15,7 +15,7 @@ from app.models import ApprovalRoute, ApprovalStep, Document, Employee, Instruct
 from app.schemas.common import PersonRef
 from app.schemas.letters import OrphanItem, OrphanList, OrphanStepItem
 from app.security.permissions import EdsPermission as P
-from app.services import document_notices, instructions, journal, user_handover
+from app.services import access, document_notices, instructions, journal, user_handover
 from app.services.people import holds_permission
 
 LIMIT = 200
@@ -75,7 +75,7 @@ async def _steps_for(session: AsyncSession, employee: Employee) -> list[OrphanSt
     )
     rows = (
         await session.execute(
-            select(ApprovalRoute, ApprovalStep, Employee.full_name, Document.author_crm_user_id)
+            select(ApprovalRoute, ApprovalStep, Employee.full_name, Document.author_crm_user_id, Document.number)
             .join(ApprovalStep, ApprovalStep.approval_id == ApprovalRoute.id)
             .outerjoin(Employee, Employee.crm_user_id == ApprovalStep.assignee_crm_user_id)
             .outerjoin(Document, Document.id == ApprovalRoute.document_id)
@@ -91,15 +91,36 @@ async def _steps_for(session: AsyncSession, employee: Employee) -> list[OrphanSt
         )
     ).all()
     holder = await holds_permission(session, employee.crm_user_id, P.APPROVALS_DECIDE.value)
+    mine = [row for row in rows if holder or row[3] == employee.crm_user_id]
+    # the rule of the route card itself; a separate query so its subqueries are not correlated to this join
+    openable = set(
+        await session.scalars(
+            select(ApprovalRoute.id).where(
+                ApprovalRoute.id.in_([route.id for route, *_ in mine]), access.route_visible(employee)
+            )
+        )
+    )
+    # the document is visible wider than its route (registry readers), again by the rule of its own card
+    readable = set(
+        await session.scalars(
+            select(Document.id).where(
+                Document.id.in_([route.document_id for route, *_ in mine if route.document_id]),
+                access.document_visible(employee),
+            )
+        )
+    )
     return [
         OrphanStepItem(
             id=route.id,
-            title=route.title,
+            document_id=route.document_id,
+            can_open=route.id in openable,
+            document_visible=route.document_id in readable,
+            # the route title carries the subject: only for those to whom the document is open
+            title=route.title if route.document_id is None or route.document_id in readable else number or "",
             label=step.label,
             person=PersonRef(crm_user_id=step.assignee_crm_user_id or 0, full_name=name or ""),
         )
-        for route, step, name, author in rows
-        if holder or author == employee.crm_user_id
+        for route, step, name, _, number in mine
     ]
 
 

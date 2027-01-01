@@ -43,7 +43,8 @@ def to_item(
         dialog.append(turn)
     return {
         "lead_id": lead.id,
-        "crm_url": f"{crm_base_url.rstrip('/')}/leads/{lead.id}",
+        # an offline labelling file keeps the old CRM address
+        "crm_url": f"{crm_base_url.rstrip('/')}/leads/{lead.id}",  # web-links: ignore (offline)
         "language": lead.language,
         "stage": lead.stage,
         "escalation_reasons": sorted(set(reasons)),

@@ -165,11 +165,12 @@ async def test_daily_report_dashboard_link_follows_the_platform_address(
         sessions, FakeSender(), [True], "https://platform.example.com"
     ).daily_report(now)
     assert on_platform is not None
-    assert 'href="https://platform.example.com/dashboard/summary"' in on_platform
-    # адреса Платформы нет — прежняя ссылка в старую CRM
+    assert 'href="https://platform.example.com/"' in on_platform
+    # адреса Платформы нет — ссылка на главную по адресу CRM, без раздела, доступного не всем
     old = await monitor(sessions, FakeSender(), [True]).daily_report(now)
     assert old is not None
-    assert '/dashboard"' in old
+    assert '/">Открыть Платформу</a>' in old
+    assert "/dashboard" not in old
     assert "platform.example.com" not in old
 
 

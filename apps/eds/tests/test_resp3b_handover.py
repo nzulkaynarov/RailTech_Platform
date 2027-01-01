@@ -181,6 +181,8 @@ async def test_a_personal_visa_goes_only_to_someone_who_may_approve_and_is_not_t
     listed = (await client.get("/api/v1/orphans", headers=manager.headers)).json()
     assert [s["id"] for s in listed["steps"]] == [approval_id]
     assert listed["steps"][0]["person"]["crm_user_id"] == 3
+    # LINKS-1: the row opens the document, not the route id
+    assert listed["steps"][0]["document_id"] == doc["id"]
     # чужой без права списка не видит
     assert (await client.get("/api/v1/orphans", headers=staff["registrar"].headers)).json()["steps"] == []
 
@@ -201,6 +203,47 @@ async def test_a_personal_visa_goes_only_to_someone_who_may_approve_and_is_not_t
     assert [n for n in sent if n["recipients"] == [20] and n["notice_key"].startswith("handover-step:")]
     assert (await client.get("/api/v1/orphans", headers=manager.headers)).json()["steps"] == []
     assert approver.id == 20
+
+
+async def test_a_holder_outside_the_route_cannot_open_it_but_passes_the_step_from_the_row(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """LINKS-1: `can_open` is the route's own visibility rule, so a row never links to «not found»."""
+    from tests.test_documents import create, submit
+
+    manager = staff["manager"]
+    doc = await create(client, manager, addressee_crm_user_id=3)
+    approval_id = str((await submit(client, manager, doc["id"])).json()["approval_id"])
+    await deactivate(client, container, 3)
+    successor = await _approver(container, 25, "approvals.decide")  # decides, but is neither author nor participant
+
+    [row] = (await client.get("/api/v1/orphans", headers=successor.headers)).json()["steps"]
+    assert (row["can_open"], row["document_visible"]) == (False, False)
+    assert row["title"] == doc["number"]  # the subject is not shown to someone the document is closed to
+    assert (await client.get(f"/api/v1/documents/{doc['id']}", headers=successor.headers)).status_code == 404
+    reader = await _approver(container, 27, "approvals.decide", "registry.read")  # reads the register, not the route
+    [seen] = (await client.get("/api/v1/orphans", headers=reader.headers)).json()["steps"]
+    assert (seen["can_open"], seen["document_visible"]) == (False, True)
+    assert doc["subject"] in seen["title"]
+    assert (await client.get(f"/api/v1/documents/{doc['id']}", headers=reader.headers)).status_code == 200
+    assert (await client.get(f"/api/v1/approvals/{approval_id}", headers=reader.headers)).status_code == 404
+    assert (await client.get(f"/api/v1/approvals/{approval_id}", headers=successor.headers)).status_code == 404
+    admin = await _approver(container, 28, "approvals.decide", "bus.manage")  # sees every route, not the register
+    [shut] = (await client.get("/api/v1/orphans", headers=admin.headers)).json()["steps"]
+    assert (shut["can_open"], shut["document_visible"]) == (True, False)
+    assert shut["title"] == doc["number"]
+    assert (await client.get(f"/api/v1/documents/{doc['id']}", headers=admin.headers)).status_code == 404
+    [own] = (await client.get("/api/v1/orphans", headers=manager.headers)).json()["steps"]
+    assert (own["can_open"], own["document_visible"]) == (True, True)  # the author opens it
+    assert doc["subject"] in own["title"]
+    assert (await client.get(f"/api/v1/approvals/{approval_id}", headers=manager.headers)).status_code == 200
+
+    await _approver(container, 26, "memos.approve")
+    passed = await client.post(
+        f"/api/v1/approvals/{approval_id}/reassign-step", json={"crm_user_id": 26}, headers=successor.headers
+    )
+    assert passed.status_code == 204, passed.text
+    assert await _step_owner(container, approval_id) == 26
 
 
 async def test_a_visa_is_handed_to_a_receiver_with_the_right_and_the_journal_names_both(
