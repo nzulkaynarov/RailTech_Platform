@@ -45,6 +45,9 @@ REST_FRAMEWORK = {
         # его съедал (серия переходов с одного адреса/NAT → 429 → выход на форму входа). Подбор тут не выгоден:
         # нужен действующий refresh-токен.
         "token_refresh": os.environ.get("TOKEN_REFRESH_RATE", "60/minute"),
+        # Обмен SSO-токена (вызывает BFF Платформы): на человека по проверенному токену; без такого токена — на адрес.
+        "sso_exchange": os.environ.get("SSO_EXCHANGE_RATE", "20/minute"),
+        "sso_exchange_unverified": "20/minute",
         "login": "10/minute",  # token obtain + 2FA code step, per IP (brute-force; lenient enough for typos)
         "two_factor": "10/minute",  # 2FA setup/verify/disable, per user (stolen-session code brute-force)
         "public_quote": "30/minute",  # unauthenticated КП-by-token view; blunts token brute-forcing
@@ -72,6 +75,8 @@ REST_FRAMEWORK = {
             "PORTAL_DOCLINK_RATE", "30/minute"
         ),  # открытие и PDF документа по ссылке без сессии, на IP (ДК-1)
         "portal_accept": os.environ.get("PORTAL_ACCEPT_RATE", "10/minute"),  # акцепт КП с кодом, на сессию
+        # Название и логотип оператора до входа: читают кабинет и BFF Платформы, на IP.
+        "portal_brand": os.environ.get("PORTAL_BRAND_RATE", "120/minute"),
         "portal_verify": os.environ.get(
             "PORTAL_VERIFY_RATE", "30/minute"
         ),  # проверка документа по коду (/verify/<код>, SIGN-VERIFY-1)

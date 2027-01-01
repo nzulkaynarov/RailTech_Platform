@@ -5,8 +5,11 @@ password-reset email bombing. These add tight, purpose-built limits.
 """
 
 import hashlib
+from collections.abc import Mapping
 
 from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
+
+from accounts.services.sso import verified_subject
 
 
 class PasswordResetEmailThrottle(SimpleRateThrottle):
@@ -30,6 +33,49 @@ class PasswordResetEmailThrottle(SimpleRateThrottle):
         return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
+def _sso_subject(request):
+    """`sub` проверенного токена из тела или None; тело и токен читаются один раз на запрос.
+
+    Любая ошибка разбора — это None: такой запрос считается по адресу, а не выпадает из счёта.
+    """
+    if not hasattr(request, "_sso_subject"):
+        try:
+            data = request.data
+            subject = verified_subject(data.get("token")) if isinstance(data, Mapping) else None
+        except Exception:  # noqa: BLE001 — лимит обязан посчитать любой запрос
+            subject = None
+        request._sso_subject = subject
+    return request._sso_subject
+
+
+class SsoExchangeThrottle(SimpleRateThrottle):
+    """Обмен SSO-токена: один счётчик на человека — `sub` проверенного токена CRM."""
+
+    scope = "sso_exchange"
+
+    def get_cache_key(self, request, view):
+        subject = _sso_subject(request)
+        if subject is None:
+            return None  # считает SsoExchangeUnverifiedThrottle
+        return self.cache_format % {"scope": self.scope, "ident": subject}
+
+
+class SsoExchangeUnverifiedThrottle(SimpleRateThrottle):
+    """Обмен без проверенного токена (нет, подделан, просрочен): лимит по адресу вызывающего."""
+
+    scope = "sso_exchange_unverified"
+
+    def get_cache_key(self, request, view):
+        if _sso_subject(request) is not None:
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
 # IP-scoped throttle whose rate is taken from the view's `throttle_scope`
 # (DEFAULT_THROTTLE_RATES). Re-exported so views import everything from one place.
-__all__ = ["PasswordResetEmailThrottle", "ScopedRateThrottle"]
+__all__ = [
+    "PasswordResetEmailThrottle",
+    "ScopedRateThrottle",
+    "SsoExchangeThrottle",
+    "SsoExchangeUnverifiedThrottle",
+]

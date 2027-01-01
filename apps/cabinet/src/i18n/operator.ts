@@ -20,7 +20,13 @@ export function setOperatorName(name: string | null | undefined): void {
   i18n.emit('languageChanged', i18n.language);
 }
 
-/** Оператор до входа: название, бот, логотип (`GET /operator`) — один запрос на весь кабинет. */
+// Не ответил — спрашиваем снова через минуту, а не на каждом экране.
+const RETRY_AFTER_FAILURE_MS = 60_000;
+
+/**
+ * Оператор до входа: название, бот, логотип (`GET /operator`) — один запрос на весь кабинет: марка живёт всю сессию,
+ * смена названия или логотипа видна после перезагрузки страницы. Сбой не убирает уже показанное и не повторяется при переходах.
+ */
 export function useOperator() {
   return useQuery({
     queryKey: ['operator'],
@@ -31,8 +37,11 @@ export function useOperator() {
       setOperatorName(operator.name);
       return operator;
     },
-    staleTime: 10 * 60_000,
+    staleTime: Infinity,
+    gcTime: Infinity,
     retry: false,
+    retryOnMount: false,
+    refetchInterval: (query) => (query.state.status === 'error' ? RETRY_AFTER_FAILURE_MS : false),
   });
 }
 

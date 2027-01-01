@@ -6,9 +6,8 @@
 `not_applicable`, вызовы в него не уходят.
 """
 
-import asyncio
 import json
-from collections.abc import Awaitable, Callable, Collection, Mapping
+from collections.abc import Collection, Mapping
 from typing import Any, cast
 
 import structlog
@@ -18,6 +17,7 @@ from app.deps import Authed
 from app.errors import PlatformError
 from app.feeds.models import Sources, SourceState
 from app.rbac import gives_backend, strip_restricted
+from app.single_flight import single_flight
 
 log = structlog.get_logger()
 
@@ -56,29 +56,10 @@ RESTRICTED_KEYS: Mapping[str, Collection[str]] = {
 }
 
 
-# Одинаковые запросы одной сессии, начатые одновременно, делят один вызов бэкенда. Подсказка потока
-# (B5) заставляет браузер перезапросить очередь, карточки, счётчики, уведомления и ленту разом: все
-# пять читают одни и те же списки (сделки, согласования, входящие CRM), и без общего вызова каждый
-# из них ушёл бы в бэкенд по нескольку раз.
-_inflight: dict[str, "asyncio.Future[tuple[Any | None, SourceState]]"] = {}
-
-
-async def _single_flight(
-    key: str, load: Callable[[], Awaitable[tuple[Any | None, SourceState]]]
-) -> tuple[Any | None, SourceState]:
-    pending = _inflight.get(key)
-    if pending is None:
-        pending = asyncio.ensure_future(load())
-        _inflight[key] = pending
-
-        def _done(task: "asyncio.Future[tuple[Any | None, SourceState]]") -> None:
-            _inflight.pop(key, None)
-            if not task.cancelled():
-                task.exception()  # исключение уйдёт ожидающим; «не извлечено» в журнал не пишем
-
-        pending.add_done_callback(_done)
-    # shield: отмена одного запроса (клиент ушёл) не обрывает вызов, на который ждут другие
-    return await asyncio.shield(pending)
+# Одинаковые запросы одной сессии, начатые одновременно, делят один вызов (`single_flight`).
+# Подсказка потока (B5) заставляет браузер перезапросить очередь, карточки, счётчики, уведомления
+# и ленту разом: все пять читают одни и те же списки (сделки, согласования, входящие CRM), и без
+# общего вызова каждый из них ушёл бы в бэкенд по нескольку раз.
 
 
 class Feed:
@@ -169,7 +150,7 @@ class Feed:
             if cached is not None:
                 self.states[backend] = "ok"
                 return json.loads(cached)
-            payload, state = await _single_flight(
+            payload, state = await single_flight(
                 data_key,
                 lambda: self._load(backend, path, params, ttl, remember_refusal, data_key),
             )
@@ -234,7 +215,7 @@ class Feed:
             cached = await self._redis.get(data_key)
             if cached is not None:
                 return json.loads(cached)
-            payload, _ = await _single_flight(
+            payload, _ = await single_flight(
                 data_key, lambda: self._load(backend, path, None, ttl, False, data_key)
             )
             return payload
