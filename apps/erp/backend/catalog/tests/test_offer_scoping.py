@@ -8,6 +8,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
 from catalog.models import Product, ProductStatus, SupplierOffer
+from core.tests.rights import grant_all_rights
 from master_data.models import Currency
 
 
@@ -44,6 +45,7 @@ def two_sellers(db, settings, grant):
     admin = CustomUser.objects.create_user(
         email="adm@p.test", username="adm@p.test", password="pw", is_active=True, is_staff=True, is_superuser=True
     )
+    grant_all_rights(admin, co_a)
     return {
         "co_a": co_a,
         "seller_a": seller_a,

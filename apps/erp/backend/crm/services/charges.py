@@ -79,7 +79,7 @@ def reorder_quote_charges(quote_id: int, ordered_ids, actor):
     (Rule 8). Editable КП only (a sent/frozen КП is locked)."""
     from accounts.services.permissions import is_seller
 
-    if not (getattr(actor, "is_superuser", False) or is_seller(actor)):
+    if not is_seller(actor):
         return None, "ONLY_SELLER_CAN_BUILD_QUOTE"
     quote = Quote.objects.filter(pk=quote_id).first()
     if quote is None:
@@ -110,7 +110,7 @@ def set_quote_delivery_basis(quote_id: int, basis_id, actor):
     """
     from accounts.services.permissions import is_seller
 
-    if not (getattr(actor, "is_superuser", False) or is_seller(actor)):
+    if not is_seller(actor):
         return None, "ONLY_SELLER_CAN_BUILD_QUOTE"
 
     quote = Quote.objects.select_for_update().get(pk=quote_id)

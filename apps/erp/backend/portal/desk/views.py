@@ -34,14 +34,14 @@ CLIENTS_WRITE = "quote.send"
 def _can_manage(user) -> bool:
     from accounts.services.permissions import is_seller, staff_has_permission
 
-    return bool(user.is_superuser or (is_seller(user) and staff_has_permission(user, SUPPLY_MANAGE)))
+    return bool(is_seller(user) and staff_has_permission(user, SUPPLY_MANAGE))
 
 
 def _can_invite(user) -> bool:
     """Приглашение контакта партнёра: `supply.manage` или запись по клиентам (`crm.clients: full`)."""
     from accounts.services.permissions import is_seller, staff_has_permission
 
-    return bool(user.is_superuser or (is_seller(user) and staff_has_permission(user, (SUPPLY_MANAGE, CLIENTS_WRITE))))
+    return bool(is_seller(user) and staff_has_permission(user, (SUPPLY_MANAGE, CLIENTS_WRITE)))
 
 
 def _refused(error: service.AccessError) -> Response:

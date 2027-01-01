@@ -112,7 +112,8 @@ def test_author_alone_goes_straight_to_the_director_in_eds(seller, deal):
     assert [(v["zone"], v["by"]["crm_user_id"]) for v in event["data"]["payload"]["visas"]] == [("goods", 11)]
 
 
-def test_superuser_acting_for_the_approver_is_marked_on_behalf(seller, deal):
+@pytest.mark.parametrize("decision", ["APPROVE", "REJECT"])
+def test_a_superuser_does_not_close_the_step_of_the_approver(seller, deal, decision):
     admin = _user("root@seller.test")
     admin.is_superuser = True
     admin.save(update_fields=["is_superuser"])
@@ -120,29 +121,10 @@ def test_superuser_acting_for_the_approver_is_marked_on_behalf(seller, deal):
     QLS.submit_for_review(quote.id, seller["sales"])
     step = quote.approval_steps.get(participation=StepParticipation.APPROVER)
 
-    _, err = act_on_step(step.id, admin, "APPROVE")
+    _, err = act_on_step(step.id, admin, decision, comment="нет")
 
-    assert err is None and _status(quote) == "PENDING_APPROVAL"
-    event = ActivityLog.objects.filter(entity_id=quote.id, event_code="quote.approval_step_approved").latest("id")
-    assert event.user_id == admin.id
-    assert event.event_params["on_behalf_of_user_id"] == seller["engineer"].id
-    assert "engineer@seller.test" in event.event_params["on_behalf_of"]
-    assert "от имени" in event.detail
-
-
-def test_superuser_rejecting_for_the_approver_is_marked_on_behalf(seller, deal):
-    admin = _user("root2@seller.test")
-    admin.is_superuser = True
-    admin.save(update_fields=["is_superuser"])
-    quote = _quote(deal, prepared_by=seller["sales"])
-    QLS.submit_for_review(quote.id, seller["sales"])
-    step = quote.approval_steps.get(participation=StepParticipation.APPROVER)
-
-    act_on_step(step.id, admin, "REJECT", comment="нет")
-
-    event = ActivityLog.objects.filter(entity_id=quote.id, event_code="quote.approval_step_rejected").latest("id")
-    assert event.event_params["on_behalf_of_user_id"] == seller["engineer"].id
-    assert event.event_params["comment"] == "нет"
+    step.refresh_from_db()
+    assert err == "ROLE_NOT_PERMITTED" and step.acted_by_id is None and _status(quote) == "PENDING_APPROVAL"
 
 
 def test_regular_approver_is_not_marked_on_behalf(seller, deal):

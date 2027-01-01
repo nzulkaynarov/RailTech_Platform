@@ -22,7 +22,7 @@ def can_read(user) -> bool:
 
 
 def can_decide(user) -> bool:
-    return bool(user.is_superuser or staff_has_permission(user, FINANCE_DECIDE))
+    return staff_has_permission(user, FINANCE_DECIDE)
 
 
 def _details(value: str, *, full: bool) -> str:

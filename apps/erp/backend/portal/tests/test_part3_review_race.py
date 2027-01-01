@@ -27,6 +27,7 @@ from catalog import publishing
 from catalog.desk import items
 from catalog.models import Category, Product, ProductReview, ProductStatus
 from core.models import UnitOfMeasure
+from core.tests.rights import grant_all_rights
 from crm.models import ActivityLog
 from notifications.models import EmailLog
 
@@ -54,6 +55,7 @@ def _build(settings) -> dict:
     own = make_own_company(Company.objects.create(name=f"{TAG} own", inn="410000001"))
     settings.OWN_COMPANY_ID = own.pk
     staff = CustomUser.objects.create_user(email=f"{TAG}@staff.example", username=TAG, password="x", is_superuser=True)
+    grant_all_rights(staff, own)
     partner, contact = make_partner(f"{TAG} partner", "410000002", f"{TAG}@partner.example")
     unit = UnitOfMeasure.objects.get_or_create(code="796", defaults={"name": "шт"})[0]
     category = Category.objects.create(name=f"{TAG} category")

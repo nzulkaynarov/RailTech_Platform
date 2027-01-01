@@ -10,8 +10,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 
 from app.api.admin_company import _erp
-from app.deps import Authed, require_any
+from app.deps import Authed, require, require_any
 from app.errors import PlatformError
+from app.rbac import allows
 from app.schemas_company import DocumentTemplate, to_document_template
 from app.schemas_contract_templates import (
     ContractTemplate,
@@ -44,7 +45,8 @@ Writer = Annotated[
         )
     ),
 ]
-Approver = Annotated[Authed, Depends(require_any(("eds.visa.legal", "full"), ("admin", "full")))]
+# Утверждает и возвращает держатель «Шаблоны договоров: решать»: тот же код проверяет ERP
+Approver = Annotated[Authed, Depends(require("eds.visa.legal", "full"))]
 ItemId = Annotated[str, Path(pattern=r"^[0-9]+$")]
 BASE = "crm/document-templates"
 Language = Annotated[Literal["ru", "uz", "en"], Query()]
@@ -61,7 +63,10 @@ MAX_WORD_BODY = MAX_WORD_BYTES + 256 * 1024
 )
 async def list_contract_templates(authed: Reader) -> ContractTemplateList:
     rows = await _erp(authed).data("GET", f"{BASE}/contracts/")
-    return ContractTemplateList(items=[to_contract_template(r) for r in rows])
+    return ContractTemplateList(
+        items=[to_contract_template(r) for r in rows],
+        can_approve=allows(authed.access, "eds.visa.legal", "full"),
+    )
 
 
 @router.post(

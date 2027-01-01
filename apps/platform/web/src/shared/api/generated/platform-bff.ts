@@ -10831,7 +10831,7 @@ export const getApproveContractTemplateUrl = (id: string) => {
 };
 
 /**
- * Только держатель права `contract.approve_template` (зона «Право»; раздел `eds.visa.legal` или `admin`). Прежняя утверждённая редакция снимается с показа.
+ * Только держатель права `contract.approve_template` (зона «Право», раздел `eds.visa.legal` полный); без него и владелец платформы получает 403. Прежняя утверждённая редакция снимается с показа.
  * @summary Утвердить шаблон договора
  */
 export const approveContractTemplate = async (
@@ -80880,7 +80880,7 @@ export const getDecidePartnerContractUrl = (id: CompanyItemRef) => {
 };
 
 /**
- * ERP `POST catalog/partner-applications/{id}/contract-decision/` — решает держатель зоны «Право» (`eds.visa.legal` полный; право `contract.approve_template` проверяет ERP), иначе 403; подготовивший договор сам не решает (`SELF_APPROVAL_NOT_ALLOWED`). `approve` — договор можно отправлять (одобренное отступление входит в текст), `return` — на доработку, замечание обязательно.
+ * ERP `POST catalog/partner-applications/{id}/contract-decision/` — решает держатель зоны «Право» (`eds.visa.legal` полный; право `contract.approve_template` проверяет ERP), иначе 403 — и владельцу платформы без этой возможности; `can_decide_contract` в ответах заявок приходит по тому же правилу; подготовивший договор сам не решает (`SELF_APPROVAL_NOT_ALLOWED`). `approve` — договор можно отправлять (одобренное отступление входит в текст), `return` — на доработку, замечание обязательно.
  * @summary Расчёт · Заявка в партнёры: решение по договору (зона «Право»)
  */
 export const decidePartnerContract = async (

@@ -81,7 +81,7 @@ def _error(code: str) -> Response:
 def _can_pay(user) -> bool:
     from accounts.services.permissions import staff_has_permission
 
-    return bool(user.is_superuser or staff_has_permission(user, "finance.payment"))
+    return staff_has_permission(user, "finance.payment")
 
 
 def _card_response(request, invoice_id: int, *, http: int = status.HTTP_200_OK, replayed: bool = False) -> Response:

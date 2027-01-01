@@ -6,7 +6,8 @@
 
 * сотрудник без нужного права → 403 `ROLE_NOT_PERMITTED` (гейт срабатывает до поиска объекта,
   поэтому подставные id в пути годятся);
-* сотрудник с этим правом и администратор (`is_superuser`) этого отказа не получают;
+* сотрудник с этим правом этого отказа не получает; суперпользователь без роли — только на разделах и настройках
+  (`SUPERUSER_PERMISSIONS`), на действиях с объектом получает тот же отказ (RESP-OWNER-1);
 * `ADMIN_ONLY` — даже сотрудник со всеми правами получает 403 `PLATFORM_ADMIN_REQUIRED`;
 * участник компании-клиента (покупательских аккаунтов в ERP нет — FIX-13) на любой мутации
   бэк-офиса получает 403: `ROLE_NOT_PERMITTED` (`PLATFORM_ADMIN_REQUIRED` на `ADMIN_ONLY`).
@@ -20,6 +21,7 @@ from rest_framework.test import APIClient
 
 from accounts.constants import ALL_PERMISSIONS
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
+from accounts.services.permissions import SUPERUSER_PERMISSIONS
 from core.permissions import ADMIN_ONLY, GATE_MARKERS, SELF_SERVICE, RoleGatedViewMixin
 
 MUTATION_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -160,7 +162,10 @@ def test_role_matrix(world, row):
     rule = _rule(row)
     member = world["member"]
     admin_response = _call(world["superuser"], path, method)
-    assert not _denied(admin_response) and not _denied(admin_response, "PLATFORM_ADMIN_REQUIRED")
+    assert not _denied(admin_response, "PLATFORM_ADMIN_REQUIRED")
+    # RESP-OWNER-1: without a role the superuser passes sections and settings; an action on an object asks for the right
+    own_right = rule in GATE_MARKERS or bool(SUPERUSER_PERMISSIONS.intersection(_codes(rule)))
+    assert _denied(admin_response) is not own_right
 
     if rule == SELF_SERVICE:
         assert not _denied(_call(member(world["own"], "self@own.example", []), path, method))

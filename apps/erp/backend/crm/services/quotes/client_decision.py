@@ -54,11 +54,9 @@ class _Refused(Exception):
 
 
 def may_record(user) -> bool:
-    """Право записать решение клиента: `deal.manage` в своей компании (администратор платформы — всегда)."""
+    """Право записать решение клиента: `deal.manage` в своей компании (суперпользователь — как все, RESP-3)."""
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    if getattr(user, "is_superuser", False):
-        return True
     from accounts.services.permissions import member_has_permission
     from core.tenant import own_company_id
 

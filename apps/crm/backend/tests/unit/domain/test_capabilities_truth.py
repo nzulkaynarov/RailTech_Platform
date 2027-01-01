@@ -83,7 +83,7 @@ def _bff_codes(codes: tuple[str, ...]) -> dict[str, set[str]]:
     for name in fields:
         out["erp"].update(DATA["field_erp"].get(name, ()))
     if any(ROLES[c]["is_system"] and c == "ADMIN" for c in codes):
-        out["erp"].update(DATA["erp_all"])
+        out["erp"].update(DATA["owner_erp"])
     return out
 
 
@@ -95,9 +95,9 @@ def test_bff_code_tables_equal_what_crm_grants(codes: tuple[str, ...]) -> None:
 
     sent = set(erp_access_for(grants, is_owner="ADMIN" in codes).permissions)
     if "ADMIN" in codes:
-        # Владелец (RESP-3): в ERP уходят права наборов (роль «CRM Sync»), BFF показывает ещё и
-        # суперпользователя для настроек; права объекта он не даёт (решение 2026-12-21).
-        assert sent <= bff["erp"] == set(DATA["erp_all"])
+        # Владелец (RESP-3): в ERP уходят права наборов (роль «CRM Sync»), а без набора у него есть
+        # только `owner_erp` — настройки, выдача прав, чтение разделов (RESP-OWNER-1).
+        assert bff["erp"] == sent | set(DATA["owner_erp"])
     else:
         assert bff["erp"] == sent
     assert bff["eds"] == set(eds_permissions_for(derived.access))

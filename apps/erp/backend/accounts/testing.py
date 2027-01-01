@@ -26,11 +26,12 @@ def grant_head(user, company):
 def make_cashier(email="cashier@erp.test"):
     """Администратор, фиксирующий оплату изнутри ERP: клиентских аккаунтов, платящих сами, нет (FIX-13)."""
     from accounts.models import CustomUser
+    from core.tests.rights import grant_all_rights
 
     user = CustomUser.objects.filter(email=email).first()
     if user is None:
         user = CustomUser.objects.create_superuser(email=email, username=email, password="x")
-    return user
+    return grant_all_rights(user)
 
 
 def as_platform_employee(user):

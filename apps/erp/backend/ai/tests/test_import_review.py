@@ -17,6 +17,7 @@ from rest_framework.test import APIClient
 
 from catalog.models import Manufacturer, Product, ProductStatus, SupplierOffer
 from core.models import FieldOrigin
+from core.tests.rights import grant_all_rights
 
 pytestmark = pytest.mark.django_db
 
@@ -45,7 +46,7 @@ def _clean_cache():
 
 @pytest.fixture
 def admin(user_factory):
-    return user_factory(email="boss@example.com", username="boss", is_superuser=True)
+    return grant_all_rights(user_factory(email="boss@example.com", username="boss", is_superuser=True))
 
 
 @pytest.fixture

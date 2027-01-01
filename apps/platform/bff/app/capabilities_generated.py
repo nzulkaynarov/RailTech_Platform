@@ -820,7 +820,7 @@ DATA: Final[dict[str, Any]] = json.loads(
         "en": "approve templates and decide on deviations from them"
        },
        "gates": [
-        "eds.visa.legal:full|admin:full"
+        "eds.visa.legal:full"
        ],
        "erp": [
         "contract.approve_template"
@@ -1188,7 +1188,7 @@ DATA: Final[dict[str, Any]] = json.loads(
         "en": "decide on partner applications"
        },
        "gates": [
-        "eds.visa.legal:full|admin:full"
+        "eds.visa.legal:full"
        ]
       }
      ]
@@ -2688,7 +2688,6 @@ DATA: Final[dict[str, Any]] = json.loads(
      "audit",
      "bot",
      "channels",
-     "purchases",
      "tickets"
     ]
    },
@@ -2704,7 +2703,6 @@ DATA: Final[dict[str, Any]] = json.loads(
      "articles",
      "audit",
      "bot",
-     "purchases",
      "staff",
      "tickets"
     ]
@@ -2715,7 +2713,6 @@ DATA: Final[dict[str, Any]] = json.loads(
      "articles",
      "audit",
      "channels",
-     "purchases",
      "staff",
      "tickets"
     ]
@@ -2726,7 +2723,6 @@ DATA: Final[dict[str, Any]] = json.loads(
      "audit",
      "bot",
      "channels",
-     "purchases",
      "staff",
      "tickets"
     ]
@@ -2737,7 +2733,6 @@ DATA: Final[dict[str, Any]] = json.loads(
      "articles",
      "bot",
      "channels",
-     "purchases",
      "staff",
      "tickets"
     ]
@@ -2749,7 +2744,6 @@ DATA: Final[dict[str, Any]] = json.loads(
      "audit",
      "bot",
      "channels",
-     "purchases",
      "staff"
     ]
    }
@@ -2775,39 +2769,6 @@ DATA: Final[dict[str, Any]] = json.loads(
     "level": "none",
     "kept_by": [
      "leads"
-    ]
-   },
-   {
-    "row": "purchases",
-    "level": "none",
-    "kept_by": [
-     "staff",
-     "channels",
-     "bot",
-     "articles",
-     "tickets"
-    ]
-   },
-   {
-    "row": "purchases",
-    "level": "view",
-    "kept_by": [
-     "staff",
-     "channels",
-     "bot",
-     "articles",
-     "tickets"
-    ]
-   },
-   {
-    "row": "purchases",
-    "level": "work",
-    "kept_by": [
-     "staff",
-     "channels",
-     "bot",
-     "articles",
-     "tickets"
     ]
    }
   ]
@@ -3272,35 +3233,16 @@ DATA: Final[dict[str, Any]] = json.loads(
    "catalog.own_only"
   ]
  },
- "erp_all": [
-  "deal.read",
-  "people.read",
-  "deal.manage",
-  "deal.assign",
-  "quote.build",
-  "quote.edit_pricing",
-  "quote.view_cost_margin",
-  "quote.send",
-  "quote.review",
-  "quote.visa_goods",
-  "quote.visa_services",
-  "contract.manage",
-  "contract.sign",
-  "contract.approve_template",
-  "catalog.read",
-  "catalog.manage",
-  "catalog.publish",
-  "supply.manage",
-  "fulfillment.manage",
-  "fulfillment.act",
-  "finance.view",
-  "finance.invoice",
-  "finance.payment",
-  "finance.rates",
+ "owner_erp": [
   "settings.edit",
   "settings.charge_templates",
   "team.manage",
-  "data.export"
+  "data.export",
+  "deal.read",
+  "people.read",
+  "catalog.read",
+  "finance.view",
+  "quote.view_cost_margin"
  ]
 }
 """

@@ -13,6 +13,7 @@ from parties.models import CompanyType
 from rest_framework.test import APIClient
 
 from catalog.models import Manufacturer, Product, ProductStatus, SupplierOffer
+from core.tests.rights import grant_all_rights
 
 pytestmark = pytest.mark.django_db
 
@@ -44,7 +45,7 @@ def _lookups():
 
 @pytest.fixture
 def admin(user_factory):
-    return user_factory(email="boss@example.com", username="boss", is_superuser=True)
+    return grant_all_rights(user_factory(email="boss@example.com", username="boss", is_superuser=True))
 
 
 @pytest.fixture
@@ -138,7 +139,7 @@ def test_rows_come_by_pages_and_totals_cover_all_rows(client):
 def test_header_save_does_not_wait_for_matching(client, supplier, django_assert_max_num_queries):
     make_draft([values(f"Деталь {n}", f"P-{n}") for n in range(600)])
 
-    with django_assert_max_num_queries(12):
+    with django_assert_max_num_queries(14):  # two of them read the actor's roles (RESP-OWNER-1)
         response = client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
 
     assert response.status_code == 200 and response.json()["header"]["supplier_company_id"] == supplier.pk

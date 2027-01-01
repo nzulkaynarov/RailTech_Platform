@@ -256,15 +256,15 @@ def test_holder_bell_clears_when_the_zone_he_holds_is_signed(world):  # noqa: F8
     assert done._calc_done(row) is True
 
 
-def test_superuser_acts_through_has_perm_but_is_not_assigned_or_called(world):  # noqa: F811
+def test_a_superuser_without_a_role_is_neither_assigned_nor_allowed_to_start(world):  # noqa: F811
     admin = _staff(world["seller"], "admin@demo.test", [], 51)
     admin.is_superuser = True
     admin.save(update_fields=["is_superuser"])
     _, task = _direct(world, admin, 51)
     assert _rows(task) == []
     assert not zone_access.holds_zone(admin.pk, "goods")
-    # служебная запись — суперпользователь, но действовать через has_perm она может
-    assert _api(admin).post(_url({"deal": task.deal}, "start/")).status_code in (200, 201)
+    # RESP-OWNER-1: без права своего набора он расчёт и не начинает
+    assert _api(admin).post(_url({"deal": task.deal}, "start/")).status_code == 403
 
 
 def test_who_can_names_only_holders_and_never_superusers_or_bare_admins(world):  # noqa: F811

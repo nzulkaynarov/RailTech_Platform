@@ -18,7 +18,7 @@ import catalog from "./fixtures/capabilities.generated.json";
 import { type PersonEdits, readCapEdits, writeCapEdits } from "./fixtures/capEdits";
 import { type MockEmployee, readEmployees, toEmployee } from "./fixtures/employees";
 import { readLimits } from "./fixtures/limits";
-import { type MockRole, readRoles, roleRefOf, rolesOf } from "./fixtures/roles";
+import { ROLE_ID, type MockRole, readRoles, roleRefOf, rolesOf } from "./fixtures/roles";
 import { buildMe, currentActor, readSession } from "./mockSession";
 import { stepUpRefusal } from "./secondFactor";
 import { readSigningAuthorities } from "./signing";
@@ -321,11 +321,24 @@ interface Row {
   states: Record<string, State>;
 }
 
+/** Для спека предупреждений: id сотрудников, которые вдобавок держат «Право» (в демо-наборах его нет). */
+function withLegal(employee: MockEmployee): MockEmployee {
+  let ids: string;
+  try {
+    ids = window.localStorage.getItem("rt-pf-mock-lawyers") ?? "";
+  } catch {
+    return employee;
+  }
+  return ids.split(",").includes(employee.id)
+    ? { ...employee, role_ids: [...employee.role_ids, ROLE_ID.LAWYER] }
+    : employee;
+}
+
 function company(): Row[] {
   return readEmployees()
     .filter((e) => e.status !== "disabled" && e.role_ids.length > 0 && !e.is_service)
     .map((employee) => {
-      const roles = rolesOfEmployee(employee);
+      const roles = rolesOfEmployee(withLegal(employee));
       return { employee, roles, states: evaluate(roles) };
     })
     .sort((a, b) => a.employee.name.localeCompare(b.employee.name, "ru"));

@@ -12,6 +12,7 @@ from portal.tests.partner_world import PREFIX, report, row, upload, xlsx
 
 from catalog.models import Product, ProductFieldProposal, ProductReview, ProductStatus, SupplierOffer
 from catalog.publishing import archive_product, publish_product, unpublish_product
+from core.tests.rights import grant_all_rights
 
 pytestmark = pytest.mark.django_db
 
@@ -181,7 +182,9 @@ class TestReviewDoesNotHang:
         w = partner_world
         card = w["cards"]["draft"]
         self._complete(card)
-        admin = django_user_model.objects.create_superuser(email="root@staff.example", username="root", password="x")
+        admin = grant_all_rights(
+            django_user_model.objects.create_superuser(email="root@staff.example", username="root", password="x")
+        )
         url, body = f"{PREFIX}/products/submit", {"ids": [card.pk]}
         assert w["client_a"].post(url, body, format="json").json()["submitted"] == [card.pk]
         _, error = publish_product(Product.objects.get(pk=card.pk), admin)
@@ -201,7 +204,9 @@ class TestReviewDoesNotHang:
 
     def test_archive_closes_the_open_review(self, partner_world, django_user_model):
         w = partner_world
-        admin = django_user_model.objects.create_superuser(email="root2@staff.example", username="root2", password="x")
+        admin = grant_all_rights(
+            django_user_model.objects.create_superuser(email="root2@staff.example", username="root2", password="x")
+        )
         card = Product.objects.get(pk=w["cards"]["review"].pk)
         assert archive_product(card, admin)[1] is None
         assert ProductReview.objects.get(product=card, decision="cancelled")

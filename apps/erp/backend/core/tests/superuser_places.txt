@@ -1,0 +1,185 @@
+accounts/admin.py :: UserAdmin :: 'fields': (('is_active', 'is_staff', 'is_superuser'), 'role', 'groups', 'user_permissions')
+accounts/admin.py :: UserAdmin :: PRIVILEGE_FIELDS = ('is_superuser', 'is_staff', 'groups', 'user_permissions')
+accounts/admin.py :: UserAdmin :: list_filter = ('role', 'is_staff', 'is_superuser', 'is_active')
+accounts/admin.py :: UserAdmin.get_readonly_fields :: if not request.user.is_superuser
+accounts/management/commands/init_superadmin.py :: Command.handle :: user = CustomUser.objects.create(username=username, email=email, role=admin_role, is_staff=True, is_superuser=True, is_active=True)
+accounts/management/commands/init_superadmin.py :: Command.handle :: user.is_superuser = True
+accounts/management/commands/init_superadmin.py :: Command.handle :: user.save(update_fields=['password', 'role', 'is_staff', 'is_superuser', 'is_active'])
+accounts/serializers.py :: CompanySerializer.get_delete_blocker :: if not (request and getattr(request.user, 'is_superuser', False))
+accounts/serializers.py :: MeSerializer :: is_superuser = serializers.BooleanField(read_only=True)
+accounts/serializers.py :: MeSerializer.Meta :: fields = ['id', 'username', 'email', 'first_name', 'last_name', 'phone', 'position', 'avatar', 'preferences', 'role', 'role_code', 'role_name', 'role_data', 'workspace_role', 'is_superuser', 'capabilities', 'is_2fa_enabled', 'is_active', 'primary_company', 'last_login', 'date_joined']
+accounts/services/auth.py :: assert_staff_login :: if getattr(user, 'is_superuser', False) or is_seller(user)
+accounts/services/document_profile.py :: is_company_owner :: if getattr(user, 'is_superuser', False) or getattr(user, 'is_superuser', False)
+accounts/services/document_profile.py :: is_company_owner :: if getattr(user, 'is_superuser', False) or getattr(user, 'is_superuser', False)
+accounts/services/members.py :: can_delete_user :: if user.is_superuser
+accounts/services/permissions.py :: _own_company_for :: if getattr(user, 'is_superuser', False)
+accounts/services/permissions.py :: member_has_permission :: return bool(getattr(user, 'is_superuser', False))
+accounts/services/permissions.py :: sees_all_deals :: return bool(getattr(user, 'is_superuser', False) or is_seller(user))
+accounts/services/permissions.py :: seller_company_ids :: if getattr(user, 'is_superuser', False)
+accounts/services/permissions.py :: staff_permissions :: if getattr(user, 'is_superuser', False)
+accounts/services/roles.py :: list_roles_for_user :: if company is None or not (user.is_superuser or user.memberships.filter(company=company, is_active=True).exists())
+accounts/services/roles.py :: set_member_roles :: if member.user_id == user.pk and (not user.is_superuser) and (not keeps_team_manage)
+accounts/services/sso.py :: build_staff_user_payload :: if user.is_superuser
+accounts/views/clients.py :: ContactViewSet.get_queryset :: if getattr(user, 'is_superuser', False)
+accounts/views/company.py :: CompanyViewSet :: 'archive': ADMIN_ONLY
+accounts/views/company.py :: CompanyViewSet :: 'create': ADMIN_ONLY
+accounts/views/company.py :: CompanyViewSet :: 'destroy': ADMIN_ONLY
+accounts/views/company.py :: CompanyViewSet :: 'unarchive': ADMIN_ONLY
+accounts/views/company.py :: CompanyViewSet :: permission_classes = [permissions.IsAuthenticated, IsPlatformAdmin]
+accounts/views/company.py :: CompanyViewSet._assert_member_or_admin :: if user.is_superuser
+accounts/views/company.py :: CompanyViewSet._assert_owner_or_admin :: if user.is_superuser
+accounts/views/company.py :: CompanyViewSet.get_permissions :: if self.action in self._MEMBER_ALLOWED_ACTIONS and (not getattr(self.request.user, 'is_superuser', False))
+accounts/views/company.py :: CompanyViewSet.retrieve :: if not request.user.is_superuser
+accounts/views/company_team.py :: CompanyTeamMixin.invite :: if not request.user.is_superuser and (not member_has_permission(request.user, company.id, 'team.manage'))
+accounts/views/company_team.py :: CompanyTeamMixin.remove_member :: if not request.user.is_superuser and (not member_has_permission(request.user, company.id, 'team.manage'))
+accounts/views/company_team.py :: CompanyTeamMixin.set_member_role :: if not request.user.is_superuser and (not member_has_permission(request.user, company.id, 'team.manage'))
+accounts/views/company_team.py :: CompanyTeamMixin.team :: if not (is_member or request.user.is_superuser)
+accounts/views/company_team.py :: CompanyTeamMixin.toggle_member_active :: if not request.user.is_superuser and (not member_has_permission(request.user, company.id, 'team.manage'))
+accounts/views/company_team.py :: CompanyTeamMixin.update_member_capabilities :: is_staff = request.user.is_superuser
+accounts/views/lookups.py :: SystemRoleViewSet :: permission_classes = [permissions.IsAuthenticated, IsPlatformAdmin]
+accounts/views/setup.py :: SetupCompanyView :: 'POST': ADMIN_ONLY
+accounts/views/setup.py :: SetupCompanyView :: permission_classes = [IsPlatformAdmin]
+accounts/views/setup.py :: SetupStatusView.get :: 'can_setup': bool(required and request.user.is_superuser)
+accounts/views/users.py :: UserViewSet :: 'add_membership': ADMIN_ONLY
+accounts/views/users.py :: UserViewSet :: 'change_role': ADMIN_ONLY
+accounts/views/users.py :: UserViewSet :: 'create': ADMIN_ONLY
+accounts/views/users.py :: UserViewSet :: 'destroy': ADMIN_ONLY
+accounts/views/users.py :: UserViewSet :: 'partial_update': ADMIN_ONLY
+accounts/views/users.py :: UserViewSet :: 'remove_membership': ADMIN_ONLY
+accounts/views/users.py :: UserViewSet :: 'toggle_active': ADMIN_ONLY
+accounts/views/users.py :: UserViewSet :: 'update': ADMIN_ONLY
+accounts/views/users.py :: UserViewSet :: permission_classes = [permissions.IsAuthenticated, IsPlatformAdmin]
+accounts/views/users.py :: UserViewSet.delete_avatar_for :: if not (request.user.is_superuser or request.user.pk == target.pk)
+accounts/views/users.py :: UserViewSet.upload_avatar_for :: if not (request.user.is_superuser or request.user.pk == target.pk)
+ai/services/budget.py :: _capped_company_ids :: if getattr(user, 'is_superuser', False)
+ai/views_imports.py :: _gate :: if not (author or user.is_superuser or staff_has_permission(user, READERS))
+catalog/desk/access.py :: _allowed :: if user.is_superuser
+catalog/merging.py :: merge_products :: if not same_owner and (not getattr(actor, 'is_superuser', False))
+catalog/publishing.py :: can_manage :: return bool(getattr(user, 'is_superuser', False))
+catalog/serializers.py :: _CostGateMixin._viewer_owns_or_admin :: if getattr(user, 'is_superuser', False) or getattr(user, 'is_superuser', False)
+catalog/serializers.py :: _CostGateMixin._viewer_owns_or_admin :: if getattr(user, 'is_superuser', False) or getattr(user, 'is_superuser', False)
+catalog/views/category_requests.py :: CategoryRequestViewSet.get_queryset :: if not user.is_superuser
+catalog/views/lookups.py :: ManufacturerViewSet._is_staff :: return bool(user.is_superuser or is_seller(user))
+catalog/views/lookups.py :: ManufacturerViewSet._wants_inactive :: if user.is_superuser
+catalog/views/offers.py :: SupplierOfferViewSet.get_queryset :: if user.is_authenticated and user.is_superuser
+catalog/views/offers.py :: SupplierOfferViewSet.perform_create :: if user.is_superuser
+catalog/views/offers.py :: SupplierOfferViewSet.perform_update :: if user.is_superuser
+catalog/views/products.py :: ProductViewSet.coverage :: if not user.is_superuser
+catalog/views/products.py :: ProductViewSet.get_queryset :: if not (user.is_authenticated and user.is_superuser)
+catalog/views/products.py :: ProductViewSet.perform_create :: if user.is_superuser
+core/admin.py :: _BeatReadOnlyMixin.get_actions :: if not request.user.is_superuser
+core/admin_mixins.py :: ReadOnlyInspectionMixin.get_actions :: if request.user.is_superuser
+core/admin_mixins.py :: ReadOnlyInspectionMixin.get_changelist_instance :: if not request.user.is_superuser
+core/admin_mixins.py :: ReadOnlyInspectionMixin.get_readonly_fields :: if getattr(request.user, 'is_superuser', False)
+core/admin_mixins.py :: ReadOnlyInspectionMixin.has_add_permission :: return bool(getattr(request.user, 'is_superuser', False))
+core/admin_mixins.py :: ReadOnlyInspectionMixin.has_delete_permission :: return bool(getattr(request.user, 'is_superuser', False))
+core/admin_mixins.py :: superuser_only_action.decorator.wrapper :: if not request.user.is_superuser
+core/admin_site.py :: EngineeringAdminSite.has_permission :: if user.is_superuser
+core/dashboard.py :: _compute_dashboard_payload :: managers_count = CustomUser.objects.filter(is_superuser=True).count()
+core/exception_handler.py :: <module> :: _MARKERS = {ADMIN_ONLY, SELF_SERVICE, ROLE_NOT_PERMITTED}
+core/management/commands/core_seed.py :: Command.handle :: if password is None and (not user_data.get('is_superuser'))
+core/management/commands/core_seed.py :: Command.handle :: user_obj = User.objects.create(email=email, username=username, first_name=user_data.get('first_name', ''), last_name=user_data.get('last_name', ''), role=sys_role, is_staff=user_data.get('is_staff', False), is_superuser=user_data.get('is_superuser', False), is_active=True)
+core/management/commands/core_seed.py :: Command.handle :: user_obj = User.objects.create(email=email, username=username, first_name=user_data.get('first_name', ''), last_name=user_data.get('last_name', ''), role=sys_role, is_staff=user_data.get('is_staff', False), is_superuser=user_data.get('is_superuser', False), is_active=True)
+core/permissions.py :: <module> :: ADMIN_ONLY = '@admin'
+core/permissions.py :: <module> :: GATE_MARKERS = frozenset({ADMIN_ONLY, SELF_SERVICE})
+core/permissions.py :: HasRolePermission.has_permission :: if rule == ADMIN_ONLY
+core/permissions.py :: HasRolePermission.has_permission :: return (user.is_superuser or is_seller(user)) and staff_has_permission(user, rule)
+core/permissions.py :: HasRolePermission.has_permission :: return bool(user.is_superuser)
+core/permissions.py :: HasRolePermission.has_permission :: return bool(user.is_superuser)
+core/permissions.py :: HasRolePermission.has_permission :: self.message = IsPlatformAdmin.message
+core/permissions.py :: IsBackOfficeStaff.has_permission :: if user.is_superuser
+core/permissions.py :: IsCompanyMemberOrPlatformAdmin.has_object_permission :: if user.is_superuser
+core/permissions.py :: IsOfferSupplierOrAdmin.has_object_permission :: if user.is_superuser
+core/permissions.py :: IsPlatformAdmin.has_permission :: return bool(user.is_superuser)
+core/permissions.py :: IsPlatformAdminOrReadOnly.has_permission :: return bool(user.is_superuser)
+core/permissions.py :: IsProductManagerOrAdmin.has_object_permission :: if user.is_superuser
+core/permissions.py :: IsProductManagerOrAdmin.has_permission :: if user.is_superuser
+core/permissions.py :: read_allowed :: if not (user and user.is_authenticated) or user.is_superuser
+core/permissions.py :: require_action_right :: if staff_has_permission(user, permission) or not (getattr(user, 'is_superuser', False) or is_seller(user))
+core/views/exchange_rates.py :: CanReadRateJournal.has_permission :: if user.is_superuser
+core/views/settings.py :: SystemSettingsView.patch :: if not request.user.is_superuser and (not set(request.data) <= self.COMPANY_EDITABLE)
+core/views/settings.py :: SystemSettingsView.patch :: raise PermissionDenied(detail=IsPlatformAdmin.message, code=IsPlatformAdmin.message)
+core/views/settings.py :: SystemSettingsView.patch :: raise PermissionDenied(detail=IsPlatformAdmin.message, code=IsPlatformAdmin.message)
+core/views/stats.py :: PageStatsView._get_user_stats :: stats = CustomUser.objects.filter(is_active=True).aggregate(total=Count('id'), admins=Count('id', filter=Q(is_superuser=True)))
+core/views/stats.py :: PageStatsView.get :: is_staff = request.user.is_superuser
+core/views/stats.py :: PlatformDashboardView :: permission_classes = [IsAuthenticated, IsPlatformAdmin]
+core/views/stats.py :: PlatformDashboardView._get_user_stats :: return CustomUser.objects.aggregate(total=Count('id'), active=Count('id', filter=Q(is_active=True)), new_7d=Count('id', filter=Q(date_joined__gte=week_ago)), admins=Count('id', filter=Q(is_superuser=True)))
+crm/management/commands/smoke_full_cycle.py :: Command._cleanup :: CustomUser.objects.filter(email__in=[SMOKE_SUPPLIER_EMAIL, SMOKE_MANAGER_EMAIL], is_superuser=False).delete()
+crm/management/commands/smoke_full_cycle.py :: Command._run :: info(f'manager={manager.email} superuser={manager.is_superuser}')
+crm/management/commands/smoke_full_cycle.py :: Command._smoke_user :: if user.is_superuser or user.is_staff
+crm/management/commands/smoke_full_cycle.py :: Command._smoke_user :: user.is_superuser = False
+crm/management/commands/smoke_full_cycle.py :: Command._smoke_user :: user.save(update_fields=['is_superuser', 'is_staff'])
+crm/serializers/deal.py :: _viewer_is_staff :: cached = sees_all_deals(user)
+crm/serializers/item.py :: QuoteItemSerializer._viewer_is_backoffice :: cached = bool(user and (getattr(user, 'is_superuser', False) or is_seller(user)))
+crm/serializers/quote.py :: QuoteSerializer._is_staff :: cached = self._staff_cache = bool(user and sees_all_deals(user))
+crm/services/ai_diff.py :: user_can_view_quote_diff :: if user.is_superuser
+crm/services/calculation.py :: _require_staff :: if not (getattr(user, 'is_superuser', False) or is_seller(user))
+crm/services/contracts.py :: force_cancel_contract :: if not getattr(admin_user, 'is_superuser', False)
+crm/services/contracts.py :: sign_contract_by_client :: if not (getattr(client_user, 'is_superuser', False) or viewer_can_sign_client(client_user, contract))
+crm/services/dashboard_analytics.py :: resolve_scope :: is_staff = user.is_superuser
+crm/services/deal_documents.py :: _sees_all :: return sees_all_deals(user)
+crm/services/deal_recipients.py :: _role_holder_ids :: members = CompanyMember.objects.filter(company_id=company_id, is_active=True, user__in=platform_employees(company_id), user__is_superuser=False).prefetch_related('company_roles')
+crm/services/deals.py :: user_can_access_deal :: if sees_all_deals(user)
+crm/services/document_search.py :: _search_generated :: if not getattr(user, 'is_superuser', False)
+crm/services/document_search.py :: _search_quotes :: if not sees_all_deals(user)
+crm/services/fulfillment.py :: update_fulfillment_status :: if status_code in buyer_statuses and getattr(actor, 'is_superuser', False)
+crm/services/generated_documents.py :: _user_can_access_contact :: if getattr(user, 'is_superuser', False)
+crm/services/generated_documents.py :: _user_can_access_deal :: if sees_all_deals(user)
+crm/services/projects.py :: is_staff_reader :: return bool(user and user.is_authenticated and sees_all_deals(user))
+crm/services/quotes/lifecycle.py :: QuoteLifecycleService.force_approve_quote :: if not getattr(admin_user, 'is_superuser', False)
+crm/services/quotes/lifecycle_gates.py :: assert_sendable :: if seller_company is None and (not getattr(sent_by_user, 'is_superuser', False))
+crm/services/recent_documents.py :: _recent_generated :: if not getattr(user, 'is_superuser', False)
+crm/services/recent_documents.py :: _recent_quotes :: if not sees_all_deals(user)
+crm/services/recent_documents.py :: _sees_all :: return sees_all_deals(user)
+crm/views/activity_logs.py :: ActivityLogViewSet :: permission_classes = [IsAuthenticated, IsPlatformAdmin]
+crm/views/activity_logs.py :: ActivityLogViewSet.get_queryset :: if getattr(user, 'is_superuser', False)
+crm/views/analytics.py :: TimeToFirstQuoteView.get :: is_staff = getattr(request.user, 'is_superuser', False)
+crm/views/billing.py :: ContractViewSet :: 'cancel': ADMIN_ONLY
+crm/views/billing.py :: ContractViewSet :: 'force_cancel': ADMIN_ONLY
+crm/views/billing.py :: ContractViewSet.cancel :: header of cancel: IsPlatformAdmin
+crm/views/billing.py :: ContractViewSet.force_cancel :: header of force_cancel: IsPlatformAdmin
+crm/views/billing.py :: _sees_all_billing :: return sees_all_deals(user)
+crm/views/deals/core.py :: DealViewSet :: 'force_change_stage': ADMIN_ONLY
+crm/views/deals/core.py :: DealViewSet.destroy :: if not request.user.is_superuser
+crm/views/deals/core.py :: DealViewSet.get_queryset :: if sees_all_deals(user)
+crm/views/deals/workflow.py :: DealWorkflowActionsMixin.force_change_stage :: header of force_change_stage: IsPlatformAdmin
+crm/views/documents.py :: DocumentTemplateViewSet._owner_company :: if not (getattr(user, 'is_superuser', False) or member_has_permission(user, company_id, 'settings.edit'))
+crm/views/documents.py :: DocumentTemplateViewSet._owner_company_for_word :: if not (getattr(user, 'is_superuser', False) or (company_id and member_has_permission(user, company_id, need)))
+crm/views/documents.py :: DocumentTemplateViewSet.offered :: if not (sees_all_deals(request.user) or is_seller(request.user))
+crm/views/documents.py :: GeneratedDocumentViewSet.get_queryset :: if not getattr(user, 'is_superuser', False)
+crm/views/quotes/approval.py :: QuoteApprovalMixin.force_approve :: header of force_approve: IsPlatformAdmin
+crm/views/quotes/charges.py :: ChargeTemplateViewSet._assert_company_admin :: if getattr(user, 'is_superuser', False)
+crm/views/quotes/charges.py :: QuoteChargeViewSet.get_queryset :: if sees_all_deals(self.request.user)
+crm/views/quotes/items.py :: QuoteItemViewSet.get_queryset :: if sees_all_deals(user)
+crm/views/quotes/quotes.py :: QuoteViewSet :: 'force_approve': ADMIN_ONLY
+crm/views/quotes/quotes.py :: QuoteViewSet.get_queryset :: if sees_all_deals(user)
+crm/views/timeline.py :: TimelineView._company_scope :: if sees_all_deals(user)
+crm/views/wording.py :: WordingVariantViewSet._owner_company :: if not (getattr(user, 'is_superuser', False) or member_has_permission(user, company_id, 'settings.edit'))
+finance/views_receivables.py :: CanReadReceivables.has_permission :: if user.is_superuser
+integration/bus_journal_views.py :: CanManageBus.has_permission :: if user.is_superuser
+integration/services/provision.py :: attach_provisioned_users :: role = snapshot.get('role') or ('admin' if user.is_superuser else 'backoffice')
+integration/services/provision.py :: provision_crm_user :: update_fields = ['email', 'is_active', 'is_superuser', 'is_staff']
+integration/services/provision.py :: provision_crm_user :: user.is_superuser = False
+integration/services/provision.py :: provision_crm_user :: user.is_superuser = True
+integration/staff_views.py :: CrmPairingCodeView :: 'POST': ADMIN_ONLY
+integration/staff_views.py :: CrmPairingCodeView :: permission_classes = [IsAuthenticated, IsPlatformAdmin]
+integration/staff_views.py :: CrmPairingStatusView :: 'GET': ADMIN_ONLY
+integration/staff_views.py :: CrmPairingStatusView :: permission_classes = [IsAuthenticated, IsPlatformAdmin]
+inventory/access.py :: require_staff :: if not (getattr(user, 'is_superuser', False) or is_seller(user))
+master_data/views.py :: _ActiveOnlyListMixin._wants_inactive :: if user.is_superuser
+notifications/mail_failure.py :: notify_sender :: advice = advice_for(code, can_configure=bool(getattr(sender, 'is_superuser', False)))
+notifications/views.py :: HasEmailTemplatePermission.has_permission :: if user.is_superuser
+notifications/views.py :: NotificationViewSet._audience :: if user.is_superuser
+portal/desk/service_bank_changes.py :: can_read :: return bool(user.is_superuser or staff_has_permission(user, FINANCE_READ))
+portal/desk/service_partner_contract.py :: _resolve :: admin_votes = [v for v in votes if v.get('admin')]
+portal/desk/service_partner_contract.py :: decide_contract :: 'admin': bool(getattr(user, 'is_superuser', False))
+portal/desk/views_legal.py :: _allowed :: return bool(user.is_superuser or staff_has_permission(user, EDIT))
+sourcing/ai_jobs.py :: AIJobStatusView.get :: if not request.user.is_superuser
+sourcing/views_ai.py :: _resolve_expected :: is_admin = getattr(user, 'is_superuser', False)
+sourcing/views_attachments.py :: AttachmentViewSet._assert_parent_access :: if user.is_superuser
+sourcing/views_attachments.py :: AttachmentViewSet.get_queryset :: if sees_all_deals(user)
+sourcing/views_attachments.py :: AttachmentViewSet.perform_destroy :: if not (user.is_superuser or instance.uploaded_by_id == user.id)
+sourcing/views_imports.py :: ImportStatusView.get :: if not request.user.is_superuser
+sourcing/views_imports.py :: _check_deal_access :: if user.is_superuser
+sourcing/views_imports.py :: _resolve_seller_company :: if getattr(user, 'is_superuser', False) or user.is_superuser
+sourcing/views_imports.py :: _resolve_seller_company :: if getattr(user, 'is_superuser', False) or user.is_superuser

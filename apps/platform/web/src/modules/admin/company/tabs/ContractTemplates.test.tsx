@@ -69,17 +69,19 @@ describe("Документы · Шаблоны · Договоры (ДОК-10)",
     expect(draft).toHaveTextContent("в проекте не предлагается");
   });
 
-  it("«Утвердить» — у держателя «Право» (администратор): шаблон становится утверждённым", async () => {
+  it("владелец без возможности «решать» не видит «Утвердить»; строка ведёт выдать её себе", async () => {
     signInAs("admin@demo.example");
     renderApp("/admin/templates?tab=contracts");
-    const row = await rowOf("Договор с клиентом · услуги");
-    openMenu(row, "Договор с клиентом · услуги");
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Утвердить" }));
-    await waitFor(async () => {
-      expect(
-        within(await rowOf("Договор с клиентом · услуги")).getByText("Утверждён"),
-      ).toBeInTheDocument();
-    });
+    await rowOf("Договор с клиентом · услуги");
+    const items = await rowActionItems("Договор с клиентом · услуги");
+    expect(items).not.toContain("Утвердить");
+    expect(items).not.toContain("Вернуть в черновик");
+    const line = screen.getByTestId("approve-who");
+    expect(line).toHaveTextContent("«Шаблоны договоров: решать»");
+    expect(within(line).getByRole("link", { name: /Вы можете выдать её себе/ })).toHaveAttribute(
+      "href",
+      "/admin/org/u-demo-admin",
+    );
   });
 
   it("директор без зоны «Право» не видит «Утвердить»", async () => {
@@ -91,6 +93,10 @@ describe("Документы · Шаблоны · Договоры (ДОК-10)",
     expect(items).toContain("Скачать Word");
     expect(items).not.toContain("Утвердить");
     expect(items).not.toContain("Вернуть в черновик");
+    await waitFor(() => {
+      // в демо «Право» пока никому не выдано: строка говорит это и куда идти
+      expect(screen.getByTestId("approve-who")).toHaveTextContent("не может никто");
+    });
   });
 
   it("«Новая редакция» делает черновик; «На утверждение» отправляет его юристу", async () => {

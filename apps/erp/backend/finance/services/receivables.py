@@ -205,13 +205,11 @@ def _log(invoice: Invoice, actor: CustomUser, code: str, action: str, detail: st
 def _may_pay(actor: CustomUser) -> bool:
     from accounts.services.permissions import staff_has_permission
 
-    return bool(getattr(actor, "is_superuser", False) or staff_has_permission(actor, "finance.payment"))
+    return staff_has_permission(actor, "finance.payment")
 
 
 def _forbidden(actor: CustomUser) -> Optional[str]:
     """Код отказа, если сотрудник не вправе подтверждать оплату: не сотрудник своей компании / нет права роли."""
-    if getattr(actor, "is_superuser", False):
-        return None
     from accounts.services import primary_seller_company_id
 
     if primary_seller_company_id(actor) is None:

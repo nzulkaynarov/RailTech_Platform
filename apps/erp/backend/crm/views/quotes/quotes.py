@@ -206,7 +206,7 @@ class QuoteViewSet(
         from accounts.services.permissions import can_edit_quote_pricing
 
         user = self.request.user
-        if not (getattr(user, "is_superuser", False) or can_edit_quote_pricing(user)):
+        if not can_edit_quote_pricing(user):
             raise PermissionDenied("ONLY_SELLER_CAN_BUILD_QUOTE")
         deal = serializer.validated_data.get("deal")
         version = (deal.quotes.aggregate(max_v=Max("version"))["max_v"] or 0) + 1 if deal else 1
@@ -248,7 +248,7 @@ class QuoteViewSet(
         from accounts.services.permissions import can_edit_quote_pricing
 
         user = self.request.user
-        if not (getattr(user, "is_superuser", False) or can_edit_quote_pricing(user)):
+        if not can_edit_quote_pricing(user):
             raise PermissionDenied("ONLY_SELLER_CAN_BUILD_QUOTE")
         quote = serializer.instance
         # Правка настроек КП, влияющих на сумму, — только в DRAFT и пока КП не заморожено (FIX-55, D-04).
@@ -291,7 +291,7 @@ class QuoteViewSet(
 
         quote = self.get_object()
         user = request.user
-        if not (getattr(user, "is_superuser", False) or can_edit_quote_pricing(user)):
+        if not can_edit_quote_pricing(user):
             raise PermissionDenied("ONLY_SELLER_CAN_BUILD_QUOTE")
         assert_quote_items_editable(quote)
         changed = crm_services.reapply_company_defaults(quote, _quote_seller_company(quote))

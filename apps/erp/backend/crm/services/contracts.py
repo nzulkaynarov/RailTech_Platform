@@ -104,8 +104,8 @@ def _generate_contract_from_quote(
     from ..models import Contract
 
     # Generating the contract (from the approved КП) is a seller-side action — own-company staff
-    # (superuser/internal actor=None bypass).
-    if actor is not None and not (getattr(actor, "is_superuser", False) or is_seller(actor)):
+    # (internal actor=None bypass).
+    if actor is not None and not is_seller(actor):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     # Строка КП под блокировкой: два параллельных «сформировать проект» не создадут два договора (D2-5).
     quote = (
@@ -633,7 +633,7 @@ def sign_contract_by_manager(
     from ..models import Contract
 
     contract = Contract.objects.select_for_update().select_related("deal").get(pk=contract_id)
-    if not (getattr(manager_user, "is_superuser", False) or viewer_can_sign_manager(manager_user, contract)):
+    if not viewer_can_sign_manager(manager_user, contract):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     if contract.status_code not in {
         ContractStatusCode.DRAFT,
