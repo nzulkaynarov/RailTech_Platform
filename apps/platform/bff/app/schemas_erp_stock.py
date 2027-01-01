@@ -186,6 +186,8 @@ class SupplierOrderActions(BaseModel):
     # ПАРТНЁР-ЗА-2: подтверждённый заказ — «Партнёр отгрузил»
     ship: bool = False
     receive: bool
+    # ORDER-DATE-1: отправленный или подтверждённый заказ — «Изменить ожидаемую дату»
+    reschedule: bool = False
     cancel: bool
 
 
@@ -689,6 +691,15 @@ class SupplierOrderShipIn(BaseModel):
     note: str | None = Field(default=None, max_length=500)
 
 
+class SupplierOrderExpectedDateIn(BaseModel):
+    """ORDER-DATE-1: новая ожидаемая дата и причина (кто сообщил и почему)."""
+
+    model_config = _STRICT
+
+    expected_date: dt.date
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+
 class SupplierOrderCancelIn(BaseModel):
     model_config = _STRICT
 
@@ -1023,6 +1034,7 @@ def _row_data(raw: Mapping[str, Any], prices: bool) -> dict[str, Any]:
                 "request_price": bool(raw["actions"].get("request_price")),
                 "resend": bool(raw["actions"].get("resend")),
                 "ship": bool(raw["actions"].get("ship")),
+                "reschedule": bool(raw["actions"].get("reschedule")),
             }
         ),
         "path": stock_path(raw["number"]),

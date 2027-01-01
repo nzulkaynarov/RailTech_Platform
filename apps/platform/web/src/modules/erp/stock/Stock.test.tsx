@@ -1,7 +1,9 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import dayjs from "dayjs";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { companyToday } from "../../../shared/lib/dates";
 import { patchOrderMock, seedDraftOrder } from "../../../mocks/erpStock";
 import { buildMe, readSession } from "../../../mocks/mockSession";
 import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
@@ -456,6 +458,62 @@ describe("Склад · заказы партнёрам", () => {
       expect(screen.queryByRole("button", { name: "Принять товар" })).not.toBeInTheDocument();
     });
     expect(screen.getAllByText("Принят на склад").length).toBeGreaterThan(0);
+  });
+
+  it("ORDER-DATE-1: кнопка в плашке просрочки меняет ожидаемую дату — дата из календаря и причина", async () => {
+    const sent: unknown[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.endsWith("/expected-date"))
+        void request
+          .clone()
+          .json()
+          .then((b) => sent.push(b));
+    });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    const banner = (await screen.findByText(/просрочка 3 дн\./)).closest<HTMLElement>(".ant-alert");
+    if (!banner) throw new Error("no overdue banner");
+    fireEvent.click(within(banner).getByRole("button", { name: "Изменить ожидаемую дату" }));
+    // кнопка одна: в шапке её нет, пока стоит плашка
+    const modal = await screen.findByRole("dialog");
+    const submit = within(modal).getByRole("button", { name: "Изменить дату" });
+    expect(submit).toBeDisabled();
+    const next = dayjs(companyToday()).add(14, "day").format("YYYY-MM-DD");
+    fillDate(within(modal).getByLabelText("Новая дата"), next);
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(modal).getByRole("textbox", { name: "Причина" }), {
+      target: { value: "  Партнёр сообщил по телефону  " },
+    });
+    fireEvent.click(submit);
+    expect(await screen.findByText("Ожидаемая дата изменена")).toBeVisible();
+    expect(sent).toEqual([{ expected_date: next, reason: "Партнёр сообщил по телефону" }]);
+    await waitFor(() => {
+      expect(screen.queryByText(/просрочка 3 дн\./)).not.toBeInTheDocument();
+    });
+    const side = await panelEl();
+    fireEvent.click(await within(side).findByRole("tab", { name: "История" }));
+    expect(await within(side).findByText(/Партнёр сообщил по телефону/)).toBeInTheDocument();
+  });
+
+  it("ORDER-DATE-1: без действия от сервера нет кнопки, и плашка не просит менять дату", async () => {
+    signIn("manager@demo.example");
+    renderAt(ORDER_PATH);
+    const banner = await screen.findByText(/просрочка 3 дн\./);
+    expect(banner).not.toHaveTextContent("обновите");
+    expect(
+      screen.queryByRole("button", { name: "Изменить ожидаемую дату" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("ORDER-DATE-1: черновик без поставщика — подсказка называет кнопку, за которой и поставщик, и дата", async () => {
+    const number = seedDraftOrder();
+    patchOrderMock(number, { supplierId: 0 });
+    signIn("supply@demo.example");
+    renderAt(`/erp/stock/${encodeURIComponent(number)}`);
+    expect(await screen.findByText(/кнопка «Выбрать поставщика»/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Выбрать поставщика" }));
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByLabelText("Ожидаемая дата")).toBeInTheDocument();
   });
 
   it("новый заказ: черновик → отправлен (письмо в журнале) → подтверждён; недопустимые кнопки не показываются", async () => {

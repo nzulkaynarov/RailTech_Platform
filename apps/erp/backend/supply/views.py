@@ -20,6 +20,7 @@ from supply.serializers import (
     OrderConfirmInSerializer,
     OrderCreateInSerializer,
     OrderDetailSerializer,
+    OrderExpectedDateInSerializer,
     OrderFromDealInSerializer,
     OrderListSerializer,
     OrderPatchInSerializer,
@@ -203,7 +204,8 @@ class OrderView(RoleGatedViewMixin, APIView):
 
     @extend_schema(
         operation_id="stock_order_update",
-        summary="Изменить заказ (состав — в черновике; ожидаемая дата и примечание — пока заказ не закрыт)",
+        summary="Изменить заказ (состав и ожидаемая дата — в черновике; примечание — пока заказ не закрыт)",
+        description="Дата отправленного или подтверждённого заказа меняется только POST …/expected-date/ (409 `EXPECTED_DATE_BY_ACTION`).",
         tags=TAGS,
         request=OrderPatchInSerializer,
         responses={200: OrderDetailSerializer, **ERRORS},
@@ -331,6 +333,36 @@ class OrderConfirmView(RoleGatedViewMixin, APIView):
                 occurred_on=serializer.validated_data.get("occurred_on"),
                 comment=serializer.validated_data.get("comment", ""),
             )
+            return Response(orders.present_detail(request.user, order))
+        except StockError as exc:
+            return fail(exc)
+
+
+class OrderExpectedDateView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/stock/orders/<id>/expected-date/ — новая ожидаемая дата отправленного или подтверждённого заказа."""
+
+    permission_classes = [IsAuthenticated]
+    required_permissions = {"POST": "supply.manage"}
+
+    @extend_schema(
+        operation_id="stock_order_expected_date",
+        summary="Новая ожидаемая дата заказа",
+        description=(
+            "Заказ отправлен или подтверждён и не получен целиком. Дата — не раньше сегодня; причина обязательна и "
+            "пишется в историю заказа («было → стало»), партнёру не уходит и ничего ему не отправляет. Запрос партнёра "
+            "на перенос этим решён. Отказы: `ORDER_CLOSED`, `TRANSITION_NOT_ALLOWED` (черновик), `EXPECTED_DATE_PAST`, "
+            "`EXPECTED_DATE_UNCHANGED`, `REASON_REQUIRED`."
+        ),
+        tags=TAGS,
+        request=OrderExpectedDateInSerializer,
+        responses={200: OrderDetailSerializer, **ERRORS},
+    )
+    def post(self, request, order_id: int):
+        serializer = OrderExpectedDateInSerializer(data=request.data or {})
+        if not serializer.is_valid():
+            return invalid(serializer)
+        try:
+            order = orders.change_expected_date(request.user, order_id, **serializer.validated_data)
             return Response(orders.present_detail(request.user, order))
         except StockError as exc:
             return fail(exc)
