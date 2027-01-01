@@ -184,17 +184,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
       ru: [
         'Счета — в разделе «Счета»: PDF с реквизитами скачивается кнопкой «Скачать». QR-код в PDF нужен для проверки подлинности счёта.',
         'Оплатили — нажмите «Я оплатил» и приложите платёжное поручение.',
-        'Когда мы подтвердим поступление, счёт станет «Оплачен» и придёт уведомление.',
+        'Когда мы подтвердим поступление всей суммы, счёт станет «Оплачен». Уведомление об этом появится в кабинете и придёт письмом или в Telegram — по настройкам в «Профиле».',
       ],
       uz: [
         'Hisoblar «Hisoblar» bölimida: rekvizitli PDF «Yuklab oliş» tugmasi bilan yuklanadi. PDFdagi QR-kod hisobning asl ekanini tekşiriş uçun.',
         'Töladingiz — «Töladim» tugmasini bosing va tölov topşiriqnomasini biriktiring.',
-        'Tuşumni tasdiqlaganimizda hisob «Tölangan» bölib, bildirişnoma keladi.',
+        'Butun summa tuşumini tasdiqlaganimizda hisob «Tölangan» böladi. Bu haqda bildirişnoma kabinetda çiqadi va xat bilan yoki Telegramga keladi — «Profil»dagi sozlamalarga köra.',
       ],
       en: [
         'Invoices are under “Invoices”: download the PDF with payment details with “Download”. The QR code in the PDF is for checking that the invoice is genuine.',
         'Once you have paid, press “I have paid” and attach the payment order.',
-        'When we confirm the payment, the invoice becomes “Paid” and you get a notification.',
+        'When we confirm the full amount, the invoice becomes “Paid”. You are notified in your account, and by e-mail or Telegram according to your settings in “Profile”.',
       ],
     },
   },
@@ -208,25 +208,25 @@ export const HELP_ARTICLES: HelpArticle[] = [
       en: 'Shipment and delivery tracking',
     },
     summary: {
-      ru: 'Контроль этапов комплектации, отправки и поступления на склад.',
-      uz: 'Yetkazib beriş bosqiçlari va omborga kelib tuşiş nazorati.',
-      en: 'Monitoring fulfillment, transit, and warehouse delivery.',
+      ru: 'Контроль этапов комплектации и отправки.',
+      uz: 'Yiğiş, jönatiş va yetkazib beriş bosqiçlari nazorati.',
+      en: 'Monitoring fulfillment, transit, and delivery.',
     },
     content: {
       ru: [
         'Раздел «Поставки» содержит подробную информацию обо всех отгрузках по вашим проектам.',
         'Для каждой поставки отображаются текущий статус, ориентировочная дата прибытия и список позиций. Кнопка «Принять» у позиции сначала открывает окно подтверждения: приёмку отменить нельзя, и замечание после неё по позиции не подать — сначала проверьте товар.',
-        'При изменении статуса поставки (отправлено, прибыло) вам поступит уведомление в выбранные каналы связи. Замечание по полученной позиции — кнопка «Есть замечания» у неё; оставить его можно и после завершения проекта.',
+        'Об отгрузке, прибытии и изменении срока напишем письмом или в Telegram — по настройкам в «Профиле»; прочие смены статуса видны в уведомлениях кабинета. Замечание по полученной позиции — кнопка «Есть замечания» у неё; оставить его можно и после завершения проекта.',
       ],
       uz: [
         '«Yetkazib beriş» bölimida barça jönatmalar böyiça töliq maʼlumot mavjud.',
         'Har bir yetkazib beriş uçun joriy holat, yetib keliş sanasi va tovarlar röyxati körsatiladi. Pozitsiyadagi «Qabul qiliş» tugmasi avval tasdiqlaş oynasini oçadi: qabulni bekor qilib bölmaydi, keyin eʼtiroz ham bildirib bölmaydi — avval tovarni tekşiring.',
-        'Holat özgarganda (jönatildi, yetib keldi) belgilangan aloqa kanallariga xabar yuboriladi. Yetkazilgan pozitsiya böyiça eʼtiroz — uning yonidagi «Eʼtirozim bor» tugmasi; loyiha yakunlangandan keyin ham qoldiriş mumkin.',
+        'Jönatiş, yetkazib beriş va muddat özgarişi haqida xat yoki Telegram orqali yozamiz — «Profil»dagi sozlamalarga köra; boşqa holat özgarişlari kabinet bildirişnomalarida körinadi. Yetkazilgan pozitsiya böyiça eʼtiroz — uning yonidagi «Eʼtirozim bor» tugmasi; loyiha yakunlangandan keyin ham qoldiriş mumkin.',
       ],
       en: [
         'The "Deliveries" section displays all shipments associated with your projects.',
         'Each delivery specifies current status, estimated arrival, and line items. «Accept» on an item opens a confirmation first: acceptance cannot be undone and no remark can be filed after it, so check the goods first.',
-        'Status transitions trigger notifications to your configured channels. To raise a remark on a delivered item, use its «Report an issue» button; you can do so after the project is completed, too.',
+        'Shipment, delivery and date changes reach you by e-mail or Telegram according to your settings in "Profile"; other status changes are listed in your account notifications. To raise a remark on a delivered item, use its «Report an issue» button; you can do so after the project is completed, too.',
       ],
     },
   },
@@ -282,17 +282,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
     content: {
       ru: [
         'В разделе «Профиль» подключите наш Telegram-бот: уведомления будут приходить в него, а кабинет откроется прямо в боте.',
-        'В таблице «Каналы уведомлений» вы можете настроить, какие категории событий (документы, финансы, поставки, сообщения) отправлять на почту или в Telegram.',
+        'В таблице «Каналы уведомлений» видно, чем доходит каждая категория событий, и там же можно отключить письма или Telegram. Прочерк значит, что этим каналом такие уведомления не отправляются. Предложения, договоры, счета и акты от менеджера и напоминания об оплате приходят на e-mail — это не отключается.',
         'Оповещения безопасности (вход с нового устройства, изменение реквизитов) обязательны и доставляются во все доступные каналы.',
       ],
       uz: [
         '«Profil» bölimida bildirişnomalar botga kelişi va kabinet unda oçilişi uçun Telegram botni ulang.',
-        '«Xabarnoma kanallari» jadvalida qaysi voqealar (hujjatlar, moliya, yetkazib beriş) qaysi kanalga borişini tanlang.',
+        '«Bildirişnoma kanallari» jadvalida har bir voqealar toifasi qaysi kanal orqali kelişi körinadi; xat yoki Telegramni şu yerda öçiriş mumkin. Çiziqça — bu kanal orqali bunday bildirişnomalar yuborilmaydi. Menejer yuborgan takliflar, şartnomalar, hisoblar, dalolatnomalar va tölov eslatmalari e-mailga keladi — buni öçirib bölmaydi.',
         'Xavfsizlik ogohlantirişlari barça ulangan kanallarga majburiy yuboriladi.',
       ],
       en: [
         'In "Profile", connect our Telegram bot: notifications arrive in it and your account opens right in the bot.',
-        'Use the Notification Channels table to select event groups (documents, money, deliveries, messages) for Email or Telegram.',
+        'The Notification Channels table shows how each event category reaches you, and lets you turn e-mail or Telegram off. A dash means such notifications are not sent that way. Quotes, contracts, invoices and acts from your manager, and payment reminders, come by e-mail; this cannot be turned off.',
         'Security notices are always dispatched to all available channels.',
       ],
     },
@@ -347,17 +347,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
       ru: [
         'В разделе «Сообщения» можно написать менеджеру, который ведёт вашу компанию.',
         'Спрашивайте о заявках, поставках и документах. Файлы прикладывайте к заявке.',
-        'О новых ответах придёт уведомление в каналы, которые вы выбрали в «Профиле».',
+        'О новом ответе появится уведомление в кабинете; если не прочитать его за 10 минут и не заходить в кабинет, напишем письмом.',
       ],
       uz: [
         '«Xabarlar» bölimida kompaniyangizni yurituvçi menejerga yozişingiz mumkin.',
         'Arizalar, yetkazib beriş va hujjatlar haqida sörang. Fayllarni arizaga biriktiring.',
-        'Yangi javoblar haqida «Profil»da tanlagan kanallaringizga bildirişnoma keladi.',
+        'Yangi javob haqida kabinetda bildirişnoma çiqadi; 10 daqiqa içida öqilmasa va kabinetga kirilmasa, xat yuboramiz.',
       ],
       en: [
         'In “Messages” you can write to the manager who looks after your company.',
         'Ask about requests, deliveries and documents. Attach files to a request.',
-        'New replies are announced in the channels you chose in “Profile”.',
+        'A new reply appears in your account notifications; if it stays unread for 10 minutes and you do not open your account, we e-mail you.',
       ],
     },
   },

@@ -148,6 +148,18 @@ def get_contact_notification_settings(contact) -> dict:
     return result
 
 
+def _settings_for(contact, modules) -> dict:
+    """Настройки контакта и каналы, которыми события группы доходят до этой сессии (`notices.delivered_channels`)."""
+    return {
+        group: {
+            **row,
+            "channels": notices.delivered_channels(group, modules),
+            "switchable": notices.switchable_channels(group, modules),
+        }
+        for group, row in get_contact_notification_settings(contact).items()
+    }
+
+
 class NotificationChannelUpdateSerializer(serializers.Serializer):
     email = serializers.BooleanField(required=False)
     telegram = serializers.BooleanField(required=False)
@@ -158,8 +170,13 @@ class NotificationSettingsUpdateSerializer(serializers.Serializer):
 
     def validate_groups(self, groups):
         valid_groups = {"documents", "money", "deliveries", "messages", "partner_products"}
+        modules = self.context["modules"]
+        sent = self.initial_data["groups"]  # дочерний сериализатор молча отбрасывает незнакомые ключи
         for k in groups.keys():
             if k not in valid_groups:
+                raise serializers.ValidationError("VALIDATION_ERROR")
+            # Настройку канала, который выключить нечем, не сохраняем: ответ «сохранено» был бы неправдой
+            if set(sent[k]) - set(notices.switchable_channels(k, modules)):
                 raise serializers.ValidationError("VALIDATION_ERROR")
         return groups
 
@@ -175,12 +192,14 @@ class NotificationSettingsView(BasePortalView):
         return Response(
             {
                 "telegram_connected": bool(contact.telegram_user_id),
-                "groups": get_contact_notification_settings(contact),
+                "groups": _settings_for(contact, request.portal_modules),
             }
         )
 
     def patch(self, request):
-        serializer = NotificationSettingsUpdateSerializer(data=request.data if isinstance(request.data, dict) else {})
+        serializer = NotificationSettingsUpdateSerializer(
+            data=request.data if isinstance(request.data, dict) else {}, context={"modules": request.portal_modules}
+        )
         if not serializer.is_valid():
             raise PortalValidationError("VALIDATION_ERROR")
 
@@ -204,6 +223,6 @@ class NotificationSettingsView(BasePortalView):
         return Response(
             {
                 "telegram_connected": bool(contact.telegram_user_id),
-                "groups": get_contact_notification_settings(contact),
+                "groups": _settings_for(contact, request.portal_modules),
             }
         )

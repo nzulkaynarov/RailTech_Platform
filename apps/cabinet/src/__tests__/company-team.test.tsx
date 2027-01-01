@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
+import { INVITE_CHANNELS } from '@/lib/company';
 import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
 import { captureBody, expectNoAxeViolations, failWith, heading } from '@/test/screens';
@@ -153,7 +154,7 @@ describe('Команда', () => {
     await expectNoAxeViolations();
   });
 
-  it('«Пригласить коллегу»: проверка каналов и POST /team/invite по контракту', async () => {
+  it('«Пригласить коллегу»: письмо на e-mail и POST /team/invite по контракту', async () => {
     signedIn();
     const user = userEvent.setup();
     const body = captureBody('/team/invite');
@@ -167,9 +168,9 @@ describe('Команда', () => {
 
     await user.type(within(dialog).getByLabelText('Имя и фамилия'), 'Бобур Алиев');
     await user.type(within(dialog).getByLabelText('E-mail'), 'b.aliev@toshlog.example');
-    await user.click(within(dialog).getByRole('checkbox', { name: 'В Telegram (по номеру телефона)' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Отправить приглашение' }));
-    expect(within(dialog).getByText('Укажите телефон в международном формате.')).toBeInTheDocument();
+    // Приглашение уходит только письмом: выбора канала нет, Telegram коллеги мы не знаем.
+    expect(within(dialog).queryByRole('checkbox', { name: /Telegram|e-mail/i })).not.toBeInTheDocument();
+    expect(within(dialog).getByText('Коллега получит письмо с приглашением на адрес, который вы укажете.')).toBeInTheDocument();
 
     await user.type(within(dialog).getByLabelText('Телефон'), '+998901112233');
     await user.click(within(dialog).getByRole('checkbox', { name: 'Может подтверждать' }));
@@ -184,9 +185,16 @@ describe('Команда', () => {
       phone: '+998901112233',
       language: 'en',
       can_act: true,
-      channels: ['email', 'telegram'],
+      channels: ['email'],
     });
     expect(await screen.findByRole('heading', { name: 'Бобур Алиев' })).toBeInTheDocument();
+  });
+
+  it('каналы приглашения формы — те, что доставляет ERP (`DELIVERABLE_CHANNELS`)', async () => {
+    const fs = (await import('node:fs' as string)) as { readFileSync: (path: string, encoding: string) => string };
+    const source = fs.readFileSync('../erp/backend/portal/services/invitation.py', 'utf8');
+    const server = /^DELIVERABLE_CHANNELS = \(([^)]*)\)/m.exec(source)![1]!.match(/[a-z]+/g);
+    expect(INVITE_CHANNELS).toEqual(server);
   });
 
   it('ошибка ERP при приглашении — в диалоге', async () => {

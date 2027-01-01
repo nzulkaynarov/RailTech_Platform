@@ -9,15 +9,11 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ToneBadge } from '@/components/StatusBadge';
 import { apiErrorKey } from '@/api/errors';
-import { useMe } from '@/session/useMe';
 
 type GroupKey = keyof NotificationGroupSettingsMap;
 
 export function NotificationSettingsCard() {
   const { t } = useTranslation();
-  const me = useMe().data;
-  const isPartner = me?.roles?.includes('partner') ?? false;
-
   const { data, isPending, isError, error } = useNotificationSettings();
   // Подсказка «подключите бот выше» — только когда выше есть чем подключить (`available`), иначе — что делать.
   const telegramAvailable = useTelegramStatus().data?.available === true;
@@ -71,14 +67,7 @@ export function NotificationSettingsCard() {
     );
   };
 
-  const groupKeys: GroupKey[] = [
-    'documents',
-    'money',
-    'deliveries',
-    'messages',
-    ...(isPartner ? (['partner_products'] as GroupKey[]) : []),
-    'security',
-  ];
+  const groupKeys: GroupKey[] = ['documents', 'money', 'deliveries', 'messages', 'partner_products', 'security'];
 
   return (
     <Card className="lg:col-span-2" id="notification-settings-matrix">
@@ -133,7 +122,8 @@ export function NotificationSettingsCard() {
                   <tbody className="divide-y divide-border/40 max-sm:block">
                     {groupKeys.map((group) => {
                       const item = localGroups[group];
-                      if (!item) return null;
+                      // Каналы — только те, которыми сервер эти события доставляет; нет ни одного — нет и строки.
+                      if (!item?.channels.length) return null;
 
                       const isSecurity = group === 'security';
 
@@ -168,41 +158,43 @@ export function NotificationSettingsCard() {
                             </div>
                           </td>
 
-                          {/* Email */}
-                          <td className="px-2 py-2 text-center sm:px-2 sm:py-3">
-                            <span className="mb-1 block text-xs text-muted-foreground sm:hidden" aria-hidden="true">
-                              {t('profile.notifications.channelEmail', 'E-mail')}
-                            </span>
-                            <div className="flex justify-center">
-                              <Checkbox
-                                checked={item.email}
-                                disabled={item.required || updateSettings.isPending}
-                                onCheckedChange={(checked) => handleToggle(group, 'email', Boolean(checked))}
-                                aria-label={`${t(`profile.notifications.groups.${group}.title`, group)} — E-mail`}
-                              />
-                            </div>
-                          </td>
-
-                          {/* Telegram */}
-                          <td className="px-2 py-2 text-center sm:px-2 sm:py-3">
-                            <span className="mb-1 block text-xs text-muted-foreground sm:hidden" aria-hidden="true">
-                              {t('profile.notifications.channelTelegram', 'Telegram')}
-                            </span>
-                            <div className="flex justify-center">
-                              <Checkbox
-                                checked={item.telegram}
-                                disabled={
-                                  item.required ||
-                                  !data.telegram_connected ||
-                                  updateSettings.isPending
-                                }
-                                onCheckedChange={(checked) =>
-                                  handleToggle(group, 'telegram', Boolean(checked))
-                                }
-                                aria-label={`${t(`profile.notifications.groups.${group}.title`, group)} — Telegram`}
-                              />
-                            </div>
-                          </td>
+                          {(['email', 'telegram'] as const).map((channel) => {
+                            // Доставляется, но не выключается — отмечено и неактивно, настройка тут ничего не правит.
+                            const locked = !item.switchable.includes(channel);
+                            const name = t(`profile.notifications.channel${channel === 'email' ? 'Email' : 'Telegram'}`);
+                            return (
+                              <td key={channel} className="px-2 py-2 text-center sm:px-2 sm:py-3">
+                                <span className="mb-1 block text-xs text-muted-foreground sm:hidden" aria-hidden="true">
+                                  {name}
+                                </span>
+                                <div className="flex justify-center">
+                                  {item.channels.includes(channel) ? (
+                                    <Checkbox
+                                      checked={locked || item[channel]}
+                                      disabled={
+                                        locked ||
+                                        (channel === 'telegram' && !data.telegram_connected) ||
+                                        updateSettings.isPending
+                                      }
+                                      onCheckedChange={(checked) => handleToggle(group, channel, Boolean(checked))}
+                                      aria-label={[
+                                        `${t(`profile.notifications.groups.${group}.title`, group)} — ${name}`,
+                                        ...(locked ? [t('profile.notifications.channelAlways')] : []),
+                                      ].join('. ')}
+                                      title={locked ? t('profile.notifications.channelAlways') : undefined}
+                                    />
+                                  ) : (
+                                    <>
+                                      <span className="text-muted-foreground" aria-hidden="true">
+                                        —
+                                      </span>
+                                      <span className="sr-only">{t('profile.notifications.channelNone')}</span>
+                                    </>
+                                  )}
+                                </div>
+                              </td>
+                            );
+                          })}
                         </tr>
                       );
                     })}
@@ -210,6 +202,11 @@ export function NotificationSettingsCard() {
                 </table>
               </div>
             </div>
+
+            {/* Только клиенту: у партнёра заказ и запрос цены выключает «Мои товары — E-mail» */}
+            {localGroups.money.channels.length > 0 && (
+              <p className="text-xs text-muted-foreground">{t('profile.notifications.alwaysByEmail')}</p>
+            )}
           </>
         )}
       </CardContent>

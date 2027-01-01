@@ -89,7 +89,7 @@ def send_links_to_bot_only(kind: str, doc) -> int:
         return 0
     spec = spec_of(kind)
     sent = 0
-    for contact in doc_links.bot_only_contacts(spec.deal(doc)):
+    for contact in doc_links.bot_only_contacts(spec.deal(doc), kind):
         # Получатель назван в окне: либо его канал появляется в той же транзакции, либо откатывается вся отправка.
         try:
             link, raw = doc_links.mint_contact_link(kind, doc, contact)
