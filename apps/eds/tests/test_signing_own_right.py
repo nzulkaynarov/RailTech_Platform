@@ -332,8 +332,8 @@ async def test_a_barred_deputy_is_told_who_else_can_sign_this_step(
     del request["data"]["requested_signer"]
     await deliver_erp(client, container, request)
     [approval_id] = await _open_ids(client, staff)
-    for who in ("accountant", "lawyer") if kind == "contract" else ("accountant",):
-        visa_by = deputy if who == "accountant" else staff[who]
+    for role in ("accountant", "lawyer") if kind == "contract" else ("accountant",):
+        visa_by = deputy if role == "accountant" else staff[role]
         assert (await _decide(client, visa_by, approval_id)).status_code == 200
 
     [row] = await _rows(client, deputy)
