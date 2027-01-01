@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { AskAdminLink } from "../../../features/capabilities/AskAdminLink";
 import { whoCanOf } from "../../../shared/api/actionError";
 import type { VisibleStep } from "../../../entities/setup/steps";
 
@@ -9,6 +10,7 @@ export function StepRefusal({ step }: { step: Pick<VisibleStep, "whoCan" | "unna
   return (
     <span className="pf-hint" data-testid="who-can">
       {whoCanOf(t, step.whoCan, step.unnamedHolders) ?? t("denied.action")}
+      {step.unnamedHolders && step.whoCan?.length === 0 ? <AskAdminLink /> : null}
     </span>
   );
 }

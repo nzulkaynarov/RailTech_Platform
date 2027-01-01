@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-import { holdersSentence, useHolders } from "./holders";
+import { AskAdminLink } from "./AskAdminLink";
+import { holdersSentence, isUnnamedOnly, useHolders } from "./holders";
 
 /**
  * Кто может это сделать — фраза «Это могут: Имя (должность), …» рядом с причиной, почему действие недоступно (WAY-OUT).
@@ -19,5 +20,10 @@ export function WhoCan({
   const { t } = useTranslation("capabilities");
   const holders = useHolders(resource, need, enabled);
   const sentence = holdersSentence(t, holders.data);
-  return sentence === null ? null : <span data-testid="who-can">{sentence}</span>;
+  return sentence === null ? null : (
+    <span data-testid="who-can">
+      {sentence}
+      {isUnnamedOnly(holders.data) ? <AskAdminLink /> : null}
+    </span>
+  );
 }

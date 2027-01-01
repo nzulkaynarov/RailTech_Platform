@@ -45,8 +45,8 @@ export function grantorsSentence(
 }
 
 /**
- * Назвать некого (WHO-CAN-TRUE-1): если такой человек есть, но по правилу не назван (`unnamed`) — это администратор
- * Платформы; «не может никто» — только когда его правда нет.
+ * Назвать некого (WHO-CAN-TRUE-1): если такой человек есть, но по правилу не назван (`unnamed`) — это тот, кто ведёт
+ * настройки Платформы (без должности, ui-standard §13); «не может никто» — только когда его правда нет.
  */
 export function unnamedOrNobody(t: TFunction, unnamed: boolean | undefined): string {
   return t(
@@ -79,8 +79,8 @@ export function doersSentence(t: TFunction, people: readonly Who[], key: string)
 }
 
 /**
- * Кто может это сделать — одна фраза отказа (ACCESS-HINT): «Это могут: <имена>.»; назвать некого — администратор
- * Платформы или «не может никто» (`unnamedOrNobody`). `null` — список не пришёл (нет данных, не «никого»): экран говорит прежними словами.
+ * Кто может это сделать — одна фраза отказа (ACCESS-HINT): «Это могут: <имена>.»; назвать некого — тот, кто
+ * ведёт настройки, или «не может никто» (`unnamedOrNobody`). `null` — список не пришёл (нет данных, не «никого»): экран говорит прежними словами.
  */
 export function holdersSentence(
   t: TFunction,
@@ -90,6 +90,11 @@ export function holdersSentence(
   return holders.items.length === 0
     ? unnamedOrNobody(t, holders.unnamed_holders)
     : t("capabilities:denied.holders", { names: holderNames(t, holders.items) });
+}
+
+/** Назвать некого, а сделать это может тот, кто по правилу не назван: подсказке нужна дверь «Написать». */
+export function isUnnamedOnly(holders: CapabilityHolders | undefined): boolean {
+  return holders?.known === true && holders.items.length === 0 && holders.unnamed_holders === true;
 }
 
 /** Слить ответы по нескольким вариантам доступа: люди без повторов, в порядке ответов; список «не известен», если не пришёл ни один. */

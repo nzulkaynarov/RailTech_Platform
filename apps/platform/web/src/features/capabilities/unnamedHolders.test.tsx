@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, screen, waitFor } from "@testing-library/react";
+import { fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -23,7 +23,7 @@ import { WhoCan } from "./WhoCan";
 
 /** WHO-CAN-TRUE-1: «никто не может» говорится только когда это правда. Три ответа сервера на каждом потребителе. */
 const NOBODY = /Сейчас этого не может никто\./;
-const ADMIN = /Это может администратор Платформы — напишите ему\./;
+const ADMIN = /Это может тот, кто ведёт настройки Платформы, — напишите ему\./;
 
 const CASES = [
   {
@@ -36,7 +36,13 @@ const CASES = [
   { name: "никого", people: [], unnamed: false, says: NOBODY },
 ] as const;
 
-const viewer = { id: "1", name: "Демо", resources: {}, is_owner: false } as unknown as Me;
+const viewer = {
+  id: "1",
+  name: "Демо",
+  resources: {},
+  roles: [],
+  is_owner: false,
+} as unknown as Me;
 
 /** «Мои возможности»: строка, по которой «Нет доступа» называет недостающую возможность. */
 const PAYMENTS = {
@@ -94,7 +100,14 @@ describe.each(CASES)("кто может: $name", ({ people, unnamed, says }) => 
       expect(screen.getByTestId("ref-who")).toHaveTextContent(says);
     });
     // «Добавить человека» при названных говорит своей фразой
-    expect(screen.getAllByText(says).length).toBe(3);
+    await waitFor(() => {
+      expect(screen.getByTestId("who-can").parentElement).toHaveTextContent(says);
+    });
+    expect(
+      [screen.getByTestId("who-can"), screen.getByTestId("ref-who")].map(
+        (line) => within(line).queryByRole("button", { name: "Написать" }) !== null,
+      ),
+    ).toEqual([unnamed, unnamed]);
   });
 
   it("страница «Нет доступа»", async () => {
@@ -138,6 +151,7 @@ describe.each(CASES)("кто может: $name", ({ people, unnamed, says }) => 
       />,
     );
     expect(screen.getByTestId("who-can")).toHaveTextContent(says);
+    expect(screen.queryByRole("button", { name: "Написать" }) !== null).toBe(unnamed);
   });
 
   it("«Сейчас ждём» у шага без человека в ERP", () => {
@@ -162,7 +176,17 @@ describe.each(CASES)("кто может: $name", ({ people, unnamed, says }) => 
     const card = screen.getByRole("region", { name: /Сейчас ждём/ });
     if (people.length > 0 || unnamed) expect(card).toHaveTextContent(says);
     // «никого» у этого шага молчит, как и прежде: он не говорит ни о ком
-    else expect(card).not.toHaveTextContent(/администратор/);
+    else expect(card).not.toHaveTextContent(/напишите ему/);
+  });
+});
+
+describe("кто может: дверь «Написать»", () => {
+  it("открывает то же окно обращения с темой «доступ»", async () => {
+    renderUi(signedIn(<StepRefusal step={{ whoCan: [], unnamedHolders: true }} />));
+    fireEvent.click(screen.getByRole("button", { name: "Написать" }));
+    const window = await screen.findByRole("dialog", { name: "Написать администратору" });
+    expect(window).toHaveTextContent(/доступ/i);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   });
 });
 

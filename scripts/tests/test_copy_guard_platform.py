@@ -25,8 +25,7 @@ ALLOW = GUARD / "allow.tsv"
 # 754 -> 762 on 2026-12-11 (TG-STAFF-STEP): the owner-approved words of the Telegram step (the brand name «Telegram» in its title, hint and link, «доставлено» after a real delivery check) enter as eleven low findings, then only down
 # 762 -> 765 on 2026-12-11 (TG-STAFF-VISIBLE): twelve owner-approved findings of the staff Telegram column, filter, check result and admin Home line (the brand name «Telegram», «доставлено» after a confirmed delivery) enter, nine findings of the replaced old Telegram tag and its texts leave, then only down
 BASELINE_CEILING = 765
-# 1 -> 2 on 2027-01-02 (WHO-CAN-TRUE-1): «администратор Платформы» is the way out where the person may not be named
-ALLOW_CEILING = 2
+ALLOW_CEILING = 1
 
 
 def _load(name: str):

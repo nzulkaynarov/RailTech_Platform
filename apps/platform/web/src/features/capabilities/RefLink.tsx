@@ -6,7 +6,8 @@ import { Link } from "react-router";
 import { canSee } from "../../app/access";
 import { AuthContext } from "../../app/auth/useAuth";
 import { LinkButton } from "../../shared/ui/LinkButton";
-import { holdersSentence, useHolders } from "./holders";
+import { AskAdminLink } from "./AskAdminLink";
+import { holdersSentence, isUnnamedOnly, useHolders } from "./holders";
 
 /** The section behind a request or project address, as the route guard of that screen checks it. */
 function resourceOf(path: string): "eds.projects" | "erp.calc" | null {
@@ -49,7 +50,12 @@ export function RefWho({ path }: { path: string }) {
   const { resource, allowed } = useMayOpen(path);
   const holders = useHolders(resource ?? undefined, "read", !allowed);
   const sentence = allowed ? null : holdersSentence(t, holders.data);
-  return sentence === null ? null : <span data-testid="ref-who">{sentence}</span>;
+  return sentence === null ? null : (
+    <span data-testid="ref-who">
+      {sentence}
+      {isUnnamedOnly(holders.data) ? <AskAdminLink /> : null}
+    </span>
+  );
 }
 
 /** «Открыть …» as a button; for those who cannot open the card — who can. */

@@ -127,7 +127,8 @@
     "holders": "Who can do this: {{names}}.",
     "holdersMore": "and {{count}} more",
     "nobodyHolds": "Nobody can do this right now. The capability is granted on the person's page (Settings · Employees).",
-    "unnamedHolders": "A Platform administrator can do this — write to them.",
+    "unnamedHolders": "The person who keeps the Platform settings can do this — write to them.",
+    "write": "Write",
     "can": {
       "contract": {
         "work": "work with contracts"

@@ -127,7 +127,8 @@
     "holders": "Buni qila oladiganlar: {{names}}.",
     "holdersMore": "va yana {{count}} kişi",
     "nobodyHolds": "Hozir buni heç kim qila olmaydi. Imkoniyat kerakli odamning sahifasida beriladi («Sozlamalar · Xodimlar»).",
-    "unnamedHolders": "Buni Platforma administratori qila oladi — unga yozing.",
+    "unnamedHolders": "Buni Platforma sozlamalarini yurituvçi qila oladi — unga yozing.",
+    "write": "Yoziş",
     "can": {
       "contract": {
         "work": "şartnomalar bilan işlaş"
