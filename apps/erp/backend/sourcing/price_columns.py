@@ -185,6 +185,11 @@ def _matches(logical: str, column: str) -> bool:
     return bool(pattern and re.search(pattern, text))
 
 
+def recognised_elsewhere(column: str) -> bool:
+    """Would a field other than the price know this header?"""
+    return any(_matches(logical, column) for logical in COLUMN_ALIASES if logical != "price")
+
+
 def may_name_the_goods(column: str) -> bool:
     """A header whose cells decide whether it names the goods (a counter of numbers does not)."""
     return _bare(column) in _NAME_FALLBACKS

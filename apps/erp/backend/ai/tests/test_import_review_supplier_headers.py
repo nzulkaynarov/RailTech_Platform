@@ -106,3 +106,16 @@ def test_an_unclear_price_keeps_its_columns_and_takes_the_typed_one(client, supp
     report = client.post(url("apply/")).json()
 
     assert [offer.base_price for offer in SupplierOffer.objects.all()] == [Decimal("950")], report
+
+
+def test_the_remark_about_the_column_lasts_until_the_price_is_typed(client, supplier):  # noqa: F811
+    values = template_rows([{"Наименование": "Вентиль", "Цена дилерская": 900}])[0]
+    assert (values["Цена"], values["__price_from"]) == (900, "Цена дилерская")
+    assert canonical_values(values) == values
+    make_draft({"origin": "document", "values": values})
+    client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
+
+    shown = client.get(url("review/")).json()["rows"][0]
+    edited = client.patch(url(f"rows/{shown['id']}/"), {"values": {"Цена": "950"}}, format="json").json()
+
+    assert "__price_from" not in edited["values"]

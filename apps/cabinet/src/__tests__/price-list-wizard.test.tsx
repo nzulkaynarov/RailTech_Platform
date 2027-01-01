@@ -66,6 +66,7 @@ describe('Мастер загрузки прайса', () => {
     expect(rows[2]).toHaveTextContent('Строка 12 · Валюта');
     expect(within(rows[2]).getByText(/Валюту «US» принять нельзя/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Кода ТН ВЭД «8708309999» нет в классификаторе/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Цена взята из колонки «Dealer price» — проверьте, что это цена за одну единицу.')).toBeInTheDocument();
     expect(within(dialog).getByText(/Единица «ящ\.» не узнана — карточка без единицы/)).toBeInTheDocument();
     expect(within(dialog).getByText(/карточку нельзя будет опубликовать без дополнений/)).toBeInTheDocument();
     await expectNoAxeViolations();

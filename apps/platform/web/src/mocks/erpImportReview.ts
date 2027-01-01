@@ -44,6 +44,7 @@ const NAME = "Наименование";
 const BRAND = "Бренд";
 const MPN = "Артикул производителя";
 const PRICE = "Цена";
+const PRICE_FROM = "__price_from";
 const QTY = "Количество";
 const TOTAL = "Сумма";
 
@@ -869,6 +870,10 @@ function analyze(draft: Draft, dryRun: boolean) {
     const warnings = [
       ...(errors.length === 0 && first !== undefined ? [`DUPLICATE_ROW:${String(first)}`] : []),
       ...(errors.length === 0 && raw === "" ? ["NO_PRICE"] : []),
+      // цена из колонки с незнакомым названием — как ERP, строка просит проверить (CATALOG-INTL-1)
+      ...(errors.length === 0 && raw !== "" && row.values[PRICE_FROM]
+        ? [`PRICE_COLUMN_GUESSED:${text(row.values, PRICE_FROM)}`]
+        : []),
     ];
     return errors.length + warnings.length > 0 ? [{ row_id: row.id, row, errors, warnings }] : [];
   });

@@ -124,6 +124,7 @@ ISSUE_FIELDS = {
     "UNIT_NOT_RECOGNIZED": "uom",
     "PRICE_PER_QUANTITY": "price",
     "PRICE_COLUMN_UNCLEAR": "price",
+    "PRICE_COLUMN_GUESSED": "price",
     "MOQ_NOT_READ": "moq",
 }
 

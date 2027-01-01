@@ -36,6 +36,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.units import unit_resolver
+from sourcing.price_headers import PRICE_FROM
 
 from ..models import ImportDraft, ImportDraftRow
 from . import request_apply
@@ -567,6 +568,8 @@ def edit_row(import_id: uuid.UUID, row_id: uuid.UUID, values: dict, user=None) -
         before = dict(current)
         changed = [key for key, value in cleaned.items() if current.get(key) != value]
         current.update(cleaned)
+        if PRICE_FIELDS["price"] in changed:
+            current.pop(PRICE_FROM, None)  # the person has typed the price: nothing left to check
         edited = sorted(set(row.data.get("edited", [])) | set(changed))
         row.data = {
             **row.data,

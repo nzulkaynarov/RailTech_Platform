@@ -8,7 +8,7 @@ resolution the engine uses, and what a header says about its cells goes into the
 from functools import lru_cache
 
 from .price_columns import FIELDS, TEMPLATE_HEADERS, may_name_the_goods, numbers_only, resolve_columns
-from .price_headers import price_choice
+from .price_headers import OTHER, PRICE_FROM, classify, price_choice
 from .price_values import header_currencies, lead_text, price_per_quantity, split_currency
 
 _HEADERS = dict(zip(FIELDS, TEMPLATE_HEADERS["ru"]))
@@ -24,15 +24,23 @@ def _taken(column: str, beside=()) -> bool:
 
 
 @lru_cache(maxsize=512)
-def _plan(columns: tuple, numeric: frozenset) -> tuple[dict, list]:
+def _plan(columns: tuple, numeric: frozenset) -> tuple:
     """Which columns go to which field and which stay, decided once for a set of headers (`numeric`: the possible name
-    columns that hold numbers only). The window converts stored rows one by one on every read."""
+    columns that hold numbers only). The window converts stored rows one by one on every read, so everything that
+    depends on the headers alone is worked out here: also whether the price column is a guess, its currencies and
+    what its price is given for."""
     resolved = resolve_columns(list(columns), lambda column: ["1"] if column in numeric else ["x"])
     used = {column: field for field, column in resolved.items() if column}
     beside = [header.lower() for header in _HEADERS.values()]
     doubt = set(price_choice(columns)[1])  # stay in the row, so that the write names them again
     kept = [c for c in columns if c not in used and (c in doubt or not (_taken(c) or _taken(c, beside)))]
-    return resolved, kept
+    price = resolved.get("price")
+    about_price = (
+        (classify(columns).get(price) == OTHER, header_currencies(price), price_per_quantity(price))
+        if price
+        else (False, set(), None)
+    )
+    return resolved, kept, about_price
 
 
 def template_rows(records: list[dict]) -> list[dict]:
@@ -42,18 +50,16 @@ def template_rows(records: list[dict]) -> list[dict]:
     """
     if not records:
         return []
-    originals = {str(key).lower().strip(): key for key in records[0]}
+    originals = {str(key).lower().strip(): key for key in records[0] if key != PRICE_FROM}
     numeric = frozenset(
         column
         for column, key in originals.items()
         if may_name_the_goods(column) and numbers_only(row.get(key) for row in records)
     )
-    resolved, kept_columns = _plan(tuple(originals), numeric)
+    resolved, kept_columns, (guessed, currencies, per) = _plan(tuple(originals), numeric)
     used = {column: field for field, column in resolved.items() if column}
     kept = [originals[column] for column in kept_columns]
     price_column = resolved.get("price")
-    currencies = header_currencies(price_column) if price_column else set()
-    per = price_per_quantity(price_column) if price_column else None
 
     result = []
     for record in records:
@@ -67,6 +73,10 @@ def template_rows(records: list[dict]) -> list[dict]:
             row[_HEADERS["price"]] = f"{price} / {per}"  # not one number: the row is refused until a person divides
         if resolved.get("lead") and _filled(row.get(_HEADERS["lead"])):
             row[_HEADERS["lead"]] = lead_text(resolved["lead"], str(row[_HEADERS["lead"]]).strip())
+        if guessed and _filled(row.get(_HEADERS["price"])):
+            row[PRICE_FROM] = originals[price_column].strip()
+        elif PRICE_FROM in record:
+            row[PRICE_FROM] = record[PRICE_FROM]
         result.append({**row, **{key: record[key] for key in kept}})
     return result
 

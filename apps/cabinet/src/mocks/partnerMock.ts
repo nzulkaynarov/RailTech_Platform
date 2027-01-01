@@ -304,8 +304,9 @@ export function taskView(taskId: string, task: Task, items: Product[]): Schemas[
       { row: 7, field: 'valid_from', code: 'VALID_DATE_INVALID', value: null },
       { row: 12, field: 'currency', code: 'UNKNOWN_CURRENCY', value: 'US' },
     ];
-    report.warning_count = 3;
+    report.warning_count = 4;
     report.warnings = [
+      { row: 2, field: 'price', code: 'PRICE_COLUMN_GUESSED', value: 'Dealer price' },
       // неизвестная категория строку партнёра не пропускает (CATALOG-INTL-1)
       { row: 8, field: 'category', code: 'UNKNOWN_CATEGORY', value: 'Fasteners' },
       { row: 9, field: 'hs_code', code: 'HS_CODE_NOT_IN_CLASSIFIER', value: '8708309999' },

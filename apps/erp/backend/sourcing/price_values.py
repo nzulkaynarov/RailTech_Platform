@@ -1,7 +1,10 @@
 """Price list cells → values: numbers, currency, stock words, lead time, minimum order. No silent guessing."""
 
 import re
+import unicodedata
 from decimal import Decimal, InvalidOperation
+
+from core.units import SYNONYMS
 
 #: ISO codes recognised in a price cell or a price header even before they are added to the directory.
 COMMON_CURRENCIES = frozenset("USD EUR RUB UZS CNY GBP INR KZT TRY AED CHF JPY KRW".split())
@@ -137,35 +140,85 @@ def parse_price(cell, known_codes=()) -> tuple:
 _DATE = r"\d{1,2}([./-])\d{1,2}\1\d{2,4}|\d{4}-\d{2}-\d{2}"
 
 
-#: Words that say the price is for a lot of units.
+#: Words that say the price is for a lot of units, or is written in thousands.
 _LOT = (
-    r"\b(?:тысяч\w*|тыс\b|сотн\w*|дюжин\w*|упаковк\w*|упак\b|уп\b|пачк\w*|коробк\w*"
-    r"|thousands?\b|hundreds?\b|dozens?\b|packs?\b|box(?:es)?\b|cartons?\b|ming\b)"
+    r"\b(?:тысяч\w*|тыс\b|сотн\w*|дюжин\w*|десят(?:ок|ка)\b|сто\s+шт|упаковк\w*|упак\b|уп\b|пачк\w*|коробк\w*"
+    r"|thousands?\b|hundreds?\b|dozens?\b|packs?\b|box(?:es)?\b|cartons?\b|ming\b"
+    r"|млн\b|миллион\w*|млрд\b|mln\b|millions?\b|mio\b)"
+    r"|(?<![^\W\d_])k(?![^\W\d_])|['’ʼ]000\b"
 )
 _NUMBER = r"\d{1,3}(?:[\s.,'’]\d{3})+(?!\d)|\d+(?:[.,]\d+)?"
 
+#: One unit of goods, as a header may write it (dots and spaces dropped). Packs are not one unit.
+UNIT_WORDS = frozenset(
+    [word for word, code in SYNONYMS.items() if code != "XPK"]
+    + "шт ед единица единицу единицы штуку изм кг г т м м2 м3 л компл unit units metr пог погонный кв куб "
+    "квадратный кубический пара pcs birlik dona bir one один одну тонну литр мп".split()
+)
+#: May stand where the unit is expected without being one: "Цена/Price", "с/без НДС", "p/m".
+_BESIDE_UNIT = frozenset(
+    "price цена стоимость narx narxi rate usd eur rub uzs cny gbp inr руб сум sum so'm "
+    "ндс vat gst tax qqs с без o qqssiz bilan siz uchun вкл".split()
+)
+#: A VAT rate and a year are numbers that do not count units.
+_VAT_RATE = r"\d+(?:[.,]\d+)?\s*%|(?:ндс|vat|qqs|gst|tax)\W{0,3}\d+(?:[.,]\d+)?"
+_YEAR = r"(?<![\d.,x×*/+\-–])(?<![x×*]\s)20[2-9]\d(?![\d.,+\-–])"
+
 
 def strip_dates(header: str) -> str:
-    return re.sub(_DATE, " ", header or "")
+    """Without dates: with a year anywhere, "day/month" only after "на", "от", "on", "as of"."""
+    text = re.sub(_DATE, " ", header or "")
+    return re.sub(r"(?i)\b(на|от|on|as of)\s+\d{1,2}[./]\d{1,2}(?![\d./])", r"\1 ", text)
+
+
+def strip_other_numbers(text: str) -> str:
+    """Without what is a number but not a quantity: dates, VAT rates, years, the digit of "м2"."""
+    text = re.sub(_VAT_RATE, " ", strip_dates(text))
+    text = re.sub(_YEAR, " ", text)
+    return re.sub(r"(?<![^\W\d_])[мm][23](?!\d)", " ", text)
+
+
+def _plain_word(token: str) -> str:
+    return re.sub(r"[\s.]", "", token)
+
+
+def _unknown_unit(text: str, known_codes=()) -> str | None:
+    """The word after "за", "per", "/" — or before "narxi", "uchun" — that is not a single unit."""
+    allowed = UNIT_WORDS | _BESIDE_UNIT
+    candidates = re.findall(
+        r"(?:\bper\b|\bза\b|(?<!\d)/)\s*(?:(?:1|one|один|одну)(?![\d.,])\s*)?([^\s,;()/\d][^\s,;()/]*)", text
+    )
+    uzbek = re.search(r"\bnarxi\b|\buchun\b", text)
+    if uzbek:
+        candidates += re.findall(r"[^\W\d_]+(?:['ʻ’][^\W\d_]+)?", text[: uzbek.start()])
+    for token in candidates:
+        word = _plain_word(token)
+        if word and word not in allowed and not _currency_token(word, _codes(known_codes)):
+            return word
+    return None
 
 
 def price_per_quantity(header: str) -> str | None:
-    """What a price is given for, when it is not one unit: "Price per 1,000 pcs" → "1000", "Rate/100" → "100",
-    "цена (1000 шт)" → "1000", "цена за упаковку" → "упаковку". A date ("Цена на 01/12/2026") is not a quantity.
+    """What a price is given for, when it is not one unit: "Price per 1,000 pcs" → "1000", "Price (100)" → "100",
+    "цена за упаковку" → "упаковку", "Price per case" → "case". A date or a year is not a quantity.
     """
-    text = strip_dates(header).lower()
+    text = unicodedata.normalize("NFKC", strip_dates(header)).lower()
+    bare = rf"(?<![\d.,])({_NUMBER})"
     for pattern in (
         rf"(?:\bper(?![^\W\d])|(?<!\d)/|\bза\b|\bfor\b)\s*({_NUMBER})",
         rf"(?<![\d.,])({_NUMBER})\s*(?:шт|pcs?\b|pieces?\b|dona\b|nos\b|units\b)",
+        bare,
     ):
-        for found in re.finditer(pattern, text):
+        for found in re.finditer(pattern, strip_other_numbers(text)):
             number = found.group(1)
             if re.fullmatch(r"\d{1,3}(?:[\s.,'’]\d{3})+", number):
                 number = re.sub(r"\D", "", number)
-            if float(number.replace(",", ".")) != 1:
+            value = float(number.replace(",", "."))
+            # a bare number counts units from ten up; after "per" or before "шт" anything but one does
+            if value >= 10 if pattern == bare else value != 1:
                 return number
     lot = re.search(_LOT, text)
-    return lot.group(0) if lot else None
+    return lot.group(0).strip() if lot else _unknown_unit(text)
 
 
 def header_currencies(header: str, known_codes=()) -> set:

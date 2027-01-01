@@ -49,7 +49,7 @@ from core.units import unit_resolver
 
 from .price_columns import COLUMN_ALIASES  # noqa: F401 — the aliases are part of this module's surface
 from .price_columns import resolve_columns as _resolve_columns
-from .price_headers import price_choice
+from .price_headers import OTHER, PRICE_FROM, classify, price_choice
 from .price_names import DOMAIN_NAMES
 from .price_values import STOCK_WORDS, header_currencies, lead_text, parse_price, parse_quantity, price_per_quantity
 
@@ -226,6 +226,8 @@ class _Ctx:
     row_notes: bool = False
     #: Money columns of which none is clearly the price of one unit: no price is written, each row names them.
     price_doubt: list = field(default_factory=list)
+    #: The price column, as written, when its header is not fully understood: each priced row asks to check it.
+    price_guess: str = ""
     #: Cards of a partner upload whose category word was not recognised: an employee sets it, the report does not ask.
     category_left_to_us: set = field(default_factory=set)
 
@@ -849,6 +851,9 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
         first = ctx.first_row_of.setdefault(outcome["product"].pk, row_number)
         if ctx.row_notes and first != row_number:
             outcome["warnings"].append(f"DUPLICATE_ROW:{first}")  # повтор строки: запись сольёт её с первой
+        guess = _cell(row, PRICE_FROM) if PRICE_FROM in row else ctx.price_guess
+        if guess and outcome["offer"] is not None:
+            outcome["warnings"].append(f"PRICE_COLUMN_GUESSED:{guess}")
         if ctx.price_doubt:
             outcome["warnings"].append(f"PRICE_COLUMN_UNCLEAR:{', '.join(ctx.price_doubt)}")
         elif ctx.row_notes and ctx.supplier and columns["price"] and outcome["offer"] is None:
@@ -989,7 +994,8 @@ def run_catalog_import_frame(
 
     headers = {str(column).lower().strip(): str(column).strip() for column in data_frame.columns}  # as written
     data_frame.columns = [str(column).lower().strip() for column in data_frame.columns]
-    columns = _resolve_columns(list(data_frame.columns), lambda column: _column_values(data_frame, column))
+    own = [column for column in data_frame.columns if column != PRICE_FROM]
+    columns = _resolve_columns(own, lambda column: _column_values(data_frame, column))
     if not columns["name"]:
         raise ValueError("NAME_COLUMN_NOT_FOUND")
 
@@ -1006,7 +1012,8 @@ def run_catalog_import_frame(
         author=author,
         applied=applied,
         row_notes=row_notes,
-        price_doubt=[headers[column] for column in price_choice(list(data_frame.columns))[1]],
+        price_doubt=[headers[column] for column in price_choice(own)[1]],
+        price_guess=headers[columns["price"]] if classify(own).get(columns["price"]) == OTHER else "",
         owner=Company.objects.filter(id=owner_company_id).first() if owner_company_id else supplier,
         valid_from=_as_date(valid_from),
         valid_until=_as_date(valid_until),

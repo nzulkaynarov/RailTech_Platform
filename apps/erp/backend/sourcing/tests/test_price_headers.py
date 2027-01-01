@@ -34,6 +34,24 @@ CLASSES = {
         "Цена за 1 шт",
         "Цена на 01.12.2026",
         "Цена на 01/12",
+        "Цена 2026",
+        "Цена на 2026",
+        "Цена с НДС 12%",
+        "Цена, вкл. НДС",
+        "Price incl. VAT",
+        "QQS bilan narx",
+        "Price per kg",
+        "Price per m2",
+        "Цена за м²",
+        "Цена за п.м.",
+        "Цена за 1 м.п.",
+        "Цена за тонну",
+        "Цена за литр",
+        "Цена за пог. м",
+        "Цена за комплект",
+        "Price per set",
+        "Цена / Price",
+        "Цена, руб./шт",
         "1 dona uchun narx",
         "Birlik narxi",
         "Rate",
@@ -63,6 +81,8 @@ CLASSES = {
         "Previous price",
         "Старая цена",
         "Eski narx",
+        "Цена НДС",
+        "VAT price",
     ],
     QUANTITY: [
         "Цена за тыс. шт",
@@ -85,6 +105,27 @@ CLASSES = {
         "Price per 1,000 pcs",
         "1000 dona uchun narx",
         "ming dona narxi",
+        "Price (1000)",
+        "Цена (100)",
+        "Price 1000",
+        "Price x 100",
+        "Price 100+",
+        "Price 1-99",
+        "Price '000",
+        "Price, K USD",
+        "Цена, млн сум",
+        "Narx, mln so'm",
+        "Price, million",
+        "Цена за десяток",
+        "Цена за сто штук",
+        "Price per ten",
+        "Price per gross",
+        "Цена за ящик",
+        "Price per case",
+        "Price/roll",
+        "yuz dona narxi",
+        "o'n dona uchun narx",
+        "quti narxi",
     ],
     OTHER: [
         "Цена дилерская",
@@ -96,6 +137,11 @@ CLASSES = {
         "Price incl. freight",
         "Цена с доставкой",
         "Цена с учетом доставки",
+        "Расценка",
+        "Прайс",
+        "Прайс, руб.",
+        "Price code",
+        "Price 5",
     ],
 }
 
@@ -110,7 +156,8 @@ def test_class_of_a_header(header, kind):
 @pytest.mark.parametrize(
     "header",
     ["Price unit", "Price currency", "Единица цены", "Валюта цены", "Narx birligi", "Price valid until", "GST Rate"]
-    + ["Delivery (weeks)", "Срок поставки", "Total qty", "Всего, шт", "Вес"],
+    + ["Delivery (weeks)", "Срок поставки", "Total qty", "Всего, шт", "Вес", "Всего на складе", "Total stock"]
+    + ["Amount in stock", "Total lead time", "Общая категория", "Артикул (общий)", "Артикул по прайсу"],
 )
 def test_columns_that_hold_no_price(header):
     assert classify([header.lower(), "price"]).get(header.lower()) not in (UNIT, OTHER, QUANTITY, NOT_UNIT)
@@ -142,6 +189,13 @@ FILES = [
     (["Цена за 100 шт"], "Цена за 100 шт"),
     (["Цена за тысячу", "Total Price"], "Цена за тысячу"),
     (["Стоимость", "Сумма"], "Стоимость"),
+    (["Цена розничная", "Цена НДС"], "Цена розничная"),
+    (["Rate", "Ext. Price"], None),
+    (["Rate", "Line price"], None),
+    (["Цена с НДС", "Цена без НДС"], None),
+    (["Цена оптовая", "Цена розничная"], None),
+    (["Price code"], "Price code"),
+    (["Расценка", "Total stock"], "Расценка"),
 ]
 
 
@@ -188,3 +242,68 @@ def test_the_unit_price_is_written_whatever_stands_beside_it(world, seller):  # 
     result = run_catalog_import(_xlsx([["Вентиль", 9500, "шт", 950]], columns), seller.id)
 
     assert _offers() == [Decimal("950")], result["errors"]
+
+
+@pytest.mark.parametrize(
+    ("header", "column"),
+    [
+        ("Всего на складе", "stock"),
+        ("Total stock", "stock"),
+        ("Amount in stock", "stock"),
+        ("Total lead time", "lead"),
+        ("Общая категория", "category"),
+        ("Артикул (общий)", "supplier_sku"),
+    ],
+)
+def test_a_total_word_leaves_another_fields_header_to_it(header, column):
+    assert resolve_columns(["наименование", header.lower(), "цена"])[column] == header.lower()
+
+
+def test_rate_beside_another_price_names_both():
+    assert price_choice(["rate", "ext. price"]) == (None, ["rate", "ext. price"])
+
+
+@pytest.mark.parametrize("header", ["Price (1000)", "Narx, mln so'm"])
+def test_a_number_or_a_scale_in_the_header_refuses_the_row(world, seller, header):  # noqa: F811
+    result = run_catalog_import(_xlsx([["Шайба", 950]], ["Наименование", header]), seller.id)
+
+    assert result["skipped"] == 1 and "PRICE_PER_QUANTITY" in str(result["errors"]), result
+    assert _offers() == []
+
+
+def test_the_retail_price_is_written_beside_the_tax(world, seller):  # noqa: F811
+    columns = ["Наименование", "Цена розничная", "Цена НДС"]
+    result = run_catalog_import(_xlsx([["Вентиль", 950, 114]], columns), seller.id)
+
+    assert _offers() == [Decimal("950")], result["errors"]
+    assert result["warnings"] == [{"row": 2, "message": "PRICE_COLUMN_GUESSED:Цена розничная"}]
+
+
+def test_rate_and_extended_price_write_no_price(world, seller):  # noqa: F811
+    result = run_catalog_import(_xlsx([["Valve", 950, 9500]], ["Name", "Rate", "Ext. Price"]), seller.id)
+
+    assert _offers() == []
+    assert result["warnings"] == [{"row": 2, "message": "PRICE_COLUMN_UNCLEAR:Rate, Ext. Price"}]
+
+
+def test_a_dealer_price_is_written_and_the_row_says_which_column(world, seller):  # noqa: F811
+    result = run_catalog_import(_xlsx([["Вентиль", 950]], ["Наименование", "Цена дилерская"]), seller.id)
+
+    assert _offers() == [Decimal("950")]
+    assert result["warnings"] == [{"row": 2, "message": "PRICE_COLUMN_GUESSED:Цена дилерская"}]
+
+
+def test_a_unit_price_gets_no_remark(world, seller):  # noqa: F811
+    result = run_catalog_import(_xlsx([["Вентиль", 950]], ["Наименование", "Цена за ед."]), seller.id)
+
+    assert result["warnings"] == []
+
+
+def test_total_stock_goes_to_stock_not_to_the_price(world, seller):  # noqa: F811
+    from catalog.models import SupplierOffer
+
+    columns = ["Name", "Total stock", "Price"]
+    result = run_catalog_import(_xlsx([["Valve", "In stock", 950]], columns), seller.id)
+
+    offer = SupplierOffer.objects.get()
+    assert (offer.base_price, offer.stock_status.code) == (Decimal("950"), "IN_STOCK"), result
