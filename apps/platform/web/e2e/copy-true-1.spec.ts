@@ -50,7 +50,7 @@ const SCREENS = [
     name: "mail-own-mine",
     user: "manager",
     path: "/eds/my-mail",
-    text: "Здесь будут письма, которые вам передали.",
+    text: "Здесь будут письма, которые вам передали или адресовали лично.",
   },
   {
     name: "mail-clerk-mine",

@@ -7,13 +7,19 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { AuthContext } from "../app/auth/useAuth";
 import { aiTaskName, PURPOSE_FUNCTION } from "../features/ai-tasks/taskName";
-import { CLERK_TABS, emptyKey, type MailTab, OWN_TABS } from "../modules/eds/mail/mailModel";
+import {
+  CLERK_TABS,
+  emptyKey,
+  type MailTab,
+  OWN_TABS,
+  tabLabelKey,
+} from "../modules/eds/mail/mailModel";
 import { aiSpendReport, spendReport } from "../mocks/fixtures/integrations";
 import { resetImports } from "../mocks/edsImports";
 import type { Me } from "../shared/api/generated/model";
 import i18n from "../shared/i18n";
 import { Forbidden } from "../shared/ui/Forbidden";
-import { rawKeys, unknownTabs } from "./copyTruth";
+import { ownWord, rawKeys, RESET_FILTERS, unknownTabs } from "./copyTruth";
 import { renderAt, setupEdsTests, signIn } from "./edsKit";
 import { renderUi } from "./renderUi";
 import { server } from "./server";
@@ -46,15 +52,17 @@ function importTypes(): string[] {
   return [...new Set([...registrable, ...named])].filter((code) => code !== "other");
 }
 
+/** Слово из словаря самого языка (русский вместо пропуска не подставляется). */
+const word = (language: string, ns: string, key: string) =>
+  ownWord(i18n.getResourceBundle(language, ns), key);
+
 describe("сторож: слова вместо ключей и кодов", () => {
   it("у каждого типа импорта, который может завести BFF, есть название на трёх языках", () => {
     const codes = importTypes();
     expect(codes).toEqual(expect.arrayContaining(["price_list", "request", "dictionary"]));
     for (const language of LANGUAGES)
       for (const code of codes)
-        expect(i18n.exists(`imports:types.${code}`, { lng: language }), `${language} ${code}`).toBe(
-          true,
-        );
+        expect(word(language, "imports", `types.${code}`), `${language} ${code}`).toBeTruthy();
   });
 
   it("у каждой задачи ИИ есть название на трёх языках; коды расходов бота CRM сведены к тому же перечню", () => {
@@ -63,9 +71,9 @@ describe("сторож: слова вместо ключей и кодов", () 
     for (const language of LANGUAGES)
       for (const code of functions)
         expect(
-          i18n.exists(`integrations:spend.task.${code}`, { lng: language }),
+          word(language, "integrations", `spend.task.${code}`),
           `${language} ${code}`,
-        ).toBe(true);
+        ).toBeTruthy();
     const source = repo("apps/crm/backend/app/integrations/llm_usage.py");
     const map = /FEATURE_BY_PURPOSE[^{]*\{([\s\S]*?)\n\}/.exec(source)?.[1] ?? "";
     const pairs = [...map.matchAll(/"([\w-]+)": "([\w-]+)"/g)];
@@ -224,36 +232,55 @@ describe("сторож: пустая «Почта» зовёт только на
     expect(rawKeys()).toEqual([]);
   });
 
-  it("на трёх языках: тексты обоих режимов называют только свои вкладки", () => {
+  // Три набора прав: первая линия, вся очередь только на чтение (`crm.mail`) и только свои письма
+  const MODES = [
+    { name: "первая линия", own: false, wholeQueue: true },
+    { name: "вся очередь, чтение", own: true, wholeQueue: true },
+    { name: "только свои", own: true, wholeQueue: false },
+  ];
+
+  it("на трёх языках: тексты всех режимов есть и называют только свои вкладки", () => {
     for (const language of LANGUAGES) {
-      const t = i18n.getFixedT(language, "letters");
-      for (const own of [false, true]) {
+      for (const { name, own, wholeQueue } of MODES) {
         const tabs: readonly MailTab[] = own ? OWN_TABS : CLERK_TABS;
-        const names = tabs.map((tab) =>
-          t(own && tab === "all" ? "mail.tabs.ownAll" : `mail.tabs.${tab}`),
+        const names = tabs.map(
+          (tab) => word(language, "letters", tabLabelKey(tab, wholeQueue)) ?? "",
         );
         for (const tab of tabs) {
-          const key = `mail.empty.${emptyKey({ own, tab, searching: false, show: "all" })}`;
-          expect(i18n.exists(`letters:${key}.text`, { lng: language }), key).toBe(true);
-          expect(
-            unknownTabs(t(`${key}.text`), names, language),
-            `${language} ${String(own)} ${tab}`,
-          ).toEqual([]);
+          const key = emptyKey({ own, wholeQueue, tab, searching: false, show: "all" });
+          const text = word(language, "letters", `mail.empty.${key}.text`) ?? "";
+          expect(text, `${language} ${name} ${tab}`).not.toBe("");
+          expect(unknownTabs(text, names, language), `${language} ${name} ${tab}`).toEqual([]);
+          // Про общий ящик тому, кто получает только свои письма, не говорим
+          if (!wholeQueue) expect(text, `${language} ${tab}`).not.toMatch(/общ|shared|umumiy/i);
         }
       }
     }
   });
 });
 
-describe("сторож: пустые тексты «про своё» и отказы — без роли", () => {
-  it("у сотрудника без первой линии пустые тексты не говорят про общий ящик", () => {
-    for (const language of LANGUAGES) {
-      const t = i18n.getFixedT(language, "letters");
-      for (const tab of OWN_TABS) {
-        const key = `mail.empty.${emptyKey({ own: true, tab, searching: false, show: "all" })}`;
-        expect(t(`${key}.text`), `${language} ${tab}`).not.toMatch(/общ|shared|umumiy/i);
+describe("сторож: пустые тексты и отказы — без фильтров, которых нет, и без роли", () => {
+  it("ни один пустой вид без отбора не просит сбросить фильтры (все словари, три языка)", () => {
+    const bundles = import.meta.glob<Record<string, unknown>>("../shared/i18n/*/*.json", {
+      eager: true,
+      import: "default",
+    });
+    let checked = 0;
+    const found: string[] = [];
+    const walk = (value: unknown, path: string) => {
+      if (typeof value === "string") {
+        // Тексты самого отбора («ничего не найдено по фильтрам») просить сброс могут
+        if (!/empty/i.test(path) || /filter|search|noMatch/i.test(path)) return;
+        checked += 1;
+        if (RESET_FILTERS.test(value)) found.push(path);
+      } else if (value && typeof value === "object") {
+        for (const [key, item] of Object.entries(value)) walk(item, `${path}.${key}`);
       }
-    }
+    };
+    for (const [file, dictionary] of Object.entries(bundles))
+      walk(dictionary, file.replace("../shared/i18n/", "").replace(".json", ""));
+    expect(checked).toBeGreaterThan(100);
+    expect(found).toEqual([]);
   });
 
   it("«не найдено» и «нет доступа» не ссылаются на роль читающего", () => {
@@ -295,7 +322,7 @@ describe("сторож: пустой вид «Импорта» не просит
     signIn("registrar@demo.example");
     renderAt(`/eds/imports${search}`);
     expect(await screen.findByText(title, {}, SLOW)).toBeVisible();
-    if (!search.includes("q=")) expect(screen.queryByText(/сбросьте фильтры/)).toBeNull();
+    if (!search.includes("q=")) expect(screen.queryByText(RESET_FILTERS)).toBeNull();
   });
 });
 
@@ -329,6 +356,11 @@ describe("сторож: сам признак вкладки", () => {
     expect(unknownTabs("на вкладке «Новые»", ["Новые 2"])).toEqual([]);
     expect(unknownTabs("«Yangi» yorliğida", ["Mening"], "uz")).toEqual(["Yangi"]);
     expect(unknownTabs("on the “New” tab", ["Mine"], "en")).toEqual(["New"]);
+    expect(unknownTabs("Письмо появится в «Новых»", ["Новые"])).toEqual(["Новых"]);
+    expect(unknownTabs("Оно в списке «Новые»", [])).toEqual(["Новые"]);
+    expect(unknownTabs("«Yangi»da turadi", [], "uz")).toEqual(["Yangi"]);
+    expect(unknownTabs("You will find it in “New”", [], "en")).toEqual(["New"]);
+    expect(unknownTabs("письма из папки «Спам»", [])).toEqual([]);
   });
 });
 

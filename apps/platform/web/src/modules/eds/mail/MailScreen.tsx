@@ -30,8 +30,10 @@ import {
   CLERK_TABS,
   type MailTab,
   OWN_TABS,
+  WHOLE_QUEUE_RULE,
   emptyKey,
   tabCount,
+  tabLabelKey,
   useRefreshMail,
 } from "./mailModel";
 import { PageFrame } from "../../../shared/ui/PageFrame";
@@ -64,6 +66,7 @@ function MailList({ own }: { own: boolean }) {
   const refresh = useRefreshMail();
   const [params, setParams] = useSearchParams();
   const tabs = own ? OWN_TABS : CLERK_TABS;
+  const wholeQueue = canSee(me, WHOLE_QUEUE_RULE);
   const fallback: MailTab = own ? "mine" : "new";
   // «Отправленные» (план 2.8) — своя вкладка рядом с входящими: журнал CRM, не очередь писем
   const sent = params.get("tab") === "sent";
@@ -125,7 +128,7 @@ function MailList({ own }: { own: boolean }) {
   };
   const caption = t(`letters:mail.caption.${tab}`);
   const label = (key: MailTab) => {
-    const name = t(own && key === "all" ? "letters:mail.tabs.ownAll" : `letters:mail.tabs.${key}`);
+    const name = t(`letters:${tabLabelKey(key, wholeQueue)}`);
     return data ? `${name} · ${String(tabCount(data.counts, key))}` : name;
   };
   const pageIds = data?.items.map((i) => i.id) ?? [];
@@ -152,7 +155,7 @@ function MailList({ own }: { own: boolean }) {
       />
     );
   } else if (data.items.length === 0) {
-    const empty = emptyKey({ own, tab, searching: Boolean(q || typeCode), show });
+    const empty = emptyKey({ own, wholeQueue, tab, searching: Boolean(q || typeCode), show });
     body = (
       <EmptyState
         title={t(`letters:mail.empty.${empty}.title`)}

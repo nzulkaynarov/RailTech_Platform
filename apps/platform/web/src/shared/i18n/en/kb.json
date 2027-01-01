@@ -38,7 +38,7 @@
     },
     "forbidden": {
       "title": "Not open to you",
-      "text": "This data is available to roles with the \"All leads\" section, or to the administrator."
+      "text": "This data is open to those who have the “Leads” capability, or to the administrator."
     }
   },
   "fields": {

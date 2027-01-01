@@ -1,7 +1,9 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { MOCK_IMAP_OFF_KEY, resetInboundMailMock } from "../../../mocks/inboundMail";
+import { server } from "../../../test/server";
 import { renderAt, setupLetterTests, signIn } from "../../../test/lettersKit";
 
 setupLetterTests();
@@ -187,6 +189,46 @@ describe("Своя почта сотрудника без первой лини�
     expect(screen.queryByRole("tab", { name: /Подозрительные/ })).toBeNull();
     expect(within(list).queryByRole("checkbox")).toBeNull();
     expect(within(list).getByText("Адресовано лично")).toBeVisible();
+  });
+});
+
+// `crm.mail` без первой линии: действий нет, а очередь CRM отдаёт всю — слова и вкладки про всю очередь
+describe("Почта только на чтение всей очереди", () => {
+  const DIRECTOR = "director@demo.example";
+
+  it("вкладки «Все», а не «Все мои»; в «Разобранных» и «Все» — письма всей очереди", async () => {
+    signIn(DIRECTOR);
+    renderAt("/eds/mail");
+    expect(await screen.findByRole("tab", { name: "Все · 12" })).toBeVisible();
+    expect(screen.queryByRole("tab", { name: /Все мои|Новые/ })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Разобранные · 4" }));
+    expect(within(await listOf("Разобранные письма")).getAllByRole("listitem")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("tab", { name: "Все · 12" }));
+    // пока грузится, на экране прежние строки под новой подписью — ждём сами письма
+    const all = await listOf("Все письма");
+    await waitFor(() => {
+      expect(within(all).getAllByRole("listitem")).toHaveLength(12);
+    });
+  });
+
+  it.each([
+    ["done", "Здесь письма с итогом: входящее, лид, ответ или архив."],
+    ["all", "Письма общего ящика появятся здесь после поступления."],
+    ["mine", "Здесь будут письма, которые вам передали или адресовали лично."],
+  ])("пустая вкладка %s говорит про то, что отдаёт сервер", async (tab, text) => {
+    server.use(
+      http.get("*/inbound-mail", () =>
+        HttpResponse.json({
+          items: [],
+          total: 0,
+          counts: { new: 0, mine: 0, in_work: 0, done: 0, spam: 0, all: 0, history: 0, tasks: 0 },
+          mailbox: { configured: true, last_poll_at: null, personal_label: "" },
+        }),
+      ),
+    );
+    signIn(DIRECTOR);
+    renderAt(`/eds/mail?tab=${tab}`);
+    expect(await screen.findByText(text)).toBeVisible();
   });
 });
 

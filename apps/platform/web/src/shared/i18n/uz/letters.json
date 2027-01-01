@@ -792,7 +792,7 @@
       "own": {
         "mine": {
           "title": "Sizning işingizda xat yöq",
-          "text": "Bu yerda sizga topşirilgan xatlar böladi. Şaxsan sizga yozilganlari «Mening xatlarim» yorliğida."
+          "text": "Bu yerda sizga topşirilgan yoki şaxsan yozilgan xatlar böladi."
         },
         "done": {
           "title": "Körib çiqilgan xatlar hali yöq",

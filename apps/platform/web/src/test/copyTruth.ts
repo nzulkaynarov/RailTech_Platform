@@ -39,10 +39,11 @@ export function rawKeys(root: HTMLElement = document.body): string[] {
   return found;
 }
 
+// Вкладку называют по-разному: «на вкладке «Новые»», «из «Новых»», «в «Новых»» — ловится любое из этих вхождений
 const REFERENCES: Record<"ru" | "uz" | "en", RegExp> = {
-  ru: /(?:из|на вкладке|во вкладке|на вкладку|во вкладку)\s+«([^»]+)»/gi,
-  uz: /«([^»]+)»\s+(?:yorli\S*|varag\S*)/gi,
-  en: /“([^”]+)”\s+tab\b/gi,
+  ru: /(?<![\p{L}])(?:из|в|во|на|к|ко)\s+(?:(?:вкладк|списк|раздел)\p{L}*\s+)?«([^»]+)»/giu,
+  uz: /«([^»]+)»(?:\s*(?:yorli|varaq|varag|bölim|röyxat)\p{L}*|-?(?:da|dan|ga)(?![\p{L}]))/giu,
+  en: /(?:“([^”]+)”\s+tab\b|\b(?:in|on|from|under|to)\s+(?:the\s+)?“([^”]+)”)/giu,
 };
 
 /** Вкладки, на которые ссылается текст, но которых нет среди `tabs` (названия — без счётчика). */
@@ -53,6 +54,18 @@ export function unknownTabs(
 ): string[] {
   const known = new Set(tabs.map((name) => name.replace(/(?:\s*·)?\s*\d+$/, "").trim()));
   return [...text.matchAll(REFERENCES[language])]
-    .map((match) => match[1] ?? "")
+    .map((match) => match[1] ?? match[2] ?? "")
     .filter((name) => !known.has(name));
+}
+
+/** «Сбросьте фильтры» на трёх языках: так можно сказать только там, где фильтр и вправду стоит. */
+export const RESET_FILTERS =
+  /(?:сброс|очист|снимите|уберите)\p{L}*[^.]{0,20}фильтр|(?:reset|clear|remove)[^.]{0,20}filter|filtr\p{L}*[^.]{0,30}(?:tozal|bekor|olib|öçir)/iu;
+
+/** Строка словаря ровно этого языка: без подстановки русского вместо отсутствующей (`i18n.exists` её не заметит). */
+export function ownWord(dictionary: unknown, key: string): string | undefined {
+  let node = dictionary;
+  for (const part of key.split("."))
+    node = node && typeof node === "object" ? (node as Record<string, unknown>)[part] : undefined;
+  return typeof node === "string" ? node : undefined;
 }
