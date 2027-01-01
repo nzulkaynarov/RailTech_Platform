@@ -17,7 +17,7 @@
   "actions": "Amallar",
   "required": "Maydonni töldiring",
   "subtitle": "Kompaniyangiz rekvizitlari, blankasi, raqamlaş va maʼlumotnomalari",
-  "readOnly": "Kompaniya sozlamalari sizga faqat öqiş uçun oçiq: maydonlar bloklangan. Ularni kompaniya sozlamalarini özgartirish huquqi oçiq bölgan xodim özgartira oladi.",
+  "readOnly": "Kompaniya sozlamalari sizga faqat öqiş uçun oçiq: maydonlar bloklangan. Ularni kompaniya sozlamalarini özgartiriş huquqi oçiq bölgan xodim özgartira oladi.",
   "tabsLabel": "Kompaniya sozlamalari bölimlari",
   "tabs": {
     "details": "Rekvizitlar",
