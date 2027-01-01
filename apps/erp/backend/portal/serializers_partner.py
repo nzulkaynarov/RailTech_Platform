@@ -112,6 +112,11 @@ class PartnerAttentionSerializer(serializers.Serializer):
     expiring = serializers.IntegerField()
 
 
+class PartnerConfirmScopeSerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    waiting = PartnerStatusCountsSerializer()
+
+
 class PartnerProductPageSerializer(serializers.Serializer):
     items = PartnerProductSerializer(many=True)
     page = serializers.IntegerField()
@@ -119,11 +124,19 @@ class PartnerProductPageSerializer(serializers.Serializer):
     total = serializers.IntegerField()
     counts = PartnerStatusCountsSerializer()
     attention = PartnerAttentionSerializer()
+    confirm = PartnerConfirmScopeSerializer()
 
 
 class PartnerItemErrorSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     code = serializers.CharField()
+    name = serializers.CharField(required=False, allow_blank=True)
+
+    def get_fields(self):
+        # `fields` — имя из контракта, а атрибутом класса его не объявить: так называется метод DRF
+        declared = super().get_fields()
+        declared["fields"] = serializers.ListField(child=serializers.CharField(), required=False)
+        return declared
 
 
 class _IdsOrAllSerializer(serializers.Serializer):

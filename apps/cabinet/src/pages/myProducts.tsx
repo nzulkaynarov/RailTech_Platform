@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, Download, PackageOpen, Search, Upload, X } from 'lucide-react';
 
 import { apiErrorKey, rowErrorKey } from '@/api/errors';
@@ -36,7 +37,6 @@ import { cn } from '@/lib/utils';
 import { downloadTemplate } from '@/lib/priceList';
 import { toast } from '@/lib/toast';
 import {
-  CONFIRM_ALL_TABS,
   PARTNER_PAGE_SIZE,
   PARTNER_TABS,
   SUBMIT_ALL_TABS,
@@ -135,8 +135,6 @@ export function MyProductsPage() {
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id));
 
   const attention = data?.attention;
-  // Подтверждения ждут устаревшие и скоро истекающие цены: истёкшие подтвердить нельзя, свежим не нужно
-  const waiting = attention ? attention.stale + attention.expiring : 0;
   const attentionTotal = attention ? attention.stale + attention.expired + attention.expiring : 0;
   const nothingAtAll = data !== undefined && data.counts.all === 0 && !q;
 
@@ -209,7 +207,7 @@ export function MyProductsPage() {
             canSubmitSelected={submitIds.length > 0}
             canConfirmSelected={confirmIds.length > 0}
             draftCount={SUBMIT_ALL_TABS.includes(tab) ? draftCount : 0}
-            showConfirmAll={CONFIRM_ALL_TABS.includes(tab) && waiting > 0}
+            confirmAllCount={data && data.confirm.waiting[tab] > 0 ? data.confirm.total : 0}
             confirming={confirm.isPending}
             onSubmitSelected={() => askSubmit({ ids: submitIds })}
             onSubmitAll={() => askSubmit({ all: true, count: draftCount })}
@@ -298,6 +296,14 @@ export function MyProductsPage() {
   );
 }
 
+/** Причина отказа по одной карточке. У не прошедшей проверку называются поля, которые партнёр видит. */
+function errorText(kind: Notice['kind'], error: PartnerSubmitResult['errors'][number], t: TFunction): string {
+  if (error.code === 'PRODUCT_CARD_INVALID' && error.fields?.length) {
+    return t('partner.submitted.invalidFields', { fields: error.fields.map((field) => t(fieldLabelKey(field))).join(', ') });
+  }
+  return t(rowErrorKey(kind === 'submitted' ? 'partner.submitted.code' : 'partner.confirmed.code', error.code));
+}
+
 function pendingCount(pending: Pending): number {
   return 'all' in pending ? pending.count : pending.ids.length;
 }
@@ -381,7 +387,8 @@ function Toolbar(props: {
   canSubmitSelected: boolean;
   canConfirmSelected: boolean;
   draftCount: number;
-  showConfirmAll: boolean;
+  /** Сколько цен подтвердит «все»; 0 — на этой вкладке подтверждать нечего, кнопки нет. */
+  confirmAllCount: number;
   confirming: boolean;
   allSelected: boolean;
   hasSelectable: boolean;
@@ -394,7 +401,7 @@ function Toolbar(props: {
 }) {
   const { t } = useTranslation();
   // Нечего выбирать и нечего делать «со всеми» — панель не занимает место
-  if (!props.hasSelectable && props.selectedCount === 0 && props.draftCount === 0 && !props.showConfirmAll) return null;
+  if (!props.hasSelectable && props.selectedCount === 0 && props.draftCount === 0 && props.confirmAllCount === 0) return null;
   return (
     <CanAct>
       <div role="toolbar" aria-label={t('common.actions')} className="mb-4 flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
@@ -431,9 +438,9 @@ function Toolbar(props: {
                 {t('partner.submitAllDrafts', { count: props.draftCount })}
               </Button>
             ) : null}
-            {props.showConfirmAll ? (
+            {props.confirmAllCount > 0 ? (
               <Button type="button" size="sm" variant="outline" disabled={props.confirming} onClick={props.onConfirmAll}>
-                {t('partner.confirmAll')}
+                {t('partner.confirmAll', { count: props.confirmAllCount })}
               </Button>
             ) : null}
           </>
@@ -470,7 +477,8 @@ function NoticeBanner({ notice, names, onClose }: { notice: Notice; names: Reado
             <ul className="list-disc pl-5">
               {failed.slice(0, SHOWN_ERRORS).map((error) => (
                 <li key={`${error.id}-${error.code}`}>
-                  {names.get(error.id) ?? t('partner.cardNumber', { id: error.id })}: {t(rowErrorKey(notice.kind === 'submitted' ? 'partner.submitted.code' : 'partner.confirmed.code', error.code))}
+                  {('name' in error && error.name) || names.get(error.id) || t('partner.cardNumber', { id: error.id })}:{' '}
+                  {errorText(notice.kind, error, t)}
                 </li>
               ))}
             </ul>

@@ -7,6 +7,9 @@
 from datetime import timedelta
 
 import pytest
+from django.core.cache import cache
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from parties.models import CompanyRelationship
 from portal.services.partner_products import MAX_BATCH, submit_for_review
@@ -334,8 +337,8 @@ class TestSubmit:
         note = Notification.objects.get(user=w["staff"], event_code="portal.partner_products_submitted")
         assert note.event_params["count"] == len(expected)
 
-    def test_all_reports_a_draft_that_cannot_be_submitted(self, partner_world):
-        """Во вкладке «Черновики» лежит всё, что не на проверке, не возвращено и не опубликовано; отправить можно не всё."""
+    def test_all_sends_everything_the_drafts_tab_counts(self, partner_world):
+        """«Черновики» — всё, что не на проверке, не возвращено и не опубликовано; отказа «уже на проверке» тут нет."""
         w = partner_world
         odd = make_card("Черновик с иным статусом", "DRAFT", source=w["a"], owner=w["own"])
         odd.status = ProductStatus.objects.create(code="ON_HOLD", name="Отложена")
@@ -344,10 +347,60 @@ class TestSubmit:
 
         body = w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json").json()
 
-        assert body["submitted"] == [w["cards"]["draft"].pk]
-        assert body["errors"] == [{"id": odd.pk, "code": "PRODUCT_NOT_SUBMITTABLE"}]
-        assert listed["counts"]["draft"] == len(body["submitted"]) + len(body["errors"])
-        assert Product.objects.get(pk=odd.pk).status.code == "ON_HOLD"
+        assert body["errors"] == []
+        assert sorted(body["submitted"]) == sorted([w["cards"]["draft"].pk, odd.pk])
+        assert listed["counts"]["draft"] == len(body["submitted"])
+
+    @pytest.mark.parametrize("mode", ["all", "ids"])
+    def test_card_that_fails_validation_stays_a_draft_and_names_the_field(self, partner_world, mode):
+        """Иначе она уехала бы на проверку, а сотрудник получал бы 500 на «вернуть» и «опубликовать»."""
+        w = partner_world
+        nameless = make_card("Временное имя", "DRAFT", source=w["a"], owner=w["own"])
+        priced = make_card("Цена без валюты", "DRAFT", source=w["a"], owner=w["own"])
+        unknown = make_card("Неизвестная видимость", "DRAFT", source=w["a"], owner=w["own"])
+        Product.objects.filter(pk=nameless.pk).update(name="")
+        Product.objects.filter(pk=priced.pk).update(list_price=10)
+        Product.objects.filter(pk=unknown.pk).update(price_visibility="everyone")
+        good = w["cards"]["draft"]
+        body = {"all": True} if mode == "all" else {"ids": [nameless.pk, priced.pk, unknown.pk, good.pk]}
+
+        response = w["client_a"].post(f"{PREFIX}/products/submit", body, format="json")
+
+        assert response.status_code == 200
+        assert response.json()["submitted"] == [good.pk]
+        # поля нашего внутреннего слоя партнёру не называются
+        assert sorted(response.json()["errors"], key=lambda e: e["id"]) == [
+            {"id": nameless.pk, "code": "PRODUCT_CARD_INVALID", "fields": ["name"], "name": ""},
+            {"id": priced.pk, "code": "PRODUCT_CARD_INVALID", "fields": [], "name": "Цена без валюты"},
+            {"id": unknown.pk, "code": "PRODUCT_CARD_INVALID", "fields": [], "name": "Неизвестная видимость"},
+        ]
+        broken = [nameless.pk, priced.pk, unknown.pk]
+        assert set(Product.objects.filter(pk__in=broken).values_list("status__code", flat=True)) == {"DRAFT"}
+        assert not ProductReview.objects.filter(product_id__in=broken).exists()
+
+    def test_queries_do_not_grow_with_the_number_of_drafts(self, partner_world):
+        w = partner_world
+
+        def submit_queries(count):
+            for n in range(count):
+                make_card(f"Пачка {count}-{n}", "DRAFT", source=w["a"], owner=w["own"])
+            with CaptureQueriesContext(connection) as context:
+                submitted, errors = submit_for_review(company=w["a"], contact=w["a_contact"], ids=None)
+            assert len(submitted) >= count and errors == []
+            return len(context.captured_queries)
+
+        assert submit_queries(5) == submit_queries(300)
+
+    def test_catalog_cache_is_dropped_for_submitted_cards(self, partner_world):
+        w = partner_world
+        draft = w["cards"]["draft"]
+        keys = ["catalog_product_list", f"catalog_product_{draft.pk}"]
+        for key in keys:
+            cache.set(key, "stale")
+
+        w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json")
+
+        assert [cache.get(key) for key in keys] == [None, None]
 
     def test_all_is_one_transaction(self, partner_world, monkeypatch):
         """Сбой на середине не оставляет половину отправленной: партнёр не знал бы, какую."""
@@ -432,6 +485,32 @@ class TestNoPublishing:
         w["client_a"].post(f"{PREFIX}/products/submit", {"ids": [c.pk for c in w["cards"].values()]}, format="json")
         w["client_a"].post(f"{PREFIX}/offers/confirm", {"all": True}, format="json")
         assert set(Product.objects.filter(status__code="PUBLISHED").values_list("pk", flat=True)) == before
+
+
+class TestConfirmScope:
+    def test_button_number_is_what_confirm_all_confirms(self, partner_world):
+        w = partner_world
+        old = timezone.now() - timedelta(days=400)
+        SupplierOffer.objects.filter(pk=w["offers"]["draft"].pk).update(confirmed_at=old, updated_at=old)
+        # истёкшую «все» не берёт: в число на кнопке она не входит
+        make_offer(w["cards"]["returned"], w["a"], "3.00", valid_until=timezone.localdate() - timedelta(days=1))
+        scope = w["client_a"].get(f"{PREFIX}/products").json()["confirm"]
+        # ждут подтверждения: устаревшая на черновике и истекающая на опубликованной — каждая на своей вкладке
+        assert scope["waiting"] == {"all": 2, "draft": 1, "review": 0, "returned": 0, "published": 1, "matched": 0}
+
+        result = w["client_a"].post(f"{PREFIX}/offers/confirm", {"all": True}, format="json").json()
+
+        assert scope["total"] == result["confirmed"] == 4
+        after = w["client_a"].get(f"{PREFIX}/products").json()["confirm"]
+        assert after["waiting"]["draft"] == 0 and after["total"] == 4
+
+    def test_scope_is_own_company_only_and_ignores_search(self, partner_world):
+        w = partner_world
+        full = w["client_a"].get(f"{PREFIX}/products").json()["confirm"]
+        found = w["client_a"].get(f"{PREFIX}/products", {"q": "нет такого"}).json()["confirm"]
+        assert found == full
+        other = w["client_b"].get(f"{PREFIX}/products").json()["confirm"]
+        assert other["total"] == 2 and other["waiting"]["all"] == 0
 
 
 class TestConfirm:

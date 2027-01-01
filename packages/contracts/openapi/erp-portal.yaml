@@ -2804,7 +2804,9 @@ paths:
         Черновики и возвращённые карточки компании → `review`; сотрудникам уходит уведомление. `ids` — выбранные карточки,
         `all: true` — все черновики компании одним запросом и одной транзакцией (число не ограничено; возвращённые — только
         по `ids`). Ответ 200 всегда построчный: по каждой карточке либо отправлено, либо ошибка (`NOT_FOUND` — чужая или
-        несуществующая карточка, `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована).
+        несуществующая карточка, `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована,
+        `PRODUCT_CARD_INVALID` — карточка не проходит проверку заполнения и остаётся черновиком или возвращённой). При
+        `all` берутся только черновики, поэтому из отказов возможен лишь `PRODUCT_CARD_INVALID`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -4322,6 +4324,7 @@ components:
         - VALID_DATE_INVALID
         - OFFER_VALIDITY_RANGE_INVALID
         - PRODUCT_NOT_SUBMITTABLE
+        - PRODUCT_CARD_INVALID
         - OFFER_EXPIRED
         - IMPORT_FAILED
         - CONSENT_REQUIRED
@@ -4854,7 +4857,7 @@ components:
 
     PartnerProductPage:
       type: object
-      required: [items, page, page_size, total, counts, attention]
+      required: [items, page, page_size, total, counts, attention, confirm]
       properties:
         items:
           type: array
@@ -4873,6 +4876,21 @@ components:
           $ref: '#/components/schemas/PartnerStatusCounts'
         attention:
           $ref: '#/components/schemas/PartnerAttention'
+        confirm:
+          $ref: '#/components/schemas/PartnerConfirmScope'
+      additionalProperties: false
+
+    PartnerConfirmScope:
+      type: object
+      description: Что сделает «подтвердить все цены» компании и на каких вкладках лежат ждущие подтверждения; поиск не влияет
+      required: [total, waiting]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          description: 'Сколько цен подтвердит `{all: true}` — действующие цены компании с неистёкшим сроком'
+        waiting:
+          $ref: '#/components/schemas/PartnerStatusCounts'
       additionalProperties: false
 
     PartnerReviewEntry:
@@ -5084,6 +5102,17 @@ components:
           format: int64
         code:
           $ref: '#/components/schemas/ErrorCode'
+        fields:
+          type: array
+          description: |
+            Только при `PRODUCT_CARD_INVALID`: незаполненные или неверные поля карточки, которые партнёр видит
+            (`name`, `description`, `manufacturer_part_number`, `gost_drawing`, `hs_code`). Пустой список — ошибка в
+            служебных данных, исправляет сотрудник.
+          items:
+            type: string
+        name:
+          type: string
+          description: Только при `PRODUCT_CARD_INVALID` — название своей карточки, чтобы найти её в списке (может быть пустым)
       additionalProperties: false
 
     PartnerSubmitResult:

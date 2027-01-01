@@ -2105,6 +2105,7 @@ export const handlers = [
         total: found.length,
         counts: partner.statusCounts(searched),
         attention: partner.attention(db.partnerProducts),
+        confirm: partner.confirmScope(db.partnerProducts),
       };
       return json(body);
     }),

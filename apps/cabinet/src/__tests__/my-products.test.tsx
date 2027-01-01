@@ -11,6 +11,7 @@ import { expectNoAxeViolations, heading, requestLog } from '@/test/screens';
 
 const PARTNER = { roles: ['partner' as const], modules: ['my_products', 'catalog_requests', 'profile'] };
 
+const NONE = { all: 0, draft: 0, review: 0, returned: 0, published: 0, matched: 0 };
 const list = () => screen.findByRole('list', { name: 'Мои карточки' });
 const card = async (name: string) => (await within(await list()).findByText(name)).closest('li') as HTMLElement;
 
@@ -216,7 +217,12 @@ describe('Мои товары: отправка на проверку', () => {
     const user = userEvent.setup();
     const bodies: unknown[] = [];
     const sent = Array.from({ length: 6643 }, (_, index) => 100_000 + index);
-    const errors = Array.from({ length: 7 }, (_, index) => ({ id: 200_000 + index, code: 'PRODUCT_NOT_SUBMITTABLE' as const }));
+    const errors = Array.from({ length: 7 }, (_, index) => ({
+      id: 200_000 + index,
+      code: 'PRODUCT_CARD_INVALID' as const,
+      name: index === 0 ? '' : `Деталь ${index}`,
+      fields: index === 1 ? [] : ['name', 'hs_code'],
+    }));
     portalServer.use(
       http.get('*/api/portal/v1/partner/products', () =>
         HttpResponse.json({
@@ -226,6 +232,7 @@ describe('Мои товары: отправка на проверку', () => {
           total: 0,
           counts: { all: 6650, draft: 6650, review: 0, returned: 0, published: 0, matched: 0 },
           attention: { expired: 0, stale: 0, expiring: 0 },
+          confirm: { total: 0, waiting: NONE },
         }),
       ),
       http.post('*/api/portal/v1/partner/products/submit', async ({ request }) => {
@@ -241,7 +248,9 @@ describe('Мои товары: отправка на проверку', () => {
     expect(await screen.findByText('Отправлено 6643 карточки')).toBeInTheDocument();
     expect(bodies).toEqual([{ all: true }]);
     const notice = screen.getByText('Не отправлено: 7').closest('[role="status"]') as HTMLElement;
-    expect(within(notice).getAllByText(/уже на проверке или опубликована/)).toHaveLength(5);
+    expect(within(notice).getByText('Карточка № 200000: не заполнено или неверно: Наименование, Код ТН ВЭД')).toBeInTheDocument();
+    expect(within(notice).getByText('Деталь 1: ошибка в служебных данных карточки — напишите нам, исправим')).toBeInTheDocument();
+    expect(within(notice).queryByText(/уже на проверке/)).not.toBeInTheDocument();
     expect(within(notice).getByText('И ещё 2 карточки.')).toBeInTheDocument();
     expect(within(notice).getByText('Неотправленные черновики остаются во вкладке «Черновики».')).toBeInTheDocument();
   });
@@ -256,16 +265,16 @@ describe('Мои товары: отправка на проверку', () => {
 
   it.each([
     ['all', true, true],
-    ['draft', true, false],
+    ['draft', true, true],
     ['review', false, false],
     ['returned', false, false],
-    ['published', false, true],
-    ['matched', false, true],
-  ])('кнопки «все» только там, где применимы: вкладка %s', async (tab, submitAll, confirmAll) => {
+    ['published', false, false],
+    ['matched', false, false],
+  ])('кнопки «все» там, где есть то, что они делают: вкладка %s', async (tab, submitAll, confirmAll) => {
     await open(`/my-products?tab=${tab}`);
     await list();
     expect(screen.queryByRole('button', { name: /Отправить все черновики/ }) !== null).toBe(submitAll);
-    expect(screen.queryByRole('button', { name: 'Подтвердить все цены' }) !== null).toBe(confirmAll);
+    expect(screen.queryByRole('button', { name: /Подтвердить все цены/ }) !== null).toBe(confirmAll);
   });
 
   it('нечего подтверждать и нет черновиков — кнопок «все» нет', async () => {
@@ -278,13 +287,14 @@ describe('Мои товары: отправка на проверку', () => {
           total: 0,
           counts: { all: 2, draft: 0, review: 2, returned: 0, published: 0, matched: 0 },
           attention: { expired: 1, stale: 0, expiring: 0 },
+          confirm: { total: 0, waiting: NONE },
         }),
       ),
     );
     await open();
     await screen.findByRole('button', { name: 'На проверке 2' });
     expect(screen.queryByRole('button', { name: /Отправить все черновики/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Подтвердить все цены' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Подтвердить все цены/ })).not.toBeInTheDocument();
   });
 
   it('возвращённую карточку можно выбрать и отправить снова', async () => {
@@ -311,7 +321,7 @@ describe('Мои товары: подтвердить актуальность',
   it('«Подтвердить все цены»: цена с истёкшим сроком не подтверждается и об этом сказано', async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(await screen.findByRole('button', { name: 'Подтвердить все цены' }));
+    await user.click(await screen.findByRole('button', { name: 'Подтвердить все цены (7)' }));
     expect(await screen.findByText('Подтверждено 7 цен')).toBeInTheDocument();
     expect(screen.getByText(/Не подтверждено из-за истёкшего срока: 1/)).toBeInTheDocument();
     expect(within(await card('Гайка М12')).getByText('Срок цены истёк')).toBeInTheDocument();

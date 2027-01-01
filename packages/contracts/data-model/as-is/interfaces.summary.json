@@ -624,7 +624,7 @@
         "code,details,message",
         "code,details,message,next,reason,source,who_can",
         "code,details,message,source",
-        "code,id",
+        "code,fields,id,name",
         "code,sections,severity",
         "current,detail,expected,fields,free,given,max,missing_date,missing_prices,number,on_hand,orders,reserved,shipped,target,who_can",
         "delivery_decision,detail,who_can",

@@ -1614,6 +1614,7 @@
     "XLSX_REQUIRED": "Excel fayli (.xlsx) kerak. Şablonni yuklab oling va töldiring.",
     "VALID_DATE_INVALID": "Sana notöğri körsatilgan — KK.OO.YYYY körinişida kiriting.",
     "OFFER_VALIDITY_RANGE_INVALID": "“Gaça” muddati “dan” muddatidan oldin bölişi mumkin emas.",
+    "PRODUCT_CARD_INVALID": "Kartoçka töldiriş tekşiruvidan ötmadi.",
     "PRODUCT_NOT_SUBMITTABLE": "Bu kartoçkani yuborib bölmaydi: u allaqaçon tekşiruvda yoki eʼlon qilingan.",
     "OFFER_EXPIRED": "Narx muddati tugagan — uni tasdiqlab bölmaydi. Yangi prays-list yuklang.",
     "IMPORT_FAILED": "Faylni qabul qilib bölmadi. Birozdan söng qayta urinib köring.",
@@ -1717,7 +1718,7 @@
     "submitAllDrafts": "Barça qoralamalarni yuboriş ({{count}})",
     "confirm": "Dolzarbligini tasdiqlaş",
     "confirmSelected": "Tanlangan narxlarni tasdiqlaş ({{count}})",
-    "confirmAll": "Barça narxlarni tasdiqlaş",
+    "confirmAll": "Barça narxlarni tasdiqlaş ({{count}})",
     "selectRow": "{{name}} kartoçkasini tanlaş",
     "selectAll": "Sahifadagi barça kartoçkalarni tanlaş",
     "selected_one": "{{count}} ta kartoçka tanlandi",
@@ -1786,11 +1787,13 @@
       "sla": "Natija şu yerda çiqadi: «Eʼlon qilingan» yoki sababi bilan «Qaytarilgan».",
       "failed": "Yuborilmadi: {{count}}",
       "none": "Yuboriladigan qoralama yöq",
+      "invalidFields": "töldirilmagan yoki notöğri: {{fields}}",
       "stayDrafts": "Yuborilmagan kartoçkalarni «Qoralamalar» tugmasi körsatadi.",
       "more_one": "Yana {{count}} ta kartoçka.",
       "more_other": "Yana {{count}} ta kartoçka.",
       "code": {
         "NOT_FOUND": "kartoçka topilmadi",
+        "PRODUCT_CARD_INVALID": "kartoçkaning xizmat maʼlumotlarida xato bor — bizga yozing, tuzatamiz",
         "PRODUCT_NOT_SUBMITTABLE": "allaqaçon tekşiruvda yoki eʼlon qilingan"
       }
     },

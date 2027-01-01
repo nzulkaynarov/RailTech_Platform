@@ -27,6 +27,7 @@ from .models import Product, ProductFieldProposal, ProductReview, ProductStatus
 from .models.reviews import ISSUE_FIELDS, clean_issues
 from .review_flow import close_pending_review
 from .scope import scope_products
+from .signals import drop_product_caches
 
 #: Срок ответа партнёру: сутки рабочего времени (выходные не считаются).
 REVIEW_SLA = timedelta(hours=24)
@@ -194,13 +195,16 @@ def return_to_partner(product_id: int, actor, reason, issues) -> Product:
     returned = ProductStatus.objects.filter(code=CODE_RETURNED).first()
     if returned is None:
         raise ReviewError("PRODUCT_STATUS_MISSING")
-    product.status = returned
-    provenance.save_changes(
-        product,
-        update_fields=["status", "updated_at"],
-        origin=provenance.Origin.manual(),
+    # Меняется только статус и без проверки всей карточки: возврат — способ исправить неверное поле, оно не должно
+    # его запирать
+    provenance.set_on_many(
+        [product],
+        name="status",
+        value=returned,
+        origin_of=lambda _: provenance.Origin.manual(),
         author=provenance.Author.employee(actor),
     )
+    drop_product_caches([product.pk])
     closed = close_pending_review(product, ProductReview.Decision.RETURNED, actor, reason=text, field_issues=cleaned)
     if not closed:
         # Карточку перевели в «на проверке» мимо кабинета (нет открытой проверки): решение всё равно остаётся в истории

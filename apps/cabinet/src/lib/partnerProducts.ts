@@ -10,8 +10,6 @@ export type PartnerTab = (typeof PARTNER_TABS)[number];
 export const PARTNER_PAGE_SIZE = 20;
 /** Где уместна «Отправить все черновики»: там, где черновики видны. */
 export const SUBMIT_ALL_TABS: readonly PartnerTab[] = ['all', 'draft'];
-/** Где уместна «Подтвердить все цены»: там, где лежат цены, по которым с партнёром работают. */
-export const CONFIRM_ALL_TABS: readonly PartnerTab[] = ['all', 'published', 'matched'];
 
 export function parseTab(value: string | null): PartnerTab {
   return (PARTNER_TABS as readonly string[]).includes(value ?? '') ? (value as PartnerTab) : 'all';

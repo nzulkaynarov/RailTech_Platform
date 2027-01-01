@@ -82,6 +82,7 @@ class PartnerProductListView(BasePortalView):
             "total": total,
             "counts": counts,
             "attention": products.offers_attention(company),
+            "confirm": products.confirm_scope(company),
         }
         return Response(PartnerProductPageSerializer(body).data)
 

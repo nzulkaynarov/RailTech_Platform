@@ -1412,7 +1412,9 @@ export interface paths {
          * @description Черновики и возвращённые карточки компании → `review`; сотрудникам уходит уведомление. `ids` — выбранные карточки,
          *     `all: true` — все черновики компании одним запросом и одной транзакцией (число не ограничено; возвращённые — только
          *     по `ids`). Ответ 200 всегда построчный: по каждой карточке либо отправлено, либо ошибка (`NOT_FOUND` — чужая или
-         *     несуществующая карточка, `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована).
+         *     несуществующая карточка, `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована,
+         *     `PRODUCT_CARD_INVALID` — карточка не проходит проверку заполнения и остаётся черновиком или возвращённой). При
+         *     `all` берутся только черновики, поэтому из отказов возможен лишь `PRODUCT_CARD_INVALID`.
          */
         post: operations["submitPartnerProducts"];
         delete?: never;
@@ -2368,6 +2370,13 @@ export interface components {
             total: number;
             counts: components["schemas"]["PartnerStatusCounts"];
             attention: components["schemas"]["PartnerAttention"];
+            confirm: components["schemas"]["PartnerConfirmScope"];
+        };
+        /** @description Что сделает «подтвердить все цены» компании и на каких вкладках лежат ждущие подтверждения; поиск не влияет */
+        PartnerConfirmScope: {
+            /** @description Сколько цен подтвердит `{all: true}` — действующие цены компании с неистёкшим сроком */
+            total: number;
+            waiting: components["schemas"]["PartnerStatusCounts"];
         };
         PartnerReviewEntry: {
             /** Format: date-time */
@@ -2465,6 +2474,14 @@ export interface components {
             /** Format: int64 */
             id: number;
             code: components["schemas"]["ErrorCode"];
+            /**
+             * @description Только при `PRODUCT_CARD_INVALID`: незаполненные или неверные поля карточки, которые партнёр видит
+             *     (`name`, `description`, `manufacturer_part_number`, `gost_drawing`, `hs_code`). Пустой список — ошибка в
+             *     служебных данных, исправляет сотрудник.
+             */
+            fields?: string[];
+            /** @description Только при `PRODUCT_CARD_INVALID` — название своей карточки, чтобы найти её в списке (может быть пустым) */
+            name?: string;
         };
         PartnerSubmitResult: {
             submitted: number[];

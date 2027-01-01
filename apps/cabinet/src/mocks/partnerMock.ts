@@ -226,6 +226,11 @@ export function attention(items: Product[]): Schemas['PartnerAttention'] {
   return { expired: count('expired'), stale: count('stale'), expiring: count('expiring') };
 }
 
+export function confirmScope(items: Product[]): Schemas['PartnerConfirmScope'] {
+  const waiting = items.filter((item) => item.offer?.freshness === 'stale' || item.offer?.freshness === 'expiring');
+  return { total: items.filter((item) => item.offer && item.offer.freshness !== 'expired').length, waiting: statusCounts(waiting) };
+}
+
 export function submitIds(items: Product[], ids: number[]): Schemas['PartnerSubmitResult'] {
   const submitted: number[] = [];
   const errors: Schemas['PartnerItemError'][] = [];
