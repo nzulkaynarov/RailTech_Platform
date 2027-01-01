@@ -273,6 +273,10 @@
         "instruction": "Topşiriqlar",
         "approval": "Viza qadamlari"
       },
+      "noLink": {
+        "deal": "Alohida ekrani yöq — şu qatordan topşiriş mumkin",
+        "approval": "Faqat qatnaşçilar oça oladi — qadamni şu qatordan topşiriş mumkin"
+      },
       "col": {
         "kind": "Turi",
         "object": "Obyekt",

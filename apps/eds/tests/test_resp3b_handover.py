@@ -205,6 +205,33 @@ async def test_a_personal_visa_goes_only_to_someone_who_may_approve_and_is_not_t
     assert approver.id == 20
 
 
+async def test_a_holder_outside_the_route_cannot_open_it_but_passes_the_step_from_the_row(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """LINKS-1: `can_open` is the route's own visibility rule, so a row never links to «not found»."""
+    from tests.test_documents import create, submit
+
+    manager = staff["manager"]
+    doc = await create(client, manager, addressee_crm_user_id=3)
+    approval_id = str((await submit(client, manager, doc["id"])).json()["approval_id"])
+    await deactivate(client, container, 3)
+    successor = await _approver(container, 25, "approvals.decide")  # decides, but is neither author nor participant
+
+    [row] = (await client.get("/api/v1/orphans", headers=successor.headers)).json()["steps"]
+    assert row["can_open"] is False
+    assert (await client.get(f"/api/v1/approvals/{approval_id}", headers=successor.headers)).status_code == 404
+    [own] = (await client.get("/api/v1/orphans", headers=manager.headers)).json()["steps"]
+    assert own["can_open"] is True  # the author opens it
+    assert (await client.get(f"/api/v1/approvals/{approval_id}", headers=manager.headers)).status_code == 200
+
+    await _approver(container, 26, "memos.approve")
+    passed = await client.post(
+        f"/api/v1/approvals/{approval_id}/reassign-step", json={"crm_user_id": 26}, headers=successor.headers
+    )
+    assert passed.status_code == 204, passed.text
+    assert await _step_owner(container, approval_id) == 26
+
+
 async def test_a_visa_is_handed_to_a_receiver_with_the_right_and_the_journal_names_both(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:

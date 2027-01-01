@@ -70,8 +70,11 @@ def _crm_path(kind: str, object_id: int) -> str | None:
     return None
 
 
-def _step_path(row: dict[str, Any]) -> str:
-    """A visa opens its document; a quote route has none and opens by the route id."""
+def _step_path(row: dict[str, Any]) -> str | None:
+    """A visa opens its document; a quote route has none and opens by the route id. A viewer whom
+    EDS keeps out of the route gets no link: the step is still passed on from the row."""
+    if row.get("can_open") is not True:
+        return None
     document_id = row.get("document_id")
     if isinstance(document_id, str) and document_id:
         return f"/eds/approvals/{segment(document_id)}"

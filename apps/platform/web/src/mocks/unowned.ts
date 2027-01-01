@@ -75,6 +75,16 @@ const SEED: readonly UnownedItem[] = [
     path: "/eds/mail/17",
   },
   {
+    key: "crm:deal:12",
+    system: "crm",
+    kind: "deal",
+    id: "12",
+    title: "Поставка крепежа, ООО «Дельта»",
+    former: "Рустам Ушедший",
+    former_id: "101",
+    proposed: { id: "u-demo-manager", name: "Демо Менеджеров" },
+  },
+  {
     key: "eds:instruction:a1",
     system: "eds",
     kind: "instruction",
@@ -114,6 +124,16 @@ const SEED: readonly UnownedItem[] = [
     former_id: "102",
     path: "/eds/drafts/40000000-0000-4000-8000-000000000115?panel=open&tab=approve",
   },
+  {
+    // a memo addressed to the gone person alone: the viewer is not on its route, so no link
+    key: "eds:approval:50000000-0000-4000-8000-000000000099",
+    system: "eds",
+    kind: "approval",
+    id: "50000000-0000-4000-8000-000000000099",
+    title: "СЗ-2026/099 Личная служебная записка · Директор",
+    former: "Лейла Бывшая",
+    former_id: "102",
+  },
 ];
 
 let items: UnownedItem[] = [...SEED];
@@ -128,6 +148,7 @@ const WORDS: Record<string, [string, string, string]> = {
   mail: ["письмо", "письма", "писем"],
   instruction: ["поручение", "поручения", "поручений"],
   client: ["клиент", "клиента", "клиентов"],
+  deal: ["сделка", "сделки", "сделок"],
   approval: ["согласование", "согласования", "согласований"],
 };
 

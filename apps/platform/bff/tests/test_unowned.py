@@ -45,6 +45,7 @@ EDS = {
             "id": "7f6b2c1e-0000-4000-8000-000000000003",
             "title": "Служебка СЗ-1",
             "label": "Директор",
+            "can_open": True,
             "person": {"crm_user_id": 4, "full_name": "Ушедший"},
         }
     ],
@@ -275,6 +276,8 @@ async def test_every_row_opens_the_screen_where_it_can_be_handled(web: Web, be: 
         "steps": [
             {**step, "document_id": "7f6b2c1e-0000-4000-8000-000000000004"},
             {**step, "id": "7f6b2c1e-0000-4000-8000-000000000005", "document_id": None},
+            # the viewer is not on this route: EDS would answer «not found», so no link
+            {**step, "id": "7f6b2c1e-0000-4000-8000-000000000006", "can_open": False},
         ],
     }
     be.router.get(f"{CRM_URL}/api/v1/unowned").mock(return_value=httpx.Response(200, json=crm))
@@ -304,4 +307,5 @@ async def test_every_row_opens_the_screen_where_it_can_be_handled(web: Web, be: 
         "eds:approval:7f6b2c1e-0000-4000-8000-000000000005": (
             "/eds/drafts/7f6b2c1e-0000-4000-8000-000000000005?panel=open&tab=approve"
         ),
+        "eds:approval:7f6b2c1e-0000-4000-8000-000000000006": None,
     }

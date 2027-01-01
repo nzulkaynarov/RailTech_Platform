@@ -273,6 +273,10 @@
         "instruction": "Assignments",
         "approval": "Approval steps"
       },
+      "noLink": {
+        "deal": "No screen of its own — hand it over from this row",
+        "approval": "Only participants can open it — pass the step on from this row"
+      },
       "col": {
         "kind": "Kind",
         "object": "Object",
