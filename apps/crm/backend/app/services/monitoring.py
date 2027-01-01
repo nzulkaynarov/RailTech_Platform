@@ -157,8 +157,8 @@ class MonitorService:
         async with self._sessions() as session:
             f = await repo.daily_figures(session, since)
         day = f"{since.astimezone(ZoneInfo(cfg.business_hours.timezone)):%d.%m}"
-        dashboard = (await self._settings.links()).dashboard()
-        text = report_text(f, day, dashboard)
+        home = (await self._settings.links()).home()
+        text = report_text(f, day, home)
         cost = f"${f.cost_usd:.2f}"
         if cfg.budget.daily_usd > 0:
             cost = tx.REPORT_COST_LIMIT.format(spent=cost, limit=f"${cfg.budget.daily_usd:.2f}")
@@ -195,7 +195,7 @@ def alert_text(item: Check, decision: Decision) -> str:
     return text
 
 
-def report_text(f: repo.DailyFigures, day: str, dashboard_url: str) -> str:
+def report_text(f: repo.DailyFigures, day: str, platform_url: str) -> str:
     lines = [
         tx.REPORT_TITLE.format(day=day),
         tx.REPORT_LEADS.format(n=f.leads),
@@ -213,7 +213,7 @@ def report_text(f: repo.DailyFigures, day: str, dashboard_url: str) -> str:
         lines.append(
             tx.REPORT_TOP_GAPS.format(items="; ".join(f"«{escape(q)}»" for q in f.top_gaps))
         )
-    lines.append(tx.REPORT_DASHBOARD.format(url=escape(dashboard_url, quote=True)))
+    lines.append(tx.REPORT_PLATFORM.format(url=escape(platform_url, quote=True)))
     return "\n".join(lines)
 
 

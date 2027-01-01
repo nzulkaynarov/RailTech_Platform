@@ -192,8 +192,20 @@ export function UnownedPage() {
             id: "object",
             header: t("modules:dashboard.unowned.col.object"),
             width: null,
-            cell: (item) =>
-              item.path ? <Link to={item.path}>{item.title}</Link> : <span>{item.title}</span>,
+            cell: (item) => {
+              if (item.path) return <Link to={item.path}>{item.title}</Link>;
+              // no screen to open: say why, the hand-over in the same row still finishes the job
+              const why =
+                item.kind === "deal" || item.kind === "approval"
+                  ? t(`modules:dashboard.unowned.noLink.${item.kind}`)
+                  : null;
+              return (
+                <Flex vertical>
+                  <span>{item.title}</span>
+                  {why ? <span className="pf-hint">{why}</span> : null}
+                </Flex>
+              );
+            },
           },
           {
             id: "to",

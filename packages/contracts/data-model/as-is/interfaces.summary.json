@@ -221,7 +221,7 @@
       "names": {
         "contract_id": 2,
         "deal_id": 22,
-        "document_id": 14,
+        "document_id": 15,
         "document_ids": 5,
         "file_id": 3,
         "file_ids": 12,
@@ -231,7 +231,7 @@
         "order_id": 5,
         "quote_id": 6
       },
-      "occurrences": 77,
+      "occurrences": 78,
       "pattern": "(document|doc|contract|invoice|act|quote|offer|order|deal|request|file|attachment)(_?(id|ids|uuid|ref))"
     },
     "email": {
@@ -527,9 +527,9 @@
     "openapi_schemas": 2878,
     "operations": 1859,
     "operations_with_operation_id": 1859,
-    "properties_all_nested": 15957,
+    "properties_all_nested": 15960,
     "properties_all_nested_events": 824,
-    "properties_with_description": 5590,
+    "properties_with_description": 5594,
     "properties_with_extension": 19,
     "properties_with_max_length": 1499,
     "properties_with_pattern": 435
@@ -776,8 +776,8 @@
       "openapi": "3.1.0",
       "operations": 119,
       "operations_with_operation_id": 119,
-      "properties_all_nested": 1063,
-      "properties_top_level": 1058,
+      "properties_all_nested": 1066,
+      "properties_top_level": 1061,
       "schemas": 238
     },
     "erp-integration": {

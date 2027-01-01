@@ -31,7 +31,7 @@ describe("Главная · Без ответственного (RESP-3b)", () =
     signInAs("director@demo.example");
     renderApp("/dashboard/queue");
     const tile = await screen.findByRole("link", { name: /Без ответственного/ });
-    expect(tile).toHaveTextContent("8");
+    expect(tile).toHaveTextContent("13");
     expect(tile).toHaveTextContent("3 лида");
     expect(tile).toHaveTextContent("2 заявки");
     expect(tile).toHaveAttribute("href", "/dashboard/unowned");
@@ -55,7 +55,7 @@ describe("Главная · Без ответственного (RESP-3b)", () =
     await waitFor(() => {
       expect(screen.queryByRole("heading", { name: /Рустам Ушедший/ })).not.toBeInTheDocument();
     });
-    expect(posted).toHaveLength(1); // одна передача — один вызов, не шесть
+    expect(posted).toHaveLength(1); // одна передача — один вызов, не семь
     expect(screen.getByRole("heading", { name: /Лейла Бывшая/ })).toBeInTheDocument();
   });
 
@@ -89,17 +89,49 @@ describe("Главная · Без ответственного (RESP-3b)", () =
     expect(within(second).queryByText("Демо Менеджеров")).not.toBeInTheDocument();
   });
 
+  it("строка без экрана — не ссылка: причина написана, передача из строки работает (LINKS-1)", async () => {
+    signInAs("director@demo.example");
+    renderApp("/dashboard/unowned");
+    for (const [title, why] of [
+      [/Поставка крепежа/, "Отдельного экрана нет — передать можно из этой строки"],
+      [/СЗ-2026\/099/, "Документ вам не открыт — передать шаг можно из этой строки"],
+    ] as const) {
+      const row = (await screen.findByText(title)).closest("tr") as HTMLElement;
+      expect(within(row).queryByRole("link")).not.toBeInTheDocument();
+      expect(within(row).getByText(why)).toBeInTheDocument();
+      expect(within(row).getByRole("button", { name: /Передать другому/ })).toBeEnabled();
+    }
+    const row = screen.getByText(/СЗ-2026\/099/).closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: /Передать другому/ }));
+    await chooseOption(within(row).getByRole("combobox"), "Демо Снабженцев");
+    await waitFor(() => {
+      expect(screen.queryByText(/СЗ-2026\/099/)).not.toBeInTheDocument();
+    });
+  });
+
+  it("маршрут закрыт, документ открыт: строка ведёт на документ, и он открывается (LINKS-1)", async () => {
+    signInAs("director@demo.example");
+    renderApp("/dashboard/unowned");
+    const link = await screen.findByRole("link", { name: /СЗ-2026\/031 · Закупка канцтоваров/ });
+    expect(link).toHaveAttribute(
+      "href",
+      "/eds/documents?scope=all&doc=00000000-0000-4000-8000-000000000001&panel=open",
+    );
+    fireEvent.click(link);
+    expect(await screen.findByText(/Прошу согласовать закупку канцтоваров/)).toBeInTheDocument();
+  });
+
   it("поручение отключённого закрывается со страницы одной кнопкой", async () => {
     signInAs("director@demo.example");
     renderApp("/dashboard/unowned");
-    fireEvent.click(await screen.findByRole("button", { name: /^Закрыть: ВХ-14/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Закрыть: ВХ-108/ }));
     // закрытие необратимо: сначала причина и отдельное подтверждение в строке
     const reason = await screen.findByRole("textbox", { name: /Причина закрытия/ });
     fireEvent.change(reason, { target: { value: "Исполнитель ушёл" } });
     const row = reason.closest("tr") as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Закрыть" }));
     await waitFor(() => {
-      expect(screen.queryByRole("link", { name: /ВХ-14/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /ВХ-108/ })).not.toBeInTheDocument();
     });
   });
 

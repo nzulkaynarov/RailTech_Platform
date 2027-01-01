@@ -564,7 +564,7 @@ def _notify_holders(app: PartnerApplication) -> None:
             type=info,
             title="Договор кандидата в партнёры ждёт решения",
             message=f"{app.company_name}: {what.lower()}. {app.contract_deviation_text[:160]}".strip(),
-            link="/crm/clients?kind=applications",
+            link="/crm/clients?view=waiting",
             event_code="partner_contract.approval_requested",
             event_params={"application_id": app.pk},
         )
@@ -680,7 +680,7 @@ def _notify_director(app: PartnerApplication, who, note: str) -> None:
             type=info,
             title="Разногласие по договору кандидата в партнёры",
             message=f"{app.company_name}: {_name(who)} возразил(а) — {note[:160]}. Решение за вами.".strip(),
-            link="/crm/clients?kind=applications",
+            link="/crm/clients?view=waiting",
             event_code="partner_contract.disagreement",
             event_params={"application_id": app.pk},
         )
@@ -844,7 +844,7 @@ def _notify_remarks(
             type=info,
             title="Замечания к договору кандидата в партнёры",
             message=f"{app.company_name}{f' ({document})' if document else ''}{via}: {app.candidate_notes[:200]}{tail}".strip(),
-            link="/crm/clients?kind=applications",
+            link="/crm/clients?view=waiting",
             event_code="partner_contract.remarks",
             event_params={"application_id": app.pk, "with_file": with_file},
         )

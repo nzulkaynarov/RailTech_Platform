@@ -134,7 +134,7 @@ async def test_human_request_without_phone_waits_then_hands_off_with_phone(
     assert loaded[1].phone == "+998901234567"
     # ссылка карточки в канале ведёт в Платформу, а не в старую CRM (B-009)
     assert loaded[1].crm_url == (
-        f"https://platform.example.com/crm/leads?lead=L-{loaded[1].lead_id:04d}&panel=open&tab=card"
+        f"https://platform.example.com/crm/leads?lead=L-{loaded[1].lead_id:04d}&panel=open&tab=lead"
     )
 
 

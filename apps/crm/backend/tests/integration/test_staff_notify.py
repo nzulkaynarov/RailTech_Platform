@@ -85,7 +85,7 @@ async def test_handover_dm_links_to_the_platform(
     assert await StaffNotifier(sessions, bot).handed_over(lead_id, manager.id, links)
     text = bot.sent[0][1]
     assert (
-        f"platform.example.com/crm/leads?lead=L-{lead_id:04d}&amp;panel=open&amp;tab=card" in text
+        f"platform.example.com/crm/leads?lead=L-{lead_id:04d}&amp;panel=open&amp;tab=lead" in text
     )
     assert "crm.example.com" not in text
     assert f"лид L-{lead_id:04d}" in text

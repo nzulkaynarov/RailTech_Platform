@@ -46,13 +46,13 @@ def test_bank_change_opens_the_clients_queue_with_bank_changes() -> None:
     row = erp_row(
         "portal.bank_change_requested",
         "Запрос на смену банковских реквизитов: ООО Альфа",
-        link="/eds/payments?show=bank_changes",
+        link="/crm/clients?view=waiting",
         company="ООО Альфа",
     )
     note = map_erp(row, {})
     assert note is not None
     assert note.object is not None
-    assert note.object.path == "/crm/clients?kind=bank_changes"
+    assert note.object.path == "/crm/clients?view=waiting"
     assert note.object.number == "ООО Альфа"
 
 

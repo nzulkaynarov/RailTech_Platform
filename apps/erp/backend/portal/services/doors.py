@@ -15,7 +15,7 @@ SCREEN_MODULES = {
     "/requests": "catalog_requests",
     "/catalog": "catalog_requests",
     "/quotes": "quotes",
-    "/deals": "quotes",
+    "/deals": "quotes",  # web-links: ignore (Cabinet route prefix of /deals/:id, checked by test_notice_doors)
     "/contracts": "contracts",
     "/invoices": "invoices",
     "/acts": "acts",

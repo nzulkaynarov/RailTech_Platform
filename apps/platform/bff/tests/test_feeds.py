@@ -77,7 +77,7 @@ async def test_manager_queue_comes_from_crm_inbox(
     assert first["due_label"] == "today"
     assert "Демо Клиентов" in first["subtitle"]
     assert "Просит цену и договор" in first["subtitle"]
-    assert first["object"]["path"] == "/crm/leads?scope=waiting&lead=L-2041"
+    assert first["object"]["path"] == "/crm/leads?lead=L-2041&panel=open&tab=dialog"
     assert body["items"][1]["title"] == "Ответить лиду L-2050"
     assert "3 ч назад" in body["items"][1]["subtitle"]
     assert fb.calls(fb.erp["approvals"]) == 0  # у менеджера ERP-очереди нет
@@ -431,7 +431,7 @@ async def test_cards_for_director(web: Web, fb: FeedBackends, check: ContractChe
         "projects_in_work",
     ]
     assert cards["quotes_to_approve"]["count"] == 2
-    assert cards["quotes_to_approve"]["path"] == "/eds/drafts"
+    assert cards["quotes_to_approve"]["path"] == "/eds/documents?box=outgoing&kind=quote"
     assert cards["projects_in_work"]["count"] == 2  # исполнение закрыто целиком у одного
     assert cards["projects_in_work"]["hint"] == "Главная · Проекты"
 
@@ -936,7 +936,7 @@ async def test_search_merges_crm_and_erp_into_module_groups(
     assert [h["object"]["kind"] for h in groups["crm"]] == ["lead", "client", "request"]
     assert groups["crm"][0]["object"]["number"] == "L-2041"
     # поиск открывает лида карточкой («Все лиды»), а не диалогом: диалог — у строки очереди
-    assert groups["crm"][0]["object"]["path"] == "/crm/leads?lead=L-2041&panel=open&tab=card"
+    assert groups["crm"][0]["object"]["path"] == "/crm/leads?lead=L-2041&panel=open&tab=lead"
     assert groups["crm"][1]["subtitle"] == "ИНН 300000001"
     assert fb.query(fb.crm["leads"])["q"] == "Демо"
     # из документов нашлись КП, счёт и договор; «Квитанция» Платформа не открывает

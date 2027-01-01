@@ -87,7 +87,7 @@ def send_password_reset_email(email: str) -> Tuple[bool, Optional[str]]:
     token = default_token_generator.make_token(user)
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     base_url = settings.FRONTEND_URL
-    reset_url = f"{base_url}/reset-password?uid={uid}&token={token}"
+    reset_url = f"{base_url}/reset-password?uid={uid}&token={token}"  # web-links: ignore (old ERP front)
 
     # Off-thread send (SEC-tail): the synchronous SMTP round-trip here was the timing
     # side-channel that defeated the neutral-200 response — a KNOWN email did the slow

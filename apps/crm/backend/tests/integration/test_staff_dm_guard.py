@@ -214,7 +214,7 @@ async def test_employee_input_never_reaches_the_client_path(
     assert len(sent) == 1
     assert sent[0]["text"] == "Your notifications arrive here. Work happens in the Platform."
     button = sent[0]["reply_markup"]["inline_keyboard"][0][0]
-    assert button["url"] == "https://platform.example/dashboard/summary"
+    assert button["url"] == "https://platform.example/"
 
 
 async def test_a_batch_of_messages_gets_one_reply(

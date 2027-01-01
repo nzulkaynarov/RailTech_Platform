@@ -134,7 +134,7 @@ def _resolutions(payload: Any) -> list[TemplateRow]:
             languages=[],  # резолюция пишется на языке директора, вариантов нет
             origin="custom",
             active=True,
-            path=f"/admin/resolutions?template={row.get('id')}",
+            path=f"/admin/templates?tab=resolutions&template={row.get('id')}",
         )
         for row in rows(payload)
     ]

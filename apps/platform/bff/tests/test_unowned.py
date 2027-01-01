@@ -1,6 +1,7 @@
 """RESP-3b: «Без ответственного» — склейка CRM, ERP, EDS и передача одним шагом."""
 
 import json
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -45,6 +46,8 @@ EDS = {
             "id": "7f6b2c1e-0000-4000-8000-000000000003",
             "title": "Служебка СЗ-1",
             "label": "Директор",
+            "can_open": True,
+            "document_visible": True,
             "person": {"crm_user_id": 4, "full_name": "Ушедший"},
         }
     ],
@@ -255,3 +258,80 @@ async def test_a_malformed_key_is_refused_for_that_key_not_a_server_error(
 
     assert response.status_code == 200, response.text
     assert response.json() == {"handed": 1, "refused": [{"key": "crm:lead:abc", "code": "bad_key"}]}
+
+
+async def test_every_row_opens_the_screen_where_it_can_be_handled(web: Web, be: Backends) -> None:
+    """LINKS-1: each kind of row leads to a real screen of the Platform."""
+    crm = {
+        "items": [
+            {"kind": "lead", "id": 7, "title": "Лид", "former": {"id": 4, "name": "Ушедший"}},
+            {"kind": "client", "id": 8, "title": "Клиент", "former": {"id": 4, "name": "Ушедший"}},
+            {"kind": "mail", "id": 9, "title": "Письмо", "former": {"id": 4, "name": "Ушедший"}},
+            {"kind": "deal", "id": 10, "title": "Сделка", "former": {"id": 4, "name": "Ушедший"}},
+        ],
+        "total": 4,
+        "proposed": {},
+    }
+    step = cast(list[dict[str, Any]], EDS["steps"])[0]
+    eds = {
+        "items": EDS["items"],
+        "steps": [
+            {**step, "document_id": "7f6b2c1e-0000-4000-8000-000000000004"},
+            {**step, "id": "7f6b2c1e-0000-4000-8000-000000000005", "document_id": None},
+            # the viewer is not on this route: EDS would answer «not found», so no link
+            {
+                **step,
+                "id": "7f6b2c1e-0000-4000-8000-000000000006",
+                "can_open": False,
+                "document_visible": False,
+                "document_id": "7f6b2c1e-0000-4000-8000-000000000008",
+            },
+            # route closed, document open in the register: the link goes to the document
+            {
+                **step,
+                "id": "7f6b2c1e-0000-4000-8000-000000000007",
+                "can_open": False,
+                "document_id": "7f6b2c1e-0000-4000-8000-000000000009",
+            },
+            # route open, document closed: the approval card reads the document first, so no link
+            {
+                **step,
+                "id": "7f6b2c1e-0000-4000-8000-000000000010",
+                "document_visible": False,
+                "document_id": "7f6b2c1e-0000-4000-8000-000000000011",
+            },
+        ],
+    }
+    be.router.get(f"{CRM_URL}/api/v1/unowned").mock(return_value=httpx.Response(200, json=crm))
+    be.router.get(f"{ERP_URL}/api/v1/calc/orphans/").mock(
+        return_value=httpx.Response(200, json=ERP)
+    )
+    be.router.get(f"{EDS_URL}/api/v1/orphans").mock(return_value=httpx.Response(200, json=eds))
+    await web.login(["DIRECTOR"])
+
+    items = (await web.client.get("/api/v1/unowned")).json()["items"]
+
+    assert {row["key"]: row.get("path") for row in items} == {
+        "crm:lead:7": "/crm/leads?lead=L-0007&panel=open&tab=lead",
+        "crm:client:8": "/crm/clients/8?panel=open&tab=card",
+        "crm:mail:9": "/eds/mail/9",
+        # CRM deals have no screen of their own: the row is handed over, not opened
+        "crm:deal:10": None,
+        "erp:request:31": "/erp/requests?request=ZV-2026-31&panel=open&tab=task",
+        "eds:instruction:7f6b2c1e-0000-4000-8000-000000000001": (
+            "/eds/tasks/7f6b2c1e-0000-4000-8000-000000000002"
+        ),
+        # the document of the route, not the route: the screen reads a document id
+        "eds:approval:7f6b2c1e-0000-4000-8000-000000000003": (
+            "/eds/approvals/7f6b2c1e-0000-4000-8000-000000000004"
+        ),
+        # a quote route has no document: its own screen takes the route id
+        "eds:approval:7f6b2c1e-0000-4000-8000-000000000005": (
+            "/eds/drafts/7f6b2c1e-0000-4000-8000-000000000005?panel=open&tab=approve"
+        ),
+        "eds:approval:7f6b2c1e-0000-4000-8000-000000000006": None,
+        "eds:approval:7f6b2c1e-0000-4000-8000-000000000007": (
+            "/eds/documents?scope=all&doc=7f6b2c1e-0000-4000-8000-000000000009&panel=open"
+        ),
+        "eds:approval:7f6b2c1e-0000-4000-8000-000000000010": None,
+    }

@@ -217,7 +217,7 @@ def _notify_staff(company: Company) -> None:
             title=title,
             message=message,
             type_code="WARNING",
-            link="/eds/payments?show=bank_changes",
+            link="/crm/clients?view=waiting",
             event_code="portal.bank_change_requested",
             event_params=params,
         )
