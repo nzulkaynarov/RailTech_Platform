@@ -65,11 +65,6 @@
     "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
   },
   {
-    "path": "src/modules/admin/setup/SetupWizardPage.tsx",
-    "field": "useListEmployees",
-    "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"
-  },
-  {
     "path": "src/modules/admin/signing/AuthorityDrawer.tsx",
     "field": "useListEdsStaff",
     "reason": "own list in the screen (ЕД-6 backlog): take the record with the central field (CompanyPicker / PersonPicker in shared/ui/pickers, EmployeePicker in shared/ui) instead of a list built here"

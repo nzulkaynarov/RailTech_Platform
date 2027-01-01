@@ -42,14 +42,11 @@ function holdersOf(resource: string, asker: string | undefined) {
   const others = readEmployees().filter(
     (e) => e.id !== asker && e.status === "active" && !e.is_service,
   );
-  const named = others
-    .filter((e) => !isPlatformOwner(e))
-    .filter((e) => computeAccess(rolesOf(e.role_ids, roles)).resources[resource] === "full")
-    .map((e) => ({ name: e.name }));
-  return {
-    who_can: named,
-    unnamed_holders: named.length === 0 && others.some(isPlatformOwner),
-  };
+  const holding = others.filter(
+    (e) => computeAccess(rolesOf(e.role_ids, roles)).resources[resource] === "full",
+  );
+  const named = holding.filter((e) => !isPlatformOwner(e)).map((e) => ({ name: e.name }));
+  return { who_can: named, unnamed_holders: named.length === 0 && holding.some(isPlatformOwner) };
 }
 
 /** Мастер глазами вошедшего: как `wizard` BFF. */

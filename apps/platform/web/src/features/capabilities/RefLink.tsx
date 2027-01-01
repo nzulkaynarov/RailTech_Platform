@@ -7,7 +7,7 @@ import { canSee } from "../../app/access";
 import { AuthContext } from "../../app/auth/useAuth";
 import { LinkButton } from "../../shared/ui/LinkButton";
 import { AskAdminLink } from "./AskAdminLink";
-import { holdersSentence, isUnnamedOnly, useHolders } from "./holders";
+import { holdersSentence, isNoOneNamed, useHolders } from "./holders";
 
 /** The section behind a request or project address, as the route guard of that screen checks it. */
 function resourceOf(path: string): "eds.projects" | "erp.calc" | null {
@@ -53,7 +53,7 @@ export function RefWho({ path }: { path: string }) {
   return sentence === null ? null : (
     <span data-testid="ref-who">
       {sentence}
-      {isUnnamedOnly(holders.data) ? <AskAdminLink /> : null}
+      {isNoOneNamed(holders.data) ? <AskAdminLink /> : null}
     </span>
   );
 }

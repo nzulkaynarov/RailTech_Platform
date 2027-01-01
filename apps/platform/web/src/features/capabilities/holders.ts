@@ -92,9 +92,9 @@ export function holdersSentence(
     : t("capabilities:denied.holders", { names: holderNames(t, holders.items) });
 }
 
-/** Назвать некого, а сделать это может тот, кто по правилу не назван: подсказке нужна дверь «Написать». */
-export function isUnnamedOnly(holders: CapabilityHolders | undefined): boolean {
-  return holders?.known === true && holders.items.length === 0 && holders.unnamed_holders === true;
+/** Назвать некого (не названный по правилу или правда никого): подсказке нужна дверь «Написать». */
+export function isNoOneNamed(holders: CapabilityHolders | undefined): boolean {
+  return holders?.known === true && holders.items.length === 0;
 }
 
 /** Слить ответы по нескольким вариантам доступа: люди без повторов, в порядке ответов; список «не известен», если не пришёл ни один. */

@@ -127,7 +127,7 @@ def hidden(rows: list[dict[str, object]], flag: str | None) -> httpx.Response:
     [
         ([], "true", True),  # only the platform administrator can
         ([], "false", False),  # really nobody
-        ([{"id": 1, "full_name": "ivan@example.test"}], "false", True),  # a nameless record can
+        ([{"id": 1, "full_name": "ivan@example.test"}], "false", False),  # shown by a label
         ([{"id": 3, "full_name": "Олег Счётов"}], "true", False),  # named: the names are enough
     ],
 )
@@ -153,3 +153,21 @@ async def test_a_refusal_says_when_someone_unnamed_can_do_it(
     assert "ivan@example.test" not in refused.text + asked.text
     check(asked, "/me/capability-holders", "get")
     assert asked.json().get("unnamed_holders", False) is unnamed
+
+
+async def test_a_holder_without_a_name_is_named_by_a_label_not_as_the_settings_keeper(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    be.router.get(HOLDERS).mock(
+        return_value=hidden([{"id": 7, "full_name": "ivan@example.test"}], "true")
+    )
+    await web.login(["MANAGER"])
+
+    asked = await web.client.get(
+        "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "full"}
+    )
+
+    check(asked, "/me/capability-holders", "get")
+    assert [p["name"] for p in asked.json()["items"]] == ["Сотрудник без имени"]
+    assert asked.json().get("unnamed_holders", False) is False
+    assert "ivan@example.test" not in asked.text

@@ -755,11 +755,16 @@ export const capabilitiesHandlers = [
     const sorted = [...rows].sort(
       (a, b) => Number(wide(a)) - Number(wide(b)) || a.name.localeCompare(b.name, "ru"),
     );
-    // WHO-CAN-TRUE-1: назвать некого, но администратор Платформы есть — признак без имени
+    // WHO-CAN-TRUE-1: назвать некого, но у администратора Платформы раздел есть по его набору — признак без имени
     const unnamed =
       sorted.length === 0 &&
       readEmployees().some(
-        (e) => isPlatformOwner(e) && e.status !== "disabled" && !e.is_service && e.id !== me.id,
+        (e) =>
+          isPlatformOwner(e) &&
+          e.status !== "disabled" &&
+          !e.is_service &&
+          e.id !== me.id &&
+          holds(e, resource, need),
       );
     return HttpResponse.json({
       known: true,

@@ -17,7 +17,7 @@ import {
 Object.assign(RuleTester, { afterAll, describe, it });
 
 /** Backlog of ЕД-6 on the Platform side: typed-text fields that exist today. It only goes down (lower it with the fix). */
-const BASELINE = 39;
+const BASELINE = 38;
 
 const fields = (source: string) => detectRecords(source).map((hit) => hit.field);
 

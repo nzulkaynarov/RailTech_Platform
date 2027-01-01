@@ -73,6 +73,8 @@ beforeEach(async () => {
 describe.each(CASES)("кто может: $name", ({ people, unnamed, says }) => {
   const flag = unnamed ? { unnamed_holders: true } : {};
   const listed = [...people];
+  // назвать некого (по правилу или правда никого) — подсказке нужна дверь
+  const nooneNamed = listed.length === 0;
 
   beforeEach(() => {
     server.use(
@@ -107,7 +109,7 @@ describe.each(CASES)("кто может: $name", ({ people, unnamed, says }) => 
       [screen.getByTestId("who-can"), screen.getByTestId("ref-who")].map(
         (line) => within(line).queryByRole("button", { name: "Написать" }) !== null,
       ),
-    ).toEqual([unnamed, unnamed]);
+    ).toEqual([nooneNamed, nooneNamed]);
   });
 
   it("страница «Нет доступа»", async () => {
@@ -151,7 +153,7 @@ describe.each(CASES)("кто может: $name", ({ people, unnamed, says }) => 
       />,
     );
     expect(screen.getByTestId("who-can")).toHaveTextContent(says);
-    expect(screen.queryByRole("button", { name: "Написать" }) !== null).toBe(unnamed);
+    expect(screen.queryByRole("button", { name: "Написать" }) !== null).toBe(nooneNamed);
   });
 
   it("«Сейчас ждём» у шага без человека в ERP", () => {
@@ -210,5 +212,15 @@ describe("кто может: слияние вариантов доступа", 
     const part = { known: true, items: [] };
     expect(mergeHolders([part, { ...part, unnamed_holders: true }])?.unnamed_holders).toBe(true);
     expect(mergeHolders([part, part])?.unnamed_holders).toBeUndefined();
+  });
+
+  it("владельцу Платформы при «никто» писать некому: выдаёт он сам", () => {
+    renderUi(
+      <AuthContext.Provider value={{ me: { ...viewer, is_owner: true } } as never}>
+        <StepRefusal step={{ whoCan: [], unnamedHolders: false }} />
+      </AuthContext.Provider>,
+    );
+    expect(screen.getByTestId("who-can")).toHaveTextContent(NOBODY);
+    expect(screen.queryByRole("button", { name: "Написать" })).toBeNull();
   });
 });

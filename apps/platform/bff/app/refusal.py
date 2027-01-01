@@ -27,13 +27,14 @@ NextAction = Literal["remind", "ask", "take", "open"]
 Call = Callable[..., Awaitable[httpx.Response]]
 
 _FORBIDDEN_TEXT = "Раздел или действие не положены вашей роли."
+_NAMELESS = "Сотрудник без имени"
 
 
 class HolderRows(NamedTuple):
     """Ответ CRM «кто держит раздел»."""
 
     rows: list[dict[str, Any]]
-    #: назвать некого, но такой человек есть: администратор Платформы или запись без имени
+    #: назвать некого, но раздел держит тот, кого CRM в список не берёт (владелец платформы)
     unnamed: bool
 
 
@@ -53,8 +54,11 @@ async def holder_rows(call: Call, resource: str, need: str) -> HolderRows | None
     if response.status_code != 200:
         return None
     rows = list(response.json())
-    hidden = response.headers.get("X-Unnamed-Holders") == "true" or bool(rows)
-    return HolderRows(rows, not who_can_of(rows) and hidden)
+    if rows and not who_can_of(rows):
+        # Держатели есть, но без имени (только почта): это они, а не «кто ведёт настройки»
+        rows = [{**row, "full_name": _NAMELESS} for row in rows]
+    hidden = response.headers.get("X-Unnamed-Holders") == "true"
+    return HolderRows(rows, hidden and not rows)
 
 
 async def grantor_rows(call: Call, resource: str, need: str) -> list[dict[str, Any]] | None:

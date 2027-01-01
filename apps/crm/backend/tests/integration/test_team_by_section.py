@@ -310,10 +310,8 @@ async def test_holders_say_when_only_the_unnamed_owner_can_do_it(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
 ) -> None:
     """WHO-CAN-TRUE-1: the list is empty, yet «nobody can» would be false."""
-    for who in ("accountant", "both"):
-        await UserService(sessions).update(Actor.system(), team[who], UserPatch(is_active=False))
     await set_owner(sessions, team["admin"])
-    query = "?section=eds.payments&level=full"
+    query = "?section=admin.system&level=full"
 
     response = holders(client, "man@railtech.uz", query)
 
@@ -322,6 +320,20 @@ async def test_holders_say_when_only_the_unnamed_owner_can_do_it(
 
     await set_owner(sessions, None)
     response = holders(client, "man@railtech.uz", query)
+    assert response.headers[UNNAMED] == "false"
+
+
+async def test_holders_do_not_count_an_owner_without_the_section(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    """RESP-3: the owner with the `ADMIN` set only gets 403 on payments, so he is not «someone
+    who can» either."""
+    for who in ("accountant", "both"):
+        await UserService(sessions).update(Actor.system(), team[who], UserPatch(is_active=False))
+    await set_owner(sessions, team["admin"])
+
+    response = holders(client, "man@railtech.uz", "?section=eds.payments&level=full")
+
     assert names(response) == []
     assert response.headers[UNNAMED] == "false"
 
@@ -340,7 +352,7 @@ async def test_holders_still_name_the_holders_and_never_the_owner(
 async def test_holders_flag_does_not_count_a_disabled_owner_or_a_service_account(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
 ) -> None:
-    query = "?section=eds.payments&level=full"
+    query = "?section=admin.system&level=full"
     await set_owner(sessions, team["admin"])
     for values in ({"is_service": True}, {"is_service": False, "is_active": False}):
         async with sessions() as session, session.begin():

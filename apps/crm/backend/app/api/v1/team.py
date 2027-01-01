@@ -137,7 +137,8 @@ UNNAMED_HOLDERS_HEADER = "X-Unnamed-Holders"
             "headers": {
                 UNNAMED_HOLDERS_HEADER: {
                     "description": "`true` — есть тот, кто может это сделать, но по правилу "
-                    "ACCESS-HINT в списке не назван (администратор Платформы).",
+                    "ACCESS-HINT в списке не назван: раздел на этом уровне есть у него по своим "
+                    "возможностям.",
                     "schema": {"type": "string", "enum": ["true", "false"]},
                 }
             }
@@ -164,6 +165,6 @@ async def holders(
     """
     async with container.session_factory() as session:
         people = await team_service.holders(session, me.user_id, section, level)
-        unnamed = await team_service.has_unnamed_holders(session, me.user_id)
+        unnamed = await team_service.has_unnamed_holders(session, me.user_id, section, level)
     response.headers[UNNAMED_HOLDERS_HEADER] = "true" if unnamed else "false"
     return people

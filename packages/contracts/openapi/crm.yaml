@@ -22320,8 +22320,8 @@ paths:
           description: Successful Response
           headers:
             X-Unnamed-Holders:
-              description: '`true` — есть тот, кто может это сделать, но по правилу ACCESS-HINT в списке не назван (администратор
-                Платформы).'
+              description: '`true` — есть тот, кто может это сделать, но по правилу ACCESS-HINT в списке не назван: раздел
+                на этом уровне есть у него по своим возможностям.'
               schema:
                 enum:
                 - 'true'
