@@ -1,10 +1,8 @@
 """Письмо клиенту — запасной канал сообщений по событиям ERP (D1-9, SPEC-v3 §8): бот, иначе письмо.
 
-Помощники `ErpEventNotices` (`app/bus/notices.py`): кому писать, если у клиента нет Telegram,
-отправка через
-`MailService` и запись итога в `client_notices` для карточки клиента. Адрес — основной контакт
-клиента, иначе
-любой контакт с адресом, иначе почта лида клиента.
+Помощники `ErpEventNotices` (`app/bus/notices.py`): отправка через `MailService` и запись итога в
+`client_notices` для карточки клиента. Адрес выбирает `services/contact_master.client_email`: у
+переданного клиента его ведёт ERP.
 """
 
 from typing import Any
@@ -14,7 +12,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.errors import ConflictError
-from app.models.clients import ClientContact
 from app.models.leads import Lead, TelegramIdentity
 from app.models.notices import ClientNotice
 from app.services.mail import MailService
@@ -56,25 +53,6 @@ async def chat_languages(session: AsyncSession, chat_ids: list[int]) -> dict[int
     return dict(rows.all())
 
 
-async def client_email(session: AsyncSession, client_id: int) -> str | None:
-    """Куда писать клиенту без Telegram: основной контакт, любой контакт с адресом, лид клиента."""
-    contact = await session.scalar(
-        select(ClientContact.email)
-        .where(ClientContact.client_id == client_id, ClientContact.email.is_not(None))
-        .order_by(ClientContact.is_primary.desc(), ClientContact.id)
-        .limit(1)
-    )
-    if contact and contact.strip():
-        return contact.strip()
-    lead = await session.scalar(
-        select(Lead.email)
-        .where(Lead.client_id == client_id, Lead.email.is_not(None), Lead.erased_at.is_(None))
-        .order_by(Lead.id.desc())
-        .limit(1)
-    )
-    return lead.strip() if lead and lead.strip() else None
-
-
 def rendered(item: dict[str, Any]) -> RenderedEmail:
     mail = item["email"]
     return RenderedEmail(mail["subject"], mail["body"], mail.get("lang", "ru"))
@@ -110,11 +88,12 @@ async def record(
     error: str | None,
     dedupe_key: str,
 ) -> None:
-    """Итог для карточки клиента; повторная доставка того же события строку не дублирует."""
-    exists = await session.scalar(
-        select(ClientNotice.id).where(ClientNotice.dedupe_key == dedupe_key)
-    )
-    if exists is None:
+    """Итог для карточки клиента; повтор того же события строку не дублирует, а обновляет: письмо,
+    ждавшее ERP, получает свой итог."""
+    notice = await session.scalar(select(ClientNotice).where(ClientNotice.dedupe_key == dedupe_key))
+    if notice is not None:
+        notice.status, notice.error = status, error
+    else:
         session.add(
             ClientNotice(
                 kind=kind,
