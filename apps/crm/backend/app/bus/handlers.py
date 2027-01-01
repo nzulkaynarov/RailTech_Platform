@@ -24,6 +24,8 @@
   его привязанный Telegram (NOTIFY-1);
 * `uz.railtech.erp.contact.security_notice_requested.v1` — inline: уведомление безопасности контакту
   (смена реквизитов, FX-4), сбой сети — 503 и повтор ERP;
+* `uz.railtech.erp.contact.new_device_notice_requested.v1` — inline: вход в кабинет с нового
+  устройства, тот же получатель и тот же разбор сбоя;
 * `uz.railtech.erp.document_link.telegram_requested.v1` — inline: код входа или личная
   ссылка документа в привязанный Telegram получателя (ДК-4);
 * `uz.railtech.erp.contact.telegram_unlink_requested.v1` — в очереди, в транзакции inbox: контакт
@@ -47,6 +49,7 @@ from app.bus.erp_event import (
     CODE_TYPE,
     DOCUMENT_LINK_TYPE,
     INVITE_TYPE,
+    NEW_DEVICE_NOTICE_TYPE,
     SECURITY_NOTICE_TYPE,
     TEST_TYPE,
     erp_types,
@@ -89,6 +92,11 @@ async def on_invite_requested(event: Event, session: AsyncSession) -> None:
 
 @subscribe(SECURITY_NOTICE_TYPE, inline=True)
 async def on_contact_security_notice(event: Event, session: AsyncSession) -> None:
+    await current_container().contact_security_notice.deliver(event)
+
+
+@subscribe(NEW_DEVICE_NOTICE_TYPE, inline=True)
+async def on_new_device_notice(event: Event, session: AsyncSession) -> None:
     await current_container().contact_security_notice.deliver(event)
 
 

@@ -9,6 +9,7 @@ import { type NavItem } from '@/app/nav';
 import { Button } from '@/components/ui/button';
 import { useNavBadges } from '@/hooks/useNavBadges';
 import { useUnreadText } from '@/hooks/useUnread';
+import { rightTexts } from '@/lib/rights';
 import { cn } from '@/lib/utils';
 import { useCanAct, useMe } from '@/session/useMe';
 import { useNav } from '@/session/useNav';
@@ -97,7 +98,7 @@ export function SideNav({ companyName, companyLogoUrl, collapsed = false, onTogg
                   className={cn('inline-block size-1.5 shrink-0 rounded-full', 'bg-muted-foreground/60')}
                   aria-hidden="true"
                 />
-                {canAct ? t('access.canAct') : t('access.viewOnly')}
+                {canAct ? t(rightTexts(me.roles).badge) : t('access.viewOnly')}
               </p>
             ) : null}
           </div>

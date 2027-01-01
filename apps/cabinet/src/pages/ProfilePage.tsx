@@ -9,6 +9,7 @@ import { useRevokeOtherSessions, useSessions } from '@/api/queries';
 import { CompactList } from '@/components/list/CompactList';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { PageHeader } from '@/components/PageHeader';
+import { SecurityLogCard } from '@/components/SecurityLogCard';
 import { ToneBadge } from '@/components/StatusBadge';
 import type { ConnectTelegramState } from '@/onboarding/telegramStep';
 import { TelegramNotifications } from '@/components/TelegramNotifications';
@@ -17,13 +18,15 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { deviceName } from '@/lib/device';
 import { formatDateTime } from '@/lib/format';
+import { rightTexts } from '@/lib/rights';
 import { useAppMode } from '@/session/mode';
 import { useLogout, useMe } from '@/session/useMe';
 
 /**
  * Профиль: контакт и компания из `GET /me`, права, язык, выход, «Уведомления» (Telegram, ADR-0023 п. 3). В Mini App
  * выхода нет — сессия привязана к Telegram и при следующем открытии вернётся сама (вход без страницы входа).
- * `/profile#notifications` (ссылка из писем и плашки) прокручивает к «Уведомлениям».
+ * `/profile#notifications` (ссылка из писем и плашки) прокручивает к «Уведомлениям», `/profile#security` — к журналу
+ * безопасности: он здесь у компании без раздела «Компания» (администратору и основному контакту).
  */
 export function ProfilePage() {
   const { t } = useTranslation();
@@ -35,12 +38,13 @@ export function ProfilePage() {
   const autoStart = (location.state as Partial<ConnectTelegramState> | null)?.connectTelegram === true;
 
   useEffect(() => {
-    if (location.hash !== '#notifications') return;
-    document.getElementById('notifications')?.scrollIntoView?.({ block: 'start' });
+    if (location.hash !== '#notifications' && location.hash !== '#security') return;
+    document.getElementById(location.hash.slice(1))?.scrollIntoView?.({ block: 'start' });
   }, [location.hash, me]);
 
   if (!me) return null;
   const { contact, company } = me;
+  const keepsJournal = !me.modules.includes('company') && (contact.is_admin || contact.is_primary);
 
   const onLogout = () =>
     logout.mutate(undefined, {
@@ -90,7 +94,7 @@ export function ProfilePage() {
               <div>
                 <dt className="text-muted-foreground">{t('profile.rights')}</dt>
                 <dd className="flex flex-wrap items-center gap-2">
-                  <span>{me.can_act ? t('profile.canAct') : t('profile.viewOnly')}</span>
+                  <span>{me.can_act ? t(rightTexts(me.roles).profile) : t('profile.viewOnly')}</span>
                   {contact.is_admin ? <ToneBadge tone="neutral">{t('profile.admin')}</ToneBadge> : null}
                 </dd>
               </div>
@@ -113,6 +117,13 @@ export function ProfilePage() {
             ) : null}
           </CardContent>
         </Card>
+        {keepsJournal ? (
+          <SecurityLogCard
+            heading={t('profile.security.title')}
+            about={t('profile.security.desc')}
+            className="scroll-mt-20 lg:col-span-2"
+          />
+        ) : null}
         <TelegramNotifications autoStart={autoStart} />
         <NotificationSettingsCard />
         <SessionsCard />

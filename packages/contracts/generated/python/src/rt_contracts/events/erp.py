@@ -307,6 +307,52 @@ class CompanyUpdatedV1(BaseModel):
     company: Company
 
 
+class ContactNewDeviceNoticeRequested(BaseModel):
+    """
+    Кому сообщить о входе с нового устройства и какой раздел кабинета назвать
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    erp_contact_id: int
+    """
+    Контакт в ERP
+    """
+    crm_contact_id: int
+    """
+    Контакт в CRM (CrmContactMapping): его привязанный Telegram получит сообщение
+    """
+    language: Language1 | None = None
+    """
+    Язык контакта в ERP
+    """
+    place: Place
+    """
+    Раздел кабинета получателя, где завершить вход. Администратор: «Компания» → «Журнал безопасности» (company) или «Профиль» → «Безопасность» (profile). Основной контакт без прав администратора: «Компания» или «Профиль» → «Входы с новых устройств» (company_sign_ins, profile_sign_ins)
+    """
+
+
+class ContactNewDeviceNoticeRequestedV1(BaseModel):
+    """
+    Тип uz.railtech.erp.contact.new_device_notice_requested.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP в Telegram не пишет (бот принадлежит CRM): о входе в кабинет с нового устройства бот CRM присылает администраторам и основному контакту компании короткое сообщение на язык контакта на его привязанный Telegram. Раздел, где завершить сеанс, ERP выбирает по модулям кабинета компании получателя (payload.place): сообщение не называет раздел, который получатель открыть не может. Публикуется только контакту с привязанным Telegram и сопоставлением с CRM; имени вошедшего, устройства и IP в событии нет. Итог доставки не возвращается.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    erp_company_id: int
+    """
+    Компания контакта в ERP
+    """
+    crm_client_id: int
+    """
+    Клиент в CRM; CRM сверяет, что контакт принадлежит этому клиенту
+    """
+    actor: Actor
+    payload: ContactNewDeviceNoticeRequested
+
+
 class ContactSecurityNoticeRequested(BaseModel):
     """
     Кому и о чём прислать уведомление безопасности (FX-4)
@@ -369,7 +415,7 @@ class ContactTelegramTestRequested(BaseModel):
     """
     Контакт в CRM (CrmContactMapping): его привязанный Telegram получит сообщение
     """
-    language: Language3 | None = None
+    language: Language4 | None = None
     """
     Язык контакта в ERP; на нём бот пишет сообщение
     """
@@ -1324,7 +1370,7 @@ class Language1(StrEnum):
     en = "en"
 
 
-class Language3(StrEnum):
+class Language4(StrEnum):
     """
     Язык контакта в ERP; на нём бот пишет сообщение
     """
@@ -1334,7 +1380,7 @@ class Language3(StrEnum):
     en = "en"
 
 
-class Language4(StrEnum):
+class Language5(StrEnum):
     """
     Язык документов компании в ERP
     """
@@ -1344,7 +1390,7 @@ class Language4(StrEnum):
     en = "en"
 
 
-class Language5(StrEnum):
+class Language6(StrEnum):
     ru = "ru"
     uz = "uz"
     en = "en"
@@ -1711,7 +1757,7 @@ class PartnerClientRequestedV1PartnerCompany(BaseModel):
     """
     address: Annotated[str | None, Field(max_length=1000)]
     website: Annotated[str | None, Field(max_length=255)]
-    language: Language4
+    language: Language5
     """
     Язык документов компании в ERP
     """
@@ -1725,7 +1771,7 @@ class PartnerClientRequestedV1PartnerContact(BaseModel):
     full_name: Annotated[str, Field(max_length=255, min_length=1)]
     email: Annotated[EmailStr, Field(max_length=255)]
     phone: Annotated[str | None, Field(max_length=50)]
-    language: Language5
+    language: Language6
 
 
 class Payload(BaseModel):
@@ -1773,7 +1819,7 @@ class Person(BaseModel):
     """
     Второй ключ тождества; null — телефона нет или он не приводится к E.164
     """
-    language: Language5
+    language: Language6
     updated_at: AwareDatetime
     """
     Когда ERP изменила человека или его связи — порядок снимков
@@ -1798,6 +1844,17 @@ class PersonUpsertedV1(BaseModel):
     """
     Связи с организациями (строки `parties.Contact`); пусто — человек без организации
     """
+
+
+class Place(StrEnum):
+    """
+    Раздел кабинета получателя, где завершить вход. Администратор: «Компания» → «Журнал безопасности» (company) или «Профиль» → «Безопасность» (profile). Основной контакт без прав администратора: «Компания» или «Профиль» → «Входы с новых устройств» (company_sign_ins, profile_sign_ins)
+    """
+
+    company = "company"
+    profile = "profile"
+    company_sign_ins = "company_sign_ins"
+    profile_sign_ins = "profile_sign_ins"
 
 
 class Process(StrEnum):

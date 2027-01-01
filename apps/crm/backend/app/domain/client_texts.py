@@ -244,6 +244,47 @@ def contact_security_notice(language: str | None, kind: str, company: str | None
     return _pick(_SECURITY_NOTICE[kind], language).format(company=clean).replace(" «»", "")
 
 
+_NEW_DEVICE_NOTICE: Final = {
+    "company": {
+        "ru": "Вход в кабинет «{company}» с нового устройства. Если это не ваш сотрудник, завершите вход: "
+        "«Компания» → «Журнал безопасности».",
+        "uz": "«{company}» kabinetiga yangi qurilmadan kirildi. Agar bu sizning xodimingiz bölmasa, kirişni tugating: "
+        "«Kompaniya» → «Xavfsizlik jurnali».",
+        "en": "Someone signed in to the «{company}» account from a new device. If this is not your colleague, end the sign-in: "
+        "Company → Security log.",
+    },
+    "profile": {
+        "ru": "Вход в кабинет «{company}» с нового устройства. Если это не ваш сотрудник, завершите вход: "
+        "«Профиль» → «Безопасность».",
+        "uz": "«{company}» kabinetiga yangi qurilmadan kirildi. Agar bu sizning xodimingiz bölmasa, kirişni tugating: "
+        "«Profil» → «Xavfsizlik».",
+        "en": "Someone signed in to the «{company}» account from a new device. If this is not your colleague, end the sign-in: "
+        "Profile → Security.",
+    },
+    "company_sign_ins": {
+        "ru": "Вход в кабинет «{company}» с нового устройства. Если это не ваш сотрудник, завершите вход: "
+        "«Компания» → «Входы с новых устройств».",
+        "uz": "«{company}» kabinetiga yangi qurilmadan kirildi. Agar bu sizning xodimingiz bölmasa, kirişni tugating: "
+        "«Kompaniya» → «Yangi qurilmalardan kirişlar».",
+        "en": "Someone signed in to the «{company}» account from a new device. If this is not your colleague, end the sign-in: "
+        "Company → New device sign-ins.",
+    },
+    "profile_sign_ins": {
+        "ru": "Вход в кабинет «{company}» с нового устройства. Если это не ваш сотрудник, завершите вход: "
+        "«Профиль» → «Входы с новых устройств».",
+        "uz": "«{company}» kabinetiga yangi qurilmadan kirildi. Agar bu sizning xodimingiz bölmasa, kirişni tugating: "
+        "«Profil» → «Yangi qurilmalardan kirişlar».",
+        "en": "Someone signed in to the «{company}» account from a new device. If this is not your colleague, end the sign-in: "
+        "Profile → New device sign-ins.",
+    },
+}
+
+
+def contact_new_device_notice(language: str | None, place: str, company: str | None) -> str:
+    clean = " ".join((company or "").split())
+    return _pick(_NEW_DEVICE_NOTICE[place], language).format(company=clean).replace(" «»", "")
+
+
 def contact_link_bound(language: str | None, company: str | None) -> str:
     clean = " ".join((company or "").split())
     return _pick(_CONTACT_LINK_BOUND, language).format(company=clean).replace(" «»", "")

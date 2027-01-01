@@ -519,17 +519,17 @@
   },
   "counts": {
     "envelope_properties": 12,
-    "event_defs": 97,
-    "event_types": 98,
+    "event_defs": 98,
+    "event_types": 99,
     "events_without_subscribers": 1,
     "openapi_extensions": 138,
     "openapi_files": 6,
     "openapi_schemas": 2878,
     "operations": 1859,
     "operations_with_operation_id": 1859,
-    "properties_all_nested": 15953,
-    "properties_all_nested_events": 820,
-    "properties_with_description": 5589,
+    "properties_all_nested": 15961,
+    "properties_all_nested_events": 824,
+    "properties_with_description": 5595,
     "properties_with_extension": 19,
     "properties_with_max_length": 1499,
     "properties_with_pattern": 435
@@ -537,7 +537,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 1010,
+      "lower": 1012,
       "mixed": 10,
       "other": 5
     },
@@ -564,7 +564,7 @@
       },
       "events": {
         "UPPER": 1,
-        "lower": 83,
+        "lower": 85,
         "other": 1
       },
       "platform-bff": {
@@ -577,7 +577,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3834,
+      "lower": 3841,
       "other": 60
     }
   },
