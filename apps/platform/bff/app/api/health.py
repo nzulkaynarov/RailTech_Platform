@@ -10,7 +10,7 @@ from redis.asyncio import Redis
 
 from app import __version__
 from app.clients.base import TIMEOUT_SECONDS
-from app.deps import CrmDep, ErpDep, RedisDep
+from app.deps import CrmDep, ErpDep, PublicDep, RedisDep
 
 router = APIRouter(tags=["system"])
 log = structlog.get_logger()
@@ -44,11 +44,13 @@ def _state(ok: bool) -> CheckState:
 
 
 @router.get("/health", response_model=Health, operation_id="getHealth")
-async def get_health(redis: RedisDep, crm: CrmDep, erp: ErpDep) -> Health:
+async def get_health(redis: RedisDep, crm: CrmDep, erp: ErpDep, public: PublicDep) -> Health:
     """Всегда 200: недоступный источник даёт `status: degraded`, а не ошибку (liveness BFF)."""
-    redis_ok, crm_ok, erp_ok = await asyncio.gather(
-        _redis_ok(redis), crm.is_healthy(), erp.is_healthy()
-    )
+
+    async def backends() -> tuple[bool, bool]:
+        return await asyncio.gather(crm.is_healthy(), erp.is_healthy())
+
+    redis_ok, (crm_ok, erp_ok) = await asyncio.gather(_redis_ok(redis), public.health.get(backends))
     checks = Checks(redis=_state(redis_ok), crm=_state(crm_ok), erp=_state(erp_ok))
     ok = redis_ok and crm_ok and erp_ok
     return Health(status="ok" if ok else "degraded", checks=checks)

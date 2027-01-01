@@ -113,14 +113,8 @@ def _require_sso_enabled() -> None:
         raise SsoForbiddenError("SSO_DISABLED")
 
 
-def verify_and_exchange_sso_token(token: str, client_ip: Optional[str] = None) -> Tuple[CustomUser, Dict[str, Any]]:
-    _require_sso_enabled()
-    if not token or not isinstance(token, str):
-        raise SsoValidationError("TOKEN_REQUIRED")
-
-    secrets = get_sso_secrets()
-    if not secrets:
-        raise SsoNotConfiguredError()
+def _decode_sso_token(token: str, secrets: List[str]) -> Optional[Dict[str, Any]]:
+    """Claims токена CRM с верной подписью, issuer, audience и сроком; иначе None."""
     payload = None
     last_err = None
 
@@ -145,6 +139,27 @@ def verify_and_exchange_sso_token(token: str, client_ip: Optional[str] = None) -
 
     if payload is None:
         logger.warning("SSO token verification failed: %s", last_err)
+    return payload
+
+
+def verified_subject(token: Any) -> Optional[str]:
+    """`sub` проверенного токена CRM — ключ лимита обмена (accounts/throttles.py). Токен не гасит."""
+    if not isinstance(token, str) or not token:
+        return None
+    payload = _decode_sso_token(token, get_sso_secrets())
+    return None if payload is None else str(payload["sub"])
+
+
+def verify_and_exchange_sso_token(token: str, client_ip: Optional[str] = None) -> Tuple[CustomUser, Dict[str, Any]]:
+    _require_sso_enabled()
+    if not token or not isinstance(token, str):
+        raise SsoValidationError("TOKEN_REQUIRED")
+
+    secrets = get_sso_secrets()
+    if not secrets:
+        raise SsoNotConfiguredError()
+    payload = _decode_sso_token(token, secrets)
+    if payload is None:
         raise SsoValidationError("INVALID_SSO_TOKEN")
 
     # 3б. Срок жизни токена: exp − iat ≤ 60 с (+ допуск часов 5 с), иначе 401 даже при верной подписи

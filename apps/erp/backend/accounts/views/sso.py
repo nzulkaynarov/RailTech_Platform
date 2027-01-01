@@ -22,6 +22,7 @@ from accounts.services.sso import (
     verify_and_exchange_sso_token,
 )
 from accounts.services.tokens import refresh_for
+from accounts.throttles import SsoExchangeThrottle, SsoExchangeUnverifiedThrottle
 from accounts.views.auth import _set_refresh_cookie
 
 logger = logging.getLogger(__name__)
@@ -59,6 +60,8 @@ class SsoExchangeView(views.APIView):
     """
 
     permission_classes = [permissions.AllowAny]
+    # Служебный вызов Платформы: свои лимиты вместо общего анонимного по адресу.
+    throttle_classes = [SsoExchangeThrottle, SsoExchangeUnverifiedThrottle]
 
     @extend_schema(
         summary="Exchange a CRM SSO token for an ERP session",

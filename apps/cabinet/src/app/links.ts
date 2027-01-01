@@ -1,6 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-
-import { getOperator } from '@/api/portal';
+import { useOperator } from '@/i18n/operator';
 
 /**
  * Ссылки на бота CRM. Имя бота — из `GET /operator` (`bot_username`): единственный источник — CRM (процесс бота узнаёт
@@ -16,10 +14,9 @@ export function botUrl(username: string | null | undefined, start?: string): str
   return url.toString();
 }
 
-/** Ссылка на бота для экрана; тот же запрос, что название оператора (`['operator']`), — один запрос на кабинет. */
+/** Ссылка на бота для экрана; тот же запрос, что название оператора (`useOperator`), — один запрос на кабинет. */
 export function useBotLink(start?: string): string | null {
-  const operator = useQuery({ queryKey: ['operator'], queryFn: getOperator, staleTime: 10 * 60_000, retry: false });
-  return botUrl(operator.data?.bot_username, start);
+  return botUrl(useOperator().data?.bot_username, start);
 }
 
 /** dev-мок портального API включён (только dev-сборка). */
