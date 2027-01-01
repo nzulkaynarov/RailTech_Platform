@@ -1924,7 +1924,7 @@ schemas:
       request: []
       response:
       - "listNotifications"
-    meta: {"description": "Вид уведомления (событие для контрагента): `quote_sent` — КП ждёт решения, `invoice_issued` — выставлен счёт,", "enum": ["quote_sent", "invoice_issued", "payment_overdue", "act_issued", "delivery_status_changed", "delivery_eta_changed", "manager_replied", "partner_card_returned", "partner_card_published", "bank_requisites_changed", "partner_order_sent", "partner_rfq_sent", "partner_goods_received", "bank_requisites_change_requested", "bank_requisites_change_rejected", "new_device_login", "contract_renewed", "contract_renewal_declined", "contract_remark_answered", "contract_awaiting_signature", "contract_sent", "contract_your_signature", "contract_signed"], "type": "string"}
+    meta: {"description": "Вид уведомления (событие для контрагента): `quote_sent` — КП ждёт решения, `invoice_issued` — выставлен счёт,", "enum": ["quote_sent", "invoice_issued", "invoice_paid", "payment_overdue", "act_issued", "delivery_status_changed", "delivery_eta_changed", "manager_replied", "partner_card_returned", "partner_card_published", "bank_requisites_changed", "partner_order_sent", "partner_rfq_sent", "partner_goods_received", "bank_requisites_change_requested", "bank_requisites_change_rejected", "new_device_login", "contract_renewed", "contract_renewal_declined", "contract_remark_answered", "contract_awaiting_signature", "contract_sent", "contract_your_signature", "contract_signed"], "type": "string"}
   "NotificationGroup":
     used_by:
       request: []
@@ -2008,6 +2008,8 @@ schemas:
       "email": {"description": "Уведомления на email контакта", "required": true, "type": "boolean"}
       "telegram": {"description": "Уведомления в Telegram бот", "required": true, "type": "boolean"}
       "required": {"description": "Обязательная группа (нельзя отключить email или in_app)", "required": true, "type": "boolean"}
+      "channels": {"description": "Каналы, которыми события этой группы на самом деле доходят до сессии (CAB-NOTICE-TRUE-1). Клиент показывает", "items": {"enum": ["in_app", "email", "telegram"], "type": "string"}, "required": true, "type": "array"}
+      "switchable": {"description": "Каналы, которые контакт может выключить (CAB-NOTICE-TRUE-1): настройка правит только ими. Канал из `channels`,", "items": {"enum": ["email", "telegram"], "type": "string"}, "required": true, "type": "array"}
   "NotificationGroupSettingsMap":
     used_by:
       request: []
@@ -2940,7 +2942,7 @@ schemas:
       "language": {"ref": "Language", "required": true}
       "can_act": {"default": false, "required": false, "type": "boolean"}
       "is_admin": {"description": "Права администратора компании (только если сам приглашающий — админ)", "required": false, "type": "boolean"}
-      "channels": {"items": {"enum": ["email", "telegram"], "type": "string"}, "required": true, "type": "array"}
+      "channels": {"description": "Доставляется только `email`; `telegram` отвечает 422 `INVALID_CHANNEL` — Telegram коллеги ERP не знает", "items": {"enum": ["email", "telegram"], "type": "string"}, "required": true, "type": "array"}
   "PortalSessionItem":
     used_by:
       request: []

@@ -11,6 +11,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 const KNOWN_TEXTS = new Set([
   'quote_sent',
   'invoice_issued',
+  'invoice_paid',
   'payment_overdue',
   'act_issued',
   'delivery_status_changed',

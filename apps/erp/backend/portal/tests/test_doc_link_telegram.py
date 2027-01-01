@@ -198,8 +198,8 @@ class TestLink:
         assert self.deliver(invoice)["status"] == "sent"
         assert not events_of() and len(mail.outbox) == 1
 
-    def test_a_contact_who_muted_telegram_documents_gets_no_link_in_the_bot(self, invoice, mapped):
-        Contact.objects.filter(pk=mapped.pk).update(notification_settings={"documents": {"telegram": False}})
+    def test_a_contact_who_muted_telegram_money_gets_no_invoice_link_in_the_bot(self, invoice, mapped):
+        Contact.objects.filter(pk=mapped.pk).update(notification_settings={"money": {"telegram": False}})
         assert self.deliver(invoice)["status"] == "sent"
         assert not events_of() and len(mail.outbox) == 1
 

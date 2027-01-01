@@ -149,6 +149,23 @@ def invoice_issued(invoice, bot_reaches: Optional[bool] = None) -> None:
     )
 
 
+def invoice_paid(invoice, bot_reaches: Optional[bool] = None) -> None:
+    """Счёт оплачен полностью (`invoice.paid`): колокольчик и письмо; контакту, которому пишет бот CRM, — бот."""
+    deal = invoice.deal
+    number = invoice.number or f"INV-{invoice.pk}"
+    notify(
+        "invoice_paid",
+        company=deal.company,
+        object_id=invoice.pk,
+        object_number=number,
+        params={"number": number, **projections.money(invoice.total_incl_vat, _currency(invoice))},
+        link=f"/invoices?focus={invoice.pk}",
+        dedup=f"{invoice.pk}",
+        bot_reaches=bot_reaches,
+        document_contact_ids=_document_contacts(deal),
+    )
+
+
 def payment_overdue(invoice, bot_reaches: Optional[bool] = None) -> None:
     deal = invoice.deal
     number = invoice.number or f"INV-{invoice.pk}"
