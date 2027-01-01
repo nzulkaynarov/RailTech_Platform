@@ -179,6 +179,7 @@ class DocumentTemplateViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
         "create_contract": "contract.manage",
         "new_edition": "contract.manage",
         "submit": "contract.manage",
+        "recall": "contract.manage",
         "approve": "contract.approve_template",
         "return_to_draft": "contract.approve_template",
     }
@@ -407,6 +408,19 @@ class DocumentTemplateViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
             # Предупреждение, не запрет: подстановки, которых система не знает, остаются в договоре как есть
             response.data["unknown_placeholders"] = svc.unknown_placeholders(self.get_object())
         return response
+
+    @extend_schema(
+        summary="Take a contract template back from approval (whoever may send it)",
+        tags=["CRM"],
+        request=None,
+        responses={200: DocumentTemplateSerializer, 400: _TEMPLATE_REFUSAL},
+    )
+    @action(detail=True, methods=["post"], url_path="recall")
+    def recall(self, request, pk=None):
+        from crm.services import contract_templates as svc
+
+        self._assert_owned(self.get_object())
+        return self._contract_action(request, svc.recall_from_approval, self.get_object(), request.user)
 
     @extend_schema(
         summary="Approve a contract template (holder of contract.approve_template)",

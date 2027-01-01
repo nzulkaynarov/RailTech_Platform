@@ -131,6 +131,7 @@
         "instruction": "Исполнить",
         "instruction_reply": "Подготовить ответ",
         "choose_supplier": "Выбрать поставщика",
+        "approve_template": "Утвердить",
         "instruction_extension": "Решить",
         "acquaint": "Ознакомлен",
         "rework_document": "Доработать",

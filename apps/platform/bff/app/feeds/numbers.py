@@ -204,6 +204,16 @@ def supplier_order_ref(number: str, supplier: str | None) -> ObjectRef:
     )
 
 
+def contract_template_ref(template_id: int, name: str) -> ObjectRef:
+    """Шаблон договора на утверждении: «Настройки · Шаблоны · Договоры», открыта его карточка."""
+    return ObjectRef(
+        kind="contract",
+        number=name,
+        title=name,
+        path=f"/admin/templates?tab=contracts&template={template_id}",
+    )
+
+
 def partner_application_ref(company: str) -> ObjectRef:
     """Заявка на партнёрство (план 0.7): «Контакты → Контрагенты», фильтр «Заявки на
     подключение»."""

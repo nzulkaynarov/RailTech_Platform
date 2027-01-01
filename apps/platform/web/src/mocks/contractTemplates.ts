@@ -4,7 +4,10 @@ import type {
   ContractTemplate,
   ContractTemplateIn,
   OfferedContractTemplates,
+  QueueItem,
 } from "../shared/api/generated/model";
+import type { MockRole } from "./fixtures/roles";
+import { computeAccess } from "./fixtures/roles";
 import { buildMe, readSession } from "./mockSession";
 
 /**
@@ -124,6 +127,31 @@ function mayApprove(): boolean {
   return me.resources["eds.visa.legal"] === "full";
 }
 
+/** TEMPLATE-DOOR-1, как `contract_template_rows` BFF: строка «Задач» тому, кто может утвердить. */
+export function contractTemplateQueueItems(view: readonly MockRole[]): QueueItem[] {
+  if (computeAccess([...view]).resources["eds.visa.legal"] !== "full") return [];
+  return templates
+    .filter((row) => row.status === "on_approval")
+    .map((row) => ({
+      id: `contract_template:${row.id}`,
+      role_id: view[0]?.id ?? "",
+      kind: "approve_contract_template" as const,
+      title: `Шаблон договора ждёт утверждения · ${row.name}`,
+      subtitle: `ред. ${String(row.edition)}`,
+      action_key: "approve_template",
+      action_label: "Утвердить",
+      category: "approve" as const,
+      reason: "шаблоны договоров утверждаете вы",
+      due_label: "later" as const,
+      object: {
+        kind: "contract" as const,
+        number: row.name,
+        title: row.name,
+        path: `/admin/templates?tab=contracts&template=${row.id}`,
+      },
+    }));
+}
+
 export const contractTemplatesHandlers = [
   http.get("*/api/v1/document-templates/contracts/offered", () => {
     if (!readSession()) return unauthorized();
@@ -228,6 +256,19 @@ export const contractTemplatesHandlers = [
       return next;
     });
   }),
+  http.post("*/api/v1/document-templates/contracts/:id/recall", ({ params }) =>
+    change(String(params["id"]), (row) => {
+      if (row.status !== "on_approval") return null;
+      const next: ContractTemplate = {
+        ...row,
+        status: "draft",
+        locked: false,
+        submitted_at: null,
+      };
+      templates = templates.map((r) => (r.id === row.id ? next : r));
+      return next;
+    }),
+  ),
   http.post("*/api/v1/document-templates/contracts/:id/return-to-draft", ({ params }) => {
     if (!mayApprove()) return refusal(403, "template_approval_forbidden", "Утверждает «Право».");
     return change(String(params["id"]), (row) => {

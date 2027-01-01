@@ -41,7 +41,7 @@
     {"path":"/dashboard/summary","query":["panel","tab"]},
     {"path":"/dashboard/unowned","query":["panel","sort","tab"]},
     {"path":"/eds/approvals/:id","query":["panel","sheet","tab"]},
-    {"path":"/eds/contract-templates","query":["page","panel","sort","tab","view"]},
+    {"path":"/eds/contract-templates","query":["page","panel","sort","tab","template","view"]},
     {"path":"/eds/documents","query":["box","doc","kind","page","panel","scope","sign","sort","status","tab","view"]},
     {"path":"/eds/drafts/:id","query":["doc","focus","panel","sheet","sort","tab"]},
     {"path":"/eds/imports","query":["import","page","panel","q","review","since","sort","source","tab","type","until","view"]},

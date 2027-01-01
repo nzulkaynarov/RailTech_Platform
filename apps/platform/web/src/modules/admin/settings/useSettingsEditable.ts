@@ -6,6 +6,10 @@ import { settingByKey } from "../settingsRegistry";
 export function useSettingsEditable(key: string): boolean {
   const { me } = useAuth();
   const access = settingByKey(key)?.access;
+  // Страница с правилом «любой из» (TEMPLATE-DOOR-1): правит тот, у кого есть полный доступ хотя бы к одному из разделов
+  if (access && "anyOf" in access && key === "templates") {
+    return access.anyOf.some((resource) => canEdit(me, resource));
+  }
   const resource = access && "resource" in access ? access.resource : "admin";
   return resource === "admin.system" ? canEditSystem(me) : canEdit(me, resource);
 }

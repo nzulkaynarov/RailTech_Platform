@@ -1,13 +1,15 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../../../app/shell/panelsStore";
 import { resetContractTemplates } from "../../../../mocks/contractTemplates";
 import { resetCompanyMock } from "../../../../mocks/fixtures/company";
-import { endSession } from "../../../../mocks/mockSession";
+import { buildMe, endSession, readSession } from "../../../../mocks/mockSession";
 import i18n from "../../../../shared/i18n";
 import { renderApp, signInAs } from "../../../../test/renderApp";
 import { rowActionItems } from "../../../../test/rowActions";
+import { server } from "../../../../test/server";
 import { setViewportWidth } from "../../../../test/viewport";
 
 beforeEach(() => {
@@ -119,16 +121,17 @@ describe("Документы · Шаблоны · Договоры (ДОК-10)",
     });
   });
 
-  it("юрист без раздела Настроек: строка и название не открывают образец, пункта «Открыть» нет, ошибки нет", async () => {
+  it("юрист без раздела Настроек: карточка без образца, с файлом Word и решением", async () => {
     signInAs("lawyer@demo.example");
     renderApp("/eds/contract-templates");
-    const row = await rowOf("Договор с клиентом · поставка");
-    expect(within(row).queryByRole("button", { name: "Договор с клиентом · поставка" })).toBeNull();
-    fireEvent.click(row);
-    expect(screen.queryByRole("dialog", { name: /Образец:/ })).toBeNull();
-    const items = await rowActionItems("Договор с клиентом · поставка");
-    expect(items).not.toContain("Открыть");
-    expect(items).toContain("Скачать Word");
+    fireEvent.click(await rowOf("Договор с клиентом · услуги"));
+    const card = await screen.findByRole("dialog", {
+      name: /^Договор с клиентом · услуги, ред\. 1/,
+    });
+    expect(within(card).queryByRole("button", { name: /PDF/ })).toBeNull();
+    expect(within(card).getByRole("button", { name: "Скачать Word" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Утвердить" })).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Отозвать с утверждения" })).toBeNull();
   });
 
   it("юрист без раздела Настроек утверждает на странице «Документы · Шаблоны · Договоры»", async () => {
@@ -167,5 +170,64 @@ describe("Документы · Шаблоны · Договоры (ДОК-10)",
         "Базовый документ: Соглашение о неразглашении",
       );
     });
+  });
+
+  it("строка «Задач» открывает карточку в Настройках; «Утвердить» решает из неё (TEMPLATE-DOOR-1)", async () => {
+    signInAs("lawyer@demo.example");
+    const { router } = renderApp("/admin/templates?tab=contracts&template=3");
+    const card = await screen.findByRole("dialog", {
+      name: /^Договор с клиентом · услуги, ред\. 1/,
+    });
+    fireEvent.click(within(card).getByRole("button", { name: "Утвердить" }));
+    await waitFor(() => {
+      expect(within(card).getByText("Утверждён")).toBeInTheDocument();
+    });
+    expect(within(card).queryByRole("button", { name: "Утвердить" })).toBeNull();
+    const close = card.querySelector(".ant-drawer-close");
+    expect(close).not.toBeNull();
+    fireEvent.click(close as Element);
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?tab=contracts");
+    });
+  });
+
+  it("у юриста на странице только те вкладки, чьи данные сервер ему отдаст", async () => {
+    signInAs("lawyer@demo.example");
+    renderApp("/admin/templates");
+    await rowOf("Договор с клиентом · услуги");
+    const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
+    expect(tabs).toContain("Договоры");
+    expect(tabs).not.toContain("Документы");
+    expect(tabs).not.toContain("Письма клиентам");
+    expect(tabs).not.toContain("Подпись писем");
+    expect(screen.queryByText("Только просмотр")).toBeNull();
+  });
+
+  it("без обеих возможностей — «Нет доступа» с тем, кто может", async () => {
+    signInAs("supply@demo.example");
+    const session = readSession();
+    const me = session ? buildMe(session) : undefined;
+    if (!me) throw new Error("нет демо-сессии");
+    const resources = Object.fromEntries(
+      Object.entries(me.resources).filter(([resource]) => resource !== "eds.projects"),
+    );
+    server.use(http.get("*/api/v1/me", () => HttpResponse.json({ ...me, resources })));
+    renderApp("/admin/templates?tab=contracts");
+    expect(await screen.findByRole("heading", { level: 1, name: "Нет доступа" })).toBeVisible();
+    expect(screen.queryByRole("table", { name: "Шаблоны договоров" })).toBeNull();
+  });
+
+  it("отправивший отзывает шаблон: строка меню и карточка (TEMPLATE-DOOR-1)", async () => {
+    signInAs("admin@demo.example");
+    renderApp("/admin/templates?tab=contracts");
+    const row = await rowOf("Договор с клиентом · услуги");
+    openMenu(row, "Договор с клиентом · услуги");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Отозвать с утверждения" }));
+    await waitFor(async () => {
+      expect(await rowOf("Договор с клиентом · услуги")).toHaveTextContent("Черновик");
+    });
+    fireEvent.click(await rowOf("Договор с клиентом · услуги"));
+    const card = await screen.findByRole("dialog", { name: /Договор с клиентом · услуги/ });
+    expect(within(card).queryByRole("button", { name: "Отозвать с утверждения" })).toBeNull();
   });
 });

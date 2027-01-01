@@ -275,7 +275,10 @@ MENU: Final[dict[ModuleCode, dict[str, tuple[str, ...]]]] = {
             "admin",
             "company.settings",
         ),
-        "templates": ("company.settings",),
+        "templates": (
+            "company.settings",
+            "eds.visa.legal",
+        ),
         "notifications": ("admin",),
         "telegram": ("admin.system",),
         "mail": ("admin.system",),
@@ -327,6 +330,10 @@ QUEUE: Final[dict[str, tuple[str, Level]]] = {
     ),
     "approve_memo": (
         "eds.memo.approve",
+        "full",
+    ),
+    "approve_contract_template": (
+        "eds.visa.legal",
         "full",
     ),
     "rework_document": (

@@ -1,19 +1,22 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { App, Button, Form, Input, Select, Typography } from "antd";
+import { App, Button, Flex, Form, Input, Select, Typography } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { useAuth } from "../../../../app/auth/useAuth";
 import { canEdit } from "../../../../app/access";
 import { WhoCan } from "../../../../features/capabilities/WhoCan";
 import type { ContractTemplate, ContractTemplateIn } from "../../../../shared/api/generated/model";
 import {
+  getGetQueueCardsQueryKey,
+  getGetQueueQueryKey,
   getListContractTemplatesQueryKey,
   useApproveContractTemplate,
   useCreateContractTemplate,
   useListContractTemplates,
   useNewContractTemplateEdition,
+  useRecallContractTemplate,
   useReturnContractTemplateToDraft,
   useSetContractTemplateBaseRole,
   useSubmitContractTemplate,
@@ -60,9 +63,27 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
   const [language, setLanguage] = useState<DocumentTemplateLanguage>("ru");
   const word = useTemplateWord(language);
   const mayPdf = canEdit(me, "company.settings");
-  // Образец шаблона (настоящий PDF в общем просмотрщике): строка или пункт «Открыть».
-  // Образец строит ERP по праву «Настройки» (как и PDF) — без него строка не обещает действие, которое упадёт.
-  const [opened, setOpened] = useState<ContractTemplate | null>(null);
+  // Карточка шаблона: строка, пункт «Открыть» или адрес `?template=` из «Задач» (TEMPLATE-DOOR-1). Образец (настоящий
+  // PDF) строит ERP по праву «Настройки»; без него в карточке — файл Word и решение.
+  const [params, setParams] = useSearchParams();
+  const [picked, setPicked] = useState<string | null>(null);
+  const openedId = picked ?? params.get("template");
+  const setOpened = (row: ContractTemplate) => {
+    setPicked(row.id);
+  };
+  const closeCard = () => {
+    setPicked(null);
+    if (params.has("template")) {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("template");
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  };
   const [marking, setMarking] = useState<ContractTemplate | null>(null);
   const [markRole, setMarkRole] = useState<(typeof BASE_ROLES)[number] | null>(null);
   const [form] = Form.useForm<ContractTemplateIn>();
@@ -71,8 +92,13 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
   // Готовят шаблоны те, кто ведёт договоры или настройки; юрист без этих разделов только утверждает.
   const mayPrepare = canEdit(me, "eds.projects") || canEdit(me, "company.settings");
 
+  // Решение и отзыв убирают строку «Задач» у утверждающего: очередь перечитывается вместе со списком (TEMPLATE-DOOR-1)
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: getListContractTemplatesQueryKey() });
+    Promise.all(
+      [getListContractTemplatesQueryKey(), getGetQueueQueryKey(), getGetQueueCardsQueryKey()].map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey }),
+      ),
+    );
   const done = (key: string) => () => {
     void refresh();
     void message.success(t(key));
@@ -107,6 +133,9 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
   });
   const back = useReturnContractTemplateToDraft({
     mutation: { onSuccess: done("contractTemplates.done.back"), onError: failed },
+  });
+  const recall = useRecallContractTemplate({
+    mutation: { onSuccess: done("contractTemplates.done.recall"), onError: failed },
   });
   const mark = useSetContractTemplateBaseRole({
     mutation: {
@@ -143,6 +172,45 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
     }
     return t("contractTemplates.draftLine", { edition: row.edition });
   };
+
+  // «Отозвать» — тому, кто готовит; у решающего есть «Вернуть в черновик», второй кнопки о том же нет
+  const mayRecall = (row: ContractTemplate) =>
+    row.status === "on_approval" && mayPrepare && !mayApprove;
+
+  const opened = query.data?.items.find((row) => row.id === openedId) ?? null;
+  const decisions = (row: ContractTemplate) =>
+    row.status !== "on_approval" ? null : mayApprove ? (
+      <Flex wrap align="center" gap="small">
+        <Button
+          type="primary"
+          loading={approve.isPending}
+          onClick={() => {
+            approve.mutate({ id: row.id });
+          }}
+        >
+          {t("contractTemplates.actions.approve")}
+        </Button>
+        <Button
+          loading={back.isPending}
+          onClick={() => {
+            back.mutate({ id: row.id });
+          }}
+        >
+          {t("contractTemplates.actions.back")}
+        </Button>
+      </Flex>
+    ) : mayRecall(row) ? (
+      <Flex wrap align="center" gap="small">
+        <Button
+          loading={recall.isPending}
+          onClick={() => {
+            recall.mutate({ id: row.id });
+          }}
+        >
+          {t("contractTemplates.actions.recall")}
+        </Button>
+      </Flex>
+    ) : null;
 
   const languageBar = (
     <div className="pf-co-word-bar">
@@ -193,7 +261,7 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
               label={t("contractTemplates.title")}
               data={items}
               rowKey={(row) => row.id}
-              onRowClick={mayPdf ? setOpened : undefined}
+              onRowClick={setOpened}
               empty={{
                 title: t("contractTemplates.empty.title"),
                 text: t("contractTemplates.empty.text"),
@@ -206,20 +274,16 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
                   width: null,
                   cell: (row) => (
                     <span>
-                      {mayPdf ? (
-                        <Button
-                          type="link"
-                          className="pf-co-name-open"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setOpened(row);
-                          }}
-                        >
-                          {row.name}
-                        </Button>
-                      ) : (
-                        row.name
-                      )}
+                      <Button
+                        type="link"
+                        className="pf-co-name-open"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setOpened(row);
+                        }}
+                      >
+                        {row.name}
+                      </Button>
                       {row.base_role ? (
                         <Typography.Text type="secondary">
                           {" "}
@@ -295,15 +359,13 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
                   width: ROW_ACTIONS_WIDTH,
                   cell: (row) => {
                     const actions = [
-                      mayPdf
-                        ? {
-                            key: "open",
-                            label: t("contractTemplates.open"),
-                            onClick: () => {
-                              setOpened(row);
-                            },
-                          }
-                        : null,
+                      {
+                        key: "open",
+                        label: t("contractTemplates.open"),
+                        onClick: () => {
+                          setOpened(row);
+                        },
+                      },
                       {
                         key: "word",
                         label: t("templates.word.download"),
@@ -366,6 +428,15 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
                             },
                           }
                         : null,
+                      mayRecall(row)
+                        ? {
+                            key: "recall",
+                            label: t("contractTemplates.actions.recall"),
+                            onClick: () => {
+                              recall.mutate({ id: row.id });
+                            },
+                          }
+                        : null,
                       row.status === "on_approval" && mayApprove
                         ? {
                             key: "back",
@@ -393,19 +464,39 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
           layer="drawer"
           wide
           readOnly
-          title={t("contractTemplates.sampleTitle", { name: opened.name, edition: opened.edition })}
-          onCancel={() => {
-            setOpened(null);
-          }}
+          title={t(mayPdf ? "contractTemplates.sampleTitle" : "contractTemplates.cardTitle", {
+            name: opened.name,
+            edition: opened.edition,
+          })}
+          onCancel={closeCard}
         >
           <div className="pf-co-sample-modal">
+            <Flex wrap align="center" gap="small">
+              <StatusTag kind="contractTemplate" status={opened.status}>
+                {t(`contractTemplates.status.${opened.status}`)}
+              </StatusTag>
+              <span>{detail(opened)}</span>
+            </Flex>
+            {decisions(opened)}
             <LanguageTabs value={language} onChange={setLanguage} filled={opened.languages} />
-            <SamplePdf
-              request={{ template_id: Number(opened.id) }}
-              title={templateFileName(opened.name, opened.edition, language, "pdf")}
-              language={language}
-              onLanguageChange={setLanguage}
-            />
+            {mayPdf ? (
+              <SamplePdf
+                request={{ template_id: Number(opened.id) }}
+                title={templateFileName(opened.name, opened.edition, language, "pdf")}
+                language={language}
+                onLanguageChange={setLanguage}
+              />
+            ) : (
+              <div>
+                <Button
+                  onClick={() => {
+                    void word.download(opened);
+                  }}
+                >
+                  {t("templates.word.download")}
+                </Button>
+              </div>
+            )}
           </div>
         </FormSheet>
       ) : null}

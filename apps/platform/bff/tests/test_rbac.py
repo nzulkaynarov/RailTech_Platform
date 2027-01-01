@@ -175,7 +175,8 @@ def test_modules_follow_visible_sections(code: str) -> None:
 
     assert rbac.modules_for(rbac.merge(roles(code))) == expected
     assert "dashboard" in expected  # «Моя очередь» видна всем предустановкам
-    assert ("admin" in expected) is (code in {"DIRECTOR", "ADMIN"})
+    # TEMPLATE-DOOR-1: юристу из Настроек — только «Шаблоны»: утверждает он их там
+    assert ("admin" in expected) is (code in {"DIRECTOR", "ADMIN", "LAWYER"})
 
 
 @pytest.mark.parametrize("code", ROLES)
@@ -199,7 +200,6 @@ def test_menu_sections_exist_and_cover_every_section() -> None:
         "erp.calc.goods",
         "erp.calc.services",
         "eds.visa.finance",
-        "eds.visa.legal",
         "crm.leads.override",  # RESP-1: возможность, не экран
     }
     for module, items in MENU.items():
