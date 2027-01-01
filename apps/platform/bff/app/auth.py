@@ -70,6 +70,10 @@ class ErpConnectError(Exception):
     """ERP не выдал сессию по SSO (не 200, нет refresh-cookie, неожиданный ответ)."""
 
 
+class ErpThrottledError(ErpConnectError):
+    """ERP отложил обмен по своему лимиту (429): в журнале это отдельно от сбоя."""
+
+
 class EdsConnectError(Exception):
     """EDS не выдал токен доступа (сбой CRM или EDS, неожиданный ответ)."""
 
@@ -459,6 +463,9 @@ class AuthService:
         """SSO CRM -> ERP. Сбой ERP не мешает работе с CRM: источник помечается недоступным."""
         try:
             return await self._connect_erp(crm_access)
+        except ErpThrottledError as exc:
+            log.warning("erp_connect_failed", error=str(exc), reason="sso_throttled")
+            return None
         except (BackendUnavailableError, ErpConnectError) as exc:
             log.warning("erp_connect_failed", error=str(exc))
             return None
@@ -472,6 +479,8 @@ class AuthService:
         except (ValueError, KeyError, TypeError) as exc:
             raise ErpConnectError("crm sso/token: unexpected body") from exc
         exchange = await self.erp.sso_exchange(sso_token)
+        if exchange.status_code == 429:
+            raise ErpThrottledError("erp sso/exchange: HTTP 429")
         if exchange.status_code != 200:
             raise ErpConnectError(f"erp sso/exchange: HTTP {exchange.status_code}")
         refresh = cookie_value(exchange, self.erp.refresh_cookie)

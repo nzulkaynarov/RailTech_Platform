@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 from django.conf import settings
@@ -22,6 +23,7 @@ from accounts.services.sso import (
     verify_and_exchange_sso_token,
 )
 from accounts.services.tokens import refresh_for
+from accounts.throttles import SsoExchangeThrottle, SsoExchangeUnverifiedThrottle
 from accounts.views.auth import _set_refresh_cookie
 
 logger = logging.getLogger(__name__)
@@ -59,6 +61,8 @@ class SsoExchangeView(views.APIView):
     """
 
     permission_classes = [permissions.AllowAny]
+    # Служебный вызов Платформы: свои лимиты вместо общего анонимного по адресу.
+    throttle_classes = [SsoExchangeThrottle, SsoExchangeUnverifiedThrottle]
 
     @extend_schema(
         summary="Exchange a CRM SSO token for an ERP session",
@@ -85,7 +89,8 @@ class SsoExchangeView(views.APIView):
         tags=["Auth"],
     )
     def post(self, request, *args, **kwargs):
-        token = request.data.get("token")
+        data = request.data
+        token = data.get("token") if isinstance(data, Mapping) else None
         if not token:
             return Response({"detail": "TOKEN_REQUIRED"}, status=status.HTTP_401_UNAUTHORIZED)
 

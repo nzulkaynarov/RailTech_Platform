@@ -113,14 +113,8 @@ def _require_sso_enabled() -> None:
         raise SsoForbiddenError("SSO_DISABLED")
 
 
-def verify_and_exchange_sso_token(token: str, client_ip: Optional[str] = None) -> Tuple[CustomUser, Dict[str, Any]]:
-    _require_sso_enabled()
-    if not token or not isinstance(token, str):
-        raise SsoValidationError("TOKEN_REQUIRED")
-
-    secrets = get_sso_secrets()
-    if not secrets:
-        raise SsoNotConfiguredError()
+def _decode_sso_token(token: str, secrets: List[str]) -> Tuple[Optional[Dict[str, Any]], Optional[Exception]]:
+    """Claims токена CRM с верной подписью, issuer, audience и сроком; иначе None и причина (журнал — у вызывающего)."""
     payload = None
     last_err = None
 
@@ -142,9 +136,32 @@ def verify_and_exchange_sso_token(token: str, client_ip: Optional[str] = None) -
         except jwt.PyJWTError as e:
             last_err = e
             continue
+        except Exception as e:  # строка, которую нельзя даже разобрать, — такой же непроверенный токен
+            last_err = e
+            break
 
+    return payload, last_err
+
+
+def verified_subject(token: Any) -> Optional[str]:
+    """`sub` проверенного токена CRM — ключ лимита обмена (accounts/throttles.py). Токен не гасит."""
+    if not isinstance(token, str) or not token:
+        return None
+    payload, _ = _decode_sso_token(token, get_sso_secrets())
+    return None if payload is None else str(payload["sub"])
+
+
+def verify_and_exchange_sso_token(token: str, client_ip: Optional[str] = None) -> Tuple[CustomUser, Dict[str, Any]]:
+    _require_sso_enabled()
+    if not token or not isinstance(token, str):
+        raise SsoValidationError("TOKEN_REQUIRED")
+
+    secrets = get_sso_secrets()
+    if not secrets:
+        raise SsoNotConfiguredError()
+    payload, decode_error = _decode_sso_token(token, secrets)
     if payload is None:
-        logger.warning("SSO token verification failed: %s", last_err)
+        logger.warning("SSO token verification failed: %s", decode_error)
         raise SsoValidationError("INVALID_SSO_TOKEN")
 
     # 3б. Срок жизни токена: exp − iat ≤ 60 с (+ допуск часов 5 с), иначе 401 даже при верной подписи

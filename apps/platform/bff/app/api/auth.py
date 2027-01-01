@@ -18,6 +18,7 @@ from app.deps import (
     CrmDep,
     ForgotLimiterDep,
     LoginLimiterDep,
+    PublicDep,
     ResetLimiterDep,
     SettingsDep,
 )
@@ -162,7 +163,11 @@ async def login_second_factor(
     operation_id="loginEnrollSetup",
 )
 async def login_enroll_setup(
-    body: EnrollSetupIn, request: Request, service: AuthServiceDep, limiter: LoginLimiterDep
+    body: EnrollSetupIn,
+    request: Request,
+    service: AuthServiceDep,
+    limiter: LoginLimiterDep,
+    public: PublicDep,
 ) -> SecondFactorSetup:
     """Секрет и адрес QR при входе, когда фактор обязателен по разделам доступа, но не настроен
     (ДВ-4б): `challenge` из 202 на `/auth/login` с `enrollment_required`."""
@@ -170,7 +175,10 @@ async def login_enroll_setup(
     attempt = await limiter.check_factor(ip, body.challenge, SETUP_EXPIRED)
     try:
         try:
-            issuer = (await crm_setup.fetch_state(request.app.state.crm)).company_name or ""
+            state = await public.setup_state.get(
+                lambda: crm_setup.fetch_state(request.app.state.crm)
+            )
+            issuer = state.company_name or ""
         except (BackendUnavailableError, PlatformError):
             issuer = ""
         setup = await service.enroll_setup(
