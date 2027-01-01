@@ -145,7 +145,7 @@ def test_domain_type_prefix_migration_changes_only_untouched_seed_prefixes():
 
 def _deal_with_old_number(title: str, old: str, *, project: bool = False) -> Deal:
     deal = Deal.objects.create(title=title)
-    Deal.objects.filter(pk=deal.pk).update(number=old, is_project=project)
+    Deal.objects.filter(pk=deal.pk).update(number=old, number_year=2026, is_project=project)
     deal.refresh_from_db()
     return deal
 

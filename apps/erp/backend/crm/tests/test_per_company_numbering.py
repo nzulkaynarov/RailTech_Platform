@@ -21,7 +21,7 @@ def _company(name, inn, prefix=""):
 
 
 def test_prefixed_company_mints_branded_number():
-    year = timezone.now().year
+    year = timezone.localdate().year
     acme = _company("ACME", "4000000001", prefix="ACME")
     with transaction.atomic():
         # {type} renders from the scheme's editable type_labels (default KP→"QT").
@@ -31,7 +31,7 @@ def test_prefixed_company_mints_branded_number():
 
 
 def test_two_companies_have_independent_counters_no_collision():
-    year = timezone.now().year
+    year = timezone.localdate().year
     acme = _company("ACME", "4000000002", prefix="ACME")
     beta = _company("BETA", "4000000003", prefix="BETA")
     with transaction.atomic():
@@ -49,7 +49,7 @@ def test_two_companies_have_independent_counters_no_collision():
 
 
 def test_company_none_keeps_platform_format():
-    year = timezone.now().year
+    year = timezone.localdate().year
     with transaction.atomic():
         number = next_document_number("INV", "INV", company=None)
     assert number == f"INV-{year}/001"
@@ -59,7 +59,7 @@ def test_company_none_keeps_platform_format():
 def test_prefixless_company_falls_back_to_platform_counter():
     """A company WITHOUT a prefix shares the single platform (company=NULL) counter,
     so prefix-less companies can never collide on the global `{label}-{year}-NNNNN`."""
-    year = timezone.now().year
+    year = timezone.localdate().year
     plain = _company("Plain", "4000000004")  # no prefix
     with transaction.atomic():
         platform_first = next_document_number("INV", "INV", company=None)
@@ -73,7 +73,7 @@ def test_prefixless_company_falls_back_to_platform_counter():
 def test_two_prefixless_companies_do_not_collide_on_global_number():
     """Regression: two companies minting the same doc_type/year must NOT produce the same
     global number. Without a prefix both route to the shared platform counter → distinct."""
-    year = timezone.now().year
+    year = timezone.localdate().year
     one = _company("One", "4000000005")
     two = _company("Two", "4000000006")
     with transaction.atomic():
@@ -85,7 +85,7 @@ def test_two_prefixless_companies_do_not_collide_on_global_number():
 
 
 def test_sequential_mint_increments_race_smoke():
-    year = timezone.now().year
+    year = timezone.localdate().year
     acme = _company("ACME", "4000000007", prefix="ACME")
     minted = []
     for _ in range(5):
@@ -99,7 +99,7 @@ def test_sequential_mint_increments_race_smoke():
 def test_legacy_null_company_row_unaffected_by_per_company_minting():
     """Backfilled legacy rows live at company=NULL; minting for a prefixed company must
     not touch them."""
-    year = timezone.now().year
+    year = timezone.localdate().year
     legacy = DocumentSequence.objects.create(company=None, doc_type="CT", year=year, last_value=42)
     acme = _company("ACME", "4000000008", prefix="ACME")
     with transaction.atomic():

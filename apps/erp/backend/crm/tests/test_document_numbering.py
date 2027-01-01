@@ -12,7 +12,7 @@ from crm.services.numbering import next_document_number
 
 @pytest.mark.django_db
 def test_numbers_are_sequential_and_formatted():
-    year = timezone.now().year
+    year = timezone.localdate().year
     with transaction.atomic():
         first = next_document_number("INV", "INV")
         second = next_document_number("INV", "INV")
@@ -23,7 +23,7 @@ def test_numbers_are_sequential_and_formatted():
 
 @pytest.mark.django_db
 def test_counters_are_independent_per_doc_type():
-    year = timezone.now().year
+    year = timezone.localdate().year
     with transaction.atomic():
         inv = next_document_number("INV", "INV")
         act = next_document_number("ACT", "ACT")
@@ -38,7 +38,7 @@ def test_counters_are_independent_per_doc_type():
 def test_sequence_row_reused_not_recreated():
     """A second call for the same (doc_type, year) reuses the one locked row —
     no duplicate rows, which is what makes the number gap-free under concurrency."""
-    year = timezone.now().year
+    year = timezone.localdate().year
     with transaction.atomic():
         next_document_number("INV", "INV")
     with transaction.atomic():

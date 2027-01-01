@@ -50,7 +50,7 @@ async def test_after_swapping_in_and_out_issued_numbers_are_skipped(
 
     await relabel(container, letter_in="OUT", outgoing="IN")
 
-    assert await next_number(container, NumberKind.OUTGOING, datetime.now(UTC)) == f"IN-003{first['number'][6:]}"
+    assert await next_number(container, NumberKind.OUTGOING) == f"IN-003{first['number'][6:]}"
 
 
 @pytest.mark.parametrize(("issued", "created"), [("memo", "application"), ("application", "memo")])
