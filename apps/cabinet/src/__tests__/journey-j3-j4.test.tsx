@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 
+import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
 import { heading } from '@/test/screens';
 
@@ -38,6 +40,40 @@ describe('Wave J3, J4 & J2-bank Journey Tests', () => {
         name: 'Документы — E-mail',
       });
       expect(docsEmailCheckbox).not.toBeDisabled();
+    });
+
+    it('что доставляется всегда — не переключатель: галочка неактивна, о документах сказано под матрицей', async () => {
+      signedIn();
+      portalServer.use(
+        http.get('*/api/portal/v1/notifications/settings', () => {
+          const row = { in_app: true, email: false, telegram: true, required: false };
+          const empty = { ...row, channels: [], switchable: [] };
+          return HttpResponse.json({
+            telegram_connected: true,
+            groups: {
+              documents: empty,
+              money: { ...row, channels: ['in_app', 'email', 'telegram'], switchable: ['telegram'] },
+              deliveries: empty,
+              messages: empty,
+              partner_products: empty,
+              security: empty,
+            },
+          });
+        }),
+      );
+      renderApp('/profile');
+      const matrix = await waitFor(() => {
+        const node = document.getElementById('notification-settings-matrix') as HTMLElement;
+        expect(within(node).getByRole('table')).toBeInTheDocument();
+        return node;
+      });
+      const email = within(matrix).getByRole('checkbox', { name: 'Финансы — E-mail' });
+      expect(email).toBeChecked();
+      expect(email).toBeDisabled();
+      expect(within(matrix).getByRole('checkbox', { name: 'Финансы — Telegram' })).toBeEnabled();
+      expect(
+        within(matrix).getByText('Документы от менеджера и напоминания об оплате приходят на e-mail — это не отключается.'),
+      ).toBeInTheDocument();
     });
 
     it('нет отправителя — нет переключателя: «Сообщения» без Telegram, «Мои товары» клиенту не показаны', async () => {

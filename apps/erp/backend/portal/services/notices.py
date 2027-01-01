@@ -130,18 +130,59 @@ KINDS: dict[str, NoticeKind] = {
 GROUPS = ("documents", "money", "deliveries", "messages", "partner_products", "security")
 
 
+#: Вид документа по ссылке → группа настроек, переключатели которой правят сообщениями о нём (единственное соответствие:
+#: бот по личной ссылке, «Клиент получит» и письма мимо настроек ниже читают его).
+DOCUMENT_GROUPS = {"quote": "documents", "contract": "documents", "invoice": "money", "act": "documents"}
+
+#: Письма контрагенту, которые уходят мимо настроек уведомлений (код реестра `auto_messages`, группа, модуль сессии):
+#: документ, который сотрудник отправляет сам, и напоминание об оплате по таймеру. Доставляются, но не переключаются.
+DIRECT_LETTERS = (
+    ("letter.quote", DOCUMENT_GROUPS["quote"], "quotes"),
+    ("letter.contract", DOCUMENT_GROUPS["contract"], "contracts"),
+    ("letter.act", DOCUMENT_GROUPS["act"], "acts"),
+    ("letter.generated_document", "documents", "documents"),
+    ("letter.invoice", DOCUMENT_GROUPS["invoice"], "invoices"),
+    ("letter.invoice_reminder", DOCUMENT_GROUPS["invoice"], "invoices"),
+    ("partner_card_returned", "partner_products", "my_products"),
+    ("partner_card_published", "partner_products", "my_products"),
+    ("letter.supplier_order", "partner_products", "my_products"),
+    ("letter.price_request", "partner_products", "my_products"),
+    ("letter.partner_document", "partner_products", "my_products"),
+)
+
+
+def _group_kinds(group: str, modules: set[str]) -> list[NoticeKind]:
+    return [kind for kind in KINDS.values() if kind.group == group and kind.module in modules]
+
+
 def delivered_channels(group: str, modules: Iterable[str]) -> list[str]:
     """Каналы, которыми группа событий на самом деле доходит до сессии с этими модулями — единственный перечень для
     Кабинета (матрица настроек и тексты о Telegram рисуются по нему). Письмо — есть важный вид; Telegram — есть вид, который
-    бот CRM шлёт сам, или вид «всеми каналами». Пусто — у группы нет ни одного события для этой сессии."""
+    бот CRM шлёт сам, или вид «всеми каналами». Письмо мимо настроек (`DIRECT_LETTERS`) — тоже доставка. Пусто — у группы
+    нет ни одного события для этой сессии."""
     enabled = set(modules)
-    kinds = [kind for kind in KINDS.values() if kind.group == group and kind.module in enabled]
-    if not kinds:
+    kinds = _group_kinds(group, enabled)
+    direct = any(row_group == group and module in enabled for _code, row_group, module in DIRECT_LETTERS)
+    if not kinds and not direct:
         return []
-    channels = ["in_app"]
-    if any(kind.important for kind in kinds):
+    channels = ["in_app"] if kinds else []
+    if direct or any(kind.important for kind in kinds):
         channels.append("email")
     if any(kind.bot_sends or kind.all_channels for kind in kinds):
+        channels.append("telegram")
+    return channels
+
+
+def switchable_channels(group: str, modules: Iterable[str]) -> list[str]:
+    """Каналы группы, которые контакт может выключить: только то, что настройка на самом деле правит. Письма мимо настроек
+    (`DIRECT_LETTERS`) сюда не входят; у обязательной группы переключать нечего."""
+    if group == "security":
+        return []
+    kinds = _group_kinds(group, set(modules))
+    channels = []
+    if any(kind.important for kind in kinds):
+        channels.append("email")
+    if any(kind.bot_sends for kind in kinds):
         channels.append("telegram")
     return channels
 

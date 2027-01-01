@@ -940,5 +940,5 @@ msgstr "%(number)s hisob-fakturasi böyiça %(amount)s miqdoridagi tölovni qabu
 msgid "после входа подключите бот в разделе Профиль → «Уведомления»: в Telegram придут сообщения о безопасности, а кабинет откроется прямо в боте. Заказы и запросы цен приходят на e-mail."
 msgstr "kirgandan söng «Profil» → «Bildirişnomalar» bölimida botni ulang: Telegramga xavfsizlik xabarlari keladi, kabinet esa bot içida oçiladi. Buyurtmalar va narx sörovlari e-mailga keladi."
 
-msgid "после входа подключите бот в разделе Профиль → «Уведомления»: предложения, договоры, счета, акты, подтверждения оплат и изменения по поставкам будут приходить в Telegram. Ответы менеджера — в кабинет и на e-mail."
-msgstr "kirgandan söng «Profil» → «Bildirişnomalar» bölimida botni ulang: takliflar, şartnomalar, hisoblar, dalolatnomalar, tölov tasdiqlari va yetkazib beriş özgarişlari Telegramga keladi. Menejer javoblari kabinetga va e-mailga keladi."
+msgid "после входа подключите бот в разделе Профиль → «Уведомления»: предложения, договоры, счета, акты, сообщения о полной оплате счёта и изменения по поставкам будут приходить в Telegram. Ответы менеджера — в кабинет и на e-mail."
+msgstr "kirgandan söng «Profil» → «Bildirişnomalar» bölimida botni ulang: takliflar, şartnomalar, hisoblar, dalolatnomalar, hisob töliq tölangani haqidagi xabarlar va yetkazib beriş özgarişlari Telegramga keladi. Menejer javoblari kabinetga va e-mailga keladi."

@@ -3249,6 +3249,12 @@ export interface components {
        *     список — у группы нет событий для этой сессии, строку группы не показывают.
        */
       channels: ("in_app" | "email" | "telegram")[];
+      /**
+       * @description Каналы, которые контакт может выключить (CAB-NOTICE-TRUE-1): настройка правит только ими. Канал из `channels`,
+       *     которого здесь нет, доставляется всегда (документы от менеджера, напоминания об оплате, обязательная группа) —
+       *     переключателем он не рисуется. PATCH с таким или неизвестным каналом — 422, ничего не сохраняется.
+       */
+      switchable: ("email" | "telegram")[];
     };
     NotificationGroupSettingsMap: {
       documents: components["schemas"]["NotificationChannelSettings"];

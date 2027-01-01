@@ -282,17 +282,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
     content: {
       ru: [
         'В разделе «Профиль» подключите наш Telegram-бот: уведомления будут приходить в него, а кабинет откроется прямо в боте.',
-        'В таблице «Каналы уведомлений» видно, чем доходит каждая категория событий, и там же можно отключить письма или Telegram. Прочерк значит, что этим каналом такие уведомления не отправляются.',
+        'В таблице «Каналы уведомлений» видно, чем доходит каждая категория событий, и там же можно отключить письма или Telegram. Прочерк значит, что этим каналом такие уведомления не отправляются. Документы от менеджера и напоминания об оплате приходят на e-mail — это не отключается.',
         'Оповещения безопасности (вход с нового устройства, изменение реквизитов) обязательны и доставляются во все доступные каналы.',
       ],
       uz: [
         '«Profil» bölimida bildirişnomalar botga kelişi va kabinet unda oçilişi uçun Telegram botni ulang.',
-        '«Bildirişnoma kanallari» jadvalida har bir voqealar toifasi qaysi kanal orqali kelişi körinadi; xat yoki Telegramni şu yerda öçiriş mumkin. Çiziqça — bu kanal orqali bunday bildirişnomalar yuborilmaydi.',
+        '«Bildirişnoma kanallari» jadvalida har bir voqealar toifasi qaysi kanal orqali kelişi körinadi; xat yoki Telegramni şu yerda öçiriş mumkin. Çiziqça — bu kanal orqali bunday bildirişnomalar yuborilmaydi. Menejer yuborgan hujjatlar va tölov eslatmalari e-mailga keladi — buni öçirib bölmaydi.',
         'Xavfsizlik ogohlantirişlari barça ulangan kanallarga majburiy yuboriladi.',
       ],
       en: [
         'In "Profile", connect our Telegram bot: notifications arrive in it and your account opens right in the bot.',
-        'The Notification Channels table shows how each event category reaches you, and lets you turn e-mail or Telegram off. A dash means such notifications are not sent that way.',
+        'The Notification Channels table shows how each event category reaches you, and lets you turn e-mail or Telegram off. A dash means such notifications are not sent that way. Documents from your manager and payment reminders come by e-mail; this cannot be turned off.',
         'Security notices are always dispatched to all available channels.',
       ],
     },

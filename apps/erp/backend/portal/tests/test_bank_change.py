@@ -342,6 +342,7 @@ def test_security_group_cannot_be_disabled_in_settings(portal_client, client_con
         "telegram": True,
         "required": True,
         "channels": channels,
+        "switchable": [],
     }
 
 

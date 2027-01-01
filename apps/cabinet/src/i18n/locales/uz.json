@@ -519,6 +519,8 @@
       "channelEmail": "E-mail",
       "channelTelegram": "Telegram",
       "telegramNotConnected": "Telegram ulanmagan. Bildirişnomalarni oliş uçun yuqorida botni ulang.",
+      "alwaysByEmail": "Menejer yuborgan hujjatlar va tölov eslatmalari e-mailga keladi — buni öçirib bölmaydi.",
+      "alwaysByEmailDocs": "Menejer yuborgan hujjatlar e-mailga keladi — buni öçirib bölmaydi.",
       "channelNone": "Yuborilmaydi",
       "alwaysOn": "Majburiy",
       "saved": "Bildirişnoma sozlamalari yangilandi",
@@ -529,7 +531,7 @@
         },
         "money": {
           "title": "Moliya",
-          "desc": "Çiqarilgan hisob-fakturalar, eslatmalar va tölov tasdiqlari"
+          "desc": "Çiqarilgan hisob-fakturalar, eslatmalar va hisobning töliq tölanişi"
         },
         "deliveries": {
           "title": "Yetkazib beriş",
@@ -545,7 +547,7 @@
         },
         "security": {
           "title": "Xavfsizlik",
-          "desc": "Yangi qurilmadan kiriş, seanslarni yakunlaş, bank rekvizitlarining özgarişi"
+          "desc": "Yangi qurilmadan kiriş, bank rekvizitlarining özgarişi"
         }
       },
       "telegramUnavailable": "Bildirişnomalar xat orqali keladi. Telegramni menejer sizga ruxsat bergandan keyin ulaş mumkin — unga yozing."

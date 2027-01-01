@@ -115,12 +115,12 @@ function createDb(dataset: Dataset = 'demo') {
     notificationSettings: {
       telegram_connected: !empty,
       groups: {
-        documents: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email', 'telegram'] },
-        money: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email', 'telegram'] },
-        deliveries: { in_app: true, email: false, telegram: true, required: false, channels: ['in_app', 'email', 'telegram'] },
-        messages: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email'] },
-        partner_products: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email'] },
-        security: { in_app: true, email: true, telegram: true, required: true, channels: ['in_app', 'email', 'telegram'] },
+        documents: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email', 'telegram'], switchable: ['email', 'telegram'] },
+        money: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email', 'telegram'], switchable: ['email', 'telegram'] },
+        deliveries: { in_app: true, email: false, telegram: true, required: false, channels: ['in_app', 'email', 'telegram'], switchable: ['email', 'telegram'] },
+        messages: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email'], switchable: ['email'] },
+        partner_products: { in_app: true, email: true, telegram: true, required: false, channels: ['in_app', 'email'], switchable: ['email'] },
+        security: { in_app: true, email: true, telegram: true, required: true, channels: ['in_app', 'email', 'telegram'], switchable: [] },
       },
     } as Schemas['NotificationSettingsResponse'],
     /** Лента чата кабинета и отметка «прочитано» (одна на мок-сессию). */

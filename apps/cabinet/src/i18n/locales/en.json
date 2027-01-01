@@ -519,6 +519,8 @@
       "channelEmail": "E-mail",
       "channelTelegram": "Telegram",
       "telegramNotConnected": "Telegram is not connected. Connect the bot above to get notifications there.",
+      "alwaysByEmail": "Documents from your manager and payment reminders come by e-mail; this cannot be turned off.",
+      "alwaysByEmailDocs": "Documents from your manager come by e-mail; this cannot be turned off.",
       "channelNone": "Not sent",
       "alwaysOn": "Mandatory",
       "saved": "Notification settings updated",
@@ -529,7 +531,7 @@
         },
         "money": {
           "title": "Finance",
-          "desc": "Issued invoices, payment reminders and confirmations"
+          "desc": "Issued invoices, payment reminders and payment of an invoice in full"
         },
         "deliveries": {
           "title": "Deliveries",
@@ -545,7 +547,7 @@
         },
         "security": {
           "title": "Security",
-          "desc": "New device logins, session revocations, and banking detail changes"
+          "desc": "New device logins and banking detail changes"
         }
       },
       "telegramUnavailable": "Notifications arrive by e-mail. You can connect Telegram once your manager gives you access — write to them."

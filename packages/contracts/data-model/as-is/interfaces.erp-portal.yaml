@@ -1994,6 +1994,7 @@ schemas:
       "telegram": {"description": "Уведомления в Telegram бот", "required": true, "type": "boolean"}
       "required": {"description": "Обязательная группа (нельзя отключить email или in_app)", "required": true, "type": "boolean"}
       "channels": {"description": "Каналы, которыми события этой группы на самом деле доходят до сессии (CAB-NOTICE-TRUE-1). Клиент показывает", "items": {"enum": ["in_app", "email", "telegram"], "type": "string"}, "required": true, "type": "array"}
+      "switchable": {"description": "Каналы, которые контакт может выключить (CAB-NOTICE-TRUE-1): настройка правит только ими. Канал из `channels`,", "items": {"enum": ["email", "telegram"], "type": "string"}, "required": true, "type": "array"}
   "NotificationGroupSettingsMap":
     used_by:
       request: []

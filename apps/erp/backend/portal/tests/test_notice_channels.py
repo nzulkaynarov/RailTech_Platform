@@ -13,6 +13,7 @@ from integration.services import events
 from parties.models import Contact
 from portal.models import NoticeChannel, PortalNotice
 from portal.services import auto_messages, notices, roles
+from portal.tests.test_auto_messages import DIRECT_SENDS
 from portal.tests.test_doc_links_kinds import _env, contract, deal, invoice, quote  # noqa: F401  (fixtures)
 from portal.tests.test_portal_notifications import crm_mapped, locmem  # noqa: F401  (fixtures)
 
@@ -64,7 +65,12 @@ def test_every_kind_has_a_row_and_telegram_has_a_real_sender():
 def test_settings_answer_carries_the_channels(portal_client):
     response = portal_client.get(SETTINGS_URL)
     assert response.status_code == 200
-    assert {group: row["channels"] for group, row in response.json()["groups"].items()} == CLIENT
+    groups = response.json()["groups"]
+    assert {group: row["channels"] for group, row in groups.items()} == CLIENT
+    modules = roles.modules_for(["client"])
+    assert {g: row["switchable"] for g, row in groups.items()} == {
+        g: notices.switchable_channels(g, modules) for g in notices.GROUPS
+    }
 
 
 # ── Оплата подтверждена: колокольчик и письмо ─────────────────────────────────────────────────────────────────────────
@@ -116,3 +122,77 @@ def test_paid_invoice_respects_the_money_boxes(
     assert not [message for message in mail.outbox if message.to == [buyer.email]]
     # контакту с Telegram пишет бот CRM — ERP второго письма не шлёт
     assert PortalNotice.objects.get(contact=client_contact, kind="invoice_paid").channel == NoticeChannel.TELEGRAM
+
+
+# ── Что можно выключить: только то, что настройка правит ──────────────────────────────────────────────────────────────
+
+
+def test_only_what_the_settings_rule_is_switchable():
+    client, partner = roles.modules_for(["client"]), roles.modules_for(["partner"], ["my_products"])
+    assert {g: notices.switchable_channels(g, client) for g in notices.GROUPS} == {
+        "documents": ["email", "telegram"],
+        "money": ["email", "telegram"],
+        "deliveries": ["email", "telegram"],
+        "messages": ["email"],
+        "partner_products": [],
+        "security": [],
+    }
+    assert notices.switchable_channels("partner_products", partner) == ["email"]
+
+
+def test_a_letter_past_the_settings_is_delivered_but_not_a_switch(monkeypatch):
+    monkeypatch.setattr(notices, "KINDS", {})  # остаются только письма мимо настроек
+    modules = roles.modules_for(["client"])
+    assert notices.delivered_channels("money", modules) == ["email"]
+    assert notices.switchable_channels("money", modules) == []
+
+
+#: Прямые письма, у которых нет группы настроек: по запросу самого получателя, вход и принятие КП.
+OUTSIDE_THE_MATRIX = {
+    "portal_invitation",
+    "quote_accepted_contact",
+    "request.quote_acceptance_code",
+    "request.document_link_code",
+    "request.magic_link",
+}
+
+
+def test_every_sender_past_the_settings_is_named():
+    """Новая прямая отправка контрагенту (`DIRECT_SENDS`) мимо маршрутизатора уведомлений — строка в `DIRECT_LETTERS`."""
+    direct = {row for row in DIRECT_SENDS.values() if row != "notice-kinds" and not row.startswith("internal:")}
+    listed = {code for code, _group, _module in notices.DIRECT_LETTERS}
+    # напоминание и акт/договор шлёт та же функция, что и счёт; решение по карточке — одна функция на оба вида
+    same_call = {"letter.invoice_reminder", "letter.act", "letter.contract", "partner_card_published"}
+    assert direct - OUTSIDE_THE_MATRIX == listed - same_call
+    assert listed <= set(auto_messages.REGISTRY) and not listed & OUTSIDE_THE_MATRIX
+    for code in ("letter.invoice", "letter.invoice_reminder", "letter.act", "letter.contract", "letter.quote"):
+        assert auto_messages.CHANNEL_EMAIL in auto_messages.REGISTRY[code].channels
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"messages": {"telegram": True}},  # отправителя нет
+        {"messages": {"sms": True}},  # канала нет вовсе
+        {"money": {"email": False, "sms": True}},
+        {"partner_products": {"email": False}},  # у клиента нет таких событий
+    ],
+)
+def test_a_channel_nothing_delivers_is_refused_and_not_stored(portal_client, client_contact, body):
+    response = portal_client.patch(SETTINGS_URL, {"groups": body}, format="json")
+    assert response.status_code == 422, response.content
+    client_contact.refresh_from_db()
+    assert not client_contact.notification_settings
+
+
+@pytest.mark.parametrize(("off", "sent"), [("money", False), ("documents", True)], ids=["money-off", "documents-off"])
+def test_the_invoice_link_in_telegram_obeys_money(crm_mapped, invoice, client_contact, off, sent):
+    from integration.models import CrmContactMapping
+    from portal.services import doc_links
+
+    CrmContactMapping.objects.get_or_create(contact=client_contact, defaults={"crm_contact_id": 9001})
+    client_contact.notification_settings = {off: {"telegram": False}}
+    client_contact.save(update_fields=["notification_settings"])
+    link, raw = doc_links.mint_contact_link("invoice", invoice, client_contact)
+    assert doc_links.send_link_telegram(link, raw) is sent
+    assert doc_links.letter_goes_to_messenger(invoice.deal, client_contact.email, "invoice") is sent

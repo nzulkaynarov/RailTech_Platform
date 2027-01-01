@@ -593,12 +593,12 @@ def _has(rows: _Rows, key: str, channel: str) -> bool:
     return any(channel in row["channels"] for k, row in rows._rows.items() if k == key)
 
 
-def _letter_people(deal) -> tuple[list[tuple[str, str]], list[str]]:
+def _letter_people(deal, kind: str) -> tuple[list[tuple[str, str]], list[str]]:
     """Письмо с документом: адреса сделки и те из них, кому та же ссылка уйдёт ещё и в бот."""
     from portal.services import doc_links
 
     letters = doc_links.deal_recipients(deal)
-    return letters, [email for email, _ in letters if doc_links.letter_goes_to_messenger(deal, email)]
+    return letters, [email for email, _ in letters if doc_links.letter_goes_to_messenger(deal, email, kind)]
 
 
 def _document_message(
@@ -609,7 +609,7 @@ def _document_message(
     from portal.services.doc_link_kinds import spec_of
 
     deal = spec_of(kind).deal(doc)
-    letters, messenger = _letter_people(deal)
+    letters, messenger = _letter_people(deal, kind)
     return _build(
         code,
         _letter_title(kind, doc, reminder=reminder),
@@ -618,11 +618,11 @@ def _document_message(
         planned=planned,
         attachment=bool(letters),  # файл прикладывается только к письму
         bot_event_muted=bot_event_muted,
-        reach=lambda rows: _by_person(deal, rows, planned),
+        reach=lambda rows: _by_person(deal, rows, planned, kind),
     )
 
 
-def _by_person(deal, rows: dict[str, dict], planned: list) -> tuple[list[dict], list[dict]]:
+def _by_person(deal, rows: dict[str, dict], planned: list, kind: str) -> tuple[list[dict], list[dict]]:
     """Канал — у каждого человека свой (OUT-C): получателю без почты бот шлёт ссылку. Получатель — только тот, до кого
     сообщение доходит само (письмо или бот). Во втором списке остальные: кто увидит документ, лишь сам войдя в Кабинет
     (`sees_in_portal`), и кого ничем не достать."""
@@ -630,7 +630,7 @@ def _by_person(deal, rows: dict[str, dict], planned: list) -> tuple[list[dict], 
     from portal.services.access import can_sign_in_now, contact_in_cabinet
 
     contacts = {_key(plan.contact.email, plan.contact.pk): plan.contact for item in planned for plan in item.plans}
-    for contact in doc_links.bot_only_contacts(deal):
+    for contact in doc_links.bot_only_contacts(deal, kind):
         key = _key(contact.email, contact.pk)
         contacts[key] = contact
         row = rows.setdefault(key, {"name": contact.name, "address": contact.email or "", "channels": []})
@@ -682,14 +682,14 @@ def describe_issue_act(act) -> dict:
 
 def describe_send_contract(contract) -> dict:
     """Отправка договора клиенту: письмо с договором (PDF) и личной ссылкой контактам сделки; та же ссылка — в мессенджер."""
-    letters, messenger = _letter_people(contract.deal)
+    letters, messenger = _letter_people(contract.deal, "contract")
     return _build(
         "letter.contract",
         _letter_title("contract", contract),
         letters=letters,
         messenger_letters=messenger,
         attachment=bool(letters),
-        reach=lambda rows: _by_person(contract.deal, rows, []),
+        reach=lambda rows: _by_person(contract.deal, rows, [], "contract"),
     )
 
 

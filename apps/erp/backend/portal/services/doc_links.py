@@ -131,16 +131,16 @@ def deal_recipient_contact(deal, email: str, name: str) -> Optional[Contact]:
     )
 
 
-def letter_goes_to_messenger(deal, email: str) -> bool:
+def letter_goes_to_messenger(deal, email: str, kind: str) -> bool:
     """Уйдёт ли личная ссылка документа сделки на этот адрес ещё и в бот (`send_link_telegram`): тот же отбор контакта и
     те же условия — «Клиент получит» (OUT-A2) показывает это до нажатия."""
     contact = deal_recipient_contact(deal, email.strip(), "")
-    return contact is not None and _telegram_ready(contact) and _telegram_documents_wanted(contact)
+    return contact is not None and _telegram_ready(contact) and _telegram_wanted(contact, kind)
 
 
-def bot_only_contacts(deal) -> list[Contact]:
+def bot_only_contacts(deal, kind: str) -> list[Contact]:
     """Получатели без почты, до которых достаёт бот (OUT-C): тот же круг, что у письма-уведомления (контакт сделки,
-    получатель её документов, приглашённый в кабинет), с привязанным Telegram и не отключивший сообщения о документах.
+    получатель её документов, приглашённый в кабинет), с привязанным Telegram и не отключивший группу этого вида документа.
     """
     if deal.company_id is None:
         return []
@@ -154,7 +154,7 @@ def bot_only_contacts(deal) -> list[Contact]:
         if not has_email(contact)
         and (contact.pk in known or contact_in_cabinet(contact))
         and _telegram_ready(contact)
-        and _telegram_documents_wanted(contact)
+        and _telegram_wanted(contact, kind)
     ]
 
 
@@ -577,9 +577,12 @@ def _send_code_telegram(link: DocumentLink, code: str, expires_at: datetime) -> 
     return event is not None
 
 
-def _telegram_documents_wanted(contact: Contact) -> bool:
-    """Контакт не отключил в кабинете Telegram-уведомления о документах."""
-    return ((contact.notification_settings or {}).get("documents") or {}).get("telegram") is not False
+def _telegram_wanted(contact: Contact, kind: str) -> bool:
+    """Контакт не отключил в кабинете Telegram для группы этого вида документа (счёт — «Финансы», прочее — «Документы»)."""
+    from portal.services.notices import DOCUMENT_GROUPS
+
+    group = DOCUMENT_GROUPS.get(kind, "documents")
+    return ((contact.notification_settings or {}).get(group) or {}).get("telegram") is not False
 
 
 def quote_link_telegram_user_id(quote, channels=None) -> Optional[int]:
@@ -610,7 +613,7 @@ def quote_link_telegram_user_id(quote, channels=None) -> Optional[int]:
             .order_by("-is_primary", "pk")
             .first()
         )
-    if contact is None or not _telegram_ready(contact) or not _telegram_documents_wanted(contact):
+    if contact is None or not _telegram_ready(contact) or not _telegram_wanted(contact, "quote"):
         return None
     return contact.telegram_user_id
 
@@ -619,13 +622,13 @@ def send_link_telegram(link: DocumentLink, raw_token: str) -> bool:
     """Личная ссылка документа — ещё и в бот получателя, если у него привязан Telegram (ДК-4); `True` — событие выпущено.
 
     Одно короткое сообщение: вид документа, номер, продавец и кнопка на `/d/<токен>`. Контакт, отключивший в кабинете
-    Telegram-уведомления о документах, ссылку в бот не получает (письмо остаётся). Ошибку публикации ловит вызывающая
+    Telegram для группы этого вида документа, ссылку в бот не получает (письмо остаётся). Ошибку публикации ловит вызывающая
     задача: письмо уже ушло, повтор задачи послал бы его второй раз.
     """
     contact = link.contact
     if spec_for(link).partner or not _telegram_ready(contact):
         return False  # ДК-5: см. `_send_code_telegram`
-    if not _telegram_documents_wanted(contact):
+    if not _telegram_wanted(contact, link.kind):
         return False
     from integration.services import events
 

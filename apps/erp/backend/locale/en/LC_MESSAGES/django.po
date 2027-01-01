@@ -7482,5 +7482,5 @@ msgstr "We have received payment for invoice %(number)s, %(amount)s. The invoice
 msgid "после входа подключите бот в разделе Профиль → «Уведомления»: в Telegram придут сообщения о безопасности, а кабинет откроется прямо в боте. Заказы и запросы цен приходят на e-mail."
 msgstr "after signing in, connect the bot under Profile → “Notifications”: security messages will arrive in Telegram and your account opens right in the bot. Orders and price requests come by e-mail."
 
-msgid "после входа подключите бот в разделе Профиль → «Уведомления»: предложения, договоры, счета, акты, подтверждения оплат и изменения по поставкам будут приходить в Telegram. Ответы менеджера — в кабинет и на e-mail."
-msgstr "after signing in, connect the bot under Profile → “Notifications”: offers, contracts, invoices, acts, payment confirmations and delivery updates will arrive in Telegram. Manager replies come to your account and by e-mail."
+msgid "после входа подключите бот в разделе Профиль → «Уведомления»: предложения, договоры, счета, акты, сообщения о полной оплате счёта и изменения по поставкам будут приходить в Telegram. Ответы менеджера — в кабинет и на e-mail."
+msgstr "after signing in, connect the bot under Profile → “Notifications”: offers, contracts, invoices, acts, messages that an invoice is paid in full and delivery updates will arrive in Telegram. Manager replies come to your account and by e-mail."

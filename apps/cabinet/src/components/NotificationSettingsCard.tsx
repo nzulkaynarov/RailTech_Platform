@@ -159,6 +159,8 @@ export function NotificationSettingsCard() {
                           </td>
 
                           {(['email', 'telegram'] as const).map((channel) => {
+                            // Доставляется, но не выключается — отмечено и неактивно, настройка тут ничего не правит.
+                            const locked = !item.switchable.includes(channel);
                             const name = t(`profile.notifications.channel${channel === 'email' ? 'Email' : 'Telegram'}`);
                             return (
                               <td key={channel} className="px-2 py-2 text-center sm:px-2 sm:py-3">
@@ -168,9 +170,9 @@ export function NotificationSettingsCard() {
                                 <div className="flex justify-center">
                                   {item.channels.includes(channel) ? (
                                     <Checkbox
-                                      checked={item[channel]}
+                                      checked={locked || item[channel]}
                                       disabled={
-                                        item.required ||
+                                        locked ||
                                         (channel === 'telegram' && !data.telegram_connected) ||
                                         updateSettings.isPending
                                       }
@@ -196,6 +198,14 @@ export function NotificationSettingsCard() {
                 </table>
               </div>
             </div>
+
+            <p className="text-xs text-muted-foreground">
+              {t(
+                localGroups.money.channels.length
+                  ? 'profile.notifications.alwaysByEmail'
+                  : 'profile.notifications.alwaysByEmailDocs',
+              )}
+            </p>
           </>
         )}
       </CardContent>

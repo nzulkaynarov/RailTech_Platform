@@ -32,22 +32,6 @@
     "violations": []
   },
   {
-    "screen": "matrix-partner-ru",
-    "width": 1512,
-    "axe": true,
-    "rulesPassed": 44,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "matrix-partner-ru",
-    "width": 390,
-    "axe": true,
-    "rulesPassed": 44,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
     "screen": "matrix-ru",
     "width": 1512,
     "axe": true,
@@ -89,6 +73,22 @@
   },
   {
     "screen": "matrix-en",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "matrix-partner-ru",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "matrix-partner-ru",
     "width": 390,
     "axe": true,
     "rulesPassed": 44,
