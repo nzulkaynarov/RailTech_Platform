@@ -25,6 +25,7 @@ from app.domain.bounce import Bounce
 from app.models.email import EmailLog, EmailUndeliverable
 from app.schemas.notices import EmailUndeliverableOut
 from app.security import audit
+from app.services import mail_delivery
 from app.services.mail_outgoing import CC_KEY, parse_cc
 
 logger = structlog.get_logger(__name__)
@@ -155,6 +156,8 @@ async def apply(
         # Письмо другой системы (ERP, EDS) с просьбой об итоге: адресат не получит его — отправитель
         # узнаёт событием `crm.mail.failed` с причиной отчёта (УВ-2). Отсрочка (4.x.x) — не итог.
         await bus_events.mail_result(session, row, bounce_reason=bounce.reason)
+    # SEND-TRUE-1: the person who sent the letter learns it came back (not for a mere delay)
+    await mail_delivery.refused(session, row)
     await audit.record(
         session,
         audit.Actor.system(),

@@ -147,6 +147,21 @@
       "sending": "Yuborilmoqda…",
       "unconfirmedFinal": "Yetkazilgani tasdiqlanmadi — mijoz javobni olganini tekşiring"
     },
+    "mail": {
+      "queued": "Yuboriş navbatiga qöyildi",
+      "sent": "Pöçta serveri qabul qildi",
+      "failed": "Yetib bormadi. {{reason}}",
+      "resend": "Qayta yuboriş",
+      "reason": {
+        "refused": "Pöçta serveri uni qabul qilmadi",
+        "mailbox_not_found": "Bunday pöçta qutisi yöq",
+        "domain_not_found": "Bunday pöçta domeni yöq",
+        "mailbox_full": "Pöçta qutisi tölib qolgan",
+        "unreachable": "Pöçta serveri javob bermayapti",
+        "not_configured": "Pöçta ulanmagan",
+        "other": "Yuborib bölmadi"
+      }
+    },
     "toRequest": "Arizaga",
     "toRequestLabel": "Arizaga: {{name}} — kelişuv uçun xat sifatida",
     "channelCabinet": "Kabinet",
@@ -182,6 +197,7 @@
     "selfHint": "Mijozga Telegramda yuboriladi",
     "noteHint": "Faqat jamoa köradi",
     "send": "Yuboriş",
+    "sentEmail": "Xat yuboriş navbatiga qöyildi",
     "sending": "Yuborilmoqda…",
     "save": "Eslatmani saqlaş",
     "templates": "Javob şabloni",

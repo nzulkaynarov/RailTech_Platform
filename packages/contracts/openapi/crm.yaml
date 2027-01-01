@@ -1,6 +1,41 @@
 # Сгенерировано из CRM (make -C apps/crm openapi) — руками не править; свежесть проверяет CI.
 components:
   schemas:
+    AccessMailOut:
+      description: 'SEND-TRUE-1: the sign-in link letter the employee still waits for.'
+      properties:
+        kind:
+          enum:
+          - invite
+          - password_reset
+          title: Kind
+          type: string
+        reason:
+          anyOf:
+          - enum:
+            - refused
+            - mailbox_not_found
+            - domain_not_found
+            - mailbox_full
+            - unreachable
+            - not_configured
+            - other
+            type: string
+          - type: 'null'
+          title: Reason
+        state:
+          enum:
+          - queued
+          - sent
+          - failed
+          title: State
+          type: string
+      required:
+      - kind
+      - state
+      - reason
+      title: AccessMailOut
+      type: object
     AccessOut:
       properties:
         accessed_by_id:
@@ -7634,6 +7669,10 @@ components:
     MeOut:
       description: Свой профиль + флаги развёртывания, по которым SPA прячет кнопки (истина — на сервере).
       properties:
+        access_mail:
+          anyOf:
+          - $ref: '#/components/schemas/AccessMailOut'
+          - type: 'null'
         applied_set_id:
           anyOf:
           - type: integer
@@ -7992,6 +8031,42 @@ components:
       - number
       title: MessageContextOut
       type: object
+    MessageMailOut:
+      description: 'SEND-TRUE-1: state of the letter of a reply by e-mail (`domain/mail_delivery.py`).'
+      properties:
+        can_resend:
+          title: Can Resend
+          type: boolean
+        email_log_id:
+          title: Email Log Id
+          type: integer
+        reason:
+          anyOf:
+          - enum:
+            - refused
+            - mailbox_not_found
+            - domain_not_found
+            - mailbox_full
+            - unreachable
+            - not_configured
+            - other
+            type: string
+          - type: 'null'
+          title: Reason
+        state:
+          enum:
+          - queued
+          - sent
+          - failed
+          title: State
+          type: string
+      required:
+      - email_log_id
+      - state
+      - reason
+      - can_resend
+      title: MessageMailOut
+      type: object
     MessageOut:
       properties:
         attachments:
@@ -8020,6 +8095,10 @@ components:
         id:
           title: Id
           type: integer
+        mail:
+          anyOf:
+          - $ref: '#/components/schemas/MessageMailOut'
+          - type: 'null'
         meta:
           additionalProperties: true
           title: Meta
@@ -12662,6 +12741,10 @@ components:
       type: object
     UserOut:
       properties:
+        access_mail:
+          anyOf:
+          - $ref: '#/components/schemas/AccessMailOut'
+          - type: 'null'
         applied_set_id:
           anyOf:
           - type: integer

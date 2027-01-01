@@ -459,3 +459,44 @@ async def test_employee_without_any_section_gets_no_notifications(web: Web) -> N
     response = await web.client.get("/api/v1/notifications")
 
     assert response.status_code == 403
+
+
+async def test_an_undelivered_letter_leads_to_its_item(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    """SEND-TRUE-1: письмо лиду — к переписке, письмо сотруднику — ссылкой на его карточку."""
+    m = fb.m
+    note = {"tab": "decisions", "title": "Письмо не доставлено"}
+    fb.state["crm_notifications"] = {
+        "items": [
+            crm_note(
+                9,
+                "mail_refused",
+                m.ago(minutes=1),
+                object_kind="employee",
+                object_id="101",
+                object_number="101",
+                **note,
+            ),
+            crm_note(
+                8,
+                "mail_refused",
+                m.ago(minutes=2),
+                object_kind="lead",
+                object_id="2041",
+                object_number="L-2041",
+                **note,
+            ),
+        ],
+        "unread_count": 2,
+    }
+    await web.login(["DIRECTOR"])
+
+    response = await web.client.get("/api/v1/notifications")
+
+    check(response, "/notifications", "get")
+    employee, lead = response.json()["items"]
+    assert (employee.get("link"), employee.get("object")) == ("/admin/org/101", None)
+    assert employee["needs_action"] is True
+    assert lead.get("link") is None
+    assert lead["object"]["kind"] == "lead"

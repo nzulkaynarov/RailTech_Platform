@@ -19,19 +19,19 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain import password_reset as rules
 from app.domain.errors import ConflictError, NotFoundError, RateLimitedError, Reason
+from app.domain.mail_delivery import INVITE, PASSWORD_RESET, employee_notice_prefix
 from app.models.auth import PasswordResetToken, User
 from app.repositories import users as repo
 from app.security import audit
 from app.security.audit import Actor
 from app.security.passwords import hash_password, temporary_password
+from app.services import staff_notifications
 from app.services.mail import EmailLogView, MailService
 from app.services.settings import SettingsService
 from app.services.users import close_sessions
 
 logger = structlog.get_logger(__name__)
 
-INVITE: Final = "invite"
-PASSWORD_RESET: Final = "password_reset"  # noqa: S105 — имя шаблона письма, не секрет
 PLATFORM_URL_MISSING: Final = (
     "Приглашение не отправлено: не задан адрес Платформы для ссылки входа. "
     "Его задаёт тот, кто разворачивал Платформу (хостинг)."
@@ -76,6 +76,10 @@ class UserInviteService:
             _lock_out(user)
             await _issue_token(session, user_id, token, now + _TTL[template], now)
             await close_sessions(session, user_id)
+            # SEND-TRUE-1: a new letter closes «the previous one was not delivered»
+            await staff_notifications.resolve_in(
+                session, notice_keys=[employee_notice_prefix(user_id)]
+            )
             email, full_name, language = user.email, user.full_name, user.language
             await audit.record(session, actor, _AUDIT[template], "user", user_id)
         company = (await self._settings.get()).operator

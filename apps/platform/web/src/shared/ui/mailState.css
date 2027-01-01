@@ -1,0 +1,16 @@
+/* SEND-TRUE-1: состояние письма — словом; отказ цветом ошибки, кнопка переносится под текст на узком экране */
+.pf-mail-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--rt-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.pf-mail-state--failed {
+  color: var(--rt-color-error-text);
+}

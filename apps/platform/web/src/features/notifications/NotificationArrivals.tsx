@@ -86,7 +86,8 @@ export function NotificationArrivals({
     const openObject = (item: Notification) => {
       const same = itemsRef.current.filter((n) => objectKey(n) === objectKey(item));
       read.markObjectRead(same.length > 0 ? same : [item]);
-      if (item.object) void navigate(objectLink(item.object));
+      const to = item.object ? objectLink(item.object) : item.link;
+      if (to) void navigate(to);
     };
 
     if (prefs.browser) {
@@ -150,19 +151,20 @@ export function NotificationArrivals({
         title: item.title,
         text: item.subtitle,
         duration: item.needs_action === true ? ACTION_SECONDS : INFO_SECONDS,
-        action: item.object
-          ? {
-              label: t("notifications.toast.open"),
-              onClick: () => {
-                openObject(item);
+        action:
+          item.object || item.link
+            ? {
+                label: t("notifications.toast.open"),
+                onClick: () => {
+                  openObject(item);
+                },
+              }
+            : {
+                label: t("notifications.toast.read"),
+                onClick: () => {
+                  read.markObjectRead([item]);
+                },
               },
-            }
-          : {
-              label: t("notifications.toast.read"),
-              onClick: () => {
-                read.markObjectRead([item]);
-              },
-            },
         onClose: () => {
           open.current.delete(item.id);
         },

@@ -439,6 +439,14 @@ def _crm_object(row: dict[str, Any]) -> ObjectRef | None:
     return ObjectRef(kind="ticket", number=number, path=path)
 
 
+def _crm_link(row: dict[str, Any]) -> str | None:
+    """SEND-TRUE-1: письмо сотруднику не доставлено — его карточка в «Сотрудники»."""
+    user_id = row.get("object_id")
+    if row.get("object_kind") != "employee" or not isinstance(user_id, str):
+        return None
+    return f"/admin/org/{quote(user_id, safe='')}" if user_id.isdigit() else None
+
+
 def map_crm(row: dict[str, Any]) -> Notification | None:
     created = parse_dt(row.get("created_at"))
     if not isinstance(row.get("id"), int) or created is None:
@@ -450,6 +458,7 @@ def map_crm(row: dict[str, Any]) -> Notification | None:
         title=short(row.get("title"), 160) or "Уведомление",
         subtitle=short(row.get("subtitle"), 160) or None,
         object=_crm_object(row),
+        link=_crm_link(row),
         created_at=created,
         read=bool(row.get("read")),
         needs_action=tab == "decisions" and not row.get("read"),

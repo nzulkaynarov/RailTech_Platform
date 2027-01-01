@@ -1794,6 +1794,17 @@ class MessageContextOut(BaseModel):
     number: Annotated[str, Field(title="Number")]
 
 
+class MessageMailOut(BaseModel):
+    """
+    SEND-TRUE-1: state of the letter of a reply by e-mail (`domain/mail_delivery.py`).
+    """
+
+    can_resend: Annotated[bool, Field(title="Can Resend")]
+    email_log_id: Annotated[int, Field(title="Email Log Id")]
+    reason: Annotated[Reason4 | None, Field(title="Reason")]
+    state: Annotated[State1, Field(title="State")]
+
+
 class MessageOut(BaseModel):
     attachments: Annotated[list[dict[str, Any]], Field(title="Attachments")]
     author_name: Annotated[str | None, Field(title="Author Name")] = None
@@ -1801,6 +1812,7 @@ class MessageOut(BaseModel):
     context: MessageContextOut | None = None
     created_at: Annotated[AwareDatetime, Field(title="Created At")]
     id: Annotated[int, Field(title="Id")]
+    mail: MessageMailOut | None = None
     meta: Annotated[dict[str, Any], Field(title="Meta")]
     role: Annotated[str, Field(title="Role")]
     sent_by_user_id: Annotated[int | None, Field(title="Sent By User Id")]
@@ -2017,7 +2029,7 @@ class PhoneRequestOut(BaseModel):
     """
 
     channel: Annotated[Channel2 | None, Field(title="Channel")] = None
-    reason: Annotated[Reason4 | None, Field(title="Reason")] = None
+    reason: Annotated[Reason5 | None, Field(title="Reason")] = None
     sent: Annotated[bool, Field(title="Sent")]
 
 
@@ -2095,6 +2107,16 @@ class Reason3(StrEnum):
 
 
 class Reason4(StrEnum):
+    refused = "refused"
+    mailbox_not_found = "mailbox_not_found"
+    domain_not_found = "domain_not_found"
+    mailbox_full = "mailbox_full"
+    unreachable = "unreachable"
+    not_configured = "not_configured"
+    other = "other"
+
+
+class Reason5(StrEnum):
     phone_known = "phone_known"
     recent = "recent"
 
@@ -2254,7 +2276,7 @@ class ServiceGroupOut(BaseModel):
     owner: Annotated[Owner1 | None, Field(title="Owner")]
     service_keys: Annotated[list[str], Field(title="Service Keys")]
     since: Annotated[AwareDatetime | None, Field(title="Since")]
-    state: Annotated[State1, Field(title="State")]
+    state: Annotated[State2, Field(title="State")]
     technical: Annotated[list[str], Field(title="Technical")]
     """
     Сырой текст проверки, секреты замаскированы; показывается свёрнутым
@@ -2446,6 +2468,12 @@ class State(StrEnum):
 
 
 class State1(StrEnum):
+    queued = "queued"
+    sent = "sent"
+    failed = "failed"
+
+
+class State2(StrEnum):
     ok = "ok"
     broken = "broken"
     unstable = "unstable"

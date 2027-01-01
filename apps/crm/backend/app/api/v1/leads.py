@@ -14,8 +14,9 @@ from fastapi import APIRouter, Depends, Path, Query
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import ContainerDep, require
+from app.api.deps import ContainerDep, get_rbac, require
 from app.api.dialog_access import dialog
+from app.api.v1.mail_sent import sees_all
 from app.domain.backoffice import may_close_locally
 from app.domain.client_requests import platform_status
 from app.domain.close_reasons import CloseReason, LostReason, find_by_code, lead_choices
@@ -76,6 +77,7 @@ from app.schemas.leads import (
 )
 from app.schemas.notices import NoticeOut
 from app.security.principal import Principal
+from app.security.rbac import Rbac
 from app.services import (
     bounces,
     handoff_notes,
@@ -89,6 +91,7 @@ from app.services import deals as deals_service
 from app.services import team as team_service
 from app.services.bounces import undeliverable_out
 from app.services.lead_thread import page as lead_page
+from app.services.lead_thread import with_mail
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["leads"])
@@ -618,7 +621,8 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
 @router.get("/leads/{lead_id}/messages", response_model=list[MessageOut])
 async def lead_messages(
     lead_id: int,
-    _: DialogReader,
+    who: DialogReader,
+    rbac: Annotated[Rbac, Depends(get_rbac)],
     container: ContainerDep,
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
     before_id: int | None = None,
@@ -630,7 +634,8 @@ async def lead_messages(
     своего окна дат, `before_id` — номер самого раннего сообщения страницы выше."""
     async with container.session_factory() as session:
         await _existing_lead(session, lead_id)
-        return await lead_page(session, lead_id, limit, before_id, message_out)
+        items = await lead_page(session, lead_id, limit, before_id, message_out)
+        return await with_mail(session, lead_id, items, who.user_id, sees_all=sees_all(rbac, who))
 
 
 @router.post("/leads/{lead_id}/messages", response_model=ActionResult)

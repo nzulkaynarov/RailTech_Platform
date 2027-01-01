@@ -10,6 +10,7 @@ from app.domain.staff_access_notice import NoticeKind
 from app.domain.staff_notify import TG_REASONS
 from app.domain.staff_positions import display as display_position
 from app.schemas.auth import (
+    AccessMailOut,
     PasswordReset,
     PlatformRoleRef,
     PositionNames,
@@ -29,6 +30,7 @@ from app.schemas.user_access import PersonalAccessOut, UserAccessIn, UserAccessO
 from app.security import audit
 from app.security.principal import Principal
 from app.security.rbac import Rbac
+from app.services import mail_delivery
 from app.services.staff_access_notice import StaffAccessNotice
 from app.services.staff_notifier import StaffNotifier
 from app.services.user_views import UserPatch, UserView
@@ -164,7 +166,24 @@ def to_out(view: UserView, lang: str | None = None) -> UserOut:
 async def list_users(who: Reader, container: ContainerDep) -> list[UserOut]:
     views = await container.user_service.list_all(who.actor)
     lang = next((v.language for v in views if v.id == who.user_id), "ru")
-    return [to_out(v, lang) for v in views]
+    return await _with_access_mail(container, [to_out(v, lang) for v in views])
+
+
+async def _with_access_mail(container: ContainerDep, users: list[UserOut]) -> list[UserOut]:
+    """SEND-TRUE-1: the state of the sign-in link letter an employee still waits for."""
+    async with container.session_factory() as session:
+        letters = await mail_delivery.access_letters(session, [u.id for u in users])
+    for user in users:
+        letter = letters.get(user.id)
+        if letter is not None:
+            user.access_mail = AccessMailOut.model_validate(
+                {
+                    "kind": letter.kind,
+                    "state": letter.delivery.state,
+                    "reason": letter.delivery.reason,
+                }
+            )
+    return users
 
 
 @router.get("/positions/unlisted", response_model=list[UnlistedPositionOut])
@@ -238,7 +257,8 @@ async def create_user(
 @router.get("/{user_id}", response_model=UserOut)
 async def get_user(user_id: int, who: Reader, container: ContainerDep) -> UserOut:
     lang = await _reader_language(container, who)
-    return to_out(await container.user_service.get(user_id, who.actor), lang)
+    out = to_out(await container.user_service.get(user_id, who.actor), lang)
+    return (await _with_access_mail(container, [out]))[0]
 
 
 @router.patch("/{user_id}", response_model=UserOut)

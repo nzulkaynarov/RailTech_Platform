@@ -116,7 +116,7 @@
     "confirm": "Reset and send email",
     "cancel": "Cancel",
     "self": "You cannot reset your own password here: choose “Change password” in the avatar menu.",
-    "sent": "An email with the link was sent to {{email}}",
+    "sent": "The letter with the link is queued for sending to {{email}}",
     "errors": {
       "NOT_CONFIGURED": "Mail is not connected, the password is unchanged. Connect mail in Settings · Connections and retry.",
       "SECRETS_KEY_MISSING": "The server has no secrets encryption key: the email cannot be sent. Set it in the server settings.",

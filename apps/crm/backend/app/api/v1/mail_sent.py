@@ -86,12 +86,12 @@ class SentMailBody(BaseModel):
     attachments: list[str]
 
 
-def _sees_all(rbac: Rbac, who: Principal) -> bool:
+def sees_all(rbac: Rbac, who: Principal) -> bool:
     return rbac.allowed(who.rbac_roles, "integrations", "read", who.platform_role_ids)
 
 
 def _scope(stmt: Select[Any], rbac: Rbac, who: Principal) -> Select[Any]:
-    return stmt if _sees_all(rbac, who) else stmt.where(EmailLog.requested_by == who.user_id)
+    return stmt if sees_all(rbac, who) else stmt.where(EmailLog.requested_by == who.user_id)
 
 
 def _cursor(raw: str | None) -> tuple[datetime, int] | None:

@@ -37,11 +37,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.bus import events as bus_events
 from app.config import Settings
 from app.domain.errors import ConflictError, MailTemplateMissingError, Reason
+from app.domain.mail_delivery import LEAD_REPLY, lead_notice_key
 from app.integrations.mail_attachments import AttachmentError, AttachmentFetcher
 from app.integrations.smtp import SmtpProbeError, SmtpResolution, SmtpTransport, resolve_smtp
 from app.models.email import EMAIL_STATUSES, EmailLog
 from app.security.secrets_store import SecretCipher, SecretsStore
-from app.services import bounces, mail_outgoing, mail_templates
+from app.services import bounces, mail_delivery, mail_outgoing, mail_templates, staff_notifications
 from app.services.settings import SettingsService
 
 logger = structlog.get_logger(__name__)
@@ -84,7 +85,7 @@ def can_resend(row: EmailLog, now: datetime | None = None) -> bool:
 #: Письма ERP, которые отправляют из карточки документа (запасной признак к `ref_kind`).
 #: Reply of a manager to a lead by e-mail: «Reply-To» is the shared mailbox like in a document
 #: letter, so the client's answer comes back to the lead (CONV-1).
-LEAD_REPLY_TEMPLATE = "lead_reply"
+LEAD_REPLY_TEMPLATE = LEAD_REPLY
 DOCUMENT_TEMPLATES = frozenset(
     {
         "quote_sent",
@@ -275,7 +276,9 @@ class MailService:
             await self._enqueue(view.id)
         except Exception as exc:
             logger.error("email_enqueue_failed", email_log_id=view.id, exc_info=True)
-            await self._finish(view.id, "failed", f"queue: {type(exc).__name__}", clear_body=True)
+            await self._finish(
+                view.id, "failed", f"queue: {type(exc).__name__}", clear_body=True, notify=False
+            )
             raise
         logger.info("email_queued", template=template, email_log_id=view.id, user_id=user_id)
         return view
@@ -428,7 +431,8 @@ class MailService:
     async def resend(self, email_log_id: int, requested_by: int | None) -> EmailLogView:
         """«Отправить ещё раз» (MAIL-2): новая строка журнала с тем же адресатом, темой, текстом и
         вложениями — в очередь. Исходная строка не меняется; итог повтора в шину не уходит (у копии
-        нет ключа запроса)."""
+        нет ключа запроса). Ответ лиду переезжает в переписке на новую строку (SEND-TRUE-1): второй
+        повтор той же строки — 409, иначе клиент получил бы два письма."""
         async with self._sessions() as session:
             row = await session.get(EmailLog, email_log_id)
             if row is None or not can_resend(row):
@@ -454,11 +458,27 @@ class MailService:
                 thread_headers=row.thread_headers,
             )
         await self.ensure_configured()
-        view = await self._insert(copy)
+        if row.template == LEAD_REPLY_TEMPLATE and row.ref_kind == "lead":
+            view = await self._resend_reply(row, copy)
+        else:
+            view = await self._insert(copy)
         if not await self._paused():
             await self._enqueue(view.id)
         logger.info("email_resent", email_log_id=view.id, original_id=email_log_id)
         return view
+
+    async def _resend_reply(self, original: EmailLog, copy: EmailLog) -> EmailLogView:
+        async with self._sessions() as session, session.begin():
+            message = await mail_delivery.lead_reply_message(session, original)
+            if message is None:
+                raise ConflictError("mail was sent again", reason=Reason.MAIL_NOT_RESENDABLE)
+            session.add(copy)
+            await session.flush()
+            await session.refresh(copy)
+            message.meta = {**message.meta, "email_log_id": copy.id}
+            key = lead_notice_key(original.ref_id or "", original.id)
+            await staff_notifications.resolve_in(session, notice_keys=[key])
+            return _view(copy)
 
     async def _missed(self, session: AsyncSession, *, documents: bool = False) -> list[EmailLog]:
         """Письма, не ушедшие, пока почта не была настроена, и которые можно отправить сейчас
@@ -548,6 +568,7 @@ class MailService:
         attempts: int | None = None,
         clear_body: bool = False,
         message_id: str | None = None,
+        notify: bool = True,
     ) -> None:
         async with self._sessions() as session, session.begin():
             row = await session.get(EmailLog, email_log_id)
@@ -566,6 +587,8 @@ class MailService:
                 row.links_ciphertext = None
             if status in ("sent", "failed"):
                 await bus_events.mail_result(session, row)
+            if status == "failed" and notify:
+                await mail_delivery.refused(session, row)
 
 
 def _view(row: EmailLog) -> EmailLogView:

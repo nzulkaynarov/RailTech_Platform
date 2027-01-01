@@ -192,3 +192,49 @@ describe("Переписка лида: письма клиента и ошибк
     expect(seen.at(-1)).toBe("40");
   });
 });
+
+const reply = { ...base, id: 41, author: "manager", channel: "email", text: "Прайс во вложении" };
+
+describe("Переписка лида: состояние письма ответа (SEND-TRUE-1)", () => {
+  it("не доставлено — причина и «Отправить ещё раз»; после повтора письмо в отправке", async () => {
+    let resent = "";
+    const mail = { id: "7", state: "failed", reason: "mailbox_not_found", can_resend: true };
+    server.use(
+      http.get("*/crm/messages/:lead/thread", () =>
+        thread([{ ...reply, mail: resent ? { ...mail, id: "8", state: "queued" } : mail }]),
+      ),
+      http.post("*/mail/sent/:id/resend", ({ params }) => {
+        resent = String(params["id"]);
+        return HttpResponse.json({ id: "8", status: "queued" }, { status: 201 });
+      }),
+    );
+    showThread();
+
+    expect(await screen.findByText("Не доставлено. Такого почтового ящика нет")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Отправить ещё раз" }));
+
+    expect(await screen.findByText("Поставлено в отправку")).toBeVisible();
+    expect(resent).toBe("7");
+    expect(screen.queryByRole("button", { name: "Отправить ещё раз" })).toBeNull();
+  });
+
+  it("принято сервером — без слова «доставлено» и без кнопки; чужому — причина без кнопки", async () => {
+    server.use(
+      http.get("*/crm/messages/:lead/thread", () =>
+        thread([
+          { ...reply, mail: { id: "7", state: "sent", reason: null, can_resend: false } },
+          {
+            ...reply,
+            id: 42,
+            mail: { id: "9", state: "failed", reason: "refused", can_resend: false },
+          },
+        ]),
+      ),
+    );
+    showThread();
+
+    expect(await screen.findByText("Принято почтовым сервером")).toBeVisible();
+    expect(screen.getByText("Не доставлено. Почтовый сервер его не принял")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Отправить ещё раз" })).toBeNull();
+  });
+});

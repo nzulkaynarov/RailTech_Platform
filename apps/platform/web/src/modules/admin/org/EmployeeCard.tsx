@@ -10,6 +10,7 @@ import { DisableEmployee } from "../../../features/assign-role/DisableEmployee";
 import { RetryErpSync } from "../../../features/assign-role/RetryErpSync";
 import { ResetPassword } from "../../../features/reset-password/ResetPassword";
 import { ResetSecondFactor } from "../../../features/reset-second-factor/ResetSecondFactor";
+import { AccessMailState } from "../../../features/invite-employee/AccessMailState";
 import { ResendInvite } from "../../../features/invite-employee/ResendInvite";
 import { erpAttention, erpSyncReason } from "../../../entities/employee/status";
 import type { Employee } from "../../../shared/api/generated/model";
@@ -123,7 +124,13 @@ export function EmployeeAccount({
     <>
       {isAboveYou(employee) ? <AboveYourAccess id={accountAboveId(employee)} /> : null}
       <ServiceAccountToggle employee={employee} />
-      {employee.status === "invited" ? <ResendInvite employee={employee} /> : null}
+      {employee.access_mail ? (
+        <AccessMailState employee={employee} mail={employee.access_mail} />
+      ) : null}
+      {/* Письмо не доставлено — «Отправить ещё раз» уже у него, второй такой кнопки нет */}
+      {employee.status === "invited" && employee.access_mail?.state !== "failed" ? (
+        <ResendInvite employee={employee} />
+      ) : null}
       <ResetPassword employee={employee} selfId={selfId} />
       <ResetSecondFactor employee={employee} selfId={selfId} />
       <DisableEmployee employee={employee} selfId={selfId} otherActiveAdmins={otherActiveAdmins} />

@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 
+import { refusedNotes } from "./mailDelivery";
 import type { Notification, QueueItem, Sources } from "../shared/api/generated/model";
 import {
   activityToday,
@@ -366,6 +367,7 @@ export const feedHandlers = [
           ...crmNotificationsOf(userId),
           ...letterNotificationsOf(userId),
           ...handOverNotificationsOf(userId),
+          ...refusedNotes(),
         ]
       : [];
     const pushed = pushedNotes.map((n) => ({

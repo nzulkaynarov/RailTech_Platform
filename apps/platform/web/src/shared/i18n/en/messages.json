@@ -147,6 +147,21 @@
       "sending": "Sending…",
       "unconfirmedFinal": "Delivery not confirmed — check with the client whether the reply arrived"
     },
+    "mail": {
+      "queued": "Queued for sending",
+      "sent": "Accepted by the mail server",
+      "failed": "Not delivered. {{reason}}",
+      "resend": "Send again",
+      "reason": {
+        "refused": "The mail server refused it",
+        "mailbox_not_found": "There is no such mailbox",
+        "domain_not_found": "There is no such mail domain",
+        "mailbox_full": "The mailbox is full",
+        "unreachable": "The mail server does not answer",
+        "not_configured": "Mail is not connected",
+        "other": "It could not be sent"
+      }
+    },
     "toRequest": "To request",
     "toRequestLabel": "To request: {{name}} as a letter for approval",
     "channelCabinet": "Account",
@@ -182,6 +197,7 @@
     "selfHint": "Will be sent to the client in Telegram",
     "noteHint": "Only the team will see it",
     "send": "Send",
+    "sentEmail": "The letter is queued for sending",
     "sending": "Sending…",
     "save": "Save note",
     "templates": "Reply template",

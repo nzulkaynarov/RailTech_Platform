@@ -4,6 +4,27 @@ openapi: "3.1.0"
 source: "openapi/crm.yaml"
 extensions: {}
 schemas:
+  "AccessMailOut":
+    used_by:
+      request: []
+      response:
+      - "create_user"
+      - "delete_avatar"
+      - "delete_deputy"
+      - "erp_sync"
+      - "get_user"
+      - "list_users"
+      - "me"
+      - "put_avatar"
+      - "put_deputy"
+      - "telegram_unlink"
+      - "update_me"
+      - "update_user"
+    meta: {"description": "SEND-TRUE-1: the sign-in link letter the employee still waits for.", "type": "object"}
+    properties:
+      "kind": {"enum": ["invite", "password_reset"], "required": true, "type": "string"}
+      "reason": {"enum": ["refused", "mailbox_not_found", "domain_not_found", "mailbox_full", "unreachable", "not_configured", "other"], "nullable": true, "required": true, "type": "string"}
+      "state": {"enum": ["queued", "sent", "failed"], "required": true, "type": "string"}
   "AccessOut":
     used_by:
       request: []
@@ -3367,6 +3388,7 @@ schemas:
       - "update_me"
     meta: {"description": "Свой профиль + флаги развёртывания, по которым SPA прячет кнопки (истина — на сервере).", "type": "object"}
     properties:
+      "access_mail": {"nullable": true, "ref": "AccessMailOut", "required": false}
       "applied_set_id": {"nullable": true, "required": false, "type": "integer"}
       "avatar_version": {"nullable": true, "required": false, "type": "integer"}
       "can_manage": {"nullable": true, "required": false, "type": "boolean"}
@@ -3442,6 +3464,17 @@ schemas:
       "erp_id": {"required": true, "type": "integer"}
       "kind": {"enum": ["deal", "quote", "invoice", "act"], "required": true, "type": "string"}
       "number": {"required": true, "type": "string"}
+  "MessageMailOut":
+    used_by:
+      request: []
+      response:
+      - "lead_messages"
+    meta: {"description": "SEND-TRUE-1: state of the letter of a reply by e-mail (`domain/mail_delivery.py`).", "type": "object"}
+    properties:
+      "can_resend": {"required": true, "type": "boolean"}
+      "email_log_id": {"required": true, "type": "integer"}
+      "reason": {"enum": ["refused", "mailbox_not_found", "domain_not_found", "mailbox_full", "unreachable", "not_configured", "other"], "nullable": true, "required": true, "type": "string"}
+      "state": {"enum": ["queued", "sent", "failed"], "required": true, "type": "string"}
   "MessageOut":
     used_by:
       request: []
@@ -3455,6 +3488,7 @@ schemas:
       "context": {"nullable": true, "ref": "MessageContextOut", "required": false}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "id": {"required": true, "type": "integer"}
+      "mail": {"nullable": true, "ref": "MessageMailOut", "required": false}
       "meta": {"additionalProperties": true, "required": true, "type": "object"}
       "role": {"required": true, "type": "string"}
       "sent_by_user_id": {"nullable": true, "required": true, "type": "integer"}
@@ -5548,6 +5582,7 @@ schemas:
       - "update_user"
     meta: {"type": "object"}
     properties:
+      "access_mail": {"nullable": true, "ref": "AccessMailOut", "required": false}
       "applied_set_id": {"nullable": true, "required": false, "type": "integer"}
       "avatar_version": {"nullable": true, "required": false, "type": "integer"}
       "can_manage": {"nullable": true, "required": false, "type": "boolean"}
