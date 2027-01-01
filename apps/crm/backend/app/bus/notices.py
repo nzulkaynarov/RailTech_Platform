@@ -72,10 +72,15 @@ _WHY_NOWHERE = {
         "В ERP нет компании этого клиента, а адрес берётся оттуда. Сообщите о заявке сами."
     ),
     contact_master.Refusal.NO_CONTACT: (
-        "Контактов из карточки нет в ERP, а адрес берётся оттуда. Сообщите о заявке сами."
+        "Контакты из карточки не связаны с контактами в ERP, а адрес берётся оттуда. "
+        "Сообщите о заявке сами."
     ),
     contact_master.Refusal.NO_ADDRESS: (
-        "В ERP у клиента нет действующего адреса. Сообщите о заявке сами или добавьте адрес."
+        "У контактов из карточки в ERP нет действующего адреса. "
+        "Сообщите о заявке сами или добавьте адрес."
+    ),
+    contact_master.Refusal.ARCHIVED: (
+        "Контакты клиента в ERP в архиве, писать некому. Сообщите о заявке сами."
     ),
 }
 
@@ -350,12 +355,21 @@ class ErpEventNotices:
     async def _nowhere(
         self, key: uuid.UUID, mail: _Mail, refusal: contact_master.Refusal | None
     ) -> None:
-        """Писать некуда. Отказ ERP или закрытое ожидание — отметка и колокольчик."""
-        if mail.track is None:
-            return
+        """Писать некуда: письмо этой строки закрывается здесь же, в одной транзакции с
+        колокольчиком, — адрес, появившийся потом, не отправит его вслед «не отправлено»."""
         async with self._sessions() as session, session.begin():
+            row = await session.get(ErpEventNotice, key, with_for_update=True)
+            if row is None:
+                return
+            row.sent = [*row.sent, mail.key]
+            if mail.track is None:
+                return
             if refusal is None:
-                if await _waiting(session, mail.track, key, mail.client_id) is None:
+                waiting = await _waiting(session, mail.track, key, mail.client_id)
+                if waiting is None:
+                    return
+                if mail.created_at > datetime.now(UTC) - WARN_AFTER:
+                    waiting.status, waiting.error = "skipped", None  # никто о нём не слышал
                     return
                 refusal = contact_master.Refusal.NO_ADDRESS
             await notice_mail.record(

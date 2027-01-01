@@ -68,14 +68,19 @@ class Refusal(StrEnum):
     """Почему переданному клиенту некуда писать, хотя ERP ответила."""
 
     NO_COMPANY = "no_company"
+    #: ERP ответила, но связи с контактами карточки у неё нет
     NO_CONTACT = "no_contact"
+    #: связь есть, действующего адреса в ней нет
     NO_ADDRESS = "no_address"
+    #: контакты клиента в ERP — только архивные
+    ARCHIVED = "archived"
 
 
 @dataclass(frozen=True, slots=True)
 class Recipient:
     email: str | None = None
-    #: `None` при пустом `email` — писать было некому с самого начала, говорить не о чем
+    #: `None` при пустом `email` — письма никто и не ждал (e-mail у клиента нигде не было),
+    #: говорить не о чем
     refusal: Refusal | None = None
 
 
@@ -112,8 +117,6 @@ async def client_email(
         copies = (_filled(copy) for _, copy in rows)
         return Recipient(next((email for email in copies if email), lead))
     links = await _company_links(erp, company_id)
-    if links is None:
-        return Recipient(refusal=Refusal.NO_COMPANY)
     known = _by_contact(links)
     for contact_id, _ in rows:
         link = known.get(contact_id)
@@ -121,11 +124,27 @@ async def client_email(
             continue
         if email := _filled(contact_person.master_values(link)["email"]):
             return Recipient(email)
-    if rows and not any(contact_id in known for contact_id, _ in rows):
-        return Recipient(refusal=Refusal.NO_CONTACT)
-    if not rows and not links:
+    if links == [] and not rows:
         return Recipient(lead)
-    return Recipient(refusal=Refusal.NO_ADDRESS)
+    # Письмо ждали, только если у клиента где-то был e-mail или его контакт убран: клиенту с одним
+    # телефоном ничего не обещано, и колокольчик о каждой его заявке ни о чём не говорит.
+    emails = [lead, *(copy for _, copy in rows), *(link.email for link in links or [])]
+    removed = bool(links) and all(link.archived for link in links or [])
+    if not removed and not any(_filled(email) for email in emails):
+        return Recipient()
+    return Recipient(refusal=_refusal(links, [contact_id for contact_id, _ in rows]))
+
+
+def _refusal(links: list[ErpContactLink] | None, contact_ids: list[int]) -> Refusal:
+    """Причина по ответу ERP, без догадок."""
+    if links is None:
+        return Refusal.NO_COMPANY
+    if links and all(link.archived for link in links):
+        return Refusal.ARCHIVED
+    known = _by_contact(links)
+    if any(contact_id in known for contact_id in contact_ids):
+        return Refusal.NO_ADDRESS
+    return Refusal.NO_CONTACT
 
 
 async def contact_name(
