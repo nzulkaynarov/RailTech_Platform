@@ -22,6 +22,7 @@ from app.bus.snapshots import contact_snapshot
 from app.config import Settings
 from app.domain.errors import ConflictError, Reason, UpstreamUnavailableError
 from app.integrations.erp import HandoffPayload, HandoffResult, InviteResult
+from app.integrations.erp_contacts import ErpContactLink
 from app.main import create_app
 from app.models.auth import AuditLog
 from app.models.clients import Client, ClientContact
@@ -36,6 +37,7 @@ from app.services.erp_invite_delivery import InviteDelivery
 from app.services.portal_invites import PortalInviteService, record_handoff
 from app.services.settings import SettingsService
 from tests.bus_events import example_envelope
+from tests.erp_contacts_fake import FakeErpContacts
 from tests.integration.crm_helpers import login, make_user
 
 pytestmark = pytest.mark.integration
@@ -272,7 +274,11 @@ async def test_without_a_choice_the_invite_goes_to_all_channels_the_contact_has(
 
 
 def delivery(
-    sessions: async_sessionmaker[AsyncSession], bot: FakeBot | None, config: Settings, erp: FakeErp
+    sessions: async_sessionmaker[AsyncSession],
+    bot: FakeBot | None,
+    config: Settings,
+    erp: FakeErp,
+    contacts: FakeErpContacts | None = None,
 ) -> InviteDelivery:
     async def provider() -> Any:
         return bot
@@ -283,6 +289,7 @@ def delivery(
         provider,
         config,
         PortalInviteService(sessions, erp),
+        contacts=contacts or FakeErpContacts(),
     )
 
 
@@ -323,6 +330,33 @@ async def test_bot_sends_the_invite_with_an_open_cabinet_button_and_the_card_sho
     assert button.web_app.url == CABINET, "Mini App: вход по Telegram-аккаунту, токенов нет"
     [row] = await notices(sessions)
     assert (row.status, row.error, row.detail["telegram"]) == ("sent", None, "sent")
+
+
+@pytest.mark.parametrize(("erp_silent", "greeted"), [(False, "Пётр Петров"), (True, "Иван Иванов")])
+async def test_bot_greets_by_the_name_erp_holds_and_by_the_copy_when_it_is_silent(
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    erp_silent: bool,
+    greeted: str,
+) -> None:
+    ids = await seed(sessions, email=None)
+    erp = FakeErp(sent_via=["telegram"])
+    await hand_off(sessions, erp, ids)
+    await set_cabinet(sessions, CABINET)
+    bot = FakeBot()
+    contacts = FakeErpContacts(UpstreamUnavailableError("down") if erp_silent else None)
+    contacts.links = [
+        ErpContactLink(
+            erp_contact_id=1, crm_contact_id=ids[2], name="Пётр Петров", updated_at=CONSENT_AT
+        )
+    ]
+
+    await delivery(sessions, bot, live_settings, erp, contacts).deliver(
+        "evt-name", invite_event(ids[0], ids[2])
+    )
+
+    [sent] = bot.sent
+    assert greeted in sent["text"]
 
 
 async def test_blocked_bot_is_a_failure_with_words_and_the_email_suggestion(

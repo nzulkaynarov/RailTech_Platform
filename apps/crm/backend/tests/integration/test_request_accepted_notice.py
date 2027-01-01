@@ -7,19 +7,22 @@
 
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.domain.errors import ConflictError, Reason
+from app.domain.errors import ConflictError, Reason, UpstreamUnavailableError
+from app.integrations.erp_contacts import ErpContactLink
 from app.models.auth import User
-from app.models.clients import ClientContact
+from app.models.clients import Client, ClientContact
 from app.models.deals import Deal
 from app.models.integrations import ErpEventNotice
-from app.models.leads import TelegramIdentity
+from app.models.leads import Lead, TelegramIdentity
 from app.models.notices import ClientNotice
+from app.models.staff_tickets import StaffNotification
 from app.services.mail_templates import RenderedEmail
 from app.services.settings import SettingsService
 from tests.bus_events import envelope_for
@@ -356,3 +359,188 @@ async def test_invite_switch_on_keeps_the_cabinet_link_in_the_letter(
 
     [(_, _, rendered)] = mail.sent
     assert CABINET in rendered.body
+
+
+# --- DM-PERSON-3C: адрес переданного клиента ведёт ERP ----------------------------------------
+
+
+async def _linked(
+    sessions: async_sessionmaker[AsyncSession], client_id: int, *emails: str
+) -> list[int]:
+    async with sessions() as session, session.begin():
+        rows = [
+            ClientContact(client_id=client_id, full_name="Тест", email=email, is_primary=i == 0)
+            for i, email in enumerate(emails)
+        ]
+        session.add_all(rows)
+        await session.flush()
+        return [row.id for row in rows]
+
+
+def _link(contact_id: int, email: str | None, *, archived: bool = False) -> ErpContactLink:
+    return ErpContactLink(
+        erp_contact_id=contact_id + 100,
+        crm_contact_id=contact_id,
+        name="Тест",
+        email=email,
+        archived=archived,
+        updated_at=T0,
+    )
+
+
+async def _deliver_letter(harness: Harness, client_id: int) -> str:
+    event_id = await harness.store("request.created", client_id)
+    assert await harness.process(event_id) == "processed"
+    return event_id
+
+
+async def _age(sessions: async_sessionmaker[AsyncSession], event_id: str, ago: timedelta) -> None:
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(ErpEventNotice)
+            .where(ErpEventNotice.event_id == uuid.UUID(event_id))
+            .values(created_at=datetime.now(UTC) - ago, lease_until=None)
+        )
+
+
+async def _bells(sessions: async_sessionmaker[AsyncSession]) -> list[StaffNotification]:
+    async with sessions() as session:
+        stmt = select(StaffNotification).order_by(StaffNotification.id)
+        return list((await session.scalars(stmt)).all())
+
+
+async def _owner(sessions: async_sessionmaker[AsyncSession], client_id: int) -> int:
+    account, _ = await make_user(sessions, "owner@example.com", ["manager"])
+    user_id = account.id
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(Client).where(Client.id == client_id).values(owner_user_id=user_id)
+        )
+    return user_id
+
+
+async def test_letter_goes_to_the_address_erp_holds_not_to_the_crm_copy(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    client_id, _ = await harness.seed_client(tg_user_id=None)
+    [contact] = await _linked(sessions, client_id, "old@client.uz")
+    harness.erp_contacts.links = [_link(contact, "new@client.uz")]
+
+    await _deliver_letter(harness, client_id)
+
+    assert [to for _, to, _ in mail.sent] == ["new@client.uz"]
+
+
+@pytest.mark.parametrize(("erp_email", "archived"), [("ivan@client.uz", True), (None, False)])
+async def test_contact_archived_or_without_address_in_erp_is_passed_over(
+    harness: Harness,
+    mail: FakeMail,
+    sessions: async_sessionmaker[AsyncSession],
+    erp_email: str | None,
+    archived: bool,
+) -> None:
+    client_id, _ = await harness.seed_client(tg_user_id=None)
+    first, second = await _linked(sessions, client_id, "ivan@client.uz", "second@client.uz")
+    harness.erp_contacts.links = [
+        _link(first, erp_email, archived=archived),
+        _link(second, "second@client.uz"),
+    ]
+
+    await _deliver_letter(harness, client_id)
+
+    assert [to for _, to, _ in mail.sent] == ["second@client.uz"]
+
+
+async def test_address_erp_replaced_is_not_taken_back_from_the_lead(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    client_id, lead_id = await harness.seed_client(tg_user_id=None)
+    [contact] = await _linked(sessions, client_id, "old@client.uz")
+    async with sessions() as session, session.begin():
+        await session.execute(update(Lead).where(Lead.id == lead_id).values(email="Old@client.uz"))
+    harness.erp_contacts.links = [_link(contact, None)]
+
+    await _deliver_letter(harness, client_id)
+
+    assert mail.sent == []
+
+
+async def test_erp_silent_sends_nothing_and_sends_once_erp_answers(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    client_id, _ = await harness.seed_client(tg_user_id=None)
+    await _owner(sessions, client_id)
+    [contact] = await _linked(sessions, client_id, "old@client.uz")
+    harness.erp_contacts.error = UpstreamUnavailableError("erp is down")
+
+    event_id = await _deliver_letter(harness, client_id)
+
+    assert mail.sent == [], "the CRM copy may be outdated: nothing is sent"
+    pending = await harness.notice(event_id)
+    assert pending is not None
+    assert pending.notified_at is None
+    [row] = await notice_rows(sessions)
+    assert (row.status, row.error) == ("queued", "erp_unavailable")
+    assert await _bells(sessions) == [], "a short outage does not ring the bell"
+
+    harness.erp_contacts.error = None
+    harness.erp_contacts.links = [_link(contact, "new@client.uz")]
+    assert await harness.notices.deliver(event_id) == 1
+
+    assert [to for _, to, _ in mail.sent] == ["new@client.uz"]
+    [row] = await notice_rows(sessions)
+    assert (row.status, row.error) == ("queued", None)
+
+
+async def test_employee_learns_of_a_waiting_letter_and_of_a_given_up_one(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    client_id, _ = await harness.seed_client(tg_user_id=None)
+    owner = await _owner(sessions, client_id)
+    await _linked(sessions, client_id, "old@client.uz")
+    harness.erp_contacts.error = UpstreamUnavailableError("erp is down")
+    event_id = await _deliver_letter(harness, client_id)
+
+    await _age(sessions, event_id, timedelta(minutes=20))
+    await harness.notices.sweep()
+    await _age(sessions, event_id, timedelta(minutes=21))
+    await harness.notices.sweep()
+
+    [waiting] = await _bells(sessions)
+    assert (waiting.user_id, waiting.object_kind, waiting.object_id) == (
+        owner,
+        "client",
+        str(client_id),
+    )
+
+    await _age(sessions, event_id, timedelta(hours=25))
+    await harness.notices.sweep()
+
+    [_, given_up] = await _bells(sessions)
+    assert "не отправлено" in given_up.title
+    [row] = await notice_rows(sessions)
+    assert (row.status, row.error) == ("failed", "erp_unavailable")
+    assert mail.sent == []
+    closed = await harness.notice(event_id)
+    assert closed is not None
+    assert closed.notified_at is not None
+
+
+async def test_waiting_letter_with_no_address_left_in_erp_is_closed_and_said(
+    harness: Harness, mail: FakeMail, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    client_id, _ = await harness.seed_client(tg_user_id=None)
+    await _owner(sessions, client_id)
+    [contact] = await _linked(sessions, client_id, "old@client.uz")
+    harness.erp_contacts.error = UpstreamUnavailableError("erp is down")
+    event_id = await _deliver_letter(harness, client_id)
+
+    harness.erp_contacts.error = None
+    harness.erp_contacts.links = [_link(contact, None)]
+    await harness.notices.deliver(event_id)
+
+    assert mail.sent == []
+    [row] = await notice_rows(sessions)
+    assert (row.status, row.error) == ("skipped", "CONTACT_CHANNEL_REQUIRED")
+    [bell] = await _bells(sessions)
+    assert "не отправлено" in bell.title
