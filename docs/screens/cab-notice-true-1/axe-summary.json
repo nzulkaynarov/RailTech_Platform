@@ -1,5 +1,53 @@
 [
   {
+    "screen": "invite-ru",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 34,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "invite-ru",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 34,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "paid-notice-ru",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 32,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "paid-notice-ru",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 32,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "matrix-partner-ru",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "matrix-partner-ru",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 44,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
     "screen": "matrix-ru",
     "width": 1512,
     "axe": true,
@@ -44,54 +92,6 @@
     "width": 390,
     "axe": true,
     "rulesPassed": 44,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "matrix-partner-ru",
-    "width": 1512,
-    "axe": true,
-    "rulesPassed": 44,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "matrix-partner-ru",
-    "width": 390,
-    "axe": true,
-    "rulesPassed": 44,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "invite-ru",
-    "width": 1512,
-    "axe": true,
-    "rulesPassed": 34,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "invite-ru",
-    "width": 390,
-    "axe": true,
-    "rulesPassed": 34,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "paid-notice-ru",
-    "width": 1512,
-    "axe": true,
-    "rulesPassed": 32,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "paid-notice-ru",
-    "width": 390,
-    "axe": true,
-    "rulesPassed": 32,
     "overflowPx": 0,
     "violations": []
   }
