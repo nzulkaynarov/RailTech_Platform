@@ -237,7 +237,8 @@ for (const width of WIDTHS) {
     await expect(page.getByText(/строки принятого КП/)).toHaveCount(0); // пояснения нет: говорят подзаголовок и кнопка
     await expect(page.getByText("Поставщик не выбран").first()).toBeVisible();
     await expect(page.getByText("Нет ожидаемой даты")).toBeVisible();
-    await expect(page.getByText(/Укажите дату/)).toBeVisible();
+    // ORDER-DATE-1: без поставщика подсказка называет кнопку, за которой и дата
+    await expect(page.getByText(/кнопка «Выбрать поставщика»/)).toBeVisible();
     await expect(page.getByText(/Внесите/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Выбрать поставщика" })).toBeVisible();
     await expect(page.getByText("Клапан запорный DN50").first()).toBeVisible();
