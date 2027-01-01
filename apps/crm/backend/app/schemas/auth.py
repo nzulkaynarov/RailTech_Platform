@@ -167,6 +167,7 @@ class AccessMailOut(BaseModel):
     kind: Literal["invite", "password_reset"]
     state: State
     reason: Reason | None
+    link_expired: bool = False
 
 
 class UserOut(BaseModel):

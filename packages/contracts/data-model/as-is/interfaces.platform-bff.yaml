@@ -5236,6 +5236,7 @@ schemas:
       "kind": {"enum": ["invite", "password_reset"], "required": true, "type": "string"}
       "state": {"ref": "MailState", "required": true}
       "reason": {"description": "Только при `failed`", "nullable": true, "ref": "MailRefusalReason", "required": true}
+      "link_expired": {"description": "Срок ссылки из этого письма истёк — войти по ней нельзя", "required": false, "type": "boolean"}
   "ThreadMail":
     used_by:
       request: []

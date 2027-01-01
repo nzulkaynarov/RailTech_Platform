@@ -160,7 +160,8 @@
         "unreachable": "Pöçta serveri javob bermayapti",
         "not_configured": "Pöçta ulanmagan",
         "other": "Yuborib bölmadi"
-      }
+      },
+      "expired": "Havola muddati tugadi"
     },
     "toRequest": "Arizaga",
     "toRequestLabel": "Arizaga: {{name}} — kelişuv uçun xat sifatida",
@@ -297,7 +298,10 @@
     "field_duplicate_of": "Boşqa lidni tanlang: bu mos emas",
     "field_name": "Ismni kiriting",
     "request_not_allowed": "Lid allaqaçon yopilgan yoki mijoz sifatida yuritiladi. Sahifani yangilang",
-    "reply_channel_changed": "Mijoz boşqaça yozdi, javob boşqa yerga ketadi. Yozişmani yangilang"
+    "reply_channel_changed": "Mijoz boşqaça yozdi, javob boşqa yerga ketadi. Yozişmani yangilang",
+    "mail_not_resendable": "Bu xatni qayta yuborib bölmaydi",
+    "lead_address_changed": "Lidning manzili özgargan — yangi xabar yozing",
+    "mail_resend_limited": "Bu manzilga juda köp qayta yuborildi — bir soatdan keyin urinib köring"
   },
   "triageOnly": "Saralaş va topşiriş",
   "requestTypes": {

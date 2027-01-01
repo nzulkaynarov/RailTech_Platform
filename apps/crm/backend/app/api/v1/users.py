@@ -181,6 +181,7 @@ async def _with_access_mail(container: ContainerDep, users: list[UserOut]) -> li
                     "kind": letter.kind,
                     "state": letter.delivery.state,
                     "reason": letter.delivery.reason,
+                    "link_expired": letter.link_expired,
                 }
             )
     return users

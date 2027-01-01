@@ -127,8 +127,10 @@ export function EmployeeAccount({
       {employee.access_mail ? (
         <AccessMailState employee={employee} mail={employee.access_mail} />
       ) : null}
-      {/* Письмо не доставлено — «Отправить ещё раз» уже у него, второй такой кнопки нет */}
-      {employee.status === "invited" && employee.access_mail?.state !== "failed" ? (
+      {/* Письмо не дошло или ссылка истекла — «Отправить ещё раз» уже у строки письма, второй такой кнопки нет */}
+      {employee.status === "invited" &&
+      employee.access_mail?.state !== "failed" &&
+      !employee.access_mail?.link_expired ? (
         <ResendInvite employee={employee} />
       ) : null}
       <ResetPassword employee={employee} selfId={selfId} />

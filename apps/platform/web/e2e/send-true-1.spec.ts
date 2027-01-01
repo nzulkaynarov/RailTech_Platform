@@ -37,6 +37,14 @@ for (const width of WIDTHS) {
     const failed = page.getByText("Не дошло. Такого почтового ящика нет", { exact: true });
     await expect(failed).toBeVisible();
     await failed.scrollIntoViewIfNeeded();
+    // Состояние и кнопка стоят под своим сообщением: правый край у них общий, и после переноса
+    const right = async (selector: string) => {
+      const box = await page.locator(selector).last().boundingBox();
+      return (box?.x ?? 0) + (box?.width ?? 0);
+    };
+    const bubble = await right(".pf-msg-item--manager .pf-msg-bubble");
+    const resend = await right(".pf-mail-state--failed button");
+    expect(Math.abs(resend - bubble)).toBeLessThanOrEqual(1);
     await shot(page, "reply-failed", width);
     await expectNoViolations(page, `SEND-TRUE-1 ${String(width)}`);
     await page.getByRole("button", { name: "Отправить ещё раз" }).click();
@@ -71,5 +79,19 @@ for (const width of WIDTHS) {
     await expect(queued).toBeVisible();
     await queued.scrollIntoViewIfNeeded();
     await shot(page, "invite-queued", width);
+  });
+
+  test(`срок ссылки приглашения прошёл, ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem("rt-pf-mock-link-expired", "1");
+    });
+    await loginAndWait(page, "admin@demo.example");
+    await page.goto("/admin/org/u-demo-new");
+    const expired = page.getByText("Приглашение · Срок ссылки истёк", { exact: true });
+    await expect(expired).toBeVisible();
+    await expired.scrollIntoViewIfNeeded();
+    await shot(page, "invite-expired", width);
+    await expectNoViolations(page, `SEND-TRUE-1 ${String(width)}`);
   });
 }

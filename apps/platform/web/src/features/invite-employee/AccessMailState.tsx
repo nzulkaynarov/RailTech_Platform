@@ -62,6 +62,7 @@ export function AccessMailState({ employee, mail }: { employee: Employee; mail: 
       <MailState
         state={mail.state}
         reason={mail.reason}
+        expired={mail.link_expired ?? false}
         what={t(`admin.org.invite.letter.${mail.kind}`)}
         resending={action.isPending}
         disabled={isAboveYou(employee)}

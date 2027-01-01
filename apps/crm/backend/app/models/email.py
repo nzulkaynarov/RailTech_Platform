@@ -104,6 +104,11 @@ class EmailLog(TimestampMixin, Base):
     bounce_status: Mapped[str | None] = mapped_column(String(16))
     bounce_reason: Mapped[str | None] = mapped_column(String(32))
     bounce_message_id: Mapped[str | None] = mapped_column(String(255))
+    #: SEND-TRUE-1: why the letter was finally refused by a delivery report that carries our
+    #: Message-ID and names the main recipient. Set once; `bounce_*` keep the latest report.
+    refusal_reason: Mapped[str | None] = mapped_column(String(32))
+    #: The letter this one repeats («Send again»).
+    resent_from: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class EmailUndeliverable(TimestampMixin, Base):

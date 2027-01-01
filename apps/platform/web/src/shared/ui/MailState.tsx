@@ -12,6 +12,7 @@ export function MailState({
   state,
   reason,
   what,
+  expired = false,
   onResend,
   resending = false,
   disabled = false,
@@ -21,6 +22,8 @@ export function MailState({
   reason: MailRefusalReason | null;
   /** Что за письмо, когда рядом не видно («Приглашение») */
   what?: string;
+  /** Письмо со ссылкой входа, срок которой прошёл: говорить об этом, а не «принято» */
+  expired?: boolean;
   onResend?: (() => void) | undefined;
   resending?: boolean;
   disabled?: boolean;
@@ -28,14 +31,16 @@ export function MailState({
   describedBy?: string | undefined;
 }) {
   const { t } = useTranslation("messages");
+  // Отказ важнее срока: причина говорит, что чинить
+  const shown = state !== "failed" && expired ? "expired" : state;
   const words =
-    state === "failed"
+    shown === "failed"
       ? t("thread.mail.failed", { reason: t(`thread.mail.reason.${reason ?? "other"}`) })
-      : t(`thread.mail.${state}`);
+      : t(`thread.mail.${shown}`);
   return (
-    <div className={`pf-mail-state pf-mail-state--${state}`} role="status">
+    <div className={`pf-mail-state pf-mail-state--${shown}`} role="status">
       <span>{what ? `${what} · ${words}` : words}</span>
-      {state === "failed" && onResend ? (
+      {(shown === "failed" || shown === "expired") && onResend ? (
         <Button
           size="small"
           loading={resending}

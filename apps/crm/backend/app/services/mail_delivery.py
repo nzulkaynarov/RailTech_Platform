@@ -8,6 +8,7 @@ learn their result from the bus (`crm.mail.failed`) and ring their own people.
 
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,7 +56,7 @@ _ABOUT: dict[str, Callable[[AsyncSession, EmailLog], Awaitable[_About | None]]] 
 
 
 def of(row: EmailLog) -> rules.Delivery:
-    return rules.delivery_of(row.status, row.error, row.bounce_reason, row.bounce_status)
+    return rules.delivery_of(row.status, row.error, row.refusal_reason)
 
 
 async def refused(session: AsyncSession, row: EmailLog) -> None:
@@ -105,6 +106,8 @@ async def lead_reply_message(session: AsyncSession, row: EmailLog) -> Message | 
 class AccessLetter:
     kind: str
     delivery: rules.Delivery
+    #: The link of the latest letter is past its term: it cannot be used any more.
+    link_expired: bool = False
 
 
 async def access_letters(session: AsyncSession, user_ids: Iterable[int]) -> dict[int, AccessLetter]:
@@ -129,8 +132,19 @@ async def access_letters(session: AsyncSession, user_ids: Iterable[int]) -> dict
         .group_by(EmailLog.user_id)
     )
     rows = await session.scalars(select(EmailLog).where(EmailLog.id.in_(latest)))
+    #: A new link cancels the previous ones, so each employee has one unused token.
+    expired = set(
+        await session.scalars(
+            select(PasswordResetToken.user_id).where(
+                PasswordResetToken.user_id.in_(ids),
+                PasswordResetToken.used_at.is_(None),
+                PasswordResetToken.channel == "email",
+                PasswordResetToken.expires_at <= datetime.now(UTC),
+            )
+        )
+    )
     return {
-        row.user_id: AccessLetter(row.template, of(row))
+        row.user_id: AccessLetter(row.template, of(row), row.user_id in expired)
         for row in rows.all()
         if row.user_id is not None
     }

@@ -11,4 +11,6 @@ export interface AccessMail {
   state: MailState;
   /** Только при `failed` */
   reason: MailRefusalReason | null;
+  /** Срок ссылки из этого письма истёк — войти по ней нельзя */
+  link_expired?: boolean;
 }

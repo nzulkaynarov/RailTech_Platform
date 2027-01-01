@@ -10,6 +10,10 @@ components:
           - password_reset
           title: Kind
           type: string
+        link_expired:
+          default: false
+          title: Link Expired
+          type: boolean
         reason:
           anyOf:
           - enum:
@@ -9531,6 +9535,8 @@ components:
       - smtp_tls_failed
       - smtp_rejected
       - mail_not_resendable
+      - lead_address_changed
+      - mail_resend_limited
       - offsite_key_invalid
       - offsite_folder_invalid
       - offsite_not_configured

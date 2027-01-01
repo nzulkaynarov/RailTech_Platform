@@ -230,6 +230,8 @@ def test_reason_values_are_a_stable_contract() -> None:
         "smtp_tls_failed",
         "smtp_rejected",
         "mail_not_resendable",
+        "lead_address_changed",
+        "mail_resend_limited",
         "offsite_key_invalid",
         "offsite_folder_invalid",
         "offsite_not_configured",

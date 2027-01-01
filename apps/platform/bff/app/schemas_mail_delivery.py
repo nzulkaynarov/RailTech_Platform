@@ -33,3 +33,4 @@ class AccessMail(BaseModel):
     kind: Literal["invite", "password_reset"]
     state: MailState
     reason: MailRefusalReason | None
+    link_expired: bool = False

@@ -58,4 +58,12 @@ describe("Письмо сотруднику со ссылкой входа (SEND
       expect(calls).toBe(1);
     });
   });
+
+  it("срок ссылки прошёл — об этом и сказано, с повтором, а не «принято»", () => {
+    show({ kind: "invite", state: "sent", reason: null, link_expired: true });
+
+    expect(screen.getByText("Приглашение · Срок ссылки истёк")).toBeVisible();
+    expect(screen.queryByText(/Принято почтовым сервером/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Отправить ещё раз" })).toBeEnabled();
+  });
 });

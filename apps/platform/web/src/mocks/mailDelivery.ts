@@ -8,6 +8,9 @@ import { mockFlag } from "./fixtures/messages";
  */
 export const MOCK_MAIL_REFUSED_KEY = "rt-pf-mock-mail-refused";
 
+/** Письмо принято, но срок ссылки из него прошёл. */
+export const MOCK_LINK_EXPIRED_KEY = "rt-pf-mock-link-expired";
+
 const resentAccess = new Set<string>();
 
 export const replyMail = (id: number): ThreadMail =>
@@ -16,8 +19,12 @@ export const replyMail = (id: number): ThreadMail =>
     : { id: String(id), state: "queued", reason: null, can_resend: false };
 
 export function accessMail(userId: string, status: string): { access_mail?: AccessMail } {
-  if (status !== "invited" || !mockFlag(MOCK_MAIL_REFUSED_KEY)) return {};
+  if (status !== "invited") return {};
   const queued = resentAccess.has(userId);
+  if (mockFlag(MOCK_LINK_EXPIRED_KEY) && !queued) {
+    return { access_mail: { kind: "invite", state: "sent", reason: null, link_expired: true } };
+  }
+  if (!mockFlag(MOCK_MAIL_REFUSED_KEY)) return {};
   return {
     access_mail: {
       kind: "invite",

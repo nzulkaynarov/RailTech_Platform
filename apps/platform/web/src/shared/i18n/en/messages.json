@@ -160,7 +160,8 @@
         "unreachable": "The mail server does not answer",
         "not_configured": "Mail is not connected",
         "other": "It could not be sent"
-      }
+      },
+      "expired": "The link has expired"
     },
     "toRequest": "To request",
     "toRequestLabel": "To request: {{name}} as a letter for approval",
@@ -297,7 +298,10 @@
     "field_duplicate_of": "Choose another lead: this one does not fit",
     "field_name": "Enter a name",
     "request_not_allowed": "The lead is already closed or is a client. Refresh the page",
-    "reply_channel_changed": "The client wrote another way, the reply would go elsewhere. Refresh the conversation"
+    "reply_channel_changed": "The client wrote another way, the reply would go elsewhere. Refresh the conversation",
+    "mail_not_resendable": "This email cannot be sent again",
+    "lead_address_changed": "The lead has another address now — write a new message",
+    "mail_resend_limited": "Too many resends to this address — try again in an hour"
   },
   "triageOnly": "Triage and hand over",
   "requestTypes": {

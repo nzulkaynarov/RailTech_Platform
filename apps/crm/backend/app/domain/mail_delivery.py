@@ -7,6 +7,7 @@ reason codes; the Platform words them. Pure functions, no I/O.
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Final, Literal
 
 State = Literal["queued", "sent", "failed"]
@@ -53,12 +54,15 @@ class Delivery:
     reason: Reason | None = None
 
 
-def delivery_of(
-    status: str, error: str | None, bounce_reason: str | None, bounce_status: str | None
-) -> Delivery:
-    """A delayed report (4.x.x) is not a refusal: the server still tries."""
-    if bounce_reason is not None and not (bounce_status or "").startswith("4"):
-        return Delivery("failed", _BOUNCES.get(bounce_reason, "other"))
+#: Resends of lead replies to one address within `RESEND_WINDOW`.
+RESENDS_PER_HOUR: Final = 3
+RESEND_WINDOW: Final = timedelta(hours=1)
+
+
+def delivery_of(status: str, error: str | None, refusal_reason: str | None) -> Delivery:
+    """`refusal_reason` is written once, by a final delivery report (`services/bounces`)."""
+    if refusal_reason is not None:
+        return Delivery("failed", _BOUNCES.get(refusal_reason, "other"))
     if status == "sent":
         return Delivery("sent")
     if status == "queued":

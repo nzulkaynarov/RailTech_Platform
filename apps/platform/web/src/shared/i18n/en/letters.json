@@ -1118,7 +1118,10 @@
       "resent": "The email to {{to}} is queued",
       "resendError": {
         "mail_not_resendable": "This email cannot be sent again: its text is not kept.",
-        "smtp_not_configured": "Mail is not set up — Settings · Connections · Mail."
+        "smtp_not_configured": "Mail is not set up — Settings · Connections · Mail.",
+        "lead_address_changed": "The lead has another address now — write a new message.",
+        "email_undeliverable": "Mail does not reach this address.",
+        "mail_resend_limited": "Too many resends to this address — try again in an hour."
       },
       "resendDialog": {
         "title": "Send the email again?",

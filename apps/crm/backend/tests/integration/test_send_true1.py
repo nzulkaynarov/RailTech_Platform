@@ -3,21 +3,24 @@ the mail server reaches the author in the bell and the letter can be sent again.
 
 import asyncio
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.domain.bounce import Bounce
 from app.domain.errors import ConflictError
+from app.domain.mail_delivery import RESENDS_PER_HOUR
 from app.integrations.smtp import SmtpCheck, SmtpConnection, SmtpProbeError
 from app.main import create_app
-from app.models.email import EmailLog
-from app.models.leads import Message
+from app.models.auth import PasswordResetToken
+from app.models.email import EmailLog, EmailUndeliverable
+from app.models.leads import Lead, Message
 from app.models.staff_tickets import StaffNotification
 from app.security.secrets_store import SecretCipher
 from app.services import bounces
@@ -326,6 +329,7 @@ async def test_refused_invitation_shows_on_the_employee_and_rings_the_admin(
         "kind": "invite",
         "state": "queued",
         "reason": None,
+        "link_expired": False,
     }
 
     transport.error = refused()
@@ -335,6 +339,7 @@ async def test_refused_invitation_shows_on_the_employee_and_rings_the_admin(
         "kind": "invite",
         "state": "failed",
         "reason": "refused",
+        "link_expired": False,
     }
     [notice] = await notices(sessions, admin_id)
     assert (notice.object_kind, notice.object_id) == ("employee", str(employee))
@@ -352,7 +357,7 @@ async def test_temporary_password_replaces_the_letter_state(
     sessions: async_sessionmaker[AsyncSession],
     transport: FakeTransport,
 ) -> None:
-    employee, _, admin = await invited(sessions, client)
+    employee, admin_id, admin = await invited(sessions, client)
     transport.error = refused()
     await mail_of(client).deliver(await letter_id(sessions, "invite"))
 
@@ -360,3 +365,221 @@ async def test_temporary_password_replaces_the_letter_state(
 
     # the password was handed over on screen: the refused letter no longer matters
     assert access_mail(client, employee, admin) is None
+    [notice] = await notices(sessions, admin_id)
+    assert notice.read_at is not None
+
+
+async def test_an_expired_link_is_not_shown_as_a_working_one(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    transport: FakeTransport,
+) -> None:
+    employee, _, admin = await invited(sessions, client)
+    await mail_of(client).deliver(await letter_id(sessions, "invite"))
+    assert access_mail(client, employee, admin)["link_expired"] is False
+
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(PasswordResetToken)
+            .where(PasswordResetToken.user_id == employee)
+            .values(expires_at=datetime.now(UTC) - timedelta(minutes=1))
+        )
+
+    mail = access_mail(client, employee, admin)
+    assert (mail["state"], mail["link_expired"]) == ("sent", True)
+
+
+async def sent_reply(
+    sessions: async_sessionmaker[AsyncSession],
+    client: TestClient,
+    live_settings: Settings,
+) -> tuple[int, int, int, dict[str, str], EmailLog]:
+    """(lead, author, row id, headers, row) of a reply the mail server accepted."""
+    lead_id, author, me, _ = await replied_lead(sessions, client, live_settings)
+    row_id = await letter_id(sessions, "lead_reply")
+    await mail_of(client).deliver(row_id)
+    async with sessions() as session:
+        row = await session.get(EmailLog, row_id)
+        assert row is not None
+    return lead_id, author, row_id, me, row
+
+
+def report(row: EmailLog, address: str, status: str, reason: Any, *, own_id: bool = True) -> Bounce:
+    return Bounce(
+        recipients=(address,),
+        severity="permanent" if status.startswith("5") else "soft",
+        reason=reason,
+        status=status,
+        diagnostic=reason,
+        original_message_id=row.message_id if own_id else None,
+        reply_ids=(),
+    )
+
+
+async def arrive(
+    sessions: async_sessionmaker[AsyncSession], bounce: Bounce, report_id: str
+) -> None:
+    async with sessions() as session, session.begin():
+        await bounces.apply(session, bounce, report_id)
+
+
+def assert_still_accepted(
+    client: TestClient, lead_id: int, headers: dict[str, str], row_id: int
+) -> None:
+    mail = reply_of(client, lead_id, headers)["mail"]
+    assert (mail["state"], mail["can_resend"]) == ("sent", False)
+    # a forged POST makes no letter
+    forged = client.post(f"/api/v1/mail/sent/{row_id}/resend", headers=headers)
+    assert forged.status_code == 409, forged.text
+
+
+async def reply_letters(sessions: async_sessionmaker[AsyncSession]) -> int:
+    async with sessions() as session:
+        rows = await session.scalars(select(EmailLog).where(EmailLog.template == "lead_reply"))
+        return len(rows.all())
+
+
+async def test_a_report_about_a_copy_address_does_not_change_the_letter(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+) -> None:
+    lead_id, author, row_id, me, row = await sent_reply(sessions, client, live_settings)
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(EmailLog)
+            .where(EmailLog.id == row_id)
+            .values(thread_headers={"Cc": "st1-copy@example.com"})
+        )
+    await arrive(
+        sessions,
+        report(row, "st1-copy@example.com", "5.1.1", "mailbox_not_found"),
+        "copy-1@relay.test",
+    )
+
+    assert_still_accepted(client, lead_id, me, row_id)
+    assert await notices(sessions, author) == []
+    assert await reply_letters(sessions) == 1
+
+
+async def test_soft_reports_refuse_the_letter_once_the_address_is_blocked(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+) -> None:
+    lead_id, author, _, me, row = await sent_reply(sessions, client, live_settings)
+    soft = report(row, row.to_email, "4.2.2", "mailbox_full")
+    for n in range(bounces.SOFT_LIMIT - 1):
+        await arrive(sessions, soft, f"soft-{n}@relay.test")
+    assert reply_of(client, lead_id, me)["mail"]["state"] == "sent"
+    assert await notices(sessions, author) == []
+
+    await arrive(sessions, soft, "soft-last@relay.test")
+
+    mail = reply_of(client, lead_id, me)["mail"]
+    assert (mail["state"], mail["reason"]) == ("failed", "mailbox_full")
+    assert len(await notices(sessions, author)) == 1
+
+
+async def test_a_later_soft_report_does_not_lift_a_refusal(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+) -> None:
+    lead_id, author, _, me, row = await sent_reply(sessions, client, live_settings)
+    await arrive(
+        sessions, report(row, row.to_email, "5.1.1", "mailbox_not_found"), "hard@relay.test"
+    )
+    await arrive(sessions, report(row, row.to_email, "4.4.1", "other"), "late@relay.test")
+
+    mail = reply_of(client, lead_id, me)["mail"]
+    assert (mail["state"], mail["reason"]) == ("failed", "mailbox_not_found")
+    assert len(await notices(sessions, author)) == 1
+
+
+async def test_a_report_without_our_identifier_does_not_change_the_letter(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+) -> None:
+    lead_id, author, row_id, me, row = await sent_reply(sessions, client, live_settings)
+    await arrive(
+        sessions,
+        report(row, row.to_email, "5.1.1", "mailbox_not_found", own_id=False),
+        "address-only@relay.test",
+    )
+
+    assert_still_accepted(client, lead_id, me, row_id)
+    assert await notices(sessions, author) == []
+
+
+async def refused_reply(
+    sessions: async_sessionmaker[AsyncSession],
+    client: TestClient,
+    live_settings: Settings,
+    transport: FakeTransport,
+) -> tuple[int, dict[str, str], int]:
+    lead_id, _, me, _ = await replied_lead(sessions, client, live_settings)
+    transport.error = refused()
+    row_id = await letter_id(sessions, "lead_reply")
+    await mail_of(client).deliver(row_id)
+    return lead_id, me, row_id
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [("address", "lead_address_changed"), ("block", "email_undeliverable")],
+)
+async def test_resend_conditions_are_checked_by_the_server(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    transport: FakeTransport,
+    change: str,
+    reason: str,
+) -> None:
+    lead_id, me, row_id = await refused_reply(sessions, client, live_settings, transport)
+    async with sessions() as session, session.begin():
+        lead = await session.get(Lead, lead_id)
+        assert lead is not None
+        assert lead.email is not None
+        if change == "address":
+            lead.email = "st1-other@example.com"
+        else:
+            now = datetime.now(UTC)
+            session.add(
+                EmailUndeliverable(
+                    email=lead.email.lower(),
+                    kind="permanent",
+                    reason="mailbox_not_found",
+                    first_at=now,
+                    last_at=now,
+                )
+            )
+    assert reply_of(client, lead_id, me)["mail"]["can_resend"] is False
+
+    forged = client.post(f"/api/v1/mail/sent/{row_id}/resend", headers=me)
+
+    assert forged.status_code == 409, forged.text
+    assert forged.json()["details"]["reason"] == reason
+    assert await reply_letters(sessions) == 1
+
+
+async def test_resends_to_one_address_are_limited_per_hour(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    transport: FakeTransport,
+) -> None:
+    _, me, row_id = await refused_reply(sessions, client, live_settings, transport)
+    for _ in range(RESENDS_PER_HOUR):
+        again = client.post(f"/api/v1/mail/sent/{row_id}/resend", headers=me)
+        assert again.status_code == 201, again.text
+        row_id = int(again.json()["id"])
+        await mail_of(client).deliver(row_id)
+
+    over = client.post(f"/api/v1/mail/sent/{row_id}/resend", headers=me)
+
+    assert over.status_code == 429, over.text
+    assert over.json()["details"]["reason"] == "mail_resend_limited"
+    assert await reply_letters(sessions) == 1 + RESENDS_PER_HOUR

@@ -31,16 +31,27 @@ from datetime import UTC, datetime, timedelta
 from typing import Final
 
 import structlog
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
 from app.config import Settings
-from app.domain.errors import ConflictError, MailTemplateMissingError, Reason
-from app.domain.mail_delivery import LEAD_REPLY, lead_notice_key
+from app.domain.errors import (
+    ConflictError,
+    MailTemplateMissingError,
+    RateLimitedError,
+    Reason,
+)
+from app.domain.mail_delivery import (
+    LEAD_REPLY,
+    RESEND_WINDOW,
+    RESENDS_PER_HOUR,
+    lead_notice_key,
+)
 from app.integrations.mail_attachments import AttachmentError, AttachmentFetcher
 from app.integrations.smtp import SmtpProbeError, SmtpResolution, SmtpTransport, resolve_smtp
 from app.models.email import EMAIL_STATUSES, EmailLog
+from app.models.leads import Lead
 from app.security.secrets_store import SecretCipher, SecretsStore
 from app.services import bounces, mail_delivery, mail_outgoing, mail_templates, staff_notifications
 from app.services.settings import SettingsService
@@ -76,10 +87,38 @@ def can_resend(row: EmailLog, now: datetime | None = None) -> bool:
     вложения (письма ERP и EDS) ещё живы — иначе документ отправляют заново из его карточки."""
     if row.status == "queued" or row.body_ciphertext is None or not keeps_body(row):
         return False
+    # SEND-TRUE-1: a reply to a lead is repeated only when it was refused
+    if row.template == LEAD_REPLY and mail_delivery.of(row).state != "failed":
+        return False
     if row.links_ciphertext is None:
         return True
     border = (now or datetime.now(UTC)) + LINKS_MARGIN
     return row.links_expire_at is not None and row.links_expire_at > border
+
+
+async def _check_reply_resend(session: AsyncSession, original: EmailLog) -> None:
+    """The conditions of «Send again» under the message, checked where the letter is made."""
+    lead = await session.get(Lead, int(original.ref_id or 0))
+    if lead is None or (lead.email or "").strip().lower() != original.to_email.lower():
+        raise ConflictError("the lead has another address", reason=Reason.LEAD_ADDRESS_CHANGED)
+    if await bounces.is_blocked(session, original.to_email):
+        raise ConflictError("address is undeliverable", reason=Reason.EMAIL_UNDELIVERABLE)
+    recent = await session.scalar(
+        select(func.count())
+        .select_from(EmailLog)
+        .where(
+            EmailLog.template == LEAD_REPLY,
+            EmailLog.to_email == original.to_email,
+            EmailLog.resent_from.is_not(None),
+            EmailLog.created_at >= datetime.now(UTC) - RESEND_WINDOW,
+        )
+    )
+    if (recent or 0) >= RESENDS_PER_HOUR:
+        raise RateLimitedError(
+            "too many resends to this address",
+            reason=Reason.MAIL_RESEND_LIMITED,
+            retry_after_s=int(RESEND_WINDOW.total_seconds()),
+        )
 
 
 #: Письма ERP, которые отправляют из карточки документа (запасной признак к `ref_kind`).
@@ -456,6 +495,7 @@ class MailService:
                 ref_id=row.ref_id,
                 reply_to=row.reply_to,
                 thread_headers=row.thread_headers,
+                resent_from=row.id,
             )
         await self.ensure_configured()
         if row.template == LEAD_REPLY_TEMPLATE and row.ref_kind == "lead":
@@ -472,6 +512,7 @@ class MailService:
             message = await mail_delivery.lead_reply_message(session, original)
             if message is None:
                 raise ConflictError("mail was sent again", reason=Reason.MAIL_NOT_RESENDABLE)
+            await _check_reply_resend(session, original)
             session.add(copy)
             await session.flush()
             await session.refresh(copy)

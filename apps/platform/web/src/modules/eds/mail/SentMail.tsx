@@ -190,6 +190,17 @@ export function SentMail() {
   );
 }
 
+const RESEND_ERRORS = [
+  "mail_not_resendable",
+  "smtp_not_configured",
+  "lead_address_changed",
+  "email_undeliverable",
+  "mail_resend_limited",
+] as const;
+
+const isResendError = (reason: unknown): reason is (typeof RESEND_ERRORS)[number] =>
+  RESEND_ERRORS.some((known) => known === reason);
+
 function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => void }) {
   const { t } = useTranslation("letters");
   const { message } = App.useApp();
@@ -211,7 +222,7 @@ function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => voi
     } catch (failure) {
       const reason = failure instanceof ApiError ? failure.details["reason"] : undefined;
       setError(
-        reason === "mail_not_resendable" || reason === "smtp_not_configured"
+        isResendError(reason)
           ? t(`mail.sent.resendError.${reason}`)
           : failure instanceof ApiError
             ? failure.message
