@@ -18,10 +18,12 @@ from rt_bus.django.models import Outbox
 from crm.constants import ContractStatusCode as S
 from crm.constants import DealStageCode
 from crm.models import ActivityLog, Deal
-from crm.services import contract_flow, contract_original, projects, signing_outbound
+from crm.services import contract_flow, contract_original
+from crm.services import contract_templates as templates
+from crm.services import projects, signing_outbound
 from crm.services.projects import _contract_template_card, awaiting_step
 from crm.tests.projects_world import PDF, api, collect_visas, contract_in, eds_registry, pw, scan  # noqa: F401
-from crm.tests.test_contract_templates import generate, make_template, rules
+from crm.tests.test_contract_templates import approver, generate, make_template, rules  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -398,3 +400,35 @@ def test_the_signer_account_reaches_eds_without_a_link_in_erp(pw, registry):  # 
     [envelope] = [row.envelope for row in Outbox.objects.filter(type=signing_outbound.SIGNING_REQUESTED)]
     assert envelope["data"]["recorded_signer"] == {"crm_user_id": 777, "name": "Борис Пример"}
     assert not bus_support.registry().validate_data(envelope["type"], envelope["data"], tolerant=False)
+
+
+def test_a_new_edition_does_not_inherit_the_signer_account(pw, registry, approver):  # noqa: F811
+    rules(pw, contract_auto_send=False, contract_sign_before_send=True)
+    make_template(pw)
+    contract, _ = generate(pw)
+    CrmUserMapping.objects.get_or_create(user=pw.accountant, defaults={"crm_user_id": 901})
+    registry.add_user(777, "Анна Пример")
+    url = URL.format(id=contract.id, action="sign-ours")
+    assert api(pw.accountant).post(url, {"signer_crm_user_id": 777}, format="json").status_code == 200
+    _, error = templates.request_deviation(contract.id, pw.accountant, "Оплата частями")
+    assert error is None
+    _, error = templates.decide_deviation(contract.id, approver, approve_it=True)
+    assert error is None
+    contract.refresh_from_db()
+    assert contract.manager_signed_at is None
+
+    def sent() -> dict:
+        signing_outbound.request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)
+        last = Outbox.objects.filter(type=signing_outbound.SIGNING_REQUESTED).order_by("-created_at", "-id").first()
+        return last.envelope["data"]
+
+    assert "recorded_signer" not in sent()  # nothing is signed on the new edition yet
+    CommercialSigningRequest.objects.filter(object_id=contract.pk).update(
+        visas=[{"permission": "approvals.visa_finance", "status": "approved"}],
+        status=CommercialSigningRequest.Status.REJECTED,  # closed: the signature may be recorded again
+    )
+    # the same name, a person without an account
+    assert api(pw.accountant).post(url, {"signer_person_id": PERSON}, format="json").status_code == 200
+    contract.refresh_from_db()
+    assert contract.signatory_name == "Анна Пример"
+    assert "recorded_signer" not in sent()

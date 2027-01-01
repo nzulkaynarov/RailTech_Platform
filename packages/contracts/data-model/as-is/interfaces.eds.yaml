@@ -1009,6 +1009,7 @@ schemas:
       "off_system_signers": {"description": "Держатели без учётной записи: подписывают на бумаге", "items": {"type": "string"}, "required": false, "type": "array"}
       "choosable": {"description": "false — окна выбора подписанта на этом маршруте нет: других не называют", "required": false, "type": "boolean"}
       "deputy_signs": {"description": "Шаг у заместителя подписанта, и он подписать может: отказывать не советуют", "nullable": true, "ref": "PersonRef", "required": false}
+      "holder_signs": {"description": "Наоборот: под запретом заместитель, а замещаемый им может взять шаг и подписать (договор)", "nullable": true, "ref": "PersonRef", "required": false}
       "refusable": {"description": "false — подпись вносится вне маршрута (на бумаге): отказывать нечего", "required": false, "type": "boolean"}
       "end_replacement_by": {"description": "Чьё замещение привело задачу к подписанту: снимет — документ придёт им", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}
       "grant_by": {"description": "Кто может выдать право подписи другому; пусто, если `other_signers` не пуст", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}

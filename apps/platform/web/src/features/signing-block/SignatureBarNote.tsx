@@ -21,9 +21,11 @@ export function SignatureBarNote({ bar }: { bar: SignatureBar }) {
   // A signature recorded on paper has no route step: nothing to refuse, only whom to name instead
   // SIGN-DEPUTY-4: the deputy holds the step and signs — nothing to refuse, nobody to choose
   const deputy = bar.deputy_signs?.name;
+  const holder = bar.holder_signs?.name;
+  const instead = deputy ?? holder;
   const onRoute = bar.refusable !== false;
-  const refusable = onRoute && !deputy;
-  const choosable = bar.choosable !== false && !deputy;
+  const refusable = onRoute && !instead;
+  const choosable = bar.choosable !== false && !instead;
   const others = [...bar.other_signers.map((p) => p.name), ...(bar.off_system_signers ?? [])];
   return (
     <Alert
@@ -49,6 +51,7 @@ export function SignatureBarNote({ bar }: { bar: SignatureBar }) {
             <span>{t("bar.endReplacement", list(bar.end_replacement_by))}</span>
           ) : null}
           {deputy ? <span>{t("bar.deputySigns", { name: deputy })}</span> : null}
+          {holder ? <span>{t("bar.holderSigns", { name: holder })}</span> : null}
           {!choosable ? null : others.length > 0 ? (
             <span>{t("bar.others", { names: others.join(", ") })}</span>
           ) : (

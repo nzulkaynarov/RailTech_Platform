@@ -3509,6 +3509,8 @@ export interface components {
       choosable?: boolean;
       /** @description Шаг у заместителя подписанта, и он подписать может: отказывать не советуют */
       deputy_signs?: components["schemas"]["PersonRef"] | null;
+      /** @description Наоборот: под запретом заместитель, а замещаемый им может взять шаг и подписать (договор) */
+      holder_signs?: components["schemas"]["PersonRef"] | null;
       /** @description false — подпись вносится вне маршрута (на бумаге): отказывать нечего */
       refusable?: boolean;
       /** @description Чьё замещение привело задачу к подписанту: снимет — документ придёт им */

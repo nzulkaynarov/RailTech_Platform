@@ -4065,6 +4065,7 @@ schemas:
       "off_system_signers": {"description": "Держатели без учётной записи: подписывают на бумаге", "items": {"type": "string"}, "required": false, "type": "array"}
       "choosable": {"description": "false — окна выбора на этом маршруте нет: других не называют", "required": false, "type": "boolean"}
       "deputy_signs": {"description": "Шаг у заместителя подписанта, и он подписать может: отказывать не советуют", "nullable": true, "ref": "SigningBlockPerson", "required": false}
+      "holder_signs": {"description": "Наоборот: под запретом заместитель, а замещаемый им может взять шаг и подписать (договор)", "nullable": true, "ref": "SigningBlockPerson", "required": false}
       "refusable": {"description": "false — подпись вносится вне маршрута: отказывать нечего", "required": false, "type": "boolean"}
       "end_replacement_by": {"items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
       "grant_by": {"items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}

@@ -135,6 +135,22 @@ test.describe("SIGN-DEPUTY-3", () => {
       await check(page, "deputy-signs", at);
     });
 
+    test(`the barred deputy is told who can sign, ${at}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await loginAndWait(page, "director@demo.example");
+      const holder = { id: "u-demo-manager", name: "Демо Менеджеров" };
+      const bar = { ...BAR, own_visa_by: [], grant_by: [], choosable: false, holder_signs: holder };
+      await waitForSignature(page, { signature_bar: bar });
+      await spaGoto(page, CARD);
+      await page.getByRole("button", { name: "Открыть", exact: true }).click();
+      const note = page.getByRole("dialog").getByTestId("signature-bar");
+      await expect(note).toContainText("Подписать вам нельзя");
+      await expect(note).toContainText("Подписать может Демо Менеджеров.");
+      await expect(note).not.toContainText("Откажите");
+      await expect(page.getByRole("dialog").locator(".ant-skeleton")).toHaveCount(0);
+      await check(page, "holder-signs", at);
+    });
+
     test(`a replaced signer signs himself, ${at}`, async ({ page }) => {
       await page.setViewportSize(size);
       await loginAndWait(page, "director@demo.example");

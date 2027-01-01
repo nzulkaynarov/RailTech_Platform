@@ -29,7 +29,7 @@ from app.errors import conflict
 from app.models import ApprovalRoute, ApprovalStep, Employee, JournalEntry
 from app.schemas.approvals import ApprovalTemplate, Decision, DecisionIn, RouteStatus
 from app.schemas.common import PersonRef
-from app.schemas.signing import SignatureBar, SigningBlock
+from app.schemas.signing import SignatureBar, SigningBlock, SigningResolution
 from app.security.permissions import EdsPermission
 from app.services import access, approvals, documents, events, journal, signing_resolve, task_notices
 from app.services.people import load_directory
@@ -222,6 +222,21 @@ async def step_block(
     )
 
 
+def _signs_instead(
+    result: SigningResolution, kind: str, barred_id: int, sits_with: int | None, barred: set[int]
+) -> tuple[PersonRef | None, PersonRef | None]:
+    """Who can sign the same step when `barred_id` may not: `(the deputy it sits with, the holder that deputy covers)`,
+    at most one of them. `sits_with` is the assignee of the step, `None` off the route."""
+    step_of = next((c for c in result.candidates if c.signer.crm_user_id == sits_with), None)
+    if step_of is None:
+        return None, None
+    if sits_with != barred_id:
+        return (None if sits_with in barred else step_of.signer), None
+    if kind != "contract":  # only the contract card lets the holder take the step back
+        return None, None
+    return None, next((p for p in step_of.acting_for if p.crm_user_id not in barred), None)
+
+
 async def _bar(
     session: AsyncSession, route: ApprovalRoute, signer_id: int, *, refusable: bool, sits_with: int | None = None
 ) -> SignatureBar | None:
@@ -250,11 +265,9 @@ async def _bar(
     off_system = [o.full_name for o in result.off_system] if snap["kind"] == "contract" or not refusable else []
     # on the route a window to choose opens only when several could be taken without asking (ERP `choose_signer`)
     choosable = not (refusable and (others or off_system) and len(result.candidates) + len(result.off_system) < 2)
-    # `sits_with`: the deputy the step went to; one who can sign it is the way out, nothing to refuse or choose
-    deputy = next(
-        (c.signer for c in result.candidates if c.signer.crm_user_id == sits_with and sits_with not in barred), None
-    )
-    if deputy is not None:
+    deputy, holder = _signs_instead(result, snap["kind"], signer_id, sits_with, barred)
+    instead = deputy or holder  # somebody can sign this very step: nothing to refuse or to choose
+    if instead is not None:
         choosable = False
     if not choosable:
         others, off_system = [], []
@@ -263,11 +276,12 @@ async def _bar(
     bar = SignatureBar(
         signer=PersonRef(crm_user_id=signer_id, full_name=directory.name(signer_id)),
         visas_for=visas_for,
-        own_visa_by=[p for p in visas_for if p.crm_user_id in active and deputy is None],
+        own_visa_by=[p for p in visas_for if p.crm_user_id in active and instead is None],
         other_signers=others,
         off_system_signers=off_system,
-        end_replacement_by=end_by if refusable and deputy is None else [],
+        end_replacement_by=end_by if refusable and instead is None else [],
         deputy_signs=deputy,
+        holder_signs=holder,
         grant_by=[] if others or off_system or not choosable else await signing_resolve.grant_managers(session),
         choosable=choosable,
         refusable=refusable,
@@ -285,8 +299,7 @@ async def signature_bar(
     signer_id = signer_id or step.assignee_crm_user_id
     if route.template != ApprovalTemplate.SIGNING.value or step.assignee_permission is not None or signer_id is None:
         return None
-    sits_with = step.assignee_crm_user_id if step.assignee_crm_user_id != signer_id else None
-    return await _bar(session, route, signer_id, refusable=True, sits_with=sits_with)
+    return await _bar(session, route, signer_id, refusable=True, sits_with=step.assignee_crm_user_id)
 
 
 async def _last_route(session: AsyncSession, kind: str, erp_id: int) -> ApprovalRoute | None:
@@ -329,6 +342,8 @@ def bar_text(bar: SignatureBar, *, own: bool) -> str:
     fix = ""
     if bar.deputy_signs is not None:
         return head + rule + f" Подписывает заместитель: {bar.deputy_signs.full_name}."
+    if bar.holder_signs is not None:
+        return head + rule + f" Подписать может {bar.holder_signs.full_name}."
     if bar.refusable:
         refuse = "Откажите в подписи" if own else f"Пусть {bar.signer.full_name} откажет в подписи"
         ways = []

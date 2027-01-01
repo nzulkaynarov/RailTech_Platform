@@ -4889,6 +4889,10 @@ export const getGetEdsProjectResponseSignatureBarMock = (
       { ...getGetEdsProjectResponseSigningBlockPersonMock() },
       null,
     ]),
+    holder_signs: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -6141,6 +6145,10 @@ export const getCreateEdsProjectContractResponseSignatureBarMock = (
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     deputy_signs: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseSigningBlockPersonMock() },
+      null,
+    ]),
+    holder_signs: faker.helpers.arrayElement([
       { ...getCreateEdsProjectContractResponseSigningBlockPersonMock() },
       null,
     ]),
@@ -7441,6 +7449,10 @@ export const getActEdsProjectContractResponseSignatureBarMock = (
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     deputy_signs: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseSigningBlockPersonMock() },
+      null,
+    ]),
+    holder_signs: faker.helpers.arrayElement([
       { ...getActEdsProjectContractResponseSigningBlockPersonMock() },
       null,
     ]),
@@ -8787,6 +8799,10 @@ export const getScanEdsProjectContractResponseSignatureBarMock = (
       { ...getScanEdsProjectContractResponseSigningBlockPersonMock() },
       null,
     ]),
+    holder_signs: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -10040,6 +10056,10 @@ export const getListEdsProjectContractSignersResponseSignatureBarMock = (
       { ...getListEdsProjectContractSignersResponseSigningBlockPersonMock() },
       null,
     ]),
+    holder_signs: faker.helpers.arrayElement([
+      { ...getListEdsProjectContractSignersResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -10169,6 +10189,10 @@ export const getRecordEdsProjectContractOriginalResponseSignatureBarMock = (
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     deputy_signs: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseSigningBlockPersonMock() },
+      null,
+    ]),
+    holder_signs: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractOriginalResponseSigningBlockPersonMock() },
       null,
     ]),
@@ -11472,6 +11496,10 @@ export const getRecordEdsProjectContractRemarksResponseSignatureBarMock = (
       { ...getRecordEdsProjectContractRemarksResponseSigningBlockPersonMock() },
       null,
     ]),
+    holder_signs: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -12769,6 +12797,10 @@ export const getUploadEdsProjectContractRemarksFileResponseSignatureBarMock = (
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     deputy_signs: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseSigningBlockPersonMock() },
+      null,
+    ]),
+    holder_signs: faker.helpers.arrayElement([
       { ...getUploadEdsProjectContractRemarksFileResponseSigningBlockPersonMock() },
       null,
     ]),
@@ -14072,6 +14104,10 @@ export const getRequestEdsProjectSigningResponseSignatureBarMock = (
       { ...getRequestEdsProjectSigningResponseSigningBlockPersonMock() },
       null,
     ]),
+    holder_signs: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -15347,6 +15383,10 @@ export const getListSigningApprovalsResponseSignatureBarMock = (
       { ...getListSigningApprovalsResponseSigningBlockPersonMock() },
       null,
     ]),
+    holder_signs: faker.helpers.arrayElement([
+      { ...getListSigningApprovalsResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -15528,6 +15568,10 @@ export const getCreateEdsProjectInvoiceResponseSignatureBarMock = (
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     deputy_signs: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseSigningBlockPersonMock() },
+      null,
+    ]),
+    holder_signs: faker.helpers.arrayElement([
       { ...getCreateEdsProjectInvoiceResponseSigningBlockPersonMock() },
       null,
     ]),
@@ -16831,6 +16875,10 @@ export const getCancelEdsProjectInvoiceResponseSignatureBarMock = (
       { ...getCancelEdsProjectInvoiceResponseSigningBlockPersonMock() },
       null,
     ]),
+    holder_signs: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -18128,6 +18176,10 @@ export const getActEdsProjectActResponseSignatureBarMock = (
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     deputy_signs: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseSigningBlockPersonMock() },
+      null,
+    ]),
+    holder_signs: faker.helpers.arrayElement([
       { ...getActEdsProjectActResponseSigningBlockPersonMock() },
       null,
     ]),
@@ -19450,6 +19502,10 @@ export const getScanEdsProjectActResponseSignatureBarMock = (
       { ...getScanEdsProjectActResponseSigningBlockPersonMock() },
       null,
     ]),
+    holder_signs: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -20735,6 +20791,10 @@ export const getMarkEdsProjectDeliveryResponseSignatureBarMock = (
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     deputy_signs: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseSigningBlockPersonMock() },
+      null,
+    ]),
+    holder_signs: faker.helpers.arrayElement([
       { ...getMarkEdsProjectDeliveryResponseSigningBlockPersonMock() },
       null,
     ]),
@@ -22035,6 +22095,10 @@ export const getRecordEdsProjectDeliveryClientResponseSignatureBarMock = (
       { ...getRecordEdsProjectDeliveryClientResponseSigningBlockPersonMock() },
       null,
     ]),
+    holder_signs: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -23332,6 +23396,10 @@ export const getAcceptEdsProjectActResponseSignatureBarMock = (
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     deputy_signs: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseSigningBlockPersonMock() },
+      null,
+    ]),
+    holder_signs: faker.helpers.arrayElement([
       { ...getAcceptEdsProjectActResponseSigningBlockPersonMock() },
       null,
     ]),

@@ -199,4 +199,15 @@ describe("Виза за замещаемого и подпись — разны�
     expect(note).not.toHaveTextContent("поставит сам");
     expect(note).not.toHaveTextContent("выбрать");
   });
+
+  it("заместителю под запретом называют того, кто подписать может, а отказывать не советуют", () => {
+    const holder = { id: 5, name: "Демо Менеджеров" };
+    show(<SignatureBarNote bar={{ ...BAR, holder_signs: holder }} />, "3", {});
+
+    const note = screen.getByTestId("signature-bar");
+    expect(note).toHaveTextContent("Подписать вам нельзя");
+    expect(note).toHaveTextContent("Подписать может Демо Менеджеров.");
+    expect(note).not.toHaveTextContent("Откажите");
+    expect(note).not.toHaveTextContent("выбрать");
+  });
 });

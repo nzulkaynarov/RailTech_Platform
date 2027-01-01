@@ -317,24 +317,40 @@ async def test_the_recorded_signer_may_put_his_own_visa(
     assert (await _decide(client, accountant, approval_id)).status_code == 200
 
 
-async def test_a_deputy_who_got_the_signature_is_told_whose_replacement_to_end(
-    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+@pytest.mark.parametrize("kind", ["contract", "invoice"])
+async def test_a_barred_deputy_is_told_who_else_can_sign_this_step(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], kind: str
 ) -> None:
     director, deputy = staff["director"], staff["registrar"]
-    await _grant_director(client, staff)
-    await _grant(client, staff, "registrar")
+    for who in (director, deputy):
+        body = {"crm_user_id": who.id, "kinds": [kind], "basis": "charter", "valid_from": "2026-01-01"}
+        assert (await client.post(URL_AUTHORITIES, json=body, headers=staff["admin"].headers)).status_code == 201
     await cover(container, director.id, deputy.id)
     await cover(container, staff["accountant"].id, deputy.id)
     request = {**_request(staff), "time": "2026-10-26T08:00:00Z"}
+    request["data"]["object"]["kind"] = kind
     del request["data"]["requested_signer"]
     await deliver_erp(client, container, request)
     [approval_id] = await _open_ids(client, staff)
-    await _pass_visas(client, {**staff, "accountant": deputy}, approval_id)
+    for who in ("accountant", "lawyer") if kind == "contract" else ("accountant",):
+        visa_by = deputy if who == "accountant" else staff[who]
+        assert (await _decide(client, visa_by, approval_id)).status_code == 200
 
-    bar = (await _waiting(client, deputy))["signature_bar"]
+    [row] = await _rows(client, deputy)
+    bar = row["signature_bar"]
+    refused = await _decide(client, deputy, approval_id)
+    assert refused.json()["details"]["reason"] == "own_deputy_visa"
+    words = refused.json()["message"]
 
-    assert [p["crm_user_id"] for p in bar["end_replacement_by"]] == [director.id]
-    assert (await _decide(client, deputy, approval_id)).json()["details"]["reason"] == "own_deputy_visa"
+    if kind == "invoice":  # no button takes the step back there: refusing and sending again stays the exit
+        assert bar["holder_signs"] is None and "Откажите в подписи" in words
+        assert [p["crm_user_id"] for p in bar["end_replacement_by"]] == [director.id]
+        return
+    assert bar["holder_signs"]["crm_user_id"] == director.id and bar["deputy_signs"] is None
+    assert (bar["own_visa_by"], bar["other_signers"], bar["grant_by"], bar["end_replacement_by"]) == ([], [], [], [])
+    assert f"Подписать может {director.name}." in words and "ткаж" not in words
+    assert (await _waiting(client, staff["manager"]))["signature_bar"]["holder_signs"] == bar["holder_signs"]
+    assert (await _decide(client, director, approval_id)).status_code == 200
 
 
 @pytest.mark.parametrize("deputy_barred", [False, True])

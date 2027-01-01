@@ -357,6 +357,8 @@ class SignatureBar(BaseModel):
     choosable: bool = True
     #: the step sits with the signer's deputy, who can sign: no refusal is advised
     deputy_signs: PersonRef | None = None
+    #: the other way round: the signer is the barred deputy, and the holder they cover can take the step
+    holder_signs: PersonRef | None = None
     #: whose replacement brought the task to the signer: ending it sends the document to them
     end_replacement_by: list[PersonRef]
     #: who can give a signing authority to another person; empty when `other_signers` is not
