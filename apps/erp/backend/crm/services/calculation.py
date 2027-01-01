@@ -6,7 +6,7 @@
 * **Зона строки** — по типу позиции (ADR-0012 п. 6): услуга (карточка каталога `SERVICES` или строка без карточки
   типа «услуга») — зона `services`, право `quote.visa_services`; всё остальное — `goods`, право `quote.visa_goods`.
   Правит, добавляет, удаляет и визирует строку только держатель права её зоны (снабженец не правит услугу,
-  гл. инженер — товар); администратор (`is_superuser`) — любую. Кто визирует — факт визы (`CalcLine.visa_by`):
+  гл. инженер — товар); суперпользователь — как все, по своим правам (RESP-3). Кто визирует — факт визы (`CalcLine.visa_by`):
   список «сотрудников зоны» в CRM ещё не появился (B-007), поэтому визирует любой держатель права зоны.
 * **Закупка** товара — цена за единицу в валюте строки (`frozen_base_price`); услуги — ставка бригады × дни (их
   вводит гл. инженер, `CalcLine.crew_rate` / `crew_days`), закупка услуги напрямую не правится.
@@ -89,8 +89,6 @@ def _own_company_id() -> Optional[int]:
 
 
 def has_perm(user, perm: str) -> bool:
-    if getattr(user, "is_superuser", False):
-        return True
     company_id = _own_company_id()
     return bool(company_id) and member_has_permission(user, company_id, perm)
 

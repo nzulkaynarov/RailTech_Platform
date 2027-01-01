@@ -16,6 +16,7 @@ from parties.models import Contact
 from portal.models import PortalRequestLine
 from rest_framework.test import APIClient
 
+from core.tests.rights import grant_all_rights
 from crm.models import Deal
 
 pytestmark = pytest.mark.django_db
@@ -35,7 +36,7 @@ def _lookups():
 
 @pytest.fixture
 def admin(user_factory):
-    return user_factory(email="boss@example.com", username="boss", is_superuser=True)
+    return grant_all_rights(user_factory(email="boss@example.com", username="boss", is_superuser=True))
 
 
 @pytest.fixture
@@ -101,6 +102,14 @@ ROWS = [
     {"name": "Кабель ВВГ", "quantity": "5", "unit": "бухта"},
 ]
 ONE_ROW = [ROWS[0]]
+
+
+def _admin_of(admin, own):
+    """The acting superuser works in the company the test calls its own, with a role there."""
+    from accounts.models import CompanyMember
+
+    CompanyMember.objects.filter(user=admin).delete()
+    grant_all_rights(admin, own)
 
 
 def choose(api, company, **extra):
@@ -254,6 +263,7 @@ def test_an_imported_request_signals_its_lead_once_unless_it_is_historical(
     role, _ = WorkspaceRole.objects.get_or_create(code="OWNER", defaults={"name": "Owner", "sort_order": 10})
     own = make_own_company(client_company.__class__.objects.create(name="Own Co", inn="3100000001"))
     CompanyMember.objects.create(user=manager, company=own, role=role, is_active=True)
+    _admin_of(admin, own)
     CrmUserMapping.objects.create(crm_user_id=101, user=manager)
     CrmClientMapping.objects.create(crm_client_id=55, company=client_company, owner_crm_user_id=101)
     extra = {"sender_ref_date": {"value": ref_date, "origin": "document"}} if ref_date else None
@@ -346,6 +356,7 @@ def test_without_resolution_setting_the_request_goes_straight_to_the_responsible
     make_own_company(own)
     settings.OWN_COMPANY_ID = own.pk
     CompanySettings.objects.update_or_create(company=own, defaults={"request_resolution": "never"})
+    _admin_of(admin, own)
     DealStage.objects.get_or_create(code="CALCULATING", defaults={"name": "Расчёт"})
     CrmUserMapping.objects.create(crm_user_id=101, user=admin)
     CrmClientMapping.objects.create(crm_client_id=1001, company=client_company)
@@ -679,6 +690,7 @@ def test_company_without_crm_client_but_no_resolution_needed_starts_the_calculat
     make_own_company(own)
     settings.OWN_COMPANY_ID = own.pk
     CompanySettings.objects.update_or_create(company=own, defaults={"request_resolution": "never"})
+    _admin_of(admin, own)
     DealStage.objects.get_or_create(code="CALCULATING", defaults={"name": "Расчёт"})
     CrmUserMapping.objects.create(crm_user_id=101, user=admin)
     make_draft(ROWS, header(client_company.pk))

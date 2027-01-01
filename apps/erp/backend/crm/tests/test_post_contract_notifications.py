@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from accounts.testing import as_platform_employee
+from core.tests.rights import grant_all_rights
 from crm.models import (
     ActStatus,
     Contract,
@@ -111,7 +112,9 @@ def chain(lookups):
         total_incl_vat=Decimal("112"),
     )
     # Оплату и приёмку поставки изнутри ERP делает только администратор: клиентских аккаунтов нет (FIX-13).
-    admin = CustomUser.objects.create_superuser(email="admin@notify.test", username="admin@notify", password="x")
+    admin = grant_all_rights(
+        CustomUser.objects.create_superuser(email="admin@notify.test", username="admin@notify", password="x")
+    )
     return {
         "deal": deal,
         "contract": contract,

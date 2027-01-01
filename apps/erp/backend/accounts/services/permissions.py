@@ -1,12 +1,30 @@
 import logging
 from typing import Optional
 
-from ..constants import ALL_PERMISSIONS, GRANTING_PERMISSIONS
+from django.core.exceptions import ImproperlyConfigured
+
+from ..constants import ALL_PERMISSIONS
 from ..models import CustomUser
 
 logger = logging.getLogger(__name__)
 
 _CATALOG = frozenset(ALL_PERMISSIONS)
+
+#: What the platform owner (an ERP superuser) has without any role: sections, settings and the granting of rights.
+#: Every other code acts on an object (request, deal, quote, calculation, payment, card) and needs the role (RESP-3).
+SUPERUSER_PERMISSIONS = frozenset(
+    {
+        "settings.edit",
+        "settings.charge_templates",
+        "team.manage",
+        "data.export",
+        "deal.read",
+        "people.read",
+        "catalog.read",
+        "finance.view",
+        "quote.view_cost_margin",
+    }
+)
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -42,18 +60,31 @@ def is_member_of(user: "CustomUser", company_id: int, *, capability: Optional[st
     return True
 
 
+def _own_company_for(user: "CustomUser") -> Optional[int]:
+    """`own_company_id`; while it cannot be told apart (several sellers, no setting) the superuser still gets an answer
+    (none) instead of an error, so that he can reach the settings and fix it."""
+    from core.tenant import own_company_id
+
+    try:
+        return own_company_id()
+    except ImproperlyConfigured:
+        if getattr(user, "is_superuser", False):
+            return None
+        raise
+
+
 def staff_permissions(user: "CustomUser") -> frozenset:
     """Действующие права сотрудника бэк-офиса — объединение прав всех его ролей в своей компании.
 
-    Администратор (`is_superuser`) — весь каталог прав. Не сотрудник своей компании (пользователь без
-    компании) — пусто. Никаких выводов из должности OWNER или флагов `can_sell` (сняты в M1-ERP-05):
+    Суперпользователь (владелец платформы) — права своих ролей плюс разделы, настройки и выдача прав
+    (`SUPERUSER_PERMISSIONS`). Не сотрудник своей компании (пользователь без компании) — пусто. Никаких выводов из должности OWNER или флагов `can_sell` (сняты в M1-ERP-05):
     нет роли — нет права. Коды вне каталога
     (`accounts.constants.Permission`) отбрасываются.
     """
     if not user or not user.is_authenticated:
         return frozenset()
     if getattr(user, "is_superuser", False):
-        return frozenset(GRANTING_PERMISSIONS)
+        return role_permissions(user) | SUPERUSER_PERMISSIONS
     return role_permissions(user)
 
 
@@ -64,9 +95,7 @@ def role_permissions(user: "CustomUser") -> frozenset:
     человеку. Суперпользователь без роли получает пусто (отказ называет тех, кто может), с ролью — права роли."""
     if not user or not user.is_authenticated:
         return frozenset()
-    from core.tenant import own_company_id
-
-    company_id = own_company_id()
+    company_id = _own_company_for(user)
     if company_id is None:
         return frozenset()
     from ..models import CompanyRole
@@ -109,19 +138,15 @@ def staff_has_permission(user: "CustomUser", perm) -> bool:
 def member_has_permission(user: "CustomUser", company_id: int, perm: str) -> bool:
     """Право пользователя действовать от имени компании `company_id` (M1-ERP-05).
 
-    Администратор (`is_superuser`) — всегда. Своя компания — объединение прав ролей сотрудника
-    (`staff_permissions`). Любая другая компания — нет: клиентских аккаунтов в ERP нет (FIX-13),
-    клиент действует только в портале.
+    Своя компания — `staff_permissions`: права ролей сотрудника, у суперпользователя ещё разделы и настройки
+    (RESP-3). Любая другая компания — только суперпользователь (за неё некому больше): клиентских аккаунтов в ERP нет
+    (FIX-13), клиент действует только в портале.
     """
     if not user or not user.is_authenticated or not company_id:
         return False
-    if getattr(user, "is_superuser", False):
-        return True
-    from core.tenant import own_company_id
-
-    if company_id == own_company_id():
+    if company_id == _own_company_for(user):
         return staff_has_permission(user, perm)
-    return False
+    return bool(getattr(user, "is_superuser", False))
 
 
 def is_seller(user: "CustomUser") -> bool:
@@ -171,20 +196,13 @@ def seller_company_ids(user: "CustomUser") -> list:
 
 
 def _own_company_permission(user: "CustomUser", perm: str) -> bool:
-    """Право роли сотрудника в компании-владельце; администратор — всегда."""
-    if not user or not user.is_authenticated:
-        return False
-    if getattr(user, "is_superuser", False):
-        return True
-    from core.tenant import own_company_id
-
-    company_id = own_company_id()
-    return bool(company_id) and member_has_permission(user, company_id, perm)
+    """Право сотрудника в компании-владельце (`staff_permissions`)."""
+    return staff_has_permission(user, perm)
 
 
 def can_view_quote_costs(user: "CustomUser") -> bool:
     """True if the viewer may see КП cost/margin fields (base price, logistics, customs,
-    margin, landed cost, charges). Administrator (`is_superuser`) always; otherwise a member of
+    margin, landed cost, charges). The superuser (reading is a section); otherwise a member of
     the own company holding `quote.view_cost_margin` — a restricted back-office role
     (e.g. Наблюдатель) does not see margin."""
     return _own_company_permission(user, "quote.view_cost_margin")
@@ -198,8 +216,7 @@ def can_view_quote_costs_for(user: "CustomUser", quote) -> bool:
 
 def can_edit_quote_pricing(user: "CustomUser") -> bool:
     """True if the user may WRITE КП pricing (price/margin/logistics/customs/charges).
-    Administrator (`is_superuser`) always; otherwise a member of the own company holding the
-    `quote.edit_pricing` permission. `can_sell` defaults True, so without the permission check a
+    A member of the own company holding the `quote.edit_pricing` permission (the superuser too, RESP-3). `can_sell` defaults True, so without the permission check a
     view-only CompanyRole (Наблюдатель) could still tamper with pricing (audit H2)."""
     return _own_company_permission(user, "quote.edit_pricing")
 

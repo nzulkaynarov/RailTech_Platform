@@ -14,6 +14,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from catalog.models import Product, ProductStatus
+from core.tests.rights import grant_all_rights
 
 pytestmark = pytest.mark.django_db
 
@@ -95,15 +96,15 @@ def test_operator_card_requires_owner_company(world):
     operator = CustomUser.objects.create_user(
         is_superuser=True, email="operator@n3.test", username="operator@n3.test", password="pw", role=admin_role
     )
-    client = _client_for(operator)
+    client = _client_for(grant_all_rights(operator, world["company"]))
 
     ownerless = client.post("/api/v1/catalog/products/", {"name": "Ничья"}, format="json")
     owned = client.post(
         "/api/v1/catalog/products/", {"name": "Своя", "owner_company": world["company"].pk}, format="json"
     )
 
-    assert ownerless.status_code == 400
-    assert "OWNER_COMPANY_REQUIRED" in ownerless.content.decode()
+    assert ownerless.status_code == 201, ownerless.content  # never nobody's: the own company's
+    assert Product.objects.get(pk=ownerless.json()["id"]).owner_company_id == world["company"].pk
     assert owned.status_code == 201, owned.content
     assert Product.objects.get(pk=owned.json()["id"]).owner_company_id == world["company"].pk
 

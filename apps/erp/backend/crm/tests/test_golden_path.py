@@ -24,6 +24,7 @@ from integration.tests import world as w
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from accounts.services.bank_accounts import set_uzs_account
 from catalog.models import DomainType, ProductStatus, StockStatus
+from core.tests.rights import grant_all_rights
 from crm import services as crm_services
 from crm.models import (
     ActStatus,
@@ -136,7 +137,7 @@ def buyer(lookups):
 def manager(lookups):
     # Platform-side orchestrator. is_superuser bypasses per-company capability
     # checks; role USER keeps the migration-0010 invariant (ADMIN ⇒ no member).
-    return CustomUser.objects.create_user(
+    user = CustomUser.objects.create_user(
         email="g.manager@example.com",
         username="g_manager",
         password="pw",
@@ -147,6 +148,7 @@ def manager(lookups):
         last_name="Manager",
         role=SystemRole.objects.get(code="USER"),
     )
+    return grant_all_rights(user)
 
 
 @pytest.fixture

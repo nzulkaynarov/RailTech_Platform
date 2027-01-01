@@ -63,7 +63,7 @@ TYPE_PERMISSIONS = {
 
 
 def _holds(user, permissions: tuple[str, ...]) -> bool:
-    return bool(user.is_superuser or staff_has_permission(user, permissions))
+    return staff_has_permission(user, permissions)
 
 
 def _type_denied(user, type_code: str | None) -> Response | None:
@@ -502,7 +502,7 @@ class ProductProvenanceView(APIView):
         from catalog.models import Product
 
         user = request.user
-        if not (user.is_superuser or staff_has_permission(user, ("catalog.manage", "supply.manage", "quote.build"))):
+        if not staff_has_permission(user, ("catalog.manage", "supply.manage", "quote.build")):
             return _refuse("ROLE_NOT_PERMITTED")
         from catalog.scope import scope_products
 

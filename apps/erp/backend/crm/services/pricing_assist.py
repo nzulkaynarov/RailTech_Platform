@@ -97,7 +97,7 @@ def suggest_quote_pricing(quote_id: int, actor) -> Tuple[Optional[dict], Optiona
     quote = Quote.objects.select_related("deal").prefetch_related("items").filter(pk=quote_id).first()
     if quote is None:
         return None, "QUOTE_NOT_FOUND"
-    if not (getattr(actor, "is_superuser", False) or can_view_quote_costs_for(actor, quote)):
+    if not can_view_quote_costs_for(actor, quote):
         return None, "ONLY_SELLER_CAN_BUILD_QUOTE"
     company_id = _quote_owner_company_id(quote)
     if not company_id:

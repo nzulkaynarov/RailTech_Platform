@@ -31,8 +31,6 @@ def may_issue_acts(actor) -> bool:
 
     if actor is None:
         return True
-    if getattr(actor, "is_superuser", False):
-        return True
     return is_seller(actor) and member_has_permission(actor, own_company_id(), "fulfillment.act")
 
 

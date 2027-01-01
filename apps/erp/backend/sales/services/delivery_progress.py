@@ -79,11 +79,9 @@ class _Refused(Exception):
 
 
 def may_mark(user) -> bool:
-    """Право отмечать доставку: `fulfillment.manage` в своей компании (администратор платформы — всегда)."""
+    """Право отмечать доставку: `fulfillment.manage` в своей компании (суперпользователь — как все, RESP-3)."""
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    if getattr(user, "is_superuser", False):
-        return True
     from accounts.services.permissions import member_has_permission
     from core.tenant import own_company_id
 

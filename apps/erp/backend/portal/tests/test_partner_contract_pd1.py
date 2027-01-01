@@ -27,6 +27,7 @@ from parties.models.company_settings import CompanySettings
 from portal.tests.conftest import LOCMEM_BACKEND, PortalAPIClient, make_portal_session
 
 from catalog.tests.desk_world import build_world, client_for
+from core.tests.rights import grant_all_rights
 from crm.models import ActivityLog
 from notifications.models import Notification
 
@@ -611,7 +612,7 @@ class TestReviewFixes:
         assert card["can_decide_contract"] is True and card["decision_needs_confirmation"] is False
         assert post(director, app, "contract-decision", {"decision": "approve"}).status_code == 200
 
-    def test_superuser_may_decide_own_request_but_it_is_journaled_on_behalf(self, world):
+    def test_a_superuser_does_not_decide_his_own_request_while_others_can(self, world):
         from rest_framework.test import APIClient
         from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -624,6 +625,7 @@ class TestReviewFixes:
         CompanyMember.objects.create(
             user=root, company=director_member.company, role=director_member.role, is_active=True
         )
+        grant_all_rights(root, director_member.company)
         client = APIClient()
         client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(root).access_token}")
         app = make_app()
@@ -631,9 +633,8 @@ class TestReviewFixes:
 
         response = post(client, app, "contract-decision", {"decision": "approve"})
 
-        assert response.status_code == 200, response.content
-        entry = ActivityLog.objects.filter(event_code="admin.partner_application.contract_approved").latest("id")
-        assert entry.level == "WARNING" and "on_behalf" in entry.after_data
+        assert response.status_code == 403, response.content
+        assert response.json()["detail"] == "SELF_APPROVAL_NOT_ALLOWED"
 
     def test_hostile_candidate_fields_are_escaped_and_do_not_block(self, world, supply):
         import datetime

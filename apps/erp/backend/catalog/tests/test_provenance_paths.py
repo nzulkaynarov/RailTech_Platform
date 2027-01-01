@@ -4,6 +4,7 @@ import pytest
 
 from catalog.models import Product
 from core.models import FieldOrigin
+from core.tests.rights import grant_all_rights
 
 pytestmark = pytest.mark.django_db
 
@@ -11,7 +12,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def admin_client(api_client, user_factory):
     user = user_factory(email="root@example.com", username="root", is_superuser=True, is_staff=True)
-    api_client.force_authenticate(user)
+    api_client.force_authenticate(grant_all_rights(user))
     api_client.user = user
     return api_client
 

@@ -13,6 +13,7 @@ from integration.tests.world import add_invoice
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from catalog.models import DomainType, ProductStatus, StockStatus
+from core.tests.rights import grant_all_rights
 from crm import services as crm_services
 from crm.models import (
     ActStatus,
@@ -130,13 +131,13 @@ def supplier(master_data):
 
 
 @pytest.fixture
-def manager(master_data):
+def manager(supplier):
     # Test fixture acting as platform-side engineer (is_superuser bypasses every
     # per-company can_sell/can_buy check). Role is USER so the platform-admin
     # invariant from migration 0010 (ADMIN ⇒ no memberships) is not violated
     # when this fixture later becomes a Deal.manager — superuser is the proper
     # escape hatch for tests that need cross-company write access.
-    return CustomUser.objects.create_user(
+    user = CustomUser.objects.create_user(
         email="t.manager@example.com",
         username="t_manager",
         password="pw",
@@ -147,6 +148,7 @@ def manager(master_data):
         last_name="Manager",
         role=SystemRole.objects.get(code="USER"),
     )
+    return grant_all_rights(user, supplier[1])
 
 
 @pytest.fixture

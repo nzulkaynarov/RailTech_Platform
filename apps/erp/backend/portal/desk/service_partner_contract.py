@@ -209,7 +209,7 @@ def decision_state(app, viewer) -> tuple[bool, bool]:
         return bool(holder), False
     if _disagreement(app) and viewer.pk not in {d.pk for d in _directors(_holders())}:
         return False, False  # разногласие: решает директор
-    if not _is_requester(app, viewer) or getattr(viewer, "is_superuser", False) or not four_eyes_on():
+    if not _is_requester(app, viewer) or not four_eyes_on():
         return True, False
     if _others(viewer):
         return False, False
@@ -585,9 +585,9 @@ def decide_contract(pk: int, data: dict, user) -> PartnerApplication:
     if app.contract_approval != PartnerContractApproval.REQUESTED:
         raise AccessError("CONTRACT_APPROVAL_NOT_REQUESTED")
     # Четыре глаза — правило компании: подготовивший сам не решает, пока есть другой держатель; единственный держатель
-    # решает с подтверждением, суперпользователь — «от имени»; оба случая в журнале на уровне WARNING
+    # решает с подтверждением, случай в журнале на уровне WARNING
     self_approval = _is_requester(app, user)
-    if self_approval and four_eyes_on() and not getattr(user, "is_superuser", False):
+    if self_approval and four_eyes_on():
         if _others(user):
             raise AccessError("SELF_APPROVAL_NOT_ALLOWED", 403)
         if not data.get("confirm_self"):

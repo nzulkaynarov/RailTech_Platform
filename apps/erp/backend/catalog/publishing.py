@@ -29,13 +29,11 @@ def can_manage(user, product, *, permission: str = "catalog.manage") -> bool:
 
     Продавец: членство владельца + пермишен CompanyRole (`catalog.manage` для правок,
     `catalog.publish` для публикации; legacy-фолбэк без роли — в member_has_permission).
-    Администратор (`is_superuser`) — всегда.
+    Суперпользователь — по своим ролям, как все (RESP-3); ничья карточка и карточка чужой компании — его: больше некому.
     """
-    if getattr(user, "is_superuser", False):
-        return True
     owner_id = getattr(product, "owner_company_id", None)
     if not owner_id:
-        return False
+        return bool(getattr(user, "is_superuser", False))
     from accounts.services.permissions import member_has_permission
 
     return member_has_permission(user, owner_id, permission)
@@ -45,7 +43,7 @@ def holds(user, permission: str) -> bool:
     """Право каталога у сотрудника вообще (без привязки к карточке) — по нему экран показывает пакетные действия."""
     from accounts.services.permissions import staff_has_permission
 
-    return bool(getattr(user, "is_superuser", False)) or staff_has_permission(user, permission)
+    return staff_has_permission(user, permission)
 
 
 @transaction.atomic

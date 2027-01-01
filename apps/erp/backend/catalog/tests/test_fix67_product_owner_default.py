@@ -12,6 +12,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from catalog.models import Product, ProductStatus
+from core.tests.rights import grant_all_rights
 
 pytestmark = pytest.mark.django_db
 
@@ -58,6 +59,7 @@ def administrator():
 
 def test_administrator_creates_a_product_for_the_own_company_without_naming_it(administrator):
     own = _seller("Своя компания", "9670000001", staff_email="staff@fix67.test")
+    grant_all_rights(administrator, own)
 
     response = _client_for(administrator).post(URL, {"name": "Болт М24 (форма)"}, format="json")
 
@@ -66,7 +68,7 @@ def test_administrator_creates_a_product_for_the_own_company_without_naming_it(a
 
 
 def test_an_explicitly_named_company_wins_over_the_default(administrator):
-    _seller("Своя компания", "9670000001", staff_email="staff@fix67.test")
+    grant_all_rights(administrator, _seller("Своя компания", "9670000001", staff_email="staff@fix67.test"))
     other = _seller("Другая", "9670000002")
 
     response = _client_for(administrator).post(URL, {"name": "Гайка", "owner_company": other.pk}, format="json")
@@ -79,6 +81,7 @@ def test_own_company_setting_resolves_the_owner_when_there_are_several_sellers(a
     _seller("Первая", "9670000001", staff_email="one@fix67.test")
     second = _seller("Вторая", "9670000002", staff_email="two@fix67.test")
     settings.OWN_COMPANY_ID = second.pk
+    grant_all_rights(administrator, second)
 
     response = _client_for(administrator).post(URL, {"name": "Шайба"}, format="json")
 
@@ -93,8 +96,8 @@ def test_ambiguous_own_company_is_a_clear_refusal_not_a_server_error(administrat
 
     response = _client_for(administrator).post(URL, {"name": "Шайба"}, format="json")
 
-    assert response.status_code == 400
-    assert response.json() == {"detail": "OWNER_COMPANY_REQUIRED"}
+    assert response.status_code == 403
+    assert response.json()["detail"] == "ROLE_NOT_PERMITTED"
     assert not Product.objects.filter(name="Шайба").exists()
 
 
@@ -104,8 +107,9 @@ def test_no_own_company_yet_keeps_the_refusal(administrator):
 
     response = _client_for(administrator).post(URL, {"name": "Ничья"}, format="json")
 
-    assert response.status_code == 400
-    assert response.json() == {"detail": "OWNER_COMPANY_REQUIRED"}
+    assert response.status_code == 403
+    assert response.json()["detail"] == "ROLE_NOT_PERMITTED"
+    assert not Product.objects.filter(name="Ничья").exists()
 
 
 def test_staff_member_product_belongs_to_the_own_company():

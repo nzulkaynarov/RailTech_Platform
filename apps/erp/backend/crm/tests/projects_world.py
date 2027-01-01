@@ -2,7 +2,7 @@
 
 Роли (права ERP из `packages/contracts/platform-rbac.yaml`, раздел `eds.projects`): директор, бухгалтер и менеджер
 (CONTRACT-ROLE) — `full` (`contract.manage`, `contract.sign`, `fulfillment.act`); снабженец, юрист — `read` (прав ERP на действия нет);
-администратор платформы (`is_superuser`) — всё. `outsider` — участник компании клиента этой сделки (не сотрудник), `stranger` — участник чужой компании.
+администратор платформы (`is_superuser`) со своей ролью на все права — всё (RESP-OWNER-1). `outsider` — участник компании клиента этой сделки (не сотрудник), `stranger` — участник чужой компании.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
+from core.tests.rights import grant_all_rights
 from crm.constants import ContractStatusCode, DealStageCode, QuoteStatusCode
 
 PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
@@ -73,7 +74,9 @@ def pw(db, grant):
     grant(accountant, *FULL)
     grant(manager, "deal.manage", "quote.send")  # менеджер: eds.projects read — действий по договору и акту нет
     grant(supply, "quote.build")
-    admin = CustomUser.objects.create_superuser(email="admin@own.test", username="admin@own.test", password="x")
+    admin = grant_all_rights(
+        CustomUser.objects.create_superuser(email="admin@own.test", username="admin@own.test", password="x"), own
+    )
     client = w.make_company("ООО Клиент", crm_client_id=9001)
     outsider = CustomUser.objects.create_user(email="out@client.test", username="out@client.test", password="x")
     CompanyMember.objects.create(user=outsider, company=client, role=owner, is_active=True, is_primary=True)

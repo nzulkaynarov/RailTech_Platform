@@ -17,6 +17,7 @@ import pytest
 
 from accounts.constants import Permission
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
+from core.tests.rights import grant_all_rights
 from crm.models import ActivityLog, Deal, DealStage, Quote, QuoteStatus
 from crm.models.approvals import StepParticipation
 
@@ -129,8 +130,7 @@ def test_contract_wording_marks_standard_edition_with_a_code(lookups, monkeypatc
 
     company = Company.objects.create(name="Продавец W", inn="7000000006")
     actor = _user("su@codes.test")
-    actor.is_superuser = True
-    actor.save(update_fields=["is_superuser"])
+    grant_all_rights(actor)
     deal = Deal.objects.create(title="Сделка W", company=company, stage=DealStage.objects.get(code="DRAFT"))
 
     _contract, error = wording_variants.select_contract_wording(
