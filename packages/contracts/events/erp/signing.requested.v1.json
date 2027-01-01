@@ -116,6 +116,17 @@
       },
       "additionalProperties": false
     },
+    "recorded_signer": {
+      "description": "SIGN-DEPUTY-3: our signature on this document is already recorded in ERP with this signer",
+      "type": ["object", "null"],
+      "required": ["crm_user_id"],
+      "properties": {
+        "crm_user_id": {"type": "integer"},
+        "name": {"type": "string"},
+        "position": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
     "actor": {
       "$ref": "_defs.v1.json#/$defs/Actor"
     }

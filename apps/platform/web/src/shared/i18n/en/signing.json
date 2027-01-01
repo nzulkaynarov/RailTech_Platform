@@ -54,10 +54,10 @@
     "from": "from {{date}}",
     "until": "until {{date}}",
     "open": "no end date",
-    "expires_one": "expires in {{count}}\u00a0day",
-    "expires_few": "expires in {{count}}\u00a0days",
-    "expires_many": "expires in {{count}}\u00a0days",
-    "expires_other": "expires in {{count}}\u00a0days",
+    "expires_one": "expires in {{count}} day",
+    "expires_few": "expires in {{count}} days",
+    "expires_many": "expires in {{count}} days",
+    "expires_other": "expires in {{count}} days",
     "today": "expires today"
   },
   "status": {
@@ -96,7 +96,7 @@
     "vakolatHint": "Optional: the entry in the register of powers of attorney",
     "note": "Note",
     "file": "Basis file",
-    "fileHint": "Scan or photo, PDF or image up to 25\u00a0MB",
+    "fileHint": "Scan or photo, PDF or image up to 25 MB",
     "fileChoose": "Choose file",
     "fileReplace": "Replace file",
     "fileNone": "No file attached",
@@ -115,7 +115,7 @@
     "DEFAULT": "Could not save. Try again.",
     "revoked": "The authority is already revoked.",
     "invalid": "Check the highlighted fields.",
-    "PAYLOAD_TOO_LARGE": "The file is larger than 25\u00a0MB.",
+    "PAYLOAD_TOO_LARGE": "The file is larger than 25 MB.",
     "UNSUPPORTED_MEDIA_TYPE": "A PDF or an image is required.",
     "field": {
       "crm_user_id": "The employee was not found or is deactivated.",
@@ -190,53 +190,53 @@
     "error": "Could not save the rule"
   },
   "block": {
-    "title": "No one can sign yet",
+    "title": "Only {{signer}} can sign",
     "why": {
-      "no_authority": "{{signer}} is away until {{date}} and cannot sign, and the deputy {{deputy}} has no signing authority.",
-      "limit": "{{signer}} is away until {{date}} and cannot sign, and the signing limit of the deputy {{deputy}} is below the document amount.",
-      "currency": "{{signer}} is away until {{date}} and cannot sign, and the signing limit of the deputy {{deputy}} is in another currency.",
-      "deputy_absent": "{{signer}} is away until {{date}} and cannot sign, and the deputy {{deputy}} is away too.",
-      "deputy_disabled": "{{signer}} is away until {{date}} and cannot sign, and the account of the deputy {{deputy}} is disabled.",
-      "assigned": "{{signer}} is away until {{date}} and cannot sign. The step is assigned personally: the deputy {{deputy}} will not sign it."
-    },
-    "whyMine": {
-      "no_authority": "You are replaced until {{date}} and cannot sign, and your deputy {{deputy}} has no signing authority.",
-      "limit": "You are replaced until {{date}} and cannot sign, and the signing limit of your deputy {{deputy}} is below the document amount.",
-      "currency": "You are replaced until {{date}} and cannot sign, and the signing limit of your deputy {{deputy}} is in another currency.",
-      "deputy_absent": "You are replaced until {{date}} and cannot sign, and your deputy {{deputy}} is away too.",
-      "deputy_disabled": "You are replaced until {{date}} and cannot sign, and the account of your deputy {{deputy}} is disabled.",
-      "assigned": "You are replaced until {{date}} and cannot sign. The step is assigned to you: your deputy {{deputy}} will not sign it."
+      "no_authority": "{{signer}} is replaced until {{date}} and signs in person. The deputy {{deputy}} has no signing authority.",
+      "limit": "{{signer}} is replaced until {{date}} and signs in person. The signing limit of the deputy {{deputy}} is below the document amount.",
+      "currency": "{{signer}} is replaced until {{date}} and signs in person. The signing limit of the deputy {{deputy}} is in another currency.",
+      "deputy_absent": "{{signer}} is replaced until {{date}} and signs in person. The deputy {{deputy}} is away too.",
+      "deputy_disabled": "{{signer}} is replaced until {{date}} and signs in person. The account of the deputy {{deputy}} is disabled.",
+      "assigned": "{{signer}} is replaced until {{date}} and signs in person. The step is assigned personally: the deputy {{deputy}} will not sign it."
     },
     "grant": "Give a signing authority to {{deputy}}",
     "grantBy": "A signing authority for the deputy can be given by: {{names}}",
     "raise": "Raise the signing limit of {{deputy}}",
     "raiseBy": "The limit of the deputy can be raised by: {{names}}",
-    "endOwn": "End my replacement",
-    "changeOwn": "Choose another deputy",
-    "endOf": "End the replacement of {{signer}}",
-    "changeOf": "Choose another deputy for {{signer}}",
-    "endBy": "{{signer}} can end the replacement in “Profile”.",
-    "changeBy": "{{signer}} can choose another deputy in “Profile”.",
-    "endEither": "Ending one of the two replacements is enough: {{signer}} and {{deputy}} each end their own in “Profile”.",
-    "resend": "Or {{signer}} refuses to sign: then the document is sent again and goes to the deputy.",
-    "resendMine": "Or refuse to sign: then the document is sent again and goes to the deputy."
+    "resend": "For the deputy to sign, {{signer}} refuses to sign: the document is sent again."
   },
   "gap": {
     "own": {
-      "no_authority": "Your deputy {{deputy}} has no signing authority: while the replacement lasts, neither you nor {{deputy}} can sign.",
-      "limit": "The signing limit of your deputy {{deputy}} is below yours: no one will be able to sign larger documents.",
-      "currency": "The signing limit of your deputy {{deputy}} is in another currency: no one will be able to sign some documents.",
-      "partial": "The signing authority of your deputy {{deputy}} does not cover all days of the replacement: on the others neither you nor {{deputy}} can sign.",
-      "deputy_absent": "Your deputy {{deputy}} is away on these days: while the replacements overlap, no one can sign.",
-      "deputy_disabled": "The account of your deputy {{deputy}} is disabled: no one will be able to sign. Choose another one."
+      "no_authority": "Your deputy {{deputy}} has no signing authority: while the replacement lasts, only you can sign.",
+      "limit": "The signing limit of your deputy {{deputy}} is below yours: only you can sign larger documents.",
+      "currency": "The signing limit of your deputy {{deputy}} is in another currency: only you can sign some documents.",
+      "partial": "The signing authority of your deputy {{deputy}} does not cover all days of the replacement: on the others only you can sign.",
+      "deputy_absent": "Your deputy {{deputy}} is away on these days: while the replacements overlap, only you can sign.",
+      "deputy_disabled": "The account of your deputy {{deputy}} is disabled: only you can sign. Choose another one."
     },
     "other": {
-      "no_authority": "The deputy {{deputy}} has no signing authority: while the replacement lasts, neither {{holder}} nor {{deputy}} can sign.",
-      "limit": "The signing limit of the deputy {{deputy}} is below that of {{holder}}: no one will be able to sign larger documents.",
-      "currency": "The signing limit of the deputy {{deputy}} is in another currency: no one will be able to sign some documents.",
-      "partial": "The signing authority of the deputy {{deputy}} does not cover all days of the replacement: on the others neither {{holder}} nor {{deputy}} can sign.",
-      "deputy_absent": "The deputy {{deputy}} is away on these days: while the replacements overlap, no one can sign.",
-      "deputy_disabled": "The account of the deputy {{deputy}} is disabled: no one will be able to sign. Choose another one."
+      "no_authority": "The deputy {{deputy}} has no signing authority: while the replacement lasts, only {{holder}} can sign.",
+      "limit": "The signing limit of the deputy {{deputy}} is below that of {{holder}}: only {{holder}} can sign larger documents.",
+      "currency": "The signing limit of the deputy {{deputy}} is in another currency: only {{holder}} can sign some documents.",
+      "partial": "The signing authority of the deputy {{deputy}} does not cover all days of the replacement: on the others only {{holder}} can sign.",
+      "deputy_absent": "The deputy {{deputy}} is away on these days: while the replacements overlap, only {{holder}} can sign.",
+      "deputy_disabled": "The account of the deputy {{deputy}} is disabled: only {{holder}} can sign. Choose another one."
     }
+  },
+  "bar": {
+    "titlePickMine": "You cannot be named as the signer",
+    "ownVisaMany": "{{names}} will then put their visas themselves.",
+    "titleMine": "You cannot sign it",
+    "title": "{{signer}} cannot sign",
+    "whyMine": "You endorsed it for {{names}}. A visa for a replaced colleague and the signature of the same document come from different people.",
+    "why": "{{signer}} endorsed it for {{names}}. A visa for a replaced colleague and the signature of the same document come from different people.",
+    "refuseMine": "Refuse to sign: the document is sent for signing again.",
+    "refuse": "{{signer}} refuses to sign: the document is sent for signing again.",
+    "ownVisa": "Then {{names}} puts the visa in person.",
+    "others": "These can be named as the signer: {{names}}.",
+    "endReplacement": "Or {{names}} ends the replacement in “Profile”.",
+    "none": "No other signer can be chosen now.",
+    "grantBy": "A signing authority for another person can be given by: {{names}}",
+    "grant": "Give a signing authority to another person"
   }
 }

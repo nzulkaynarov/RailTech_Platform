@@ -4,7 +4,7 @@ import datetime as dt
 import uuid
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, StringConstraints, model_validator
 
 from app.schemas.common import Amount, Currency, FileRef, PersonRef, Strict
 
@@ -142,6 +142,13 @@ class ResolvedAuthority(BaseModel):
     limit_currency: Currency | None
 
 
+class SignerReplacement(BaseModel):
+    """SIGN-DEPUTY-3: the holder is replaced on the day: who by and until when. The right stays theirs."""
+
+    by: PersonRef
+    until: dt.date
+
+
 class SignerCandidate(BaseModel):
     """Кто вправе подписать: полномочие всегда своё. `acting_for` — отсутствующие держатели, чья задача подписи
     пришла этому человеку по замещению (пусто — он подписывает как держатель)."""
@@ -218,6 +225,10 @@ class SigningResolution(BaseModel):
     off_system: list[OffSystemSigner] = []
     off_system_rejected: list[RejectedOffSystemSigner] = []
     explanation: list[ResolveStep]
+    #: absent holders who keep their own right to sign while the task is with a deputy; not part of the API
+    _own_right: list[SignerCandidate] = PrivateAttr(default_factory=list)
+    #: every absent holder with an own right: who replaces them and until when
+    _replaced: dict[int, "SignerReplacement"] = PrivateAttr(default_factory=dict)
 
 
 class SignerCheck(BaseModel):
@@ -242,12 +253,20 @@ class PaperSignerIn(Strict):
         return self
 
 
+class SignedDocumentRef(Strict):
+    """The ERP document and its edition a paper or company signature is recorded on (`kind` is the check's own)."""
+
+    object_id: int = Field(ge=1)
+    version: int | None = None
+
+
 class PaperSignerCheckIn(Strict):
     kind: KindCode
     amount: Amount | None = None
     currency: Currency | None = None
     on_date: dt.date | None = None
     signer: PaperSignerIn
+    document: SignedDocumentRef | None = None
 
 
 class PaperSigner(BaseModel):
@@ -260,13 +279,19 @@ class PaperSigner(BaseModel):
     signs_off_system: bool
     authority: ResolvedAuthority
     basis_text: str | None
+    #: false: may be named, but is never taken without a name (the replaced holder whose task goes to the deputy)
+    by_default: bool = True
+    replaced: SignerReplacement | None = None
+    #: filled when the document is named: this person may not sign it (`own_deputy_visa`)
+    signature_bar: "SignatureBar | None" = None
 
 
 class PaperSignerCheck(BaseModel):
     allowed: bool
     signer: PaperSigner | None
-    reason: RejectReason | Literal["no_authority"] | None
+    reason: RejectReason | Literal["no_authority", "own_deputy_visa"] | None
     message: str
+    signature_bar: "SignatureBar | None" = None
 
 
 class PaperSignerOptions(BaseModel):
@@ -296,7 +321,7 @@ SigningBlockCause = Literal["no_authority", "limit", "currency", "deputy_absent"
 
 
 class SigningBlock(BaseModel):
-    """SIGN-DEPUTY-2: the signature stands because of a replacement: why, who can fix it, what to do."""
+    """SIGN-DEPUTY-2: only the replaced signer himself can sign this step: why the deputy cannot."""
 
     signer: PersonRef
     deputy: PersonRef
@@ -307,6 +332,32 @@ class SigningBlock(BaseModel):
     #: the deputy is replaced too: only ending the signer's replacement helps
     deputy_away: bool = False
     #: who can give the deputy a signing authority (`signing.manage`)
+    grant_by: list[PersonRef]
+    #: the whole refusal in words
+    message: str
+
+
+class SignatureBar(BaseModel):
+    """SIGN-DEPUTY-3: the signer of the step put a visa of this route for an absent holder, so may not sign it: the
+    visa for the replaced person and the signature are different people (owner decision 2026-12-31)."""
+
+    reason: Literal["own_deputy_visa"] = "own_deputy_visa"
+    signer: PersonRef
+    #: for whom the signer put a visa
+    visas_for: list[PersonRef]
+    #: those of them who can put the visa themselves on a new round
+    own_visa_by: list[PersonRef]
+    #: who else may be named as the signer, the replaced holders who keep their own right included
+    other_signers: list[PersonRef]
+    #: holders without an account: they sign on paper
+    off_system_signers: list[str] = Field(default_factory=list)
+    #: false for a signature recorded on paper: there is no step the barred signer could refuse
+    refusable: bool = True
+    #: false — the route gives the sender no window to choose a signer: no other person is named
+    choosable: bool = True
+    #: whose replacement brought the task to the signer: ending it sends the document to them
+    end_replacement_by: list[PersonRef]
+    #: who can give a signing authority to another person; empty when `other_signers` is not
     grant_by: list[PersonRef]
     #: the whole refusal in words
     message: str
@@ -344,5 +395,7 @@ class SigningWaiting(BaseModel):
     deputies: list[SigningWaitingPerson]
     #: SIGN-DEPUTY-1: visas of the latest round that a deputy put.
     visas: list[SigningDeputyVisa]
-    #: SIGN-DEPUTY-2: the awaited signature stands because its holder is replaced.
+    #: SIGN-DEPUTY-2: the awaited signature is the replaced holder's alone.
     block: "SigningBlock | None" = None
+    #: SIGN-DEPUTY-3: the awaited signer may not sign: they put a visa of this route for an absent one.
+    signature_bar: SignatureBar | None = None

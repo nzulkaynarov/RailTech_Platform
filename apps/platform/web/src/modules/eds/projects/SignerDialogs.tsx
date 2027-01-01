@@ -11,7 +11,8 @@ import {
   useListEdsProjectContractSigners,
   useRecordEdsProjectContractOriginal,
 } from "../../../shared/api/generated/platform-bff";
-import { companyToday } from "../../../shared/lib/dates";
+import { SignatureBarNote } from "../../../features/signing-block/SignatureBarNote";
+import { companyToday, formatDate } from "../../../shared/lib/dates";
 import { DateField } from "../../../shared/ui/DateField";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
@@ -41,6 +42,30 @@ function useSigners(objectId: string, enabled = true) {
   return { items: query.data?.items ?? [], loading: query.isLoading, problem };
 }
 
+/** SIGN-DEPUTY-3: what to say beside a holder: replaced (by whom, until when), cannot sign this document. */
+function useMarks() {
+  const { t } = useTranslation("projects");
+  return (s: ProjectSigner) =>
+    [
+      s.replaced_by
+        ? t("signer.replaced", { name: s.replaced_by, date: formatDate(s.replaced_until) })
+        : null,
+      s.signature_bar ? t("signer.barred") : null,
+    ].filter((mark): mark is string => mark !== null);
+}
+
+/** Holders as options of the picker: the marks sit with the position. */
+function useSignerOptions(items: readonly ProjectSigner[]) {
+  const { t } = useTranslation("projects");
+  const marks = useMarks();
+  return items.map((s) => ({
+    id: signerKey(s),
+    name: s.signs_off_system ? `${s.full_name} · ${t("signer.offSystem")}` : s.full_name,
+    position: [s.position, ...marks(s)].filter(Boolean).join(" · "),
+    disabled: Boolean(s.signature_bar),
+  }));
+}
+
 /**
  * Подписать вправе несколько человек, и подписант не назван: отправитель выбирает из списка держателей. Человек без
  * учётной записи в списке есть, но кликом подписать не может — он помечен «вне системы» и недоступен для выбора.
@@ -60,6 +85,7 @@ export function SignerChoiceDialog({
   onCancel: () => void;
 }) {
   const { t } = useTranslation("projects");
+  const marks = useMarks();
   const [picked, setPicked] = useState<number | null>(null);
   const canClick = signers.some((s) => s.crm_user_id !== null);
   return (
@@ -89,6 +115,12 @@ export function SignerChoiceDialog({
           >
             {s.full_name}
             {s.position ? ` · ${s.position}` : ""}
+            {marks(s).map((mark) => (
+              <span key={mark} className="pf-hint">
+                {" "}
+                · {mark}
+              </span>
+            ))}
             {s.signs_off_system ? (
               <span className="pf-hint"> · {t("signer.offSystem")}</span>
             ) : null}
@@ -167,6 +199,8 @@ export function OriginalDialog({
     },
   });
   const items = signers.items;
+  const options = useSignerOptions(items);
+  const bar = items.find((s) => s.signature_bar)?.signature_bar;
   const chosen = items.find((s) => signerKey(s) === signer);
   const today = companyToday();
   const ready = (clientScanOnly || chosen !== undefined) && signedOn !== "" && files.length === 1;
@@ -203,15 +237,12 @@ export function OriginalDialog({
             value={signer}
             loading={signers.loading}
             emptyText={signers.problem ?? t("signer.none")}
-            options={items.map((s) => ({
-              id: signerKey(s),
-              name: s.signs_off_system ? `${s.full_name} · ${t("signer.offSystem")}` : s.full_name,
-              position: s.position,
-            }))}
+            options={options}
             onChange={setSigner}
           />
         </FormField>
       )}
+      {bar && !clientScanOnly ? <SignatureBarNote bar={bar} /> : null}
       <FormField id={ids.date} label={t("signer.signedOn")}>
         <DateField id={ids.date} value={signedOn} max={today} onChange={setSignedOn} />
       </FormField>
@@ -250,6 +281,8 @@ export function SignerPickDialog({
   const signers = useSigners(objectId);
   const [signer, setSigner] = useState<string | undefined>(undefined);
   const chosen = signers.items.find((s) => signerKey(s) === signer);
+  const options = useSignerOptions(signers.items);
+  const bar = signers.items.find((s) => s.signature_bar)?.signature_bar;
   return (
     <Dialog
       title={t("signer.pickTitle")}
@@ -272,14 +305,11 @@ export function SignerPickDialog({
           value={signer}
           loading={signers.loading}
           emptyText={signers.problem ?? t("signer.none")}
-          options={signers.items.map((s) => ({
-            id: signerKey(s),
-            name: s.signs_off_system ? `${s.full_name} · ${t("signer.offSystem")}` : s.full_name,
-            position: s.position,
-          }))}
+          options={options}
           onChange={setSigner}
         />
       </FormField>
+      {bar ? <SignatureBarNote bar={bar} /> : null}
       <ErrorNote message={signers.problem} />
     </Dialog>
   );

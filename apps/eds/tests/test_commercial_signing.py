@@ -664,6 +664,7 @@ async def test_waiting_names_the_visa_holders_then_the_signer(
         "deputies": [],
         "visas": [],
         "block": None,
+        "signature_bar": None,
     }
     assert (await waiting("accountant"))["approval_id"] is None
     nothing = await client.get(
@@ -678,6 +679,7 @@ async def test_waiting_names_the_visa_holders_then_the_signer(
         "deputies": [],
         "visas": [],
         "block": None,
+        "signature_bar": None,
     }
 
 

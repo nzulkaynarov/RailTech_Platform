@@ -20,7 +20,7 @@ from app.errors import EdsError, forbidden, replacement_ended, unauthorized
 from app.models import Employee
 from app.security.access_token import AccessTokenError, verify_access_token
 from app.security.permissions import EdsPermission
-from app.services import access
+from app.services import access, commercial_signing
 from app.services.employees import get_employee
 from app.services.storage import ObjectStorage
 
@@ -88,9 +88,12 @@ def require_permission(
                         return employee
             if addressee_of:
                 async with get_container(request).session_factory() as session:
-                    if await access.is_step_addressee(session, employee, request.path_params.get(addressee_of)):
+                    route_id = request.path_params.get(addressee_of)
+                    if await access.is_step_addressee(session, employee, route_id) or (
+                        await commercial_signing.is_takeable(session, employee, route_id)
+                    ):
                         return employee
-                    holder = await access.ended_replacement(session, employee, request.path_params.get(addressee_of))
+                    holder = await access.ended_replacement(session, employee, route_id)
                     if holder is not None:
                         raise replacement_ended(holder.full_name)
             raise forbidden(wanted)

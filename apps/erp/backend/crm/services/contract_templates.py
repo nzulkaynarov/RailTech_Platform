@@ -726,7 +726,8 @@ def sign_by_company(contract_id: int, user: CustomUser, signer: Optional[dict] =
 
     Подписанта называет нажавший, и он обязан быть в реестре полномочий EDS (вид «договор», сумма договора, сегодня); сам
     нажавший подписантом не записывается — он «кто отметил» в журнале (OBL-1). `signer` — `{crm_user_id}` или
-    `{erp_person_id}`. Новые коды отказа: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED`, `SIGNING_REGISTRY_UNAVAILABLE`.
+    `{erp_person_id}`. Новые коды отказа: `SIGNER_REQUIRED`, `SIGNER_NOT_AUTHORIZED`,
+    `SIGNER_OWN_DEPUTY_VISA`, `SIGNING_REGISTRY_UNAVAILABLE`.
     """
     from ..models import Contract
     from ..tasks import render_document_pdf
@@ -749,6 +750,8 @@ def sign_by_company(contract_id: int, user: CustomUser, signer: Optional[dict] =
         return None, "CONTRACT_ALREADY_SIGNED_BY_US"
     if terms_pending(contract):
         return None, "CONTRACT_DEVIATION_PENDING"
+    if words := sign_ours_blocked(contract):
+        return None, contract_original.Refusal("SIGN_OURS_VISAS_PENDING", words)
     person, refusal = contract_original.registry_signer(contract, signer, timezone.localdate())
     if refusal:
         return None, refusal
@@ -778,6 +781,22 @@ def sign_by_company(contract_id: int, user: CustomUser, signer: Optional[dict] =
     transaction.on_commit(lambda: render_document_pdf.delay("contract", contract.id))
     try_auto_send(contract)
     return contract, None
+
+
+#: SIGN-DEPUTY-3: the two exits of the one who wants to sign while the request is on visas. Nobody takes the request
+#: back by itself: a visa holder returns the document, which closes it.
+ON_VISAS_WORDS = (
+    "Договор на визах: подписать от компании можно, когда визы поставят. Если ждать нельзя, визирующий может вернуть "
+    "договор с замечанием — запрос подписи закроется."
+)
+
+
+def sign_ours_blocked(contract) -> str:
+    """Why «Подписать от компании» waits now, or an empty string. A signature recorded while the visas are still open
+    would let its signer put one of them for another (SIGN-DEPUTY-3)."""
+    from .contract_visas import signing_state
+
+    return ON_VISAS_WORDS if signing_state(contract) == "visas" else ""
 
 
 def try_auto_send(contract) -> bool:

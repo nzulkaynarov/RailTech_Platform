@@ -2319,6 +2319,9 @@ schemas:
       "full_name": {"required": true, "type": "string"}
       "position": {"nullable": true, "required": true, "type": "string"}
       "signs_off_system": {"description": "Без учётной записи: подписывает вне системы", "required": true, "type": "boolean"}
+      "replaced_by": {"description": "SIGN-DEPUTY-3: замещён этим сотрудником; право остаётся у него", "nullable": true, "required": false, "type": "string"}
+      "replaced_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
+      "signature_bar": {"description": "SIGN-DEPUTY-3: подписать этот договор не может; `null` — может", "nullable": true, "ref": "SignatureBar", "required": false}
   "ProjectSigners":
     used_by: {"request": [], "response": ["listEdsProjectContractSigners"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -2361,7 +2364,8 @@ schemas:
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "block": {"description": "SIGN-DEPUTY-2: ждём подпись, а она стоит из-за замещения; `null` — не стоит", "nullable": true, "ref": "SigningBlock", "required": false}
+      "block": {"description": "SIGN-DEPUTY-2: ждём подпись замещённого, заместителю она не перейдёт; `null` — нечего сказать", "nullable": true, "ref": "SigningBlock", "required": false}
+      "signature_bar": {"description": "SIGN-DEPUTY-3: ожидаемый подписант подписать не может; `null` — может", "nullable": true, "ref": "SignatureBar", "required": false}
       "waits_for": {"enum": ["request_signing", "visas", "sign", "sign_ours", "deviation", "send_to_client", "client", "mark_signed", "answer_remarks", "new_edition"], "required": true, "type": "string"}
       "who": {"description": "Кто может сделать шаг (по праву роли); у виз и подписи — люди открытого маршрута EDS; пусто у клиента и когда EDS не ответил", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
       "signing_approval_id": {"description": "SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи); `null` — шаг не его", "nullable": true, "required": false, "type": "string"}
@@ -2627,6 +2631,7 @@ schemas:
       "visas_required": {"description": "Договор идёт по маршруту виз — только с отступлением; по шаблону без отступлений виз нет", "required": true, "type": "boolean"}
       "steps": {"items": {"ref": "ContractPathStep"}, "required": true, "type": "array"}
       "actions": {"items": {"enum": ["sign_ours", "request_deviation", "decide_deviation"], "type": "string"}, "required": true, "type": "array"}
+      "sign_ours_blocked": {"description": "SIGN-DEPUTY-3: почему «Подписать от компании» ждёт (договор на визах); пусто — не ждёт", "required": false, "type": "string"}
   "ContractPathStep":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -2793,6 +2798,7 @@ schemas:
       "manager": {"nullable": true, "ref": "ProjectPerson", "required": true}
       "responsible": {"nullable": true, "ref": "ProjectPerson", "required": true}
       "awaiting": {"description": "КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP", "nullable": true, "ref": "ProjectAwaiting", "required": true}
+      "signer_bar": {"description": "SIGN-DEPUTY-3: почему зрителя нельзя назвать подписантом договора; `null` — можно", "nullable": true, "ref": "SignatureBar", "required": false}
       "deputy_visas": {"description": "SIGN-DEPUTY-1: визы этой редакции договора, поставленные заместителем («виза: <заместитель> за <держателя>»)", "items": {"ref": "ProjectDeputyVisa"}, "required": false, "type": "array"}
       "who_can": {"ref": "ProjectWhoCan", "required": true}
       "client_receives": {"description": "OUT-A2: «Клиент получит: …» до нажатия — что уйдёт контрагенту после каждого действия карточки; решает ERP (тот же выбор получателей и каналов, что при отправке), у экрана своего правила нет. `null` по ключу — у действия нет сообщения контрагенту или действия сейчас нет", "ref": "ProjectClientReceives", "required": true}
@@ -4030,7 +4036,7 @@ schemas:
       "can_revoke": {"description": "Есть живая ссылка, и у сотрудника есть право отправлять этот документ", "required": true, "type": "boolean"}
       "new_link_possible": {"description": "Получателю ещё можно выпустить новую ссылку — сейчас или после следующего шага документа", "required": true, "type": "boolean"}
   "SigningBlockPerson":
-    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "changeEdsDocumentSigner", "createEdsDocument", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsDocument", "getEdsProject", "getSigningReplacementGap", "listSigningApprovals", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "remindEdsDocumentSigner", "requestEdsDocumentRegistration", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "sendEdsDocument", "signEdsDocument", "updateEdsDocument", "uploadEdsProjectContractRemarksFile", "waiveEdsDocumentMail", "withdrawEdsDocumentFromSigning"]}
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "changeEdsDocumentSigner", "createEdsDocument", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsDocument", "getEdsProject", "getSigningReplacementGap", "listEdsProjectContractSigners", "listSigningApprovals", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "remindEdsDocumentSigner", "requestEdsDocumentRegistration", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "sendEdsDocument", "signEdsDocument", "updateEdsDocument", "uploadEdsProjectContractRemarksFile", "waiveEdsDocumentMail", "withdrawEdsDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "id": {"required": true, "type": "integer"}
@@ -4040,7 +4046,7 @@ schemas:
     meta: {"description": "EDS `SigningBlockCause`: что мешает заместителю", "enum": ["no_authority", "limit", "currency", "deputy_absent", "deputy_disabled", "assigned"], "type": "string"}
   "SigningBlock":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "changeEdsDocumentSigner", "createEdsDocument", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsDocument", "getEdsProject", "listSigningApprovals", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "remindEdsDocumentSigner", "requestEdsDocumentRegistration", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "sendEdsDocument", "signEdsDocument", "updateEdsDocument", "uploadEdsProjectContractRemarksFile", "waiveEdsDocumentMail", "withdrawEdsDocumentFromSigning"]}
-    meta: {"additionalProperties": false, "description": "SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает)", "type": "object"}
+    meta: {"additionalProperties": false, "description": "SIGN-DEPUTY-2: открытый шаг подписи замещённого заместителю не переходит; сам он подписывает", "type": "object"}
     properties:
       "signer": {"ref": "SigningBlockPerson", "required": true}
       "deputy": {"ref": "SigningBlockPerson", "required": true}
@@ -4048,6 +4054,19 @@ schemas:
       "cause": {"ref": "SigningBlockCause", "required": true}
       "deputy_away": {"description": "Заместитель тоже замещён: помогает только снятие замещения подписанта", "required": false, "type": "boolean"}
       "grant_by": {"description": "Кто может выдать право подписи заместителю", "items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
+  "SignatureBar":
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "listEdsProjectContractSigners", "listSigningApprovals", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
+    meta: {"additionalProperties": false, "description": "SIGN-DEPUTY-3: подписант ставил визу за замещаемого и этот документ подписать не может (EDS `SignatureBar`)", "type": "object"}
+    properties:
+      "signer": {"ref": "SigningBlockPerson", "required": true}
+      "visas_for": {"items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
+      "own_visa_by": {"description": "Кто из них может поставить визу сам на новом круге", "items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
+      "other_signers": {"items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
+      "off_system_signers": {"description": "Держатели без учётной записи: подписывают на бумаге", "items": {"type": "string"}, "required": false, "type": "array"}
+      "choosable": {"description": "false — окна выбора на этом маршруте нет: других не называют", "required": false, "type": "boolean"}
+      "refusable": {"description": "false — подпись вносится вне маршрута: отказывать нечего", "required": false, "type": "boolean"}
+      "end_replacement_by": {"items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
+      "grant_by": {"items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
   "SigningReplacementGap":
     used_by: {"request": [], "response": ["getSigningReplacementGap"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -4070,7 +4089,10 @@ schemas:
       "amount": {"nullable": true, "required": true, "type": "string"}
       "currency": {"nullable": true, "required": true, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
-      "block": {"description": "SIGN-DEPUTY-2: подпись стоит; строку видит и заместитель подписанта; `null` — не стоит", "nullable": true, "ref": "SigningBlock", "required": false}
+      "block": {"description": "SIGN-DEPUTY-2: шаг подписи замещённого; строку видит и его заместитель; `null` — нечего сказать", "nullable": true, "ref": "SigningBlock", "required": false}
+      "signature_bar": {"description": "SIGN-DEPUTY-3: подписать нельзя, открыт только отказ; `null` — можно", "nullable": true, "ref": "SignatureBar", "required": false}
+      "held_by": {"description": "SIGN-DEPUTY-3: шаг у этого заместителя вызывающего, подписать можно и самому", "nullable": true, "required": false, "type": "string"}
+      "visa_bars_signature": {"description": "SIGN-DEPUTY-3: после этой визы вызывающий не сможет подписать документ", "required": false, "type": "boolean"}
   "SigningDocument":
     used_by: {"request": [], "response": ["getSigningDocument"]}
     meta: {"type": "object"}

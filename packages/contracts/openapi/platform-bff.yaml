@@ -4138,7 +4138,7 @@ paths:
       operationId: decideSigningApproval
       summary: 'EDS · Подписать документ или отказать'
       description: >-
-        `approve` — подпись при действующем полномочии (409 `no_signing_authority`, если его нет). `reject` — отказ, причина
+        `approve` — подпись при действующем полномочии (409 `no_signing_authority`, если его нет; 409 `own_deputy_visa`, если подписант ставил визу этого документа за замещаемого). `reject` — отказ, причина
         обязательна и видна автору. Решает только назначенный подписант.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
@@ -22181,8 +22181,8 @@ components:
         (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку.
         OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только
         человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх
-        `details.signers` — уполномоченные (`ProjectSigner`). SIGN-DEPUTY-2: `signer_absent` (подписать некому из-за замещения) —
-        `details.block` (`SigningBlock`), в `message` причина словами
+        `details.signers` — уполномоченные (`ProjectSigner`). SIGN-DEPUTY-3: `signer_own_deputy_visa` (названный ставил визу
+        за замещаемого) — в `message` причина словами
       content:
         application/json:
           schema:
@@ -26596,6 +26596,11 @@ components:
         full_name: {type: string}
         position: {type: [string, 'null']}
         signs_off_system: {type: boolean, description: 'Без учётной записи: подписывает вне системы'}
+        replaced_by: {type: [string, 'null'], description: 'SIGN-DEPUTY-3: замещён этим сотрудником; право остаётся у него'}
+        replaced_until: {type: [string, 'null'], format: date}
+        signature_bar:
+          description: 'SIGN-DEPUTY-3: подписать этот договор не может; `null` — может'
+          oneOf: [{$ref: '#/components/schemas/SignatureBar'}, {type: 'null'}]
     ProjectSigners:
       type: object
       additionalProperties: false
@@ -26660,8 +26665,11 @@ components:
       type: object
       properties:
         block:
-          description: 'SIGN-DEPUTY-2: ждём подпись, а она стоит из-за замещения; `null` — не стоит'
+          description: 'SIGN-DEPUTY-2: ждём подпись замещённого, заместителю она не перейдёт; `null` — нечего сказать'
           oneOf: [{$ref: '#/components/schemas/SigningBlock'}, {type: 'null'}]
+        signature_bar:
+          description: 'SIGN-DEPUTY-3: ожидаемый подписант подписать не может; `null` — может'
+          oneOf: [{$ref: '#/components/schemas/SignatureBar'}, {type: 'null'}]
         waits_for:
           enum: [request_signing, visas, sign, sign_ours, deviation, send_to_client, client, mark_signed, answer_remarks, new_edition]
           type: string
@@ -27358,6 +27366,9 @@ components:
           items:
             enum: [sign_ours, request_deviation, decide_deviation]
             type: string
+        sign_ours_blocked:
+          type: string
+          description: 'SIGN-DEPUTY-3: почему «Подписать от компании» ждёт (договор на визах); пусто — не ждёт'
     ContractPathStep:
       type: object
       additionalProperties: false
@@ -27768,6 +27779,9 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ProjectAwaiting'
             - type: 'null'
+        signer_bar:
+          description: 'SIGN-DEPUTY-3: почему зрителя нельзя назвать подписантом договора; `null` — можно'
+          oneOf: [{$ref: '#/components/schemas/SignatureBar'}, {type: 'null'}]
         deputy_visas:
           description: >-
             SIGN-DEPUTY-1: визы этой редакции договора, поставленные заместителем («виза: <заместитель> за <держателя>»)
@@ -30033,7 +30047,7 @@ components:
     SigningBlock:
       type: object
       additionalProperties: false
-      description: 'SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает)'
+      description: 'SIGN-DEPUTY-2: открытый шаг подписи замещённого заместителю не переходит; сам он подписывает'
       required: [signer, deputy, until, cause, grant_by]
       properties:
         signer: {$ref: '#/components/schemas/SigningBlockPerson'}
@@ -30044,6 +30058,35 @@ components:
         grant_by:
           type: array
           description: 'Кто может выдать право подписи заместителю'
+          items: {$ref: '#/components/schemas/SigningBlockPerson'}
+    SignatureBar:
+      type: object
+      additionalProperties: false
+      description: 'SIGN-DEPUTY-3: подписант ставил визу за замещаемого и этот документ подписать не может (EDS `SignatureBar`)'
+      required: [signer, visas_for, own_visa_by, other_signers, end_replacement_by, grant_by]
+      properties:
+        signer: {$ref: '#/components/schemas/SigningBlockPerson'}
+        visas_for:
+          type: array
+          items: {$ref: '#/components/schemas/SigningBlockPerson'}
+        own_visa_by:
+          type: array
+          description: 'Кто из них может поставить визу сам на новом круге'
+          items: {$ref: '#/components/schemas/SigningBlockPerson'}
+        other_signers:
+          type: array
+          items: {$ref: '#/components/schemas/SigningBlockPerson'}
+        off_system_signers:
+          type: array
+          description: 'Держатели без учётной записи: подписывают на бумаге'
+          items: {type: string}
+        choosable: {type: boolean, description: 'false — окна выбора на этом маршруте нет: других не называют'}
+        refusable: {type: boolean, description: 'false — подпись вносится вне маршрута: отказывать нечего'}
+        end_replacement_by:
+          type: array
+          items: {$ref: '#/components/schemas/SigningBlockPerson'}
+        grant_by:
+          type: array
           items: {$ref: '#/components/schemas/SigningBlockPerson'}
     SigningReplacementGap:
       type: object
@@ -30092,8 +30135,17 @@ components:
           type: string
           format: date-time
         block:
-          description: 'SIGN-DEPUTY-2: подпись стоит; строку видит и заместитель подписанта; `null` — не стоит'
+          description: 'SIGN-DEPUTY-2: шаг подписи замещённого; строку видит и его заместитель; `null` — нечего сказать'
           oneOf: [{$ref: '#/components/schemas/SigningBlock'}, {type: 'null'}]
+        signature_bar:
+          description: 'SIGN-DEPUTY-3: подписать нельзя, открыт только отказ; `null` — можно'
+          oneOf: [{$ref: '#/components/schemas/SignatureBar'}, {type: 'null'}]
+        held_by:
+          type: [string, 'null']
+          description: 'SIGN-DEPUTY-3: шаг у этого заместителя вызывающего, подписать можно и самому'
+        visa_bars_signature:
+          type: boolean
+          description: 'SIGN-DEPUTY-3: после этой визы вызывающий не сможет подписать документ'
     SigningDocument:
       type: object
       required: [kind, number, client_name, deal_number]

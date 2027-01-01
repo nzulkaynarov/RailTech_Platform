@@ -140,6 +140,8 @@ class FakeSigningRegistry:
         self.people: dict[tuple, dict] = {}
         self.is_down = False
         self.checks: list[dict] = []
+        self.barred: dict[tuple, str] = {}  # SIGN-DEPUTY-3: who put a visa for another, with the words
+        self.documents: list = []
 
     def add_person(self, erp_person_id: int, name: str, position: str | None = "Директор") -> dict:
         item = {
@@ -170,19 +172,22 @@ class FakeSigningRegistry:
     def down(self) -> None:
         self.is_down = True
 
-    def _check(self, kind, amount, currency, on_date, *, crm_user_id=None, erp_person_id=None):
+    def _check(self, kind, amount, currency, on_date, *, crm_user_id=None, erp_person_id=None, document=None):
+        self.documents.append(document)
         from integration.services.eds_signing import EdsSigningUnavailable
 
         if self.is_down:
             raise EdsSigningUnavailable("down")
         key = ("u", crm_user_id) if crm_user_id else ("p", erp_person_id)
         self.checks.append({"kind": kind, "amount": amount, "currency": currency, "on_date": on_date, "key": key})
+        if (bar := self.barred.get(key)) is not None:
+            return {"allowed": False, "signer": None, "reason": "own_deputy_visa", "message": bar}
         found = self.people.get(key)
         if found is None:
             return {"allowed": False, "signer": None, "reason": "no_authority", "message": "Нет полномочия подписи."}
         return {"allowed": True, "signer": found, "reason": None, "message": None}
 
-    def _list(self, kind, amount, currency, on_date):
+    def _list(self, kind, amount, currency, on_date, *, document=None):
         from integration.services.eds_signing import EdsSigningUnavailable
 
         if self.is_down:
