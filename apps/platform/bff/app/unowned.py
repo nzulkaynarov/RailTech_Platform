@@ -22,6 +22,7 @@ from app.feeds.numbers import (
     lead_ref,
     letter_task_path,
     mail_ref,
+    outgoing_document_path,
     quote_route_path,
     request_path,
 )
@@ -72,13 +73,18 @@ def _crm_path(kind: str, object_id: int) -> str | None:
 
 def _step_path(row: dict[str, Any]) -> str | None:
     """A visa opens its document; a quote route has none and opens by the route id. A viewer whom
-    EDS keeps out of the route gets no link: the step is still passed on from the row."""
-    if row.get("can_open") is not True:
-        return None
+    EDS keeps out of the route still reads a document open to him in the register; with both closed
+    there is no link. The step is passed on from the row in every case."""
     document_id = row.get("document_id")
-    if isinstance(document_id, str) and document_id:
-        return f"/eds/approvals/{segment(document_id)}"
-    return quote_route_path(str(row["id"]))
+    if not (isinstance(document_id, str) and document_id):
+        document_id = None
+    if row.get("can_open") is True:
+        if document_id:
+            return f"/eds/approvals/{segment(document_id)}"
+        return quote_route_path(str(row["id"]))
+    if document_id and row.get("document_visible") is True:
+        return outgoing_document_path(document_id)
+    return None
 
 
 async def collect(call: Call) -> UnownedList:

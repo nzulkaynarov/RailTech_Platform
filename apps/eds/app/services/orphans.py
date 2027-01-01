@@ -75,7 +75,7 @@ async def _steps_for(session: AsyncSession, employee: Employee) -> list[OrphanSt
     )
     rows = (
         await session.execute(
-            select(ApprovalRoute, ApprovalStep, Employee.full_name, Document.author_crm_user_id)
+            select(ApprovalRoute, ApprovalStep, Employee.full_name, Document.author_crm_user_id, Document.number)
             .join(ApprovalStep, ApprovalStep.approval_id == ApprovalRoute.id)
             .outerjoin(Employee, Employee.crm_user_id == ApprovalStep.assignee_crm_user_id)
             .outerjoin(Document, Document.id == ApprovalRoute.document_id)
@@ -100,16 +100,27 @@ async def _steps_for(session: AsyncSession, employee: Employee) -> list[OrphanSt
             )
         )
     )
+    # the document is visible wider than its route (registry readers), again by the rule of its own card
+    readable = set(
+        await session.scalars(
+            select(Document.id).where(
+                Document.id.in_([route.document_id for route, *_ in mine if route.document_id]),
+                access.document_visible(employee),
+            )
+        )
+    )
     return [
         OrphanStepItem(
             id=route.id,
             document_id=route.document_id,
             can_open=route.id in openable,
-            title=route.title,
+            document_visible=route.document_id in readable,
+            # the route title carries the subject: only for those to whom the document is open
+            title=route.title if route.document_id is None or route.document_id in readable else number or "",
             label=step.label,
             person=PersonRef(crm_user_id=step.assignee_crm_user_id or 0, full_name=name or ""),
         )
-        for route, step, name, _ in mine
+        for route, step, name, _, number in mine
     ]
 
 

@@ -125,12 +125,23 @@ const SEED: readonly UnownedItem[] = [
     path: "/eds/drafts/40000000-0000-4000-8000-000000000115?panel=open&tab=approve",
   },
   {
-    // a memo addressed to the gone person alone: the viewer is not on its route, so no link
+    // not on the route, but the register is open to the viewer: the link goes to the document
+    key: "eds:approval:50000000-0000-4000-8000-000000000031",
+    system: "eds",
+    kind: "approval",
+    id: "50000000-0000-4000-8000-000000000031",
+    title: "СЗ-2026/031 · Закупка канцтоваров на квартал · Директор",
+    former: "Лейла Бывшая",
+    former_id: "102",
+    path: "/eds/documents?scope=all&doc=00000000-0000-4000-8000-000000000001&panel=open",
+  },
+  {
+    // the document is closed to the viewer: no link and no subject
     key: "eds:approval:50000000-0000-4000-8000-000000000099",
     system: "eds",
     kind: "approval",
     id: "50000000-0000-4000-8000-000000000099",
-    title: "СЗ-2026/099 Личная служебная записка · Директор",
+    title: "СЗ-2026/099 · Директор",
     former: "Лейла Бывшая",
     former_id: "102",
   },

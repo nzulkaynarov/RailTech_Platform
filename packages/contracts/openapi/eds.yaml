@@ -7097,7 +7097,7 @@ components:
     OrphanStepItem:
       type: object
       additionalProperties: false
-      required: [kind, id, document_id, can_open, title, label, person]
+      required: [kind, id, document_id, can_open, document_visible, title, label, person]
       properties:
         kind: {type: string, enum: [approval], default: approval}
         id: {type: string, format: uuid, description: Маршрут согласования}
@@ -7108,7 +7108,12 @@ components:
         can_open:
           type: boolean
           description: Видит ли спросивший сам маршрут (то же правило, что у карточки); иначе ссылки на него нет
-        title: {type: string}
+        document_visible:
+          type: boolean
+          description: Открыт ли спросившему документ маршрута (то же правило, что у карточки документа); у КП документа нет
+        title:
+          type: string
+          description: Название маршрута; документ спросившему закрыт — только номер, без темы
         label: {type: string, description: Название шага}
         person:
           $ref: '#/components/schemas/PersonRef'

@@ -533,6 +533,7 @@ class OrphanStepItem(BaseModel):
     # The document of the route; empty for a quote, whose screen takes the route id (LINKS-1)
     document_id: uuid.UUID | None
     can_open: bool
+    document_visible: bool
     title: str
     label: str
     person: PersonRef

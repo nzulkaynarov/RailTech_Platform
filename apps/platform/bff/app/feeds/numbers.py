@@ -147,7 +147,8 @@ def letter_task_path(letter_id: str) -> str:
 
 
 def outgoing_document_path(document_id: str) -> str:
-    """Наш ИСХ (и черновик, переданный на регистрацию) — «Все документы» с открытой карточкой."""
+    """Документ реестра (наш ИСХ, черновик на регистрацию, документ без доступа к маршруту) —
+    «Все документы» с открытой карточкой."""
     return f"/eds/documents?scope=all&doc={segment(document_id)}&panel=open"
 
 

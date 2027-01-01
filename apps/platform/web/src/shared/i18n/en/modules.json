@@ -275,7 +275,7 @@
       },
       "noLink": {
         "deal": "No screen of its own — hand it over from this row",
-        "approval": "Only participants can open it — pass the step on from this row"
+        "approval": "This document is not open to you — pass the step on from this row"
       },
       "col": {
         "kind": "Kind",

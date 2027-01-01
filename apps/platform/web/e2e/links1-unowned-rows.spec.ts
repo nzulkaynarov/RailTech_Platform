@@ -24,7 +24,7 @@ test.describe("LINKS-1 · строки «Без ответственного»",
       const targets = await rows.evaluateAll((links) =>
         links.map((a) => ({ href: a.getAttribute("href") ?? "", title: a.textContent })),
       );
-      expect(targets).toHaveLength(10);
+      expect(targets).toHaveLength(11);
 
       for (const [index, target] of targets.entries()) {
         await spaGoto(page, "/dashboard/unowned");
@@ -33,6 +33,9 @@ test.describe("LINKS-1 · строки «Без ответственного»",
         await page.waitForLoadState("networkidle");
         await expect(page.locator(".ant-spin-spinning")).toHaveCount(0);
         await expect(page.getByText(DEAD), target.href).toHaveCount(0);
+        if (target.href.startsWith("/eds/documents?")) {
+          await expect(page.getByText(/Прошу согласовать закупку канцтоваров/)).toBeVisible();
+        }
         await settledScreenshot(page, `row-${String(index + 1)}`);
       }
     });

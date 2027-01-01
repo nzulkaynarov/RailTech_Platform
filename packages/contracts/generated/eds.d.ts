@@ -4038,6 +4038,9 @@ export interface components {
       document_id: string | null;
       /** @description Видит ли спросивший сам маршрут (то же правило, что у карточки); иначе ссылки на него нет */
       can_open: boolean;
+      /** @description Открыт ли спросившему документ маршрута (то же правило, что у карточки документа); у КП документа нет */
+      document_visible: boolean;
+      /** @description Название маршрута; документ спросившему закрыт — только номер, без темы */
       title: string;
       /** @description Название шага */
       label: string;
