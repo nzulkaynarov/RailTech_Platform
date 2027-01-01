@@ -48,7 +48,7 @@ def _mint(doc_type, label, company=None):
 
 
 def test_every_kind_gets_the_spec_number():
-    year = timezone.now().year
+    year = timezone.localdate().year
     with transaction.atomic():
         minted = {
             "KP": next_document_number("KP"),
@@ -71,7 +71,7 @@ def test_every_kind_gets_the_spec_number():
 
 
 def test_company_prefix_keeps_its_place_and_own_counter():
-    year = timezone.now().year
+    year = timezone.localdate().year
     acme = _company("ACME", "6200000001", prefix="ACME")
     assert _mint("CT", "CT", acme) == f"ACME-CT-{year}/001"
     assert _mint("CT", "CT") == f"CT-{year}/001"  # платформенный счётчик отдельный
@@ -79,7 +79,7 @@ def test_company_prefix_keeps_its_place_and_own_counter():
 
 
 def test_preview_shows_the_spec_sample():
-    year = timezone.now().year
+    year = timezone.localdate().year
     rows = preview_scheme_numbers(
         None, pattern="{prefix}{type}-{YYYY}/{seq}", padding=3, reset_period="yearly", start_value=0, prefix=""
     )
@@ -100,7 +100,7 @@ def test_preview_shows_the_spec_sample():
 
 
 def test_more_than_999_documents_widen_the_number():
-    year = timezone.now().year
+    year = timezone.localdate().year
     DocumentSequence.objects.create(company=None, doc_type="INV", year=year, period=str(year), last_value=999)
     assert _mint("INV", "INV") == f"INV-{year}/1000"
 
@@ -124,7 +124,7 @@ def _contract(deal, status, number, version):
 
 
 def test_counter_continues_and_never_repeats_an_issued_number():
-    year = timezone.now().year
+    year = timezone.localdate().year
     deal, status = _contract_world()
     _contract(deal, status, f"CT-{year}-00042", 1)  # выдан до перехода
     DocumentSequence.objects.create(company=None, doc_type="CT", year=year, period=str(year), last_value=42)
@@ -138,7 +138,7 @@ def test_counter_continues_and_never_repeats_an_issued_number():
 
 
 def test_issued_numbers_are_not_rewritten():
-    year = timezone.now().year
+    year = timezone.localdate().year
     deal, status = _contract_world()
     old = _contract(deal, status, f"CT-{year}-00007", 1)
     _mint("CT", "CT")
@@ -150,7 +150,7 @@ def test_issued_numbers_are_not_rewritten():
 
 
 def test_company_with_own_mask_is_untouched():
-    year = timezone.now().year
+    year = timezone.localdate().year
     acme = _company("ACME", "6200000002", prefix="ACME")
     set_company_scheme(acme, pattern="{prefix}{type}-{YYYY}-{seq}", padding=5, type_labels={"CT": "CT"})
     assert _mint("CT", "CT", acme) == f"ACME-CT-{year}-00001"
@@ -224,7 +224,7 @@ def test_migration_switches_untouched_defaults_and_back():
 
 
 def test_migration_keeps_counters():
-    year = timezone.now().year
+    year = timezone.localdate().year
     DocumentSequence.objects.create(company=None, doc_type="KP", year=year, period=str(year), last_value=41)
     _scheme(None, migration.OLD_PATTERN, 5, dict(migration.OLD_LABELS))
     migration.to_spec_defaults(django_apps, None)

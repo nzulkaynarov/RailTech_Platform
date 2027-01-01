@@ -201,10 +201,10 @@ async def test_failing_publish_in_http_request_leaves_no_letter_and_keeps_the_nu
     async def failing(*_: Any, **__: Any) -> Any:
         raise RuntimeError("шина недоступна")
 
-    monkeypatch.setattr(AsyncBus, "publish", failing)
-    with pytest.raises(RuntimeError, match="шина недоступна"):
-        await client.post("/api/v1/letters", json=NEW_LETTER, headers=staff["registrar"].headers)
-    monkeypatch.undo()
+    with monkeypatch.context() as patch:  # undo() сняла бы и зафиксированное время
+        patch.setattr(AsyncBus, "publish", failing)
+        with pytest.raises(RuntimeError, match="шина недоступна"):
+            await client.post("/api/v1/letters", json=NEW_LETTER, headers=staff["registrar"].headers)
     assert (await client.get("/api/v1/letters", headers=staff["director"].headers)).json()["items"] == []
     assert (await register(client, staff["registrar"]))["number"] == "IN-001/26"
 
