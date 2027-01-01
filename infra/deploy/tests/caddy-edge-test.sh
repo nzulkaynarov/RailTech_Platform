@@ -133,7 +133,7 @@ check_edge() { # <ERP-host> <Cabinet-host> <Platform-host> <CRM-host>
   done
   expect_redirect "$crm" / "$plat/"
   expect_redirect "$crm" /leads/42 "$plat/crm/leads"
-  expect_redirect "$crm" /inbox "$plat/crm/leads?scope=waiting"
+  expect_redirect "$crm" /inbox "$plat/crm/leads?view=waiting"
   expect_redirect "$crm" /clients/7 "$plat/crm/clients"
   expect_redirect "$crm" /dashboard "$plat/"
   # 3. Обходы: двойной слэш, регистр, кодирование, ../ — 404 либо не erp-backend.

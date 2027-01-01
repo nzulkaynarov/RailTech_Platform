@@ -21,6 +21,7 @@
     "e2e": "../../../scripts/heavy-lock.sh playwright test",
     "ui:geometry": "GEOMETRY_UPDATE=1 ../../../scripts/heavy-lock.sh playwright test",
     "gen:api": "orval && prettier --write src/shared/api/generated --log-level warn",
+    "gen:routes": "GEN_ROUTES=1 vitest run route-map",
     "kb:sync": "node scripts/sync-kb-docs.mjs",
     "ui:coverage": "node ui-guards/coverage.mjs"
   },

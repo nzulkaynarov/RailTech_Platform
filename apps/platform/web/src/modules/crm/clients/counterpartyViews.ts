@@ -39,6 +39,9 @@ export function parseCounterpartyView(
   return shown[0] ?? "all";
 }
 
+/** Старые адреса раздела образцами для карты маршрутов (`legacyRedirects.ts`, поле `retired`). */
+export const RETIRED_COUNTERPARTY_ADDRESSES: readonly string[] = ["/crm/clients?kind"];
+
 /**
  * Старый адрес `?kind=…` (до КОНТР-1) → новый `?view=…`: две очереди стали одним видом «Ждут решения». Чистая функция:
  * `undefined` — адрес уже действующий; остальные параметры сохраняются.

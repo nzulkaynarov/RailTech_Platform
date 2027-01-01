@@ -19,6 +19,7 @@
     "test:e2e:kan2": "E2E_SCREENS_DIR=${E2E_SCREENS_DIR:-../../../../docs/screens/kan2} E2E_SCREENS_SPEC=kan-2-reply-channel ../../scripts/heavy-lock.sh playwright test -c playwright.screens.config.ts",
     "test:e2e:cat-card": "E2E_SCREENS_DIR=../../../../docs/screens/CAT-CARD-2 E2E_SCREENS_SPEC=cat-card-2 ../../scripts/heavy-lock.sh playwright test -c playwright.screens.config.ts",
     "test:e2e:screens": "E2E_SCREENS_DIR=../../../../docs/screens/cab-fix-3 ../../scripts/heavy-lock.sh playwright test -c playwright.screens.config.ts",
+    "gen:routes": "GEN_ROUTES=1 vitest run route-map",
     "gen:api-types": "openapi-typescript ../../packages/contracts/openapi/erp-portal.yaml -o src/api/portal.d.ts && node scripts/gen-crm-form-types.mjs > src/api/crm-form.d.ts",
     "test:e2e:my-products": "E2E_SCREENS_DIR=${E2E_SCREENS_DIR:-../../../../docs/screens/PART-2} ../../scripts/heavy-lock.sh playwright test -c playwright.my-products.config.ts",
     "test:e2e:dk5-partner": "E2E_SCREENS_DIR=${E2E_SCREENS_DIR:-../../../../docs/screens/dk5-partner} ../../scripts/heavy-lock.sh playwright test -c playwright.dk5-partner.config.ts",

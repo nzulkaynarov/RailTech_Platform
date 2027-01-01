@@ -1,0 +1,39 @@
+{
+  "app": "cabinet",
+  "generatedBy": "apps/cabinet: npm run gen:routes",
+  "routes": [
+    {"path":"/","query":[]},
+    {"path":"/acts","query":["about","focus","id","number","stage"]},
+    {"path":"/auth/magic","query":[]},
+    {"path":"/become-partner","query":["email"]},
+    {"path":"/catalog","query":["category","page","q"]},
+    {"path":"/catalog/:id","query":["category","page","q"]},
+    {"path":"/company","query":[]},
+    {"path":"/contracts","query":["about","focus","id","number","stage"]},
+    {"path":"/d/:token","query":[]},
+    {"path":"/deals/:id","query":["about","id","number","stage"]},
+    {"path":"/deliveries","query":["about","focus","id","kind","number","stage"]},
+    {"path":"/documents","query":["about","focus","id","kind","number","stage"]},
+    {"path":"/invoices","query":["about","focus","id","number","stage"]},
+    {"path":"/letters","query":["focus"]},
+    {"path":"/login","query":[]},
+    {"path":"/login/code","query":[]},
+    {"path":"/login/sent","query":[]},
+    {"path":"/messages","query":["about","id","number","stage"]},
+    {"path":"/my-products","query":["card","focus","page","q","tab"]},
+    {"path":"/new-client","query":["about","email","id","number","stage"]},
+    {"path":"/partner/orders","query":["focus","orderId","page","q","rfqId","tab","view"]},
+    {"path":"/privacy","query":[]},
+    {"path":"/profile","query":["about","id","number","stage"]},
+    {"path":"/quotes","query":["about","focus","id","number","stage"]},
+    {"path":"/quotes/:id","query":["about","focus","id","number","stage"]},
+    {"path":"/requests","query":["about","focus","id","number","stage","status","view"]},
+    {"path":"/requests/:id","query":["about","focus","id","number","stage","status","view"]},
+    {"path":"/requests/new","query":["about","focus","id","number","stage","status","view"]},
+    {"path":"/team","query":[]},
+    {"path":"/v/:code","query":[]}
+  ],
+  "retired": [
+    "/requests?view"
+  ]
+}

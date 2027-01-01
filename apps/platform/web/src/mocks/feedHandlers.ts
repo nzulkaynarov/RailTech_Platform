@@ -236,7 +236,13 @@ export const feedHandlers = [
       .slice(0, 4)
       .filter((c) => !erpDown() || c.path.startsWith("/crm"))
       .filter(
-        (c) => !edsDown() || !["/eds/inbox", "/eds/approvals", "/eds/drafts"].includes(c.path),
+        (c) =>
+          !edsDown() ||
+          ![
+            "/eds/inbox",
+            "/eds/documents?box=internal",
+            "/eds/documents?box=outgoing&kind=quote",
+          ].includes(c.path),
       );
     return HttpResponse.json({ cards, sources: sources() });
   }),

@@ -50,7 +50,7 @@ def invite_workspace_member(company: Company, email: str, role_code: str) -> Tup
     token = default_token_generator.make_token(user)
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     base_url = settings.FRONTEND_URL
-    setup_url = f"{base_url}/setup-password?uid={uid}&token={token}"
+    setup_url = f"{base_url}/setup-password?uid={uid}&token={token}"  # web-links: ignore (old ERP front)
 
     send_templated_email(
         "invite_member",
@@ -131,7 +131,7 @@ def create_platform_user(
 
     token = default_token_generator.make_token(user)
     uid = urlsafe_base64_encode(force_bytes(user.pk))
-    setup_url = f"{settings.FRONTEND_URL}/setup-password?uid={uid}&token={token}"
+    setup_url = f"{settings.FRONTEND_URL}/setup-password?uid={uid}&token={token}"  # web-links: ignore (old ERP front)
     send_templated_email(
         "account_created_by_operator",
         {"first_name": user.first_name, "setup_url": setup_url},

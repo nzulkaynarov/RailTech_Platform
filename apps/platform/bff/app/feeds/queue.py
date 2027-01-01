@@ -1509,7 +1509,7 @@ def build_cards(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[Queu
             count=sum(1 for i in queue if i.kind == "approve_quote" and i.on_behalf_of is None),
             hint=tr("Документы · Исходящие", "Hujjatlar · Çiquvçi", "Documents · Outgoing")
             + (tr(" · не меньше", " · kamida", " · at least") if snap.quotes_more else ""),
-            path="/eds/drafts",
+            path="/eds/documents?box=outgoing&kind=quote",
         )
     if wants_memos(view) and snap.memos is not None:
         cards["memos_to_approve"] = QueueCard(
@@ -1518,7 +1518,7 @@ def build_cards(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[Queu
             count=_own_count(snap.memos),
             hint=tr("Документы · Внутренние", "Hujjatlar · Içki", "Documents · Internal")
             + (tr(" · не меньше", " · kamida", " · at least") if snap.memos_more else ""),
-            path="/eds/approvals",
+            path="/eds/documents?box=internal",
         )
     counts = snap.invoice_counts
     if counts is not None and wants_work(view, "confirm_payment"):

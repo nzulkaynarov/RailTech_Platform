@@ -5,7 +5,7 @@
 монтирует `apps/erp/scripts/test_backend_local.sh`, поэтому тесты и сервис читают один и тот же файл.
 Нет файла или он испорчен — процесс не стартует (и тест падает), а не работает с пустым списком инструментов.
 
-Порядок поиска: `settings.ERP_MCP_TOOLS_PATH` (env `ERP_MCP_TOOLS_PATH`), затем `/packages/contracts/mcp-tools.json`,
+Порядок поиска: `settings.ERP_MCP_TOOLS_PATH` (env `ERP_MCP_TOOLS_PATH`), затем `/packages/contracts/mcp-tools.json`,  # web-links: ignore (a file path)
 затем `packages/contracts/mcp-tools.json` в любом родительском каталоге этого файла (запуск из клонa репозитория).
 """
 
@@ -21,7 +21,7 @@ from django.conf import settings
 from jsonschema import Draft202012Validator
 
 CONTRACT_RELATIVE: Final = Path("packages") / "contracts" / "mcp-tools.json"
-MOUNTED_PATH: Final = Path("/packages/contracts/mcp-tools.json")
+MOUNTED_PATH: Final = Path("/packages/contracts/mcp-tools.json")  # web-links: ignore (a file path)
 
 NOT_FOUND_HINT: Final = (
     "Контракт packages/contracts/mcp-tools.json не найден. В контейнере он монтируется только на чтение в "

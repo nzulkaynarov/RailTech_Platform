@@ -93,7 +93,7 @@ def test_lead_dm_due(last: datetime | None, expected: bool) -> None:
 
 
 def test_lead_dm_text_has_preview_and_link() -> None:
-    url = "https://platform.example.com/crm/leads?lead=L-0042&panel=open&tab=card"
+    url = "https://platform.example.com/crm/leads?lead=L-0042&panel=open&tab=lead"
     text = lead_dm_text("Иван", "Когда  будет\nпоставка?", url, 42)
     assert text == (
         "💬 Новое сообщение от лида L-0042 Иван: «Когда будет поставка?» — "
@@ -140,14 +140,14 @@ def test_web_lead_text_escapes_the_form_input_and_links_to_the_card() -> None:
         company="ООО & Ко",
         need="Нужен <script>расчёт</script>",
         minutes=15,
-        lead_url="https://platform.example.com/crm/leads?lead=L-0007&panel=open&tab=card",
+        lead_url="https://platform.example.com/crm/leads?lead=L-0007&panel=open&tab=lead",
         lead_id=7,
     )
     assert "<b>" not in text
     assert "<script>" not in text
     assert "&lt;b&gt;Али&lt;/b&gt; (ООО &amp; Ко)" in text
     assert (
-        'href="https://platform.example.com/crm/leads?lead=L-0007&amp;panel=open&amp;tab=card"'
+        'href="https://platform.example.com/crm/leads?lead=L-0007&amp;panel=open&amp;tab=lead"'
         in text
     )
     assert "|15|" in text
