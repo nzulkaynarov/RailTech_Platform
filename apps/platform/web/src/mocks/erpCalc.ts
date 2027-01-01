@@ -611,7 +611,8 @@ const DEFAULT_TERMS = {
   cover_text: COVER_TEXT_TEMPLATE,
   cover_text_edited: [] as ("ru" | "uz" | "en")[],
   payment_terms: "100% предоплата",
-  valid_until: "2026-12-31",
+  // Сервер не принимает условия с прошедшей датой: срок всегда впереди.
+  valid_until: "2036-12-31",
   delivery_days: null,
   delivery_note: null,
 };

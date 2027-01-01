@@ -134,7 +134,7 @@ def test_preview_renders_all_editable_types_without_counter():
     assert set(codes) == {"REQ", "PRJ", "KP", "CT", "INV", "ACT", "RCP", "DN", "PO", "SHP", "PART", "DOC"}
     from django.utils import timezone
 
-    year = timezone.now().year
+    year = timezone.localdate().year
     assert codes["REQ"] == f"RQ-{year}-001" and codes["PART"] == f"PA-{year}-0001", "свой формат, метка из схемы"
     assert codes["KP"] == f"ACME-QT-{year}/001"
     assert codes["CT"] == f"ACME-CT-{year}/001"
@@ -162,7 +162,7 @@ def test_preview_reflects_draft_prefix_and_type_labels():
     codes = {r["type_code"]: r["number"] for r in resp.json()["results"]}
     from django.utils import timezone
 
-    year = timezone.now().year
+    year = timezone.localdate().year
     assert codes["CT"] == f"BETA-CT-{year}-00001"  # draft prefix + draft label both applied
     assert codes["INV"] == f"BETA-INV-{year}-00001"
     assert codes["KP"] == f"BETA-QT-{year}-00001"  # unset label falls back to shipped default
