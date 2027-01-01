@@ -290,9 +290,10 @@ schemas:
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
   "PartnerSubmitRequest":
     used_by: {"request": ["submitPartnerProducts"], "response": []}
-    meta: {"additionalProperties": false, "type": "object"}
+    meta: {"additionalProperties": false, "description": "Либо `ids`, либо `all: true`", "type": "object"}
     properties:
-      "ids": {"items": {"format": "int64", "type": "integer"}, "required": true, "type": "array"}
+      "ids": {"items": {"format": "int64", "type": "integer"}, "required": false, "type": "array"}
+      "all": {"description": "Все черновики компании (вкладка «Черновики»); возвращённые карточки не входят", "required": false, "type": "boolean"}
   "PartnerItemError":
     used_by: {"request": [], "response": ["confirmPartnerOffers", "submitPartnerProducts"]}
     meta: {"additionalProperties": false, "type": "object"}

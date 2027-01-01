@@ -1786,7 +1786,7 @@
       "sla": "Natija şu yerda çiqadi: «Eʼlon qilingan» yoki sababi bilan «Qaytarilgan».",
       "failed": "Yuborilmadi: {{count}}",
       "none": "Yuboriladigan qoralama yöq",
-      "stayDrafts": "Yuborilmagan qoralamalar «Qoralamalar» bölimida qoladi.",
+      "stayDrafts": "Yuborilmagan kartoçkalarni «Qoralamalar» tugmasi körsatadi.",
       "more_one": "Yana {{count}} ta kartoçka.",
       "more_other": "Yana {{count}} ta kartoçka.",
       "code": {
