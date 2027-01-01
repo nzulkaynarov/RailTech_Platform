@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 
 from accounts.constants import GRANTING_PERMISSIONS, ROLE_TEMPLATES, BackofficeRoleCode
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
-from accounts.services.permissions import member_has_permission, staff_permissions
+from accounts.services.permissions import SUPERUSER_PERMISSIONS, member_has_permission, staff_permissions
 from accounts.services.roles import ensure_default_company_roles, set_member_roles
 from core.seeds import backoffice_roles as frozen
 
@@ -202,9 +202,9 @@ def test_inactive_membership_loses_permissions(own):
 
 
 @pytest.mark.django_db
-def test_superuser_has_every_permission(own):
+def test_superuser_without_a_role_has_sections_and_settings_only(own):
     admin = CustomUser.objects.create_superuser(email="root@own.example", username="root", password=None)
-    assert staff_permissions(admin) == frozenset(GRANTING_PERMISSIONS)
+    assert staff_permissions(admin) == SUPERUSER_PERMISSIONS
 
 
 @pytest.mark.django_db

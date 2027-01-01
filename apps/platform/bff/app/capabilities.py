@@ -9,7 +9,9 @@
 (4) для «исключительных действий» — суперпользователь ERP.
 
 Суперпользователь ERP — владелец платформы (пометка на человеке, ADR-0033 п. 5; аудит 2026-11-27,
-К1): ERP отдаёт ему все коды. BFF получает пометку от CRM (`is_owner`) и кода роли не сравнивает.
+К1). Без своего набора ERP даёт ему только коды `owner_erp` контракта (настройки, выдача прав,
+чтение разделов); остальное — из его наборов, как у всех (RESP-OWNER-1). BFF получает пометку от
+CRM (`is_owner`) и кода роли не сравнивает.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -29,7 +31,7 @@ GROUPS: Final[list[dict[str, Any]]] = DATA["groups"]
 FREE_FOR_ALL: Final[dict[str, str]] = DATA["free_for_all"]
 SECTION_CODES: Final[dict[str, dict[str, dict[str, list[str]]]]] = DATA["section_codes"]
 FIELD_ERP: Final[dict[str, list[str]]] = DATA["field_erp"]
-ERP_ALL: Final[frozenset[str]] = frozenset(DATA["erp_all"])
+OWNER_ERP: Final[frozenset[str]] = frozenset(DATA["owner_erp"])
 
 
 @dataclass(frozen=True)
@@ -52,7 +54,7 @@ def codes_of(access: Mapping[str, str], fields: Iterable[str], *, superuser: boo
     for name in held_fields:
         codes["erp"].update(FIELD_ERP.get(name, ()))
     if superuser:
-        codes["erp"].update(ERP_ALL)
+        codes["erp"].update(OWNER_ERP)
     return Held(
         access=dict(access),
         fields=held_fields,

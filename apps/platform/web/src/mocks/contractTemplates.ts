@@ -121,7 +121,7 @@ function mayApprove(): boolean {
   if (!session) return false;
   const me = buildMe(session);
   if (!me) return false;
-  return me.resources["eds.visa.legal"] === "full" || me.resources["admin"] === "full";
+  return me.resources["eds.visa.legal"] === "full";
 }
 
 export const contractTemplatesHandlers = [
@@ -139,7 +139,7 @@ export const contractTemplatesHandlers = [
   }),
   http.get("*/api/v1/document-templates/contracts", () => {
     if (!readSession()) return unauthorized();
-    return HttpResponse.json({ items: templates });
+    return HttpResponse.json({ items: templates, can_approve: mayApprove() });
   }),
   http.post("*/api/v1/document-templates/contracts", async ({ request }) => {
     if (!readSession()) return unauthorized();

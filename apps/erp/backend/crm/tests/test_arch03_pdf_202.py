@@ -14,6 +14,7 @@ from django.core.files.base import ContentFile
 from rest_framework.test import APIClient
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
+from core.tests.rights import grant_all_rights
 from crm.models import Deal, DealStage, Quote, QuoteItem, QuoteStatus
 
 RENDER_DELAY = "crm.tasks.render_document_pdf.delay"
@@ -51,7 +52,7 @@ def quote(lookups):
 
 
 @pytest.fixture
-def api(db):
+def api(db, quote):
     engineer = CustomUser.objects.create_user(
         email="root@test.uz",
         username="root@test.uz",
@@ -61,7 +62,7 @@ def api(db):
         is_superuser=True,
     )
     client = APIClient()
-    client.force_authenticate(engineer)
+    client.force_authenticate(grant_all_rights(engineer))
     return client
 
 

@@ -229,8 +229,7 @@ def quote_senders(quote) -> list[dict]:
 def can_duplicate_quote(actor, quote) -> bool:
     """Who may deep-copy a КП into a new DRAFT version (Odoo «Duplicate»).
 
-    Duplicating BUILDS a new draft КП, so it is gated exactly like building — the superuser
-    (platform escalation), or a member of the КП-owning company (the preparer's seller company)
+    Duplicating BUILDS a new draft КП, so it is gated exactly like building — a member of the КП-owning company (the preparer's seller company)
     holding the ``quote.build`` CompanyRole permission. ``member_has_permission`` scopes to that
     owning company, which is the IDOR guard: a member of a different company is not a member of
     the owning company → denied. A platform-admin VIEWER (SystemRole.ADMIN, no membership) is likewise
@@ -238,8 +237,6 @@ def can_duplicate_quote(actor, quote) -> bool:
     """
     from accounts.services.permissions import member_has_permission
 
-    if getattr(actor, "is_superuser", False):
-        return True
     company_id = _quote_owner_company_id(quote)
     if not company_id:
         return False

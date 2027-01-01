@@ -192,7 +192,7 @@ def update_fulfillment_status(
         from sales.services.delivery_progress import may_mark
 
         authorized = may_mark(on_behalf_by)
-    elif getattr(actor, "is_superuser", False):
+    elif status_code in buyer_statuses and getattr(actor, "is_superuser", False):
         authorized = True
     elif status_code in buyer_statuses:
         # Приёмку и спор подтверждает ЗАКАЗЧИК, а заказчика-пользователя в ERP нет (FIX-13):

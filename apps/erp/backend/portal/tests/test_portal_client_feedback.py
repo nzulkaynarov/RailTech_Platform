@@ -20,6 +20,7 @@ from portal.tests.conftest import forbidden_json, join_own_company
 from portal.tests.contract_support import check_response, response_schema
 
 from accounts.models import CustomUser
+from core.tests.rights import grant_all_rights
 from crm.models import ActivityLog
 from notifications.models import Notification
 
@@ -212,8 +213,7 @@ def test_upload_of_another_company_is_422_not_found(contract_world, portal_clien
 def test_confirming_the_client_proof_marks_it_confirmed_for_the_client(contract_world, portal_client, manager):
     invoice = contract_world["invoices"]["issued"]
     proof_id = post(portal_client, f"/invoices/{invoice.pk}/proofs", {"upload_id": upload(portal_client)}).json()["id"]
-    manager.is_superuser = True
-    manager.save(update_fields=["is_superuser"])
+    grant_all_rights(manager)
     done, err = receivables.confirm_payment(
         invoice.pk, manager, amount=Decimal("84000000.00"), paid_at=timezone.localdate(), confirmation_id=proof_id
     )

@@ -264,7 +264,7 @@ class QuoteImportFileView(RoleGatedViewMixin, APIView):
         quote = Quote.objects.select_related("deal").filter(pk=quote_id).first()
         if quote is None:
             return Response({"detail": "QUOTE_NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
-        if not (getattr(request.user, "is_superuser", False) or can_edit_quote_pricing(request.user)):
+        if not can_edit_quote_pricing(request.user):
             return Response({"detail": "ONLY_SELLER_CAN_BUILD_QUOTE"}, status=status.HTTP_403_FORBIDDEN)
         from crm.services.quotes.editable import quote_edit_lock_code
 
@@ -364,7 +364,7 @@ class QuoteParseRequestTextView(RoleGatedViewMixin, APIView):
         quote = Quote.objects.select_related("deal").filter(pk=quote_id).first()
         if quote is None:
             return Response({"detail": "QUOTE_NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
-        if not (getattr(request.user, "is_superuser", False) or can_edit_quote_pricing(request.user)):
+        if not can_edit_quote_pricing(request.user):
             return Response({"detail": "ONLY_SELLER_CAN_BUILD_QUOTE"}, status=status.HTTP_403_FORBIDDEN)
         lock_code = quote_edit_lock_code(quote)
         if lock_code:

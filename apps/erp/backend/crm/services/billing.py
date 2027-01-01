@@ -64,7 +64,7 @@ def generate_invoice_from_contract(
     from ..models import Contract, Invoice, InvoiceItem
 
     # Issuing the invoice is a seller-side action.
-    if actor is not None and not (getattr(actor, "is_superuser", False) or is_seller(actor)):
+    if actor is not None and not is_seller(actor):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     try:
         contract = Contract.objects.select_related("quote__deal", "quote__quote_currency").get(pk=contract_id)
@@ -372,15 +372,14 @@ def record_payment(
     except Invoice.DoesNotExist:
         return None, "NOT_FOUND"
     # Оплату фиксирует бэк-офис: сотрудник своей компании с правом роли `finance.payment`
-    # (M1-ERP-05); администратор — всегда. Участников компаний-клиентов в ERP нет (FIX-13).
-    if not getattr(actor, "is_superuser", False):
-        from accounts.services import member_has_permission, primary_seller_company_id
+    # (M1-ERP-05), суперпользователь тоже (RESP-3). Участников компаний-клиентов в ERP нет (FIX-13).
+    from accounts.services import member_has_permission, primary_seller_company_id
 
-        own_company_id = primary_seller_company_id(actor)
-        if own_company_id is None:
-            return None, "MEMBER_REQUIRED_FOR_ACTION"
-        if not member_has_permission(actor, own_company_id, "finance.payment"):
-            return None, "ROLE_NOT_PERMITTED"
+    own_company_id = primary_seller_company_id(actor)
+    if own_company_id is None:
+        return None, "MEMBER_REQUIRED_FOR_ACTION"
+    if not member_has_permission(actor, own_company_id, "finance.payment"):
+        return None, "ROLE_NOT_PERMITTED"
     if invoice.status_code in {InvoiceStatusCode.CANCELLED}:
         return None, "INVOICE_CANCELLED"
     # A DRAFT invoice was never issued — it has no issue date / legal PDF. Paying it would mint a
@@ -540,7 +539,7 @@ def generate_act(
     from ..models import Act, Invoice
 
     # Issuing the act (acceptance certificate) is a seller-side action — own-company staff.
-    if actor is not None and not (getattr(actor, "is_superuser", False) or is_seller(actor)):
+    if actor is not None and not is_seller(actor):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     try:
         invoice = Invoice.objects.select_related("contract__quote", "deal", "status").get(pk=invoice_id)

@@ -112,8 +112,7 @@ def bulk_update_quote_items(user, quote_id, items_payload, request):
     from accounts.services.permissions import can_edit_quote_pricing, is_seller
 
     # Guards — IN THE SAME ORDER as QuoteItemViewSet._assert_seller.
-    is_superuser = getattr(user, "is_superuser", False)
-    if not (is_superuser or can_edit_quote_pricing(user)):
+    if not can_edit_quote_pricing(user):
         return None, "ONLY_SELLER_CAN_BUILD_QUOTE", None
 
     if not isinstance(items_payload, list) or not items_payload:
@@ -133,7 +132,7 @@ def bulk_update_quote_items(user, quote_id, items_payload, request):
         return None, "QUOTE_NOT_FOUND", None
     # Own-company binding (mirror _assert_staff_may_write_quote): only back-office staff write КП;
     # anyone else gets 404 like the single PATCH.
-    if not (is_superuser or is_seller(user)):
+    if not is_seller(user):
         return None, "QUOTE_NOT_FOUND", None
     lock_code = quote_edit_lock_code(quote)
     if lock_code:
@@ -255,8 +254,7 @@ def bulk_create_quote_items(user, quote_id, items_payload, request):
     from accounts.services.permissions import can_edit_quote_pricing, is_seller
 
     # Guards — IN THE SAME ORDER as QuoteItemViewSet._assert_seller / bulk_update_quote_items.
-    is_superuser = getattr(user, "is_superuser", False)
-    if not (is_superuser or can_edit_quote_pricing(user)):
+    if not can_edit_quote_pricing(user):
         return None, "ONLY_SELLER_CAN_BUILD_QUOTE", None
 
     if not isinstance(items_payload, list) or not items_payload:
@@ -281,7 +279,7 @@ def bulk_create_quote_items(user, quote_id, items_payload, request):
         return None, "QUOTE_NOT_FOUND", None
     # Own-company binding (mirror _assert_staff_may_write_quote): only back-office staff write КП;
     # anyone else gets 404 like the single POST.
-    if not (is_superuser or is_seller(user)):
+    if not is_seller(user):
         return None, "QUOTE_NOT_FOUND", None
     lock_code = quote_edit_lock_code(quote)
     if lock_code:
@@ -339,8 +337,7 @@ def bulk_delete_quote_items(user, quote_id, item_ids, request):
     from accounts.services.permissions import can_edit_quote_pricing, is_seller
 
     # Гарды — В ТОМ ЖЕ ПОРЯДКЕ, что у соседних массовых операций.
-    is_superuser = getattr(user, "is_superuser", False)
-    if not (is_superuser or can_edit_quote_pricing(user)):
+    if not can_edit_quote_pricing(user):
         return None, "ONLY_SELLER_CAN_BUILD_QUOTE", None
 
     if not isinstance(item_ids, list) or not item_ids:
@@ -359,7 +356,7 @@ def bulk_delete_quote_items(user, quote_id, item_ids, request):
     quote = Quote.objects.select_for_update(of=("self",)).filter(pk=quote_pk).first()
     if quote is None:
         return None, "QUOTE_NOT_FOUND", None
-    if not (is_superuser or is_seller(user)):
+    if not is_seller(user):
         return None, "QUOTE_NOT_FOUND", None
     lock_code = quote_edit_lock_code(quote)
     if lock_code:
@@ -474,8 +471,7 @@ def import_extracted_lines_into_quote(
 
     from accounts.services.permissions import can_edit_quote_pricing
 
-    is_superuser = getattr(actor, "is_superuser", False)
-    if not (is_superuser or can_edit_quote_pricing(actor)):
+    if not can_edit_quote_pricing(actor):
         return 0, False, "ONLY_SELLER_CAN_BUILD_QUOTE"
     lock_code = quote_edit_lock_code(quote)
     if lock_code:

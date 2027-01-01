@@ -190,8 +190,6 @@ def _user_owns_document(user: CustomUser, document) -> bool:
     where a buyer who can now see a seller's ISSUED document could cancel it."""
     from accounts.services import is_member_of
 
-    if getattr(user, "is_superuser", False):
-        return True
     return is_member_of(user, document.company_id)
 
 

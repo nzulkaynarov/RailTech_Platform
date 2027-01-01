@@ -65,7 +65,7 @@ def _assert_seller_may_act_on_invoice(invoice, user) -> Optional[str]:
     own-company staff. Returns an error code or None."""
     from accounts.services import is_seller
 
-    if not (getattr(user, "is_superuser", False) or is_seller(user)):
+    if not is_seller(user):
         return "MEMBER_REQUIRED_FOR_ACTION"
     return None
 

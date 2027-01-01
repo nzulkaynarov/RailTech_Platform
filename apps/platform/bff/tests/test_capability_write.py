@@ -100,17 +100,6 @@ def test_cost_and_partner_prices_are_coupled_when_fields_outlive_the_calc_sectio
     assert effects["partner_prices"] == "view"
 
 
-def test_audit_off_on_admin_takes_purchases_decide_with_it() -> None:
-    admin = SYSTEM_ROLES["ADMIN"]
-    effects = {
-        e.row: (e.before, e.after)
-        for e in preview(
-            admin["access"], list(admin["restricted_fields"]), {"audit": "none"}
-        ).together
-    }
-    assert effects["purchases"] == ("decide", "none")
-
-
 # Сверка проекции и таблицы записи на встроенных ролях: роль проецируется в строки, строки заново
 # выставляются на пустую матрицу, проекции сравниваются. Расхождения перечислены явно, у каждого
 # причина; «*» — строка включена не вся («не всё»). Любое новое расхождение ломает тест.
@@ -183,18 +172,8 @@ ROUND_TRIP_DIFFS: dict[str, dict[str, dict[str, tuple[str | None, str | None]]]]
             "company": ("none", "work"),
         },
     },
-    # «Закупки: решать» и «Договор» пишутся через визу права; склад и каталог — через
-    # `erp.stock:full`.
-    "ADMIN": {
-        "sections": {"erp.stock": (None, "full"), "eds.visa.legal": (None, "full")},
-        "rows": {
-            "contract": ("none", "decide*"),
-            "contract_templates": ("work", "decide"),
-            "catalog": ("none", "work"),
-            "purchases": ("decide*", "decide"),
-            "warehouse": ("none", "work"),
-        },
-    },
+    # RESP-OWNER-1: без визы права у администратора нет «решать» по договорам и партнёрам.
+    "ADMIN": {"sections": {}, "rows": {}},
     "DIRECTOR": {"sections": {}, "rows": {}},
 }
 

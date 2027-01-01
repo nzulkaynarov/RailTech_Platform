@@ -19,13 +19,14 @@ import yaml
 
 from app.capabilities import (
     CAPABILITIES,
-    ERP_ALL,
+    OWNER_ERP,
     action_on,
     evaluate,
     held_by,
     summarize,
 )
 from app.capability_views import Extras, Person, RoleView, card, matrix, prepare, warnings
+from app.capability_write import preview
 from app.rbac import allows
 from tests.backends import Backends
 from tests.conftest import Web
@@ -73,7 +74,7 @@ def oracle_codes(roles: list[str]) -> dict[str, set[str]]:
     for name in fields:
         codes["erp"].update(RBAC["restricted_fields"][name]["backend"].get("erp", []))
     if "ADMIN" in roles:
-        codes["erp"].update(ERP_ALL)  # суперпользователь ERP (аудит К1)
+        codes["erp"].update(OWNER_ERP)  # владелец платформы без своего набора
     return codes
 
 
@@ -191,17 +192,29 @@ def test_cost_margin_follows_the_field_not_the_section() -> None:
     assert level_of(["DIRECTOR"], "cost_margin") == "view"
 
 
-def test_erp_superuser_is_shown_as_what_erp_really_allows() -> None:
-    held = held_by([view("ADMIN")], owner=True)
-    assert held.codes["erp"] == ERP_ALL
-    # Платформа администратору лидов и расчёта не открывает: строка «нет», хотя ERP разрешает всё.
+def test_owner_is_shown_as_what_erp_really_allows() -> None:
+    """RESP-OWNER-1: без своего набора у владельца только коды `owner_erp`, а не все коды ERP."""
+    owner = held_by([view("ADMIN")], owner=True)
+    plain = held_by([view("ADMIN")], owner=False)
+    assert owner.codes["erp"] == plain.codes["erp"] | OWNER_ERP
+    assert "contract.approve_template" not in owner.codes["erp"]
+    assert level_of(["ADMIN"], "contract_templates") == "work"
     assert level_of(["ADMIN"], "calc") == "none"
 
 
-def test_erp_superuser_follows_the_owner_mark_not_the_admin_code() -> None:
+def test_owner_mark_follows_the_person_not_the_admin_code() -> None:
     """ACCESS-CAPS-1: суперпользователь ERP — владелец платформы (пометка), а не код набора."""
-    assert held_by([view("ADMIN")], owner=False).codes["erp"] != ERP_ALL
-    assert held_by([view("MANAGER")], owner=True).codes["erp"] == ERP_ALL
+    assert not held_by([view("ADMIN")], owner=False).codes["erp"] >= OWNER_ERP
+    assert held_by([view("MANAGER")], owner=True).codes["erp"] >= OWNER_ERP
+
+
+def test_owner_can_give_themself_the_decision_on_contract_templates() -> None:
+    admin = view("ADMIN")
+    change = preview(
+        admin.access, admin.restricted_fields, {"contract_templates": "decide"}, superuser=True
+    )
+    assert change.access["eds.visa.legal"] == "full"
+    assert change.reached["contract_templates"] == "decide"
 
 
 def test_a_custom_role_with_full_settings_is_not_the_exceptional_actions() -> None:

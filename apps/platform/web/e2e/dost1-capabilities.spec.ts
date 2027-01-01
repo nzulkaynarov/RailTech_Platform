@@ -46,8 +46,9 @@ test.describe("Кто что может", () => {
     // подпись и «отвечает за» — отдельно от возможностей
     await expect(table.getByTestId("cap-row-signing")).toBeVisible();
     await expect(table.getByTestId("cap-row-zones")).toBeVisible();
-    // виза без права подписи — не предупреждение (в демо-данных других предупреждений нет)
-    await expect(page.getByTestId("cap-warnings")).toHaveCount(0);
+    // виза без права подписи — не предупреждение; владелец без возможности решающим не считается (RESP-OWNER-1),
+    // а «Право» в демо-наборах не выдано никому — это и сказано
+    await expect(page.getByTestId("cap-warnings")).toContainText("без решающего: 2");
 
     await page.getByText("Списком", { exact: true }).click();
     await expect(
@@ -56,6 +57,26 @@ test.describe("Кто что может", () => {
     await expect(page.getByTestId("cap-matrix")).toHaveCount(0);
     await page.getByText("Кто что может", { exact: true }).click();
     await expect(page.getByTestId("cap-matrix")).toBeVisible();
+  });
+
+  test("решает один человек — он назван; двое — предупреждений нет", async ({ page }) => {
+    await page.addInitScript(
+      `window.localStorage.setItem("rt-pf-mock-lawyers", "u-demo-director");`,
+    );
+    await loginAndWait(page, "admin@demo.example");
+    await openMatrix(page);
+    const warnings = page.getByTestId("cap-warnings");
+    await expect(warnings).toContainText("2 решения держатся на одном человеке");
+    await warnings.getByRole("button", { name: "Показать" }).click();
+    await expect(warnings.getByRole("listitem")).toHaveCount(2);
+    await expect(warnings.getByRole("listitem").first()).toContainText(/решает только Демо/);
+
+    await page.addInitScript(
+      `window.localStorage.setItem("rt-pf-mock-lawyers", "u-demo-director,u-demo-all");`,
+    );
+    await page.reload();
+    await expect(page.getByTestId("cap-matrix")).toBeVisible();
+    await expect(warnings).toHaveCount(0);
   });
 
   test("директор видит таблицу, но не меняет роли", async ({ page }) => {

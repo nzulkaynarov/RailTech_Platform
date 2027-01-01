@@ -314,11 +314,11 @@ def _close_open_request(contract, comment: str, *, reason: str) -> None:
 def is_staff(user) -> bool:
     from accounts.services.permissions import is_seller
 
-    return bool(user is None or getattr(user, "is_superuser", False) or is_seller(user))
+    return bool(user is None or is_seller(user))
 
 
 def may(user, permission: str) -> bool:
-    """Право действовать от имени своей компании (администратор — всегда; `None` — внутренний вызов системы)."""
+    """Право действовать от имени своей компании (суперпользователь — как все; `None` — внутренний вызов системы)."""
     if user is None:
         return True
     from accounts.services.permissions import member_has_permission

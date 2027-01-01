@@ -109,6 +109,21 @@ def _denied(response):
     return response.status_code == 403 and (getattr(response, "data", None) or {}).get("detail") == "ROLE_NOT_PERMITTED"
 
 
+#: Worklists and «prepare to send» windows: a right of the person's roles is asked, whoever he is.
+ACTION_READS = {
+    "/api/v1/stock/orders/{order_id}/partner-links/",
+    "/api/v1/stock/overdue/",
+    "/api/v1/stock/price-requests/{request_id}/partner-links/",
+    "/api/v1/stock/tasks/",
+    "/api/v1/calc/{deal_id}/parse-request-file/{file_id}/",
+    "/api/v1/calc/{deal_id}/previous/",
+    "/api/v1/catalog/products/{product_id}/provenance/",
+    "/api/v1/crm/acts/{pk}/client-links/",
+    "/api/v1/crm/contracts/{pk}/client-links/",
+    "/api/v1/crm/invoices/{pk}/client-links/",
+}
+
+
 @pytest.mark.parametrize("row", RULED, ids=_id)
 def test_read_is_refused_without_the_area_right(world, row):
     path, view_cls, actions, _pcs = row
@@ -117,7 +132,8 @@ def test_read_is_refused_without_the_area_right(world, row):
     # сотрудник без права области (даже со всеми остальными правами) получает отказ ERP; администратор — нет
     assert _denied(_call(world["member"]("nobody@own.example", []), path))
     assert _denied(_call(world["member"]("others@own.example", [c for c in ALL_PERMISSIONS if c not in codes]), path))
-    assert not _denied(_call(world["superuser"], path))
+    # RESP-OWNER-1: reading stays the superuser's, except where the view itself asks for the right to act
+    assert _denied(_call(world["superuser"], path)) is (path in ACTION_READS)
 
 
 @pytest.mark.parametrize("row", RULED, ids=_id)

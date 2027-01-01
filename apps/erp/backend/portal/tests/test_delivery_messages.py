@@ -11,6 +11,7 @@ from portal.tests.test_auto_messages import crm_mapped, outputs, telegram_contac
 from portal.tests.test_doc_links_kinds import _env, deal  # noqa: F401  (fixtures)
 
 from accounts.models import CustomUser
+from core.tests.rights import grant_all_rights
 from crm.models import ActivityLog, Fulfillment, FulfillmentStatus
 from crm.services.fulfillment import update_fulfillment_status
 from notifications.models import Notification
@@ -31,7 +32,9 @@ def _letters_leave_at_once(monkeypatch):
 
 @pytest.fixture
 def manager(db):
-    return CustomUser.objects.create_superuser(username="boss", email="boss@own.example", password=None)
+    return grant_all_rights(
+        CustomUser.objects.create_superuser(username="boss", email="boss@own.example", password=None)
+    )
 
 
 @pytest.fixture

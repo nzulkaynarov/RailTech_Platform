@@ -1,4 +1,4 @@
-import { Alert, Button, Dropdown, Input, Radio, Segmented, Select } from "antd";
+import { Alert, Button, Dropdown, Input, Radio, Segmented, Select, Typography } from "antd";
 import { AddPersonLink } from "../../../shared/ui/AddPersonLink";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useId, useState } from "react";
@@ -37,6 +37,7 @@ import { FilterBar } from "../../../shared/ui/FilterBar";
 import { FileField } from "../../../shared/ui/FileField";
 import { FormField, QueryState } from "../../../shared/ui/FormParts";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { WhoCan } from "../../../features/capabilities/WhoCan";
 import { type Column, DataList, FormPanel } from "./common";
 import {
   ContractDecisionModal,
@@ -77,7 +78,7 @@ export function PartnerApplicationsPanel({
   /** В очереди «Ждут решения» (Контрагенты) — `waiting`: решённые заявки только под «Все заявки». */
   defaultFilter?: FilterStatus;
 }) {
-  const { t } = useTranslation("catalog");
+  const { t } = useTranslation(["catalog", "capabilities"]);
   const { date } = useFormat();
   const { me } = useAuth();
   const queryClient = useQueryClient();
@@ -366,19 +367,42 @@ export function PartnerApplicationsPanel({
                 ? all.items.filter((i) => WAITING_STATUSES.includes(i.status))
                 : all.items,
           };
-          return data.items.length === 0 ? (
-            <EmptyState
-              title={t("partnerApplications.empty.title")}
-              text={t("partnerApplications.empty.hint")}
-            />
-          ) : (
-            <DataList
-              tableId="erp.catalog.applications"
-              label={t("partnerApplications.title")}
-              columns={columns}
-              rows={data.items}
-              rowKey={(r) => r.id}
-            />
+          if (data.items.length === 0) {
+            return (
+              <EmptyState
+                title={t("partnerApplications.empty.title")}
+                text={t("partnerApplications.empty.hint")}
+              />
+            );
+          }
+          return (
+            <>
+              {!canEdit(me, "eds.visa.legal") &&
+              data.items.some(
+                (i) => i.contract_approval === "requested" && !i.can_decide_contract,
+              ) ? (
+                <div data-testid="decide-who">
+                  <Typography.Text type="secondary">
+                    {t("partnerApplications.decideBy")}{" "}
+                    {me.is_owner === true ? null : <WhoCan resource="eds.visa.legal" />}
+                  </Typography.Text>
+                  {me.is_owner === true ? (
+                    <div>
+                      <Link to={`/admin/org/${encodeURIComponent(me.id)}`}>
+                        {t("capabilities:denied.grantSelf")}
+                      </Link>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              <DataList
+                tableId="erp.catalog.applications"
+                label={t("partnerApplications.title")}
+                columns={columns}
+                rows={data.items}
+                rowKey={(r) => r.id}
+              />
+            </>
           );
         }}
       </QueryState>

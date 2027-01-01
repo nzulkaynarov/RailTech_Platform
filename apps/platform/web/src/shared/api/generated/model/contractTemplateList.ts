@@ -5,5 +5,7 @@
 import type { ContractTemplate } from "./contractTemplate";
 
 export interface ContractTemplateList {
+  /** Читающий может «Утвердить» и «Вернуть в черновик» (возможность «Шаблоны договоров: решать») */
+  can_approve: boolean;
   items: ContractTemplate[];
 }

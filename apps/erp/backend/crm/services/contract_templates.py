@@ -562,10 +562,11 @@ def path_steps(contract) -> list:
 def _holders_to_notify(company_id):
     from accounts.services.permissions import member_has_permission
 
-    from .zone_access import platform_employees
+    from .zone_access import assigners, platform_employees
 
     users = platform_employees(company_id)
-    return [u for u in users if member_has_permission(u, company_id, APPROVE_PERMISSION)]
+    # Nobody holds the right: those who can give it are told, so the request does not sit unseen.
+    return [u for u in users if member_has_permission(u, company_id, APPROVE_PERMISSION)] or assigners()
 
 
 @transaction.atomic

@@ -18,6 +18,7 @@ from parties.models.company_settings import CompanySettings
 from portal.tests.conftest import PortalAPIClient, make_portal_session
 
 from core.models import Currency
+from core.tests.rights import grant_all_rights
 from crm.constants import ContractStatusCode as S
 from crm.models import Contract
 from crm.services import contract_flow, contract_visas
@@ -38,6 +39,7 @@ URL = "/api/v1/crm/contracts/{id}/{action}/"
 
 @pytest.fixture(autouse=True)
 def _world(pw, eds_registry, settings):  # noqa: F811
+    grant_all_rights(pw.admin, pw.own)  # the signature right: the administrator of these tests signs
     settings.RT_DOCS_DOCUMENTS = ("contract",)
     eds_registry.add_person(PERSON, "Анна Пример", "Директор")
     for user in (pw.director, pw.accountant):
