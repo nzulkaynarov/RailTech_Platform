@@ -27,7 +27,7 @@
     }
   },
   "errors": {
-    "forbidden": "Bu amal rolingizga ruxsat etilmagan.",
+    "forbidden": "Bu amal sizga oçiq emas.",
     "unavailable": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",
     "other": "Bajarilmadi: {{message}}",
     "not_enough_stock": "Omborda bunçalik böş tovar yöq (böş: {{free}}).",
@@ -60,7 +60,7 @@
     "line_not_found": "Bunday qator yöq.",
     "request_and_line_together": "Ariza va hisob-kitob qatori birga körsatiladi.",
     "nothing_to_change": "Özgartiriş uçun heç narsa yöq.",
-    "role_not_permitted": "Bu amal rolingizga ruxsat etilmagan.",
+    "role_not_permitted": "Bu amal sizga oçiq emas.",
     "supplier_not_found": "Bu hamkorni tanlab bölmaydi.",
     "supplier_archived": "Kompaniya arxivda.",
     "supplier_is_own": "Bu sizning kompaniyangiz.",
@@ -279,7 +279,7 @@
     "receiptsTitle": "Qabul qilişlar",
     "notFound": {
       "title": "Buyurtma yöq",
-      "text": "Bunday raqamli buyurtma yöq yoki rolingizga oçiq emas.",
+      "text": "Bunday raqamli buyurtma yöq, yoki u sizga oçiq emas.",
       "action": "Buyurtmalarga"
     },
     "lines": {
@@ -299,7 +299,10 @@
       "label": "Buyurtma böyiça qabullar",
       "doc": "yuk xati {{doc}}",
       "scroll": "Qabullar jadvali",
-      "columns": { "date": "Qaçon", "who": "Kim qabul qildi" }
+      "columns": {
+        "date": "Qaçon",
+        "who": "Kim qabul qildi"
+      }
     },
     "log": {
       "label": "Buyurtma jurnali",

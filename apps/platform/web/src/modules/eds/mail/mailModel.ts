@@ -38,6 +38,26 @@ export const OWN_TABS: readonly MailTab[] = ["mine", "done", "all"];
 /** Вкладки, где можно выбрать письма и отправить в архив пачкой (первая линия). */
 export const BULK_TABS: readonly MailTab[] = ["new", "in_work", "all", "spam"];
 
+/**
+ * Какой текст пустого списка показать. У сотрудника без первой линии (`own`) вкладки — про его письма: вкладки «Новые» нет,
+ * письма «взять» неоткуда (их передают), про общий ящик ничего не говорим — у каждого его вида свои слова `own.*`.
+ */
+export function emptyKey({
+  own,
+  tab,
+  searching,
+  show,
+}: {
+  own: boolean;
+  tab: MailTab;
+  searching: boolean;
+  show: "all" | "history";
+}): string {
+  if (searching) return "search";
+  if (show === "history") return "history";
+  return own ? `own.${tab}` : tab;
+}
+
 /** «Вернуть в Новые» у разобранного архивом, ответом или «прайс загружен» (ничего не потеряно). */
 export function canReturn(mail: Pick<InboundMail, "status" | "result">): boolean {
   const outcome = mail.result?.outcome;

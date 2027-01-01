@@ -17,7 +17,7 @@
   "actions": "Amallar",
   "required": "Maydonni töldiring",
   "subtitle": "Kompaniyangiz rekvizitlari, blankasi, raqamlaş va maʼlumotnomalari",
-  "readOnly": "Rolingiz kompaniya sozlamalarini faqat öqiy oladi: maydonlar bloklangan.",
+  "readOnly": "Kompaniya sozlamalari sizga faqat öqiş uçun oçiq: maydonlar bloklangan.",
   "tabsLabel": "Kompaniya sozlamalari bölimlari",
   "tabs": {
     "details": "Rekvizitlar",
@@ -74,7 +74,7 @@
   },
   "errors": {
     "DEFAULT": "Amalni bajarib bölmadi. Keyinroq qayta urinib köring.",
-    "FORBIDDEN": "Bölim yoki amal rolingizga berilmagan.",
+    "FORBIDDEN": "Bölim yoki amal sizga oçiq emas.",
     "ERP_FORBIDDEN": "Ruxsat yetarli emas.",
     "MARGIN_FORBIDDEN": "Marja maydonlarini tannarx va marjani köriş huquqiga ega rollar özgartiradi.",
     "COMPANY_NOT_SET": "Kompaniyangiz hali yaratilmagan.",

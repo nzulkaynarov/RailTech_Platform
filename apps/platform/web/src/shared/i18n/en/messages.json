@@ -264,7 +264,7 @@
     "assist_empty": "Nothing to suggest: the knowledge base has no matching facts",
     "assist_no_history": "The client has not asked anything yet",
     "assist_unavailable": "The AI model did not respond. Try again",
-    "FORBIDDEN": "This action is not allowed for your role",
+    "FORBIDDEN": "This action is not open to you",
     "NOT_FOUND": "Lead not found",
     "BACKEND_UNAVAILABLE": "Data did not load. Try again later.",
     "VALIDATION_FAILED": "Check the text: 1 to 4000 characters",

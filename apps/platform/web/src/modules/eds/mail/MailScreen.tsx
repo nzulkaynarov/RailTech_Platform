@@ -30,6 +30,7 @@ import {
   CLERK_TABS,
   type MailTab,
   OWN_TABS,
+  emptyKey,
   tabCount,
   useRefreshMail,
 } from "./mailModel";
@@ -151,7 +152,7 @@ function MailList({ own }: { own: boolean }) {
       />
     );
   } else if (data.items.length === 0) {
-    const empty = q || typeCode ? "search" : show === "history" ? "history" : tab;
+    const empty = emptyKey({ own, tab, searching: Boolean(q || typeCode), show });
     body = (
       <EmptyState
         title={t(`letters:mail.empty.${empty}.title`)}

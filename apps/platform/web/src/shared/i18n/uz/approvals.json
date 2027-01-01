@@ -11,7 +11,7 @@
     },
     "forbidden": {
       "title": "Ruxsat yöq",
-      "text": "«Kelişuvda» bölimi rolingizga berilmagan."
+      "text": "«Kelişuvda» bölimi sizga oçiq emas."
     },
     "notGranted": {
       "title": "Hujjat aylanişiga ruxsat yöq",
@@ -24,7 +24,7 @@
     },
     "noAccess": {
       "title": "Hujjat sizga oçiq emas",
-      "text": "U rolingizga berilmagan.",
+      "text": "U sizga oçiq emas.",
       "action": "Kelişuvlar röyxatiga"
     }
   },
@@ -179,7 +179,7 @@
       "checklist_not_green_plain": "kelişuv şartlari bajarilmagan, karta yangilandi",
       "not_your_step": "hozir sizning bosqiçingiz emas",
       "eds_not_granted": "siz hujjat aylanişiga kiritilmagansiz",
-      "forbidden": "amal rolingizga berilmagan",
+      "forbidden": "bu amal sizga oçiq emas",
       "unavailable": "hujjatlar xizmati javob bermayapti, izoh şaklda qoldi",
       "validation": "izohni tekşiring",
       "unknown": "nimadir xato ketdi, izoh şaklda qoldi"

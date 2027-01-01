@@ -11,7 +11,7 @@ describe("Forbidden", () => {
     renderUi(<Forbidden />);
     expect(screen.getByRole("heading", { level: 1, name: "Нет доступа" })).toBeVisible();
     expect(
-      screen.getByRole("heading", { level: 2, name: "Этот раздел недоступен для вашей роли" }),
+      screen.getByRole("heading", { level: 2, name: "Этот раздел вам не открыт" }),
     ).toBeVisible();
     const button = screen.getByRole("button", { name: /Написать администратору/ });
     expect(button).toBeEnabled();

@@ -533,5 +533,13 @@
     "reason_text": "Sabab"
   },
   "unknownAction": "Tizimdagi amal",
-  "unknownEntity": "Yozuv"
+  "unknownEntity": "Yozuv",
+  "reference": {
+    "project": "loyiha {{number}}",
+    "projectNoNumber": "loyiha",
+    "invoice": "hisob",
+    "contract": "şartnoma",
+    "act": "akt",
+    "quote": "TT"
+  }
 }

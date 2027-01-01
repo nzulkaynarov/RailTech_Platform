@@ -111,10 +111,10 @@
     "openTasks": "Vazifalarimni açiş"
   },
   "denied": {
-    "title": "«{{name}}» sizga berilmagan",
+    "title": "Sizda «{{name}}» imkoniyati yöq",
     "need": "Bu yerda {{needed}} uçun «{{name}}» imkoniyati kerak.",
     "needPartial": "«{{name}}» imkoniyati sizda bor, lekin faqat: {{current}}; bu yerda kerak: {{needed}}.",
-    "who": "Imkoniyatlarni administrator beradi.",
+    "who": "Imkoniyatlarni xodimlarni yuritadiganlar beradi.",
     "ask": "Imkoniyat söraş",
     "askBody": "Menga bu yerda {{level}} ruxsat bering: «{{name}}» imkoniyati.",
     "grantors": "Imkoniyatlarni beradiganlar: {{names}}.",
@@ -144,7 +144,10 @@
         "work": "hujjatlar reestri bilan işlaş"
       }
     },
-    "assignBy": "Tayinlay oladiganlar: {{names}}."
+    "assignBy": "Tayinlay oladiganlar: {{names}}.",
+    "titlePartial": "«{{name}}»: sizning darajangiz bu yerda yetarli emas",
+    "grantByHolder": "Bu imkoniyatni u allaqaçon bor odam berişi mumkin.",
+    "grantSelfAction": "Özimga beriş"
   },
   "edit": {
     "saved": "Saqlandi",

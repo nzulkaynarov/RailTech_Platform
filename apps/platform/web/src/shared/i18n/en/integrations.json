@@ -131,7 +131,7 @@
   },
   "panel": {
     "forbidden": {
-      "title": "Not available to your role",
+      "title": "Not open to you",
       "text": "Insufficient permissions."
     },
     "loadError": {
@@ -618,6 +618,34 @@
       "rows": "Spend by group",
       "overruns": "Budget overruns",
       "overrun": "{{system}}, {{day}}: {{cost}} against a budget of {{limit}}"
+    },
+    "task": {
+      "dialog": "Bot conversation with a client",
+      "qualifier": "Lead qualification",
+      "judge": "Bot answer check",
+      "fallback": "Backup model answer",
+      "kb-search": "Knowledge base search",
+      "kb-ingest": "Knowledge base loading",
+      "probe": "Model connection check",
+      "test": "Test conversation",
+      "assist-draft": "Drafting text",
+      "assist-improve": "Improving text",
+      "mail-assist": "Incoming mail analysis",
+      "intake": "Request file parsing",
+      "compose": "Request from text",
+      "preflight": "Advice on request lines",
+      "extract": "Document reading",
+      "match": "Product matching",
+      "canonicalize": "Product name unification",
+      "hs": "HS code lookup",
+      "diff": "Quote comparison",
+      "enrich": "Product card draft",
+      "price_list": "Price list parsing",
+      "letter_header": "Letter header parsing",
+      "letter_intake": "Incoming document analysis",
+      "letter_draft": "Letter draft",
+      "letter_translate": "Letter translation",
+      "other": "Other task"
     }
   },
   "storage": {
@@ -765,7 +793,7 @@
     "SECRETS_KEY_MISSING": "The server has no secrets encryption key: keys and passwords cannot be saved.",
     "SERVICE_NOT_SWITCHABLE": "This service has no switch.",
     "INTEGRATION_FAILED": "The check failed: the service did not respond or refused.",
-    "FORBIDDEN": "This action is not available to your role.",
+    "FORBIDDEN": "This action is not open to you.",
     "BACKEND_UNAVAILABLE": "The server is not responding. Try again in a minute.",
     "TOO_MANY_REQUESTS": "Too many requests. Try again later.",
     "VALIDATION_FAILED": "Check the fields.",

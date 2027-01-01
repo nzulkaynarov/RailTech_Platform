@@ -75,8 +75,28 @@
   "you": "You",
   "textName": "Pasted text",
   "empty": {
-    "title": "No imports",
-    "text": "Upload a file or paste text.",
+    "views": {
+      "all": {
+        "title": "No imports",
+        "text": "Upload a file or paste text."
+      },
+      "waiting": {
+        "title": "Nothing to review",
+        "text": "Imports waiting for review will appear here."
+      },
+      "mine": {
+        "title": "You have no imports yet",
+        "text": "What you upload will be here."
+      },
+      "partners": {
+        "title": "Nothing has come from partners yet",
+        "text": "Files sent from the cabinet will appear here."
+      },
+      "unread": {
+        "title": "No unread files",
+        "text": "Files that could not be read will be here."
+      }
+    },
     "filteredTitle": "Nothing found",
     "filteredText": "Change the search or reset the filters."
   },
@@ -215,17 +235,14 @@
     "price_list": "Price list",
     "client_request": "Client request",
     "request": "Client request",
-    "dictionary": "Reference list"
+    "dictionary": "Reference list",
+    "other": "Other type"
   },
   "legacy": {
     "link": "Import {{number}}",
     "open": "Open import {{number}} in the archive",
     "price": "Price list upload",
-    "request": "Request parsing",
-    "section": {
-      "price_list": "Price list",
-      "request": "Request"
-    }
+    "request": "Request parsing"
   },
   "review": {
     "title": "Import review",

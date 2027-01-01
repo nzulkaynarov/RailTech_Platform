@@ -75,8 +75,28 @@
   "you": "Siz",
   "textName": "Qöyilgan matn",
   "empty": {
-    "title": "Importlar yöq",
-    "text": "Fayl yükläng yoki matn qöying.",
+    "views": {
+      "all": {
+        "title": "Importlar yöq",
+        "text": "Fayl yükläng yoki matn qöying."
+      },
+      "waiting": {
+        "title": "Tekşiradigan narsa yöq",
+        "text": "Tekşiruvni kutayotgan importlar şu yerda paydo böladi."
+      },
+      "mine": {
+        "title": "Sizning importlaringiz hali yöq",
+        "text": "Bu yerda siz yuklagan narsalar böladi."
+      },
+      "partners": {
+        "title": "Hamkorlardan hozirça heç narsa kelmagan",
+        "text": "Kabinetdan yuborilgan fayllar şu yerda paydo böladi."
+      },
+      "unread": {
+        "title": "Öqilmagan fayllar yöq",
+        "text": "Bu yerda öqib bölmagan fayllar böladi."
+      }
+    },
     "filteredTitle": "Hiç narsa topilmadi",
     "filteredText": "Sörovni özgartiring yoki filtrlarni tozalang."
   },
@@ -215,17 +235,14 @@
     "price_list": "Narxnoma",
     "client_request": "Mijoz arizasi",
     "request": "Mijoz arizasi",
-    "dictionary": "Maʼlumotnoma"
+    "dictionary": "Maʼlumotnoma",
+    "other": "Boşqa tur"
   },
   "legacy": {
     "link": "Import {{number}}",
     "open": "{{number}} importini arxivda oçiş",
     "price": "Narxnoma yuklaş",
-    "request": "Buyurtmani tahlil qiliş",
-    "section": {
-      "price_list": "Narxnoma",
-      "request": "Mijoz arizasi"
-    }
+    "request": "Buyurtmani tahlil qiliş"
   },
   "review": {
     "title": "Importni tekşiriş",
