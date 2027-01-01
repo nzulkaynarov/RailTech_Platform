@@ -36,6 +36,9 @@
     "transition_not_allowed": "Buyurtma allaqaçon boşqa holatda: ekranni yangilang.",
     "order_not_draft": "Tarkib, hamkor va hamkorga izohni faqat qoralamada özgartiriş mumkin.",
     "order_closed": "Buyurtma yopilgan: uni özgartirib bölmaydi.",
+    "expected_date_past": "Yangi sana ötib ketgan: bugun yoki keyingi kunni tanlang.",
+    "expected_date_unchanged": "Bu sana buyurtmada allaqaçon turibdi: boşqasini tanlang.",
+    "reason_required": "Sababni körsating.",
     "order_not_confirmed": "Bu faqat tasdiqlangan buyurtma böyiça mumkin.",
     "order_has_receipts": "Buyurtma böyiça qabul bor: uni bekor qilib bölmaydi.",
     "expected_date_required": "Kutilayotgan yetkazib beriş sanasini kiriting.",
@@ -260,8 +263,19 @@
       "setSupplier": "Taʼminotçini tanlaş",
       "setDate": "Sanani kiritiş",
       "resend": "Qayta yuboriş",
-      "ship": "Hamkor jönatdi"
+      "ship": "Hamkor jönatdi",
+      "reschedule": "Kutilayotgan sanani özgartiriş"
     },
+    "reschedule": {
+      "title": "Yangi kutilayotgan sana · {{number}}",
+      "date": "Yangi sana",
+      "reason": "Sabab",
+      "reasonHint": "Kim xabar berdi va nima uçun. Buyurtma tarixida qoladi, hamkorga yuborilmaydi.",
+      "note": "Hamkorga xat yuborilmaydi; yangi sanani u öz kabinetida köradi.",
+      "same": "Bu sana buyurtmada allaqaçon turibdi.",
+      "submit": "Sanani özgartiriş"
+    },
+    "overdueBannerPlain": "{{date}} gaça kutilgan, tovar olinmagan — {{count}}\u00a0kun keçikiş.",
     "overdueBanner": "{{date}} gaça kutilgan, tovar olinmagan — {{count}}\u00a0kun keçikiş. Hamkor bilan boğlaning va kutilayotgan sanani yangilang.",
     "cancelledBanner": "Buyurtma bekor qilingan. Sabab: {{reason}}",
     "cancelledPlain": "Buyurtma bekor qilingan.",
@@ -375,7 +389,8 @@
       "cancelled": "Buyurtma bekor qilindi",
       "edited": "Buyurtma saqlandi",
       "priceRequested": "Narx sörovi topşirildi",
-      "shipped": "Jönatiş yozildi"
+      "shipped": "Jönatiş yozildi",
+      "rescheduled": "Kutilayotgan sana özgartirildi"
     },
     "offer": {
       "label": "Hamkor narxi: {{text}}",

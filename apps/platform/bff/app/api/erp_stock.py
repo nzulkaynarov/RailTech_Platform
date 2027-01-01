@@ -50,6 +50,7 @@ from app.schemas_erp_stock import (
     SupplierOrderConfirmIn,
     SupplierOrderCreate,
     SupplierOrderDetail,
+    SupplierOrderExpectedDateIn,
     SupplierOrderFromRequest,
     SupplierOrderLineIn,
     SupplierOrderList,
@@ -101,6 +102,9 @@ _CONFLICTS = {
     "SHIPMENT_NOTICE_DUPLICATE": "Эта накладная уже записана.",
     "CANCEL_REASON_REQUIRED": "Укажите причину отмены.",
     "EXPECTED_DATE_REQUIRED": "Укажите ожидаемую дату поставки.",
+    "EXPECTED_DATE_PAST": "Новая дата уже прошла: выберите сегодня или позже.",
+    "EXPECTED_DATE_UNCHANGED": "Эта дата уже стоит в заказе: выберите другую.",
+    "REASON_REQUIRED": "Укажите причину.",
     "SUPPLIER_EMAIL_REQUIRED": "У поставщика нет почты: укажите адрес для письма.",
     "ORDER_INCOMPLETE": "Не хватает цены или ожидаемой даты.",
     "NOTHING_TO_PRICE": "У всех строк уже есть цена.",
@@ -751,6 +755,18 @@ async def confirm_order(
         if body.comment:
             payload["comment"] = body.comment
     return await _transition(authed, order_number, "confirm", payload)
+
+
+@router.post(
+    "/stock/orders/{order_number}/expected-date",
+    response_model=SupplierOrderDetail,
+    operation_id="changeSupplierOrderExpectedDate",
+)
+async def change_expected_date(
+    authed: Actor, order_number: OrderNumber, body: SupplierOrderExpectedDateIn
+) -> SupplierOrderDetail:
+    """Новая ожидаемая дата отправленного или подтверждённого заказа (ORDER-DATE-1)."""
+    return await _transition(authed, order_number, "expected-date", body.model_dump(mode="json"))
 
 
 @router.post(

@@ -593,6 +593,23 @@ def _relink_offers(order: SupplierOrder) -> None:
             line.save(update_fields=["supplier_offer"])
 
 
+_EXPECTED_DATE_FIELDS = (
+    "expected_date",
+    "overdue_notified_at",
+    "partner_requested_date",
+    "partner_requested_at",
+    "partner_requested_reason",
+)
+
+
+def _apply_expected_date(order: SupplierOrder, value: Optional[date]) -> None:
+    order.expected_date = value
+    order.overdue_notified_at = None  # новая дата — о просрочке можно сообщить заново
+    order.partner_requested_date = None  # сотрудник решил: запрос партнёра на перенос закрыт (FX-7)
+    order.partner_requested_at = None
+    order.partner_requested_reason = ""
+
+
 @transaction.atomic
 def update_order(user, order_id: int, data: OrderInput) -> SupplierOrder:
     require_supply(user)
@@ -613,11 +630,7 @@ def update_order(user, order_id: int, data: OrderInput) -> SupplierOrder:
         changed.append("поставщик")
         _relink_offers(order)
     if data.expected_given and data.expected_date != order.expected_date:
-        order.expected_date = data.expected_date
-        order.overdue_notified_at = None  # новая дата — о просрочке можно сообщить заново
-        order.partner_requested_date = None  # сотрудник решил: запрос партнёра на перенос закрыт (FX-7)
-        order.partner_requested_at = None
-        order.partner_requested_reason = ""
+        _apply_expected_date(order, data.expected_date)
         changed.append("ожидаемая дата")
     if data.note is not None and data.note != order.note:
         order.note = data.note[:5000]
@@ -1398,6 +1411,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             and order.supplier_id is not None,
             "resend": bool(detail and manage and status == OrderStatus.SENT and can_send_again(order, mail)),
             "confirm": manage and status == OrderStatus.SENT,
+            "reschedule": manage and status in OVERDUE_STATUSES,
             "ship": manage and status == OrderStatus.CONFIRMED and not shipped,
             "receive": manage and status == OrderStatus.CONFIRMED,
             "cancel": manage
@@ -1589,6 +1603,33 @@ def get_order(user, order_id: int) -> dict:
 def present_detail(user, order: SupplierOrder) -> dict:
     """Карточка заказа после действия (перечитана с предзагрузкой строк)."""
     return _detail(user, _list_queryset().get(pk=order.pk))
+
+
+@transaction.atomic
+def change_expected_date(user, order_id: int, *, expected_date: date, reason: str) -> SupplierOrder:
+    """ORDER-DATE-1: a new expected date for a sent or confirmed order that is not fully received.
+
+    The date is part of the draft only until the order goes out; afterwards it changes as a fact, with a reason kept in the
+    order history. Nothing goes to the partner from here; the partner's request to move is answered by this date.
+    """
+    require_supply(user)
+    order = _order_or_404(order_id, lock=True)
+    if order.status in (OrderStatus.RECEIVED, OrderStatus.CANCELLED):
+        raise StockError("ORDER_CLOSED", 409)
+    if order.status not in OVERDUE_STATUSES:
+        raise StockError("TRANSITION_NOT_ALLOWED", 409, current=order.status)
+    reason = (reason or "").strip()
+    if not reason:
+        raise StockError("REASON_REQUIRED", 409)
+    if expected_date == order.expected_date:
+        raise StockError("EXPECTED_DATE_UNCHANGED", 409)
+    if expected_date < today():
+        raise StockError("EXPECTED_DATE_PAST", 409)
+    old = text_date(order.expected_date) or "не задана"
+    _apply_expected_date(order, expected_date)
+    order.save(update_fields=[*_EXPECTED_DATE_FIELDS, "updated_at"])
+    _log(order, OrderLogKind.EDITED, user, f"Ожидаемая дата: {old} → {text_date(expected_date)}. {reason}")
+    return order
 
 
 # ── просрочка ──────────────────────────────────────────────────────────────────────────────────────────────────────

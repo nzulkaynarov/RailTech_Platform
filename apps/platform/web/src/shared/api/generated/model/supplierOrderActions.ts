@@ -18,5 +18,7 @@ export interface SupplierOrderActions {
   /** ПАРТНЁР-ЗА-2: заказ подтверждён — записать «Партнёр отгрузил» */
   ship: boolean;
   receive: boolean;
+  /** ORDER-DATE-1: заказ отправлен или подтверждён и не получен — «Изменить ожидаемую дату» (POST …/expected-date) */
+  reschedule: boolean;
   cancel: boolean;
 }

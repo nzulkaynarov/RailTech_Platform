@@ -225,6 +225,11 @@ ACTIONS: list[tuple[str, str, Any]] = [
     ("POST", f"/erp/stock/orders/{ORDER}/cancel", {"reason": "x"}),
     (
         "POST",
+        f"/erp/stock/orders/{ORDER}/expected-date",
+        {"expected_date": "2027-01-20", "reason": "x"},
+    ),
+    (
+        "POST",
         f"/erp/stock/orders/{ORDER}/receipts",
         {"lines": [{"order_line_id": "77", "quantity": 1}]},
     ),
@@ -1155,12 +1160,16 @@ async def test_transitions_are_posted_to_erp_by_order_id(
         action: erp.post(f"{STOCK}/orders/31/{action}/").mock(
             return_value=httpx.Response(200, json=order_detail())
         )
-        for action in ("send", "confirm", "cancel", "receipts")
+        for action in ("send", "confirm", "cancel", "receipts", "expected-date")
     }
     expected = {
         "send": ({"to_email": "orders@vendor.example"}, {"to_email": "orders@vendor.example"}),
         "confirm": ({"expected_date": "2026-11-25"}, {"expected_date": "2026-11-25"}),
         "cancel": ({"reason": "Передумали"}, {"reason": "Передумали"}),
+        "expected-date": (
+            {"expected_date": "2027-01-20", "reason": " Партнёр сообщил по телефону "},
+            {"expected_date": "2027-01-20", "reason": "Партнёр сообщил по телефону"},
+        ),
         "receipts": (
             {
                 "lines": [{"order_line_id": "77", "quantity": 4, "cell": "B-02"}],
@@ -1195,6 +1204,20 @@ async def test_transitions_are_posted_to_erp_by_order_id(
     # без тела — пустое действие
     assert (await call(web, "POST", f"/erp/stock/orders/{ORDER_ENCODED}/send")).status_code == 200
     assert json.loads(routes["send"].calls.last.request.content) == {"to_email": ""}
+
+
+async def test_the_new_date_action_comes_only_from_erp(web: Web, erp: respx.MockRouter) -> None:
+    await web.login(["SUPPLY"])
+    card = erp.get(f"{STOCK}/orders/31/")
+    actions = order_detail()["actions"]
+    card.mock(return_value=httpx.Response(200, json=order_detail()))
+    shown = await web.client.get(f"/api/v1/erp/stock/orders/{ORDER_ENCODED}")
+    assert shown.json()["actions"]["reschedule"] is False
+    card.mock(
+        return_value=httpx.Response(200, json=order_detail(actions={**actions, "reschedule": True}))
+    )
+    shown = await web.client.get(f"/api/v1/erp/stock/orders/{ORDER_ENCODED}")
+    assert shown.json()["actions"]["reschedule"] is True
 
 
 async def test_transition_refusals_keep_the_reason(

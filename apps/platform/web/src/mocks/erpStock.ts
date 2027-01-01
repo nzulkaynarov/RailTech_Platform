@@ -31,6 +31,7 @@ import type {
   SupplierOrderShipIn,
   SupplierOrderCreate,
   SupplierOrderDetail,
+  SupplierOrderExpectedDateIn,
   SupplierOrderFromRequest,
   SupplierOrderList,
   SupplierOrderPatch,
@@ -550,6 +551,7 @@ function actionsOf(order: MockOrder, user: Me) {
     confirm: manage && order.status === "sent",
     ship: manage && order.status === "confirmed",
     receive: manage && order.status === "confirmed",
+    reschedule: manage && (order.status === "sent" || order.status === "confirmed"),
     cancel: manage && live && !touched,
   };
 }
@@ -1702,6 +1704,37 @@ export const erpStockHandlers = [
       held.user,
       "confirmed",
       manual ? `${date} · передан вручную${note ? `: ${note}` : ""}` : date,
+    );
+    write(state);
+    return HttpResponse.json<SupplierOrderDetail>(presentOrder(state, order, held.user));
+  }),
+
+  http.post("*/api/v1/erp/stock/orders/:number/expected-date", async ({ params, request }) => {
+    const held = guard("erp.stock", "full");
+    if ("error" in held) return held.error;
+    const body = (await request.json()) as SupplierOrderExpectedDateIn;
+    const state = read();
+    const order = findOrder(state, String(params["number"]));
+    if (!order) return orderMissing();
+    if (order.status === "received" || order.status === "cancelled") {
+      return conflict("order_closed", "Заказ закрыт: изменить его нельзя.");
+    }
+    if (order.status === "draft") return transitionError(order);
+    if (!body.reason.trim()) return conflict("reason_required", "Укажите причину.");
+    if (body.expected_date === order.expectedDate) {
+      return conflict("expected_date_unchanged", "Эта дата уже стоит в заказе: выберите другую.");
+    }
+    if (body.expected_date < today()) {
+      return conflict("expected_date_past", "Новая дата уже прошла: выберите сегодня или позже.");
+    }
+    const words = (iso: string) => iso.split("-").reverse().join(".");
+    const old = order.expectedDate ? words(order.expectedDate) : "не задана";
+    order.expectedDate = body.expected_date;
+    log(
+      order,
+      held.user,
+      "edited",
+      `Ожидаемая дата: ${old} → ${words(body.expected_date)}. ${body.reason}`,
     );
     write(state);
     return HttpResponse.json<SupplierOrderDetail>(presentOrder(state, order, held.user));
