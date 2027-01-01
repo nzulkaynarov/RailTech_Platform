@@ -35,7 +35,6 @@ Business logic lives here (Rule 8); the Celery task is a thin wrapper.
 
 import logging
 from dataclasses import dataclass, field
-from decimal import Decimal, InvalidOperation
 from io import BytesIO
 
 import pandas as pd
@@ -48,6 +47,20 @@ from core import provenance
 from core.models import FieldHow
 from core.units import unit_resolver
 
+from .price_columns import COLUMN_ALIASES  # noqa: F401 — the aliases are part of this module's surface
+from .price_columns import resolve_columns as _resolve_columns
+from .price_headers import OTHER, PRICE_FROM, classify, price_choice
+from .price_names import DOMAIN_NAMES
+from .price_values import (
+    STOCK_WORDS,
+    header_currencies,
+    lead_text,
+    parse_price,
+    parse_quantity,
+    price_per_quantity,
+    unknown_price_unit,
+)
+
 logger = logging.getLogger(__name__)
 
 MAX_EXCEL_ROWS = 50_000
@@ -59,42 +72,6 @@ MAX_REPORTED_WARNINGS = MAX_REPORTED_ERRORS
 MAX_REPORTED_PROPOSALS = 1000
 #: Длинные «Описание» не раздувают отчёт: в списке расхождений значение обрезается.
 REPORTED_VALUE_MAX = 200
-
-# Logical field -> substring aliases (matched against lower-cased headers).
-# Order matters: more specific fields claim their column before generic ones
-# (e.g. "артикул производителя" is taken by `mpn`, leaving bare "артикул" for
-# `supplier_sku`).
-# NOTE: resolution order matters — the more specific identifier columns (mpn,
-# gost, supplier_sku) claim their column BEFORE `brand`, because the brand alias
-# "производитель" is a substring of "артикул производителя" (MPN) and would
-# otherwise steal it.
-COLUMN_ALIASES = {
-    # `category` стоит ПЕРВЫМ намеренно. Алиас «категор» не встречается ни в одном заголовке
-    # остальных полей, так что ничего у них он не отнимает; зато заголовок «Категория товара»
-    # иначе достался бы полю `name` (у него алиас «товар»), и карточки назвались бы категориями.
-    "category": ["категор", "category"],
-    "name": ["name", "наименование", "товар", "название", "изделие"],
-    "mpn": ["артикул производителя", "mpn", "part number", "part_no", "заводской", "номер детали"],
-    "gost": ["гост", "gost", "чертеж", "drawing"],
-    "supplier_sku": ["артикул поставщика", "supplier sku", "ваш артикул", "артикул продавца", "артикул"],
-    "brand": ["бренд", "brand", "производитель", "manufacturer", "марка"],
-    "description": ["описание", "desc", "примечание"],
-    "uom": ["ед", "изм", "uom", "unit"],
-    "price": ["цена", "price", "стоимость"],
-    "currency": ["валюта", "currency"],
-    "stock": ["наличие", "склад", "stock"],
-    "lead": ["срок", "lead", "поставк"],
-    "moq": ["мин", "moq", "минимальн"],
-    # Остальные новинки — в САМОМ КОНЦЕ: так они могут занять только колонку, которую не
-    # забрал никто до них, и разбор существующих файлов не меняется. Алиасы узкие осознанно:
-    # общее «код» отобрало бы у артикула «Код поставщика», а «направление» безопасно только
-    # целиком — с «наименованием» оно не пересекается ни одной подстрокой.
-    "hs_code": ["тн вэд", "тнвэд", "тн-вэд", "hs code", "hs_code", "hs-code", "hscode"],
-    "domain_type": ["направление", "домен", "domain"],
-    # CAT-1: срок действия цены построчно (по желанию; на весь файл — поле формы).
-    "valid_from": ["действует с", "valid from"],
-    "valid_until": ["действует до", "valid until", "valid to"],
-}
 
 
 @dataclass
@@ -163,21 +140,10 @@ class ImportResult:
         }
 
 
-def _resolve_columns(columns) -> dict:
-    """Map each logical field to an actual column, claiming each column once."""
-    resolved = {}
-    claimed = set()
-    for logical, aliases in COLUMN_ALIASES.items():
-        for column in columns:
-            if column in claimed:
-                continue
-            if any(alias in column for alias in aliases):
-                resolved[logical] = column
-                claimed.add(column)
-                break
-        else:
-            resolved[logical] = None
-    return resolved
+def _raw(row, column):
+    """The cell as the workbook holds it (a number stays a number); None for no column or an empty cell."""
+    value = row.get(column) if column else None
+    return None if value is None or value != value else value
 
 
 def _cell(row, column) -> str:
@@ -189,33 +155,6 @@ def _cell(row, column) -> str:
         return ""
     text = str(value).strip()
     return "" if text.lower() == "nan" else text
-
-
-def _parse_decimal(text: str):
-    """Parse a price cell. Returns None for a blank cell (name-only row → no offer).
-
-    A non-blank value must be a number > 0 — a negative or zero price is a data
-    error, not a valid offer (M3). We reject it with a stable code so the row is
-    rolled back and reported instead of silently writing a bogus offer.
-    """
-    if not text:
-        return None
-    try:
-        value = Decimal(text.replace(" ", "").replace(",", "."))
-    except (InvalidOperation, ValueError):
-        raise ValueError("PRICE_NOT_A_NUMBER")
-    if value <= 0:
-        raise ValueError("PRICE_NOT_POSITIVE")
-    return value
-
-
-def _parse_int(text: str, default: int) -> int:
-    if not text:
-        return default
-    try:
-        return int(float(text.replace(" ", "").replace(",", ".")))
-    except (ValueError, TypeError):
-        return default
 
 
 def _hs_digits(text: str) -> str:
@@ -293,6 +232,14 @@ class _Ctx:
     applied: object = None
     #: Окно проверки импорта называет повтор строки и «нет цены» (DUPLICATE_ROW, NO_PRICE); Кабинет партнёра и прочие входы — без них.
     row_notes: bool = False
+    #: Money columns of which none is clearly the price of one unit: no price is written, each row names them.
+    price_doubt: list = field(default_factory=list)
+    #: The price column, as written, when its header is not fully understood: each priced row asks to check it.
+    price_guess: str = ""
+    #: The price column, as written, when a word in it is not understood: no price is read, each row quotes it.
+    price_unknown: str = ""
+    #: Cards of a partner upload whose category word was not recognised: an employee sets it, the report does not ask.
+    category_left_to_us: set = field(default_factory=set)
 
 
 def _resolve_brand(ctx: _Ctx, name: str):
@@ -588,6 +535,8 @@ def _upsert_offer(ctx: _Ctx, product, offer: dict):
         "is_active": True,
         "source": ctx.SupplierOffer.Source.PRICE_LIST,
     }
+    if offer["stock"] is False:
+        del defaults["stock_status"]  # an unknown word does not erase the status set earlier
     for key in ("valid_from", "valid_until"):
         if offer.get(key) is not None:
             defaults[key] = offer[key]
@@ -632,27 +581,35 @@ def _row_validity(ctx: _Ctx, row, columns: dict):
     return valid_from, valid_until
 
 
+def _soft_for_partner(ctx: _Ctx, warnings: list, message: str) -> None:
+    """A partner cannot edit the card in the Cabinet, so the row is loaded with a remark and an employee sets the value;
+    a staff upload is still stopped — the employee fixes the file or the row in place."""
+    if ctx.contact is None:
+        raise ValueError(message)
+    warnings.append(message)
+
+
 def _row_taxonomy(ctx: _Ctx, row, columns: dict):
     """Категория / код ТН ВЭД / направление строки. Возвращает `(значения, предупреждения)`.
 
-    Категория и направление СТРОГИЕ: продавец написал слово, которого в справочнике нет —
-    молча проглотить его значит соврать. Категорию при этом импорт только ЧИТАЕТ: таксономия
+    Категория и направление СТРОГИЕ: слова, которого нет в справочнике, молча не глотаем — у сотрудника это ошибка
+    строки, у партнёра замечание (`_soft_for_partner`). Категорию импорт только ЧИТАЕТ: таксономия
     платформенная, продавец в неё не пишет (это продуктовое решение, а не недосмотр).
 
     Код ТН ВЭД, наоборот, МЯГКИЙ (PRODUCT RULE 2): классификатор может быть ещё не загружен, а
     код продавец знает из своей декларации — расхождение со справочником это ПРЕДУПРЕЖДЕНИЕ.
     """
+    warnings = []
     category_name = _cell(row, columns["category"])
     category = ctx.category_by_name.get(category_name.lower()) if category_name else None
     if category_name and category is None:
-        raise ValueError(f"UNKNOWN_CATEGORY:{category_name}")
+        _soft_for_partner(ctx, warnings, f"UNKNOWN_CATEGORY:{category_name}")
 
     domain_text = _cell(row, columns["domain_type"])
     domain = ctx.domain_by_key.get(domain_text.lower()) if domain_text else None
     if domain_text and domain is None:
-        raise ValueError(f"UNKNOWN_DOMAIN:{domain_text}")
+        _soft_for_partner(ctx, warnings, f"UNKNOWN_DOMAIN:{domain_text}")
 
-    warnings = []
     hs_code = _hs_digits(_cell(row, columns["hs_code"]))
     if hs_code and len(hs_code) > ctx.hs_code_max_length:
         # Длиннее поля карточки — записать нельзя, но и ронять строку из-за этого не за что.
@@ -680,21 +637,51 @@ def _stock_index(statuses) -> dict:
 
 
 def _row_commercials(ctx: _Ctx, row, columns: dict):
-    """Валюта / наличие / цена строки. Коды сверяются со справочниками строго."""
+    """Currency / stock / price of a row, plus the remarks. `stock` is False when a partner's word is not in the
+    directory.
+
+    Currency: the row's column, else the one written in the price cell, else the one in the price header, else the
+    supplier's default (CAT-1).
+    """
     currency_code = _cell(row, columns["currency"]).upper()
     currency = ctx.currency.get(currency_code) if currency_code else None
     if currency_code and not currency:
         raise ValueError(f"UNKNOWN_CURRENCY:{currency_code}")
+
+    warnings = []
+    stock_code = " ".join(_cell(row, columns["stock"]).upper().split())
+    # code or name from the directory (G5), else the usual words
+    stock = (ctx.stock.get(stock_code) or ctx.stock.get(STOCK_WORDS.get(stock_code))) if stock_code else None
+    if stock_code and not stock:
+        _soft_for_partner(ctx, warnings, f"UNKNOWN_STOCK_STATUS:{stock_code}")
+        stock = False
+
+    raw_price = _raw(row, columns["price"])
+    per = price_per_quantity(columns["price"])
+    if per and raw_price is not None:
+        raise ValueError(f"PRICE_PER_QUANTITY:{per}")
+    if ctx.price_unknown and raw_price is not None:
+        warnings.append(f"PRICE_COLUMN_UNCLEAR:{ctx.price_unknown}")
+        raw_price = None
+    price, written = parse_price(raw_price, ctx.currency)
+    if price is not None and columns["price"]:
+        named = header_currencies(columns["price"], ctx.currency)
+        if written and not currency_code and named and written not in named:
+            raise ValueError(f"UNKNOWN_CURRENCY:{'/'.join(sorted(named | {written}))}")
+        if written and currency_code and written != currency_code:
+            raise ValueError(f"UNKNOWN_CURRENCY:{'/'.join(sorted({written, currency_code}))}")
+        if currency is None:
+            if len(named) > 1 and not written:
+                raise ValueError(f"UNKNOWN_CURRENCY:{'/'.join(sorted(named))}")
+            found = written or next(iter(named), None)
+            currency = ctx.currency.get(found) if found else None
+            if found and currency is None:
+                raise ValueError(f"UNKNOWN_CURRENCY:{found}")
     if currency is None and ctx.supplier is not None:
         # CAT-1: строка без валюты — валюта цен поставщика из его карточки.
         currency = getattr(ctx.supplier, "default_currency", None)
 
-    stock_code = _cell(row, columns["stock"]).upper()
-    stock = ctx.stock.get(stock_code) if stock_code else None  # код или название из справочника (G5)
-    if stock_code and not stock:
-        raise ValueError(f"UNKNOWN_STOCK_STATUS:{stock_code}")
-
-    return currency, stock, _parse_decimal(_cell(row, columns["price"]))
+    return currency, stock, price, warnings
 
 
 def _process_one_row(ctx: _Ctx, row, columns: dict):
@@ -707,14 +694,20 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
     if not name:
         return None
 
-    currency, stock, price = _row_commercials(ctx, row, columns)
-    taxonomy, warnings = _row_taxonomy(ctx, row, columns)
+    currency, stock, price, warnings = _row_commercials(ctx, row, columns)
+    taxonomy, taxonomy_warnings = _row_taxonomy(ctx, row, columns)
+    warnings += taxonomy_warnings
     valid_from, valid_until = _row_validity(ctx, row, columns)
     supplier_sku = _cell(row, columns["supplier_sku"])
     uom_text = _cell(row, columns["uom"])
     if uom_text and _resolve_uom(ctx, uom_text) is None:
         # Строка загружается, но карточка без единицы не опубликуется — об этом говорим сразу, а не молчим.
         warnings.append(f"UNIT_NOT_RECOGNIZED:{uom_text}")
+
+    moq_text = _cell(row, columns["moq"])
+    moq = parse_quantity(moq_text) if moq_text else None
+    if moq_text and moq is None:
+        warnings.append(f"MOQ_NOT_READ:{moq_text[:40]}")
 
     product, created, proposals = _apply_product(
         ctx,
@@ -741,8 +734,8 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
                 "currency": currency,
                 "stock": stock,
                 "supplier_sku": supplier_sku,
-                "lead": _cell(row, columns["lead"]),
-                "moq": _parse_int(_cell(row, columns["moq"]), 1),
+                "lead": lead_text(columns["lead"], _cell(row, columns["lead"])),
+                "moq": 1 if moq is None else moq,
                 "valid_from": valid_from,
                 "valid_until": valid_until,
                 "item_name": name,
@@ -761,13 +754,31 @@ def _process_one_row(ctx: _Ctx, row, columns: dict):
     }
 
 
+#: The translated names the uz / en templates print for the two seeded directions.
+DOMAIN_NAME_KEYS = tuple((code, name.lower()) for names in DOMAIN_NAMES.values() for code, name in names.items())
+
+
 def _domain_keys(domains) -> dict:
     """Направление и по коду (`GENERAL_GOODS`), и по человеческому названию — регистр не важен.
 
     Название кладём первым, код — вторым: при совпадении выигрывает КОД, он однозначен.
     """
-    by_key = {domain.name.lower(): domain for domain in domains if domain.name}
+    by_code = {domain.code: domain for domain in domains}
+    by_key = {name: by_code[code] for code, name in DOMAIN_NAME_KEYS if code in by_code}
+    by_key.update({domain.name.lower(): domain for domain in domains if domain.name})
     by_key.update({domain.code.lower(): domain for domain in domains})
+    return by_key
+
+
+def _category_keys(categories) -> dict:
+    """Category by its Russian, Uzbek or English name; a Russian name wins over another category's translation."""
+    categories = list(categories)
+    by_key = {}
+    for attribute in ("name_en", "name_uz", "name"):
+        for category in categories:
+            name = getattr(category, attribute).strip().lower()
+            if name:
+                by_key[name] = category
     return by_key
 
 
@@ -797,10 +808,7 @@ def _build_context(supplier, dry_run: bool, hs_status: dict = None, **extra) -> 
         domain_by_key=_domain_keys(domains),
         # Только ДЕЙСТВУЮЩИЕ категории: выключенная ветка таксономии — не цель для новых карточек.
         # `order_by` фиксирует победителя при одинаковых названиях в разных ветках дерева.
-        category_by_name={
-            category.name.strip().lower(): category
-            for category in Category.objects.filter(is_active=True).order_by("-sort_order", "-id")
-        },
+        category_by_name=_category_keys(Category.objects.filter(is_active=True).order_by("-sort_order", "-id")),
         hs_status=hs_status or {},
         hs_code_max_length=Product._meta.get_field("hs_code").max_length,
         status_draft=ProductStatus.objects.filter(code="DRAFT").first(),
@@ -856,12 +864,19 @@ def _iterate_rows(ctx: _Ctx, data_frame, columns: dict, result: ImportResult, pr
         first = ctx.first_row_of.setdefault(outcome["product"].pk, row_number)
         if ctx.row_notes and first != row_number:
             outcome["warnings"].append(f"DUPLICATE_ROW:{first}")  # повтор строки: запись сольёт её с первой
-        if ctx.row_notes and ctx.supplier and columns["price"] and outcome["offer"] is None:
+        guess = _cell(row, PRICE_FROM) if PRICE_FROM in row else ctx.price_guess
+        if guess and outcome["offer"] is not None:
+            outcome["warnings"].append(f"PRICE_COLUMN_GUESSED:{guess}")
+        if ctx.price_doubt:
+            outcome["warnings"].append(f"PRICE_COLUMN_UNCLEAR:{', '.join(ctx.price_doubt)}")
+        elif ctx.row_notes and ctx.supplier and columns["price"] and outcome["offer"] is None and not ctx.price_unknown:
             outcome["warnings"].append("NO_PRICE")  # в файле есть цены, а у этой строки нет: карточка будет без цены
         for message in outcome["warnings"]:
             result.add_warning(row_number, message)
         if ctx.applied is not None:
             _note_applied(ctx, outcome)
+        if any(message.startswith("UNKNOWN_CATEGORY:") for message in outcome["warnings"]):
+            ctx.category_left_to_us.add(outcome["product"].pk)
         if not _hidden_from_contact(ctx, outcome["product"]):
             # Полноту чужой неопубликованной карточки в отчёт партнёра не считаем (PART-2)
             ctx.touched_products[outcome["product"].pk] = outcome["product"]
@@ -913,18 +928,25 @@ def _read_rows(file_content: bytes):
     узнавал, что остальные строки его прайса система просто не читала. Читаем на одну строку
     больше предела — лишняя строка и есть признак переполнения.
 
-    `dtype=str` — НЕ косметика. Без него pandas выводит тип колонки сам, и колонка кодов ТН ВЭД
+    `dtype=object` — НЕ косметика: ячейка остаётся такой, как в книге (число — числом, что важно для цены: «1.255»
+    текстом и числом читаются по-разному). Без него pandas выводит тип колонки сам, и колонка кодов ТН ВЭД
     из текстовой становится числовой: `0101210000` превращается в `101210000`, теряя ведущий
     ноль. Продавец получал замечание «кода нет в справочнике» на совершенно верный код, а в
     карточку писался испорченный — при том что нули начинают целые группы классификатора
     (01–09). Ловится только глазами: файл разбирается «успешно», просто цифра пропадает.
-    Ячейки и так разбираются нашими парсерами из строк, поэтому чтение всего как текста ничего
-    больше не меняет.
+    Остальные ячейки разбираются нашими парсерами из строк (`_cell`).
     """
-    data_frame = pd.read_excel(BytesIO(file_content), nrows=MAX_EXCEL_ROWS + 1, dtype=str)
+    data_frame = pd.read_excel(BytesIO(file_content), nrows=MAX_EXCEL_ROWS + 1, dtype=object)
     if len(data_frame) <= MAX_EXCEL_ROWS:
         return data_frame, 0
     return data_frame.head(MAX_EXCEL_ROWS), max(0, _count_file_rows(file_content) - MAX_EXCEL_ROWS)
+
+
+def _column_values(data_frame, column) -> list:
+    values = data_frame[column]
+    if getattr(values, "ndim", 1) > 1:  # два заголовка совпали после нормализации регистра
+        values = values.iloc[:, 0]
+    return values.tolist()
 
 
 def _prescan_hs_codes(data_frame, columns: dict) -> dict:
@@ -935,10 +957,7 @@ def _prescan_hs_codes(data_frame, columns: dict) -> dict:
 
     from catalog.hs_suggest import validate_hs_codes
 
-    values = data_frame[column]
-    if getattr(values, "ndim", 1) > 1:  # два заголовка совпали после нормализации регистра
-        values = values.iloc[:, 0]
-    codes = {_hs_digits(str(value)) for value in values.tolist()}
+    codes = {_hs_digits(str(value)) for value in _column_values(data_frame, column)}
     return validate_hs_codes(codes)
 
 
@@ -946,7 +965,9 @@ def _summarize_publishability(ctx: _Ctx, result: ImportResult) -> None:
     """Дописать в отчёт, сколько карточек НЕ пройдут порог публикации и чего им не хватает."""
     from catalog.completeness import summarize_completeness
 
-    summary = summarize_completeness(ctx.touched_products.values())
+    summary = summarize_completeness(
+        ctx.touched_products.values(), waived={pk: {"category"} for pk in ctx.category_left_to_us}
+    )
     result.unpublishable = summary["unpublishable"]
     result.missing_breakdown = summary["missing_breakdown"]
 
@@ -984,8 +1005,10 @@ def run_catalog_import_frame(
         else None
     )
 
+    headers = {str(column).lower().strip(): str(column).strip() for column in data_frame.columns}  # as written
     data_frame.columns = [str(column).lower().strip() for column in data_frame.columns]
-    columns = _resolve_columns(list(data_frame.columns))
+    own = [column for column in data_frame.columns if column != PRICE_FROM]
+    columns = _resolve_columns(own, lambda column: _column_values(data_frame, column))
     if not columns["name"]:
         raise ValueError("NAME_COLUMN_NOT_FOUND")
 
@@ -1002,6 +1025,9 @@ def run_catalog_import_frame(
         author=author,
         applied=applied,
         row_notes=row_notes,
+        price_doubt=[headers[column] for column in price_choice(own)[1]],
+        price_unknown=headers[columns["price"]] if columns["price"] and unknown_price_unit(columns["price"]) else "",
+        price_guess=headers[columns["price"]] if classify(own).get(columns["price"]) == OTHER else "",
         owner=Company.objects.filter(id=owner_company_id).first() if owner_company_id else supplier,
         valid_from=_as_date(valid_from),
         valid_until=_as_date(valid_until),

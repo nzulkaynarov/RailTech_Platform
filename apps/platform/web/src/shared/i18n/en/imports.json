@@ -426,7 +426,11 @@
     "skipped": "Rows skipped: {{count}}. They did not reach the catalog.",
     "skippedRow": "Row {{row}}: {{reason}}",
     "skipReason": {
-      "PRICE_NOT_A_NUMBER": "the price is not a number",
+      "PRICE_NOT_A_NUMBER": "the price is not a number or can be read two ways: “{{value}}” — write it without thousands separators, for example 1250.50",
+      "PRICE_PER_QUANTITY": "the price is not for one unit (“{{value}}”): enter the price of one",
+      "MOQ_NOT_READ": "the minimum order “{{value}}” could not be read: 1 is saved",
+      "PRICE_COLUMN_GUESSED": "the price was taken from the column “{{value}}” — check that it is the price of one unit",
+      "PRICE_COLUMN_UNCLEAR": "the price was not saved: it is unclear which column is the unit price ({{value}}) — enter prices in the rows or name the column “Price”",
       "PRICE_NOT_POSITIVE": "the price is not above zero",
       "UNKNOWN_CATEGORY": "unknown category “{{value}}”",
       "UNKNOWN_DOMAIN": "unknown domain “{{value}}”",

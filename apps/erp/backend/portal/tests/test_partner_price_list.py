@@ -14,6 +14,7 @@ from ai.models import ImportTask
 from portal.tests.partner_world import PREFIX, URL, report, row, upload, xlsx
 
 from catalog.models import Category, Product, ProductFieldProposal, SupplierOffer
+from sourcing.price_columns import TEMPLATE_HEADERS
 from sourcing.views_templates import CATALOG_TEMPLATE_HEADERS
 
 pytestmark = pytest.mark.django_db
@@ -29,6 +30,23 @@ class TestTemplate:
         sheet = load_workbook(BytesIO(response.content))["Товары"]
         assert [cell.value for cell in sheet[1]] == CATALOG_TEMPLATE_HEADERS
 
+    @pytest.mark.parametrize(("language", "sheet_name"), [("en", "Products"), ("uz", "Tovarlar")])
+    def test_template_is_in_the_contact_language(self, partner_world, language, sheet_name):
+        from openpyxl import load_workbook
+
+        contact = partner_world["a_contact"]
+        contact.language = language
+        contact.save(update_fields=["language"])
+        response = partner_world["client_a"].get(f"{PREFIX}/price-template")
+        sheet = load_workbook(BytesIO(response.content))[sheet_name]
+        assert [cell.value for cell in sheet[1]] == list(TEMPLATE_HEADERS[language])
+
+    def test_the_interface_language_of_the_request_wins_over_the_contact(self, partner_world):
+        from openpyxl import load_workbook
+
+        response = partner_world["client_a"].get(f"{PREFIX}/price-template", HTTP_ACCEPT_LANGUAGE="en")
+        assert load_workbook(BytesIO(response.content)).sheetnames[0] == "Products"
+
 
 class TestUpload:
     def test_dry_run_reports_without_writing(self, partner_world, broker):
@@ -42,7 +60,7 @@ class TestUpload:
         result = body["report"]
         assert result["dry_run"] is True and result["created"] == 1
         assert result["error_count"] == 1
-        assert result["errors"] == [{"row": 3, "field": "price", "code": "PRICE_NOT_A_NUMBER", "value": None}]
+        assert result["errors"] == [{"row": 3, "field": "price", "code": "PRICE_NOT_A_NUMBER", "value": "abc"}]
         assert (Product.objects.count(), SupplierOffer.objects.count()) == before
 
     def test_real_upload_creates_draft_owned_by_us_sourced_by_partner_with_confirmed_price(self, partner_world, broker):
@@ -179,13 +197,22 @@ class TestUpload:
         assert response.status_code == 503 and response.json() == {"detail": "IMPORT_FAILED"}
         assert broker.calls == []
 
-    def test_unknown_category_is_a_row_error_with_row_number(self, partner_world, broker):
-        records = [row(), row(**{"Категория": "Нет такой", "Артикул производителя": "Z-9"})]
+    def test_unknown_category_and_direction_load_the_card_with_a_remark(self, partner_world, broker):
+        """Партнёр не может править карточку в кабинете — строка не пропускается, значение поставит сотрудник."""
+        records = [row(), row(**{"Категория": "Нет такой", "Направление": "Космос", "Артикул производителя": "Z-9"})]
         body = report(partner_world["client_a"], upload(partner_world["client_a"], xlsx(records)).json()["task_id"])
-        assert body["report"]["errors"] == [
-            {"row": 3, "field": "category", "code": "UNKNOWN_CATEGORY", "value": "Нет такой"}
+        assert body["report"]["errors"] == [] and body["report"]["created"] == 2
+        assert body["report"]["warnings"] == [
+            {"row": 3, "field": "category", "code": "UNKNOWN_CATEGORY", "value": "Нет такой"},
+            {"row": 3, "field": "domain_type", "code": "UNKNOWN_DOMAIN", "value": "Космос"},
         ]
-        assert body["report"]["created"] == 1
+        assert Product.objects.get(manufacturer_part_number="Z-9").category is None
+
+    def test_the_report_does_not_ask_the_partner_for_the_category_it_left_to_us(self, partner_world, broker):
+        records = [row(**{"Категория": "Нет такой"})]
+        task_id = upload(partner_world["client_a"], xlsx(records)).json()["task_id"]
+        asked = report(partner_world["client_a"], task_id)["report"]["missing_breakdown"]
+        assert "category" not in [item["code"] for item in asked]
 
     def test_missing_name_column_fails_the_whole_file_with_a_code(self, partner_world, broker, monkeypatch):
         results = {}
@@ -274,8 +301,6 @@ class TestRowIssues:
         [
             ({"Цена": "-5"}, "price", "PRICE_NOT_POSITIVE", None),
             ({"Валюта": "XXX"}, "currency", "UNKNOWN_CURRENCY", "XXX"),
-            ({"Наличие": "MAYBE"}, "stock", "UNKNOWN_STOCK_STATUS", "MAYBE"),
-            ({"Направление": "Космос"}, "domain_type", "UNKNOWN_DOMAIN", "Космос"),
             ({"Действует с": "вчера"}, "valid_from", "VALID_DATE_INVALID", None),
             (
                 {"Действует с": "2027-05-01", "Действует до": "2027-04-01"},
@@ -289,6 +314,14 @@ class TestRowIssues:
         records = [row(**{"Артикул производителя": "OK-1"}), row(**{"Артикул производителя": "BAD-1", **cells})]
         body = report(partner_world["client_a"], upload(partner_world["client_a"], xlsx(records)).json()["task_id"])
         assert body["report"]["errors"] == [{"row": 3, "field": field, "code": code, "value": value}]
+
+    def test_unknown_stock_word_is_a_remark_not_a_skipped_row(self, partner_world, broker):
+        records = [row(**{"Наличие": "MAYBE"})]
+        body = report(partner_world["client_a"], upload(partner_world["client_a"], xlsx(records)).json()["task_id"])
+        assert body["report"]["created"] == 1 and body["report"]["errors"] == []
+        assert body["report"]["warnings"] == [
+            {"row": 2, "field": "stock", "code": "UNKNOWN_STOCK_STATUS", "value": "MAYBE"}
+        ]
 
     def test_warning_about_unknown_hs_code_names_the_column(self, partner_world, broker):
         records = [row(**{"Код ТН ВЭД": "99999999999999999999"})]

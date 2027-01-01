@@ -35,8 +35,12 @@ export class FileNotReadyError extends Error {
  * успех — файл сохраняется браузером под именем из `Content-Disposition` (имя содержит дату). BFF отдаёт файл потоком;
  * в браузере он собирается в `Blob` — выгрузка не больше 10 000 строк.
  */
-export async function downloadFile(url: string, fallbackName: string): Promise<string> {
-  const response = await fetch(url, { credentials: "same-origin" });
+export async function downloadFile(
+  url: string,
+  fallbackName: string,
+  headers?: Record<string, string>,
+): Promise<string> {
+  const response = await fetch(url, { credentials: "same-origin", ...(headers && { headers }) });
   if (!response.ok) {
     let body: unknown;
     try {

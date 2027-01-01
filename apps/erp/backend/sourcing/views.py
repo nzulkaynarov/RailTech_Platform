@@ -19,7 +19,6 @@ from .views_ai import (  # noqa: F401
 )
 from .views_attachments import AttachmentViewSet  # noqa: F401
 from .views_imports import (  # noqa: F401
-    CATALOG_TEMPLATE_EXAMPLE,
     CATALOG_TEMPLATE_HEADERS,
     MAX_EXCEL_FILE_SIZE,
     XLSX_MAGIC,
@@ -47,7 +46,6 @@ __all__ = [
     "MAX_EXCEL_FILE_SIZE",
     "XLSX_MAGIC",
     "CATALOG_TEMPLATE_HEADERS",
-    "CATALOG_TEMPLATE_EXAMPLE",
     "_resolve_expected",
     "_check_deal_access",
     "_validate_xlsx_signature",
