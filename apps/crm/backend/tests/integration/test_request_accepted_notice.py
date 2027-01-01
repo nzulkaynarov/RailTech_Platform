@@ -30,6 +30,7 @@ from app.services.settings import SettingsService
 from tests.bus_events import envelope_for
 from tests.integration.bus_harness import ERP_DEAL, T0, Harness, data_for, event_type_of
 from tests.integration.crm_helpers import make_user
+from tests.waits import reached
 
 pytestmark = pytest.mark.integration
 
@@ -877,12 +878,20 @@ async def test_two_workers_send_the_letter_once(
     harness.erp_contacts.links = [_link(contact, "new@client.uz")]
     read = harness.erp_contacts.company_contacts
 
-    async def slow(company_id: int) -> list[ErpContactLink] | None:
-        await asyncio.sleep(0.3)
+    asked, answer = asyncio.Event(), asyncio.Event()
+
+    async def first_is_slow(company_id: int) -> list[ErpContactLink] | None:
+        if not asked.is_set():
+            asked.set()
+            await answer.wait()
         return await read(company_id)
 
-    monkeypatch.setattr(harness.erp_contacts, "company_contacts", slow)
-    await asyncio.gather(*(harness.notices.deliver(event_id) for _ in range(2)))
+    monkeypatch.setattr(harness.erp_contacts, "company_contacts", first_is_slow)
+    first = asyncio.create_task(harness.notices.deliver(event_id))
+    await reached(asked, first)
+    assert await harness.notices.deliver(event_id) == 0, "the row is leased"
+    answer.set()
+    assert await first == 1
 
     assert [to for _, to, _ in mail.sent] == ["new@client.uz"]
 
@@ -896,15 +905,21 @@ async def test_erp_slower_than_the_limit_counts_as_silent(
     client_id, _ = await harness.seed_client(tg_user_id=None)
     await _linked(sessions, client_id, "old@client.uz")
 
+    given_up = asyncio.Event()
+
     async def hang(company_id: int) -> list[ErpContactLink] | None:
-        await asyncio.Event().wait()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            given_up.set()
         return []
 
     monkeypatch.setattr(contact_master, "ERP_READ_TIMEOUT_S", 0.05)
     monkeypatch.setattr(harness.erp_contacts, "company_contacts", hang)
 
-    async with asyncio.timeout(10):
-        await _deliver_letter(harness, client_id)
+    delivering = asyncio.create_task(_deliver_letter(harness, client_id))
+    await reached(given_up, delivering)
+    await delivering
 
     assert mail.sent == []
     [row] = await notice_rows(sessions)
