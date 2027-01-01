@@ -388,6 +388,23 @@ async def test_menu_badge_of_my_costings_counts_the_queue_rows(web: Web, fb: Fee
     assert badge == {"module": "erp", "section": "calc", "count": 2, "attention": True}
 
 
+@pytest.mark.parametrize(("state", "titles"), [("visas", []), ("on_signature", 1), (None, 1)])
+async def test_signing_for_the_company_is_not_a_task_while_the_visas_wait(
+    web: Web, fb: FeedBackends, state: str | None, titles: list[str] | int
+) -> None:
+    """SIGN-DEPUTY-4: ERP refuses it then, so the card has only the reason."""
+    waiting = contract(
+        "project", sent=False, blocker="CONTRACT_NEEDS_OUR_SIGNATURE", signing_state=state
+    )
+    fb.state["projects"] = {"CONTRACT": [project(104, contract=waiting)], "PAYMENT": []}
+    await web.login(["ACCOUNTANT"])
+
+    found = [i["title"] for i in await queue_of(web) if i["kind"] == "issue_contract"]
+
+    wanted = "Подписать от компании договор ДОГ-2027/106 по ПР-2027-104"
+    assert found == ([wanted] if titles else [])
+
+
 @pytest.mark.parametrize(
     ("row", "kind", "title"),
     [

@@ -362,6 +362,8 @@ def _contract_step(row: RawRow) -> tuple[QueueItemKind, str, str] | None:
         if code == "CONTRACT_DEVIATION_PENDING":
             return None  # ход за держателем «Право»: у отправителя строки нет
         if code == "CONTRACT_NEEDS_OUR_SIGNATURE":
+            if contract.signing_state == "visas":
+                return None  # ERP refuses it until the visas are in: nobody has anything to do here
             return (
                 "issue_contract",
                 tr(

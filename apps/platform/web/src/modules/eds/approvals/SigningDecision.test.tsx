@@ -444,6 +444,30 @@ describe("SIGN-DEPUTY-3: what the signing window says about a replacement", () =
     expect(screen.getByRole("button", { name: "Подписать" })).toBeInTheDocument();
   });
 
+  it("подписать нельзя, а задача у заместителя: «подписать можете и вы» не говорится", async () => {
+    const person = { id: 6, name: "Демо Бухгалтеров" };
+    listWith({
+      action: "sign",
+      step: "Подписать",
+      held_by: "Демо Заместителев",
+      signature_bar: {
+        signer: { id: 3, name: "Демо Директоров" },
+        visas_for: [person],
+        own_visa_by: [],
+        other_signers: [],
+        end_replacement_by: [],
+        grant_by: [],
+        deputy_signs: { id: 4, name: "Демо Заместителев" },
+      },
+    });
+    documentIs("contract");
+    renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
+    expect(await screen.findByTestId("signature-bar")).toHaveTextContent(
+      "Подписывает заместитель: Демо Заместителев.",
+    );
+    expect(screen.queryByTestId("signing-held")).toBeNull();
+  });
+
   it("перед визой за другого: после неё подписать этот документ будет нельзя", async () => {
     listWith({ action: "visa", step: "Виза бухгалтера", visa_bars_signature: true });
     documentIs("contract");
