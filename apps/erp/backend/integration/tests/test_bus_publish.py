@@ -345,7 +345,9 @@ def test_every_event_type_is_published_by_its_service(deal, buyer, manager, mapp
     _move(lost_deal, manager, "CLOSED_LOST")
     # document.created(generated) — выпуск документа из шаблона
     kind, _ = DocumentTemplateKind.objects.get_or_create(code="INVOICE", defaults={"name": "Счёт"})
-    seller = manager.memberships.filter(company__types__code="SUPPLIER").first().company  # a document is issued by a member of its company
+    seller = (
+        manager.memberships.filter(company__types__code="SUPPLIER").first().company
+    )  # a document is issued by a member of its company
     template, _ = DocumentTemplate.objects.get_or_create(company=seller, name="Счёт", defaults={"kind": kind})
     draft, _ = GeneratedDocumentStatus.objects.get_or_create(code="DRAFT", defaults={"name": "Черновик"})
     GeneratedDocumentStatus.objects.get_or_create(code="ISSUED", defaults={"name": "Выпущен"})
