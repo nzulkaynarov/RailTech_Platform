@@ -332,7 +332,9 @@ def test_every_event_type_is_published_by_its_service(deal, buyer, manager, mapp
     request_telegram_unlink(contact)
     # contact.security_notice_requested — уведомление безопасности (FX-4): маршрутизатор пишет контакту в Telegram
     with transaction.atomic():
-        notices._request_security_telegram(contact, 58, "bank_requisites_change_requested")
+        notices._request_security_telegram(contact, 58, "bank_requisites_change_requested", [])
+        # contact.new_device_notice_requested — вход с нового устройства, тем же путём
+        notices._request_security_telegram(contact, 58, "new_device_login", [])
     # document_link.telegram_requested — личная ссылка документа в бот получателя (ДК-4)
     with transaction.atomic():
         events.publish_document_link_telegram(

@@ -7008,6 +7008,9 @@ msgstr "%(name)s signed in to the cabinet from a new device."
 msgid "Если это не ваш сотрудник, завершите сеанс: «Компания» → «Журнал безопасности»."
 msgstr "If this is not your colleague, end the session: Company → Security log."
 
+msgid "Если это не ваш сотрудник, завершите сеанс: «Профиль» → «Безопасность»."
+msgstr "If this is not your colleague, end the session: Profile → Security."
+
 msgid "Вход в кабинет с нового устройства"
 msgstr "Sign-in to the cabinet from a new device"
 

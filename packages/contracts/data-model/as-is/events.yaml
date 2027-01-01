@@ -460,6 +460,13 @@ defs:
         "crm_contact_id": {"description": "Контакт в CRM (CrmContactMapping): его привязанный Telegram получит сообщение", "required": true, "type": "integer"}
         "language": {"description": "Язык контакта в ERP", "enum": ["ru", "uz", "en"], "required": false, "type": "string"}
         "kind": {"description": "Подан запрос на смену реквизитов, смена подтверждена сотрудником или отклонена", "enum": ["bank_requisites_change_requested", "bank_requisites_changed", "bank_requisites_change_rejected"], "required": true, "type": "string"}
+    "ContactNewDeviceNoticeRequested":
+      meta: {"additionalProperties": false, "description": "Кому сообщить о входе с нового устройства и какой раздел кабинета назвать", "type": "object"}
+      properties:
+        "erp_contact_id": {"description": "Контакт в ERP", "required": true, "type": "integer"}
+        "crm_contact_id": {"description": "Контакт в CRM (CrmContactMapping): его привязанный Telegram получит сообщение", "required": true, "type": "integer"}
+        "language": {"description": "Язык контакта в ERP", "enum": ["ru", "uz", "en"], "required": false, "type": "string"}
+        "place": {"description": "Где в кабинете получателя журнал безопасности: «Компания» → «Журнал безопасности» или «Профиль» → «Безопасность»", "enum": ["company", "profile"], "required": true, "type": "string"}
     "ContactTelegramTestRequested":
       meta: {"additionalProperties": false, "description": "Кому прислать проверочное сообщение (NOTIFY-1)", "type": "object"}
       properties:
@@ -928,6 +935,20 @@ events:
       "erp_company_id": {"description": "Компания-контрагент в ERP", "minimum": 1, "required": true, "type": "integer"}
       "actor": {"ref": "Actor", "ref_file": "_defs.v1.json", "required": false}
       "company": {"additionalProperties": false, "properties": {"country": {"description": "ISO 3166-1 alpha-2; null — не указана", "nullable": true, "pattern": "^[A-Z]{2}$", "required": true, "type": "string"}, "do_not_work": {"additionalProperties": false, "description": "Отметка «Не работать» (план Х-8): факты, а не флаг. null — отметки нет или она снята. Поле необязательное: снимок без него отметку не меняет (старый издатель). Срок CRM сверяет сам — отметка действует, пока until пуст или не раньше сегодняшнего дня.", "nullable": true, "properties": {"reason": {"description": "Причина — текст для коллег", "max_length": 1000, "min_length": 1, "required": true, "type": "string"}, "set_at": {"description": "Когда поставлена", "format": "date-time", "required": true, "type": "string"}, "set_by": {"description": "Кто поставил отметку (имя сотрудника ERP); null — сотрудник удалён", "max_length": 255, "nullable": true, "required": true, "type": "string"}, "until": {"description": "До какой даты действует; null — без срока", "format": "date", "nullable": true, "required": true, "type": "string"}}, "required": false, "type": "object"}, "inn": {"description": "ИНН РУз; null — нет", "max_length": 32, "nullable": true, "required": true, "type": "string"}, "is_test": {"description": "Тестовая компания (ТЕСТ-1): CRM, EDS и Платформа не показывают её в рабочих списках, счётчиках и отчётах; поле необязательное — снимок без него отметку не меняет (старый издатель).", "required": false, "type": "boolean"}, "legal_address": {"max_length": 1000, "nullable": true, "required": true, "type": "string"}, "name": {"max_length": 255, "min_length": 1, "required": true, "type": "string"}, "registration_number": {"description": "Рег. номер страны регистрации (нерезидент); null — нет", "max_length": 64, "nullable": true, "required": true, "type": "string"}, "updated_at": {"description": "Когда ERP изменила реквизиты — порядок снимков", "format": "date-time", "required": true, "type": "string"}}, "required": true, "type": "object"}
+  "uz.railtech.erp.contact.new_device_notice_requested.v1":
+    action: "new_device_notice_requested"
+    domain: "erp"
+    entity: "contact"
+    publisher: "erp"
+    source: "rt://erp"
+    subscribers: ["crm", "platform-bff"]
+    version: 1
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.erp.contact.new_device_notice_requested.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP в Telegram не пишет (бот принадлежит CRM): о входе в кабинет с нового устройства бот CRM присылает администраторам и основному контакту компании короткое сообщение на язык контакта на его привязанный Telegram. Раздел, где завершить сеанс, ERP выбирает по модулям кабинета компании получателя (payload.place): сообщение не называет раздел, который получатель открыть не может. Публикуется только контакту с привязанным Telegram и сопоставлением с CRM; имени вошедшего, устройства и IP в событии нет. Итог доставки не возвращается.", "type": "object"}
+    properties:
+      "erp_company_id": {"description": "Компания контакта в ERP", "required": true, "type": "integer"}
+      "crm_client_id": {"description": "Клиент в CRM; CRM сверяет, что контакт принадлежит этому клиенту", "required": true, "type": "integer"}
+      "actor": {"ref": "Actor", "ref_file": "_defs.v1.json", "required": true}
+      "payload": {"ref": "ContactNewDeviceNoticeRequested", "ref_file": "_defs.v1.json", "required": true}
   "uz.railtech.erp.contact.security_notice_requested.v1":
     action: "security_notice_requested"
     domain: "erp"

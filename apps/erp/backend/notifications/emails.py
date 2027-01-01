@@ -127,7 +127,7 @@ _LETTER_NAMES = {
         "invoice_number deal_title buyer_name amount paid_total total is_fully_paid opens_invoice open_url"
     ),
     "portal_notice": _names(
-        "kind company number amount due_date deal stage eta previous_eta reason reminder name device until count "
+        "kind company number amount due_date deal stage eta previous_eta reason reminder name device place until count "
         "open_url settings_url"
     ),
     "price_request": _names("supplier_name reference sender_name sender_email note answer_in_cabinet"),

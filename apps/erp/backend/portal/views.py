@@ -1668,14 +1668,21 @@ class CompanyLogoView(BasePortalView):
             raise PortalConflict("ADMIN_REQUIRED")
 
 
-class CompanySecurityLogView(BasePortalView):
-    """GET /company/security-log — Журнал событий безопасности (J2-audit, только администратор компании)."""
+def _require_security_keeper(request) -> None:
+    """Журнал безопасности компании и завершение сеанса — администратору и основному контакту."""
+    contact = request.portal_contact
+    if not (contact.is_admin or contact.is_primary):
+        raise exceptions.PermissionDenied("ADMIN_REQUIRED")
 
-    required_module = "company"
+
+class CompanySecurityLogView(BasePortalView):
+    """GET /company/security-log — Журнал событий безопасности (J2-audit): администратору и основному контакту любой
+    компании кабинета."""
+
+    required_module = ANY_MODULE
 
     def get(self, request):
-        if not getattr(request.portal_contact, "is_admin", False):
-            raise exceptions.PermissionDenied("ADMIN_REQUIRED")
+        _require_security_keeper(request)
 
         events = PortalSecurityEvent.objects.filter(company=request.portal_company).order_by("-created_at")[:100]
 
@@ -1683,14 +1690,15 @@ class CompanySecurityLogView(BasePortalView):
 
 
 class CompanySecurityEventEndSessionView(BasePortalView):
-    """POST /company/security-log/{id}/end-session — «Это не мы»: администратор компании завершает сеанс входа с нового
-    устройства (ДВ-6). Уже завершён или истёк — 409 `SESSION_ALREADY_ENDED`."""
+    """POST /company/security-log/{id}/end-session — «Это не мы»: администратор или основной контакт любой компании
+    кабинета завершает сеанс входа с нового устройства (ДВ-6). Уже завершён или истёк — 409 `SESSION_ALREADY_ENDED`."""
 
-    required_module = "company"
+    required_module = ANY_MODULE
+    # Защита своего входа, а не действие за компанию: право действовать (`CanAct`) не требуется.
+    permission_classes = [IsPortalAuthenticated, HasPortalModule]
 
     def post(self, request, pk):
-        if not getattr(request.portal_contact, "is_admin", False):
-            raise exceptions.PermissionDenied("ADMIN_REQUIRED")
+        _require_security_keeper(request)
         event = PortalSecurityEvent.objects.filter(
             pk=pk,
             company=request.portal_company,
@@ -1708,7 +1716,7 @@ class CompanySecurityEventEndSessionView(BasePortalView):
             target_contact=target,
             ip_address=_client_ip(request),
             user_agent=request.META.get("HTTP_USER_AGENT", ""),
-            details="Сеанс с нового устройства завершён администратором",
+            details="Сеанс с нового устройства завершён администратором или основным контактом",
         )
         return Response(status=status.HTTP_204_NO_CONTENT)
 

@@ -1688,7 +1688,7 @@ export const handlers = [
     `${API}/company/security-log`,
     withSession(({ db, session }) => {
       const currentContact = contactFor(session.role);
-      if (!currentContact.is_admin) return error(403, 'ADMIN_REQUIRED');
+      if (!currentContact.is_admin && !currentContact.is_primary) return error(403, 'ADMIN_REQUIRED');
       return json({
         items: [
           {
@@ -1710,7 +1710,7 @@ export const handlers = [
             created_at: new Date(Date.now() - 600_000).toISOString(),
             actor_name: 'Алишер Юсупов',
             actor_email: 'a.yusupov@example.uz',
-            ip_address: '84.54.10.20',
+            ip_address: '203.0.113.20',
             user_agent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0',
             target_name: null,
             details: 'Chrome · Windows',
@@ -1723,7 +1723,8 @@ export const handlers = [
   http.post<{ id: string }>(
     `${API}/company/security-log/:id/end-session`,
     withSession<{ id: string }>(({ db, session, params }) => {
-      if (!contactFor(session.role).is_admin) return error(403, 'ADMIN_REQUIRED');
+      const keeper = contactFor(session.role);
+      if (!keeper.is_admin && !keeper.is_primary) return error(403, 'ADMIN_REQUIRED');
       const id = Number(params.id);
       if (id !== NEW_DEVICE_EVENT_ID) return error(404, 'NOT_FOUND');
       if (endedSessions(db).has(id)) return error(409, 'SESSION_ALREADY_ENDED');

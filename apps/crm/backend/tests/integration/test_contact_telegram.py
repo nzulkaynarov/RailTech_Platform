@@ -19,7 +19,11 @@ from app.models.auth import AuditLog
 from app.models.clients import Client, ClientContact
 from app.models.leads import Lead, TelegramIdentity, TelegramLinkNonce
 from app.repositories import leads as repo
-from app.services.contact_security_notice import SECURITY_NOTICE_REQUESTED, SecurityNoticeDelivery
+from app.services.contact_security_notice import (
+    NEW_DEVICE_NOTICE_REQUESTED,
+    SECURITY_NOTICE_REQUESTED,
+    SecurityNoticeDelivery,
+)
 from app.services.contact_telegram import UNLINK_REQUESTED, ContactTelegramService
 from app.services.contact_telegram_test import TEST_REQUESTED, TelegramTestDelivery
 from app.services.start_links import StartLinkService
@@ -479,6 +483,30 @@ async def test_security_notice_goes_to_the_contacts_own_telegram_in_its_language
     assert bot.sent == [
         (USER, client_texts.contact_security_notice("uz", "bank_requisites_changed", "ООО Альфа"))
     ]
+
+
+@pytest.mark.parametrize(
+    ("place", "section"),
+    [("company", "«Kompaniya» → «Xavfsizlik jurnali»"), ("profile", "«Profil» → «Xavfsizlik»")],
+)
+async def test_new_device_notice_names_the_section_the_recipient_has(
+    sessions: async_sessionmaker[AsyncSession],
+    service: ContactTelegramService,
+    place: str,
+    section: str,
+) -> None:
+    await chat(sessions, USER)
+    client_id, contact_id = await contact(sessions)
+    await service.bind(USER, token(contact=contact_id), BEFORE)
+    bot = FakeBot()
+    event = unlink_event(client_id, contact_id)
+    event.data["payload"].update(language="uz", place=place)
+    event = dataclasses.replace(event, type=NEW_DEVICE_NOTICE_REQUESTED)
+
+    assert await security_delivery(sessions, bot).deliver(event) == "processed"
+
+    assert bot.sent == [(USER, client_texts.contact_new_device_notice("uz", place, "ООО Альфа"))]
+    assert section in bot.sent[0][1]
 
 
 async def test_security_notice_is_not_sent_to_an_unlinked_or_foreign_contact(

@@ -833,6 +833,36 @@
       },
       "additionalProperties": false
     },
+    "ContactNewDeviceNoticeRequested": {
+      "type": "object",
+      "description": "Кому сообщить о входе с нового устройства и какой раздел кабинета назвать",
+      "required": [
+        "erp_contact_id",
+        "crm_contact_id",
+        "place"
+      ],
+      "properties": {
+        "erp_contact_id": {
+          "type": "integer",
+          "description": "Контакт в ERP"
+        },
+        "crm_contact_id": {
+          "type": "integer",
+          "description": "Контакт в CRM (CrmContactMapping): его привязанный Telegram получит сообщение"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["ru", "uz", "en"],
+          "description": "Язык контакта в ERP"
+        },
+        "place": {
+          "type": "string",
+          "enum": ["company", "profile"],
+          "description": "Где в кабинете получателя журнал безопасности: «Компания» → «Журнал безопасности» или «Профиль» → «Безопасность»"
+        }
+      },
+      "additionalProperties": false
+    },
     "ContactTelegramTestRequested": {
       "type": "object",
       "description": "Кому прислать проверочное сообщение (NOTIFY-1)",

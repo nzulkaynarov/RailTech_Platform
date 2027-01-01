@@ -13,10 +13,8 @@ import {
   useCompany,
   useCompanyPartnerApplication,
   useReturnCompanyPartnerContract,
-  useCompanySecurityLog,
   useDeleteCompanyLogo,
   useUploadCompanyLogo,
-  useEndSecurityEventSession,
   useDeactivateTeamMember,
   useInviteTeamMember,
   useSubmitCompanyPartnerApplication,
@@ -31,6 +29,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { FilePickerButton } from '@/components/FileField';
 import { RowMenu, RowMenuAction } from '@/components/list/RowMenu';
 import { PageHeader } from '@/components/PageHeader';
+import { SecurityLogCard } from '@/components/SecurityLogCard';
 import { UnsavedChangesBar } from '@/components/UnsavedChangesBar';
 import { DetailSkeleton, ErrorState, ListSkeleton } from '@/components/QueryStates';
 import { ToneBadge } from '@/components/StatusBadge';
@@ -283,7 +282,7 @@ export function CompanyPage() {
             </CardContent>
           </Card>
           <PartnerApplicationCard />
-          {isAdmin && <SecurityLogCard />}
+          {(isAdmin || me?.contact?.is_primary === true) && <SecurityLogCard />}
         </div>
       )}
       <ActionDialog
@@ -555,98 +554,6 @@ function BankChangeNotice({ change }: { change: Schemas['BankChangeRequest'] | n
     );
   }
   return null;
-}
-
-function SecurityLogCard() {
-  const { t } = useTranslation();
-  const securityLog = useCompanySecurityLog();
-  const endSession = useEndSecurityEventSession();
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Shield className="size-4 text-primary" aria-hidden="true" />
-          {t('pages.company.securityLog.title', 'Журнал безопасности компании')}
-        </CardTitle>
-        <CardDescription>
-          {t(
-            'pages.company.securityLog.description',
-            'История входов, изменений прав сотрудников и настроек безопасности',
-          )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {securityLog.isPending ? (
-          <ListSkeleton />
-        ) : securityLog.isError ? (
-          <p className="text-sm text-destructive">
-            {t('pages.company.securityLog.error', 'Не удалось загрузить журнал безопасности')}
-          </p>
-        ) : !securityLog.data?.items?.length ? (
-          <p className="text-sm text-muted-foreground">
-            {t('pages.company.securityLog.empty', 'Событий безопасности пока не зафиксировано')}
-          </p>
-        ) : (
-          <ul
-            className="flex flex-col divide-y divide-border text-sm"
-            aria-label={t('pages.company.securityLog.title', 'Журнал безопасности компании')}
-          >
-            {securityLog.data.items.map((event) => (
-              <li key={event.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <ToneBadge
-                      tone={
-                        event.event_type === 'login'
-                          ? 'info'
-                          : 'neutral'
-                      }
-                      className="text-xs"
-                    >
-                      {t(`pages.company.securityLog.events.${event.event_type}`)}
-                    </ToneBadge>
-                    <span className="font-medium text-foreground">{event.actor_name}</span>
-                    {event.target_name && (
-                      <span className="text-xs text-muted-foreground">→ {event.target_name}</span>
-                    )}
-                  </div>
-                  <time className="text-xs text-muted-foreground" dateTime={event.created_at}>
-                    {formatDateTime(event.created_at)}
-                  </time>
-                </div>
-                {event.details && <p className="text-xs text-muted-foreground">{event.details}</p>}
-                {(event.ip_address || event.user_agent) && (
-                  <p className="text-xs text-muted-foreground">
-                    {[event.ip_address, event.user_agent].filter(Boolean).join(' · ')}
-                  </p>
-                )}
-                {event.can_end_session ? (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="text-xs text-muted-foreground">{t('pages.company.securityLog.notUs')}</span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={endSession.isPending}
-                      onClick={() =>
-                        endSession.mutate(event.id, {
-                          onSuccess: () => toast.success(t('pages.company.securityLog.ended')),
-                          onError: () => toast.error(t('pages.company.securityLog.endFailed')),
-                        })
-                      }
-                    >
-                      {t('pages.company.securityLog.endSession')}
-                    </Button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
 }
 
 // --- команда ----------------------------------------------------------------------------------

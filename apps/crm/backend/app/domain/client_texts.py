@@ -244,6 +244,31 @@ def contact_security_notice(language: str | None, kind: str, company: str | None
     return _pick(_SECURITY_NOTICE[kind], language).format(company=clean).replace(" «»", "")
 
 
+_NEW_DEVICE_NOTICE: Final = {
+    "company": {
+        "ru": "Вход в кабинет «{company}» с нового устройства. Если это не ваш сотрудник, завершите сеанс: «Компания» → "
+        "«Журнал безопасности».",
+        "uz": "«{company}» kabinetiga yangi qurilmadan kirildi. Agar bu sizning xodimingiz bölmasa, seansni yakunlang: "
+        "«Kompaniya» → «Xavfsizlik jurnali».",
+        "en": "Someone signed in to the «{company}» account from a new device. If this is not your colleague, end the "
+        "session: Company → Security log.",
+    },
+    "profile": {
+        "ru": "Вход в кабинет «{company}» с нового устройства. Если это не ваш сотрудник, завершите сеанс: «Профиль» → "
+        "«Безопасность».",
+        "uz": "«{company}» kabinetiga yangi qurilmadan kirildi. Agar bu sizning xodimingiz bölmasa, seansni yakunlang: "
+        "«Profil» → «Xavfsizlik».",
+        "en": "Someone signed in to the «{company}» account from a new device. If this is not your colleague, end the "
+        "session: Profile → Security.",
+    },
+}
+
+
+def contact_new_device_notice(language: str | None, place: str, company: str | None) -> str:
+    clean = " ".join((company or "").split())
+    return _pick(_NEW_DEVICE_NOTICE[place], language).format(company=clean).replace(" «»", "")
+
+
 def contact_link_bound(language: str | None, company: str | None) -> str:
     clean = " ".join((company or "").split())
     return _pick(_CONTACT_LINK_BOUND, language).format(company=clean).replace(" «»", "")

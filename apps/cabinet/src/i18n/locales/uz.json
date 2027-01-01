@@ -185,6 +185,7 @@
       "text": "Menejer ularni kompaniyangiz uçun oçadi — uzoq kutsangiz, unga yozing."
     },
     "canAct": "Vakolat tasdiqlangan",
+    "canActPartner": "Kompaniya nomidan amal qila oladi",
     "viewOnly": "Faqat köriş"
   },
   "status": {
@@ -456,6 +457,12 @@
     },
     "rights": "Huquqlar",
     "canAct": "Tasdiqlay oladi: takliflarni qabul qiliş, şartnomalarni kelişiş, dalolatnomalarni qabul qiliş",
+    "canActDual": "Tasdiqlay oladi: takliflarni qabul qiliş, şartnomalarni kelişiş, dalolatnomalarni qabul qiliş, yetkazib beriş buyurtmalarini tasdiqlaş",
+    "canActPartner": "Kompaniya nomidan amal qila oladi: yetkazib beriş buyurtmalarini tasdiqlaş, narx sörovlariga javob beriş, öz mahsulotlarini yuritiş",
+    "security": {
+      "title": "Xavfsizlik",
+      "desc": "Kompaniyaga kirişlar va ruxsatlar özgarişi; notaniş qurilmadagi seansni yakunlaş mumkin"
+    },
     "viewOnly": "Faqat köriş",
     "admin": "Kompaniya administratori",
     "language": "Kabinet tili",

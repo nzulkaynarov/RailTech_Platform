@@ -336,6 +336,9 @@ msgstr "%(name)s şaxsiy kabinetga yangi qurilmadan kirdi."
 msgid "Если это не ваш сотрудник, завершите сеанс: «Компания» → «Журнал безопасности»."
 msgstr "Agar bu sizning xodimingiz bölmasa, seansni yakunlang: «Kompaniya» → «Xavfsizlik jurnali»."
 
+msgid "Если это не ваш сотрудник, завершите сеанс: «Профиль» → «Безопасность»."
+msgstr "Agar bu sizning xodimingiz bölmasa, seansni yakunlang: «Profil» → «Xavfsizlik»."
+
 msgid "Вход в кабинет с нового устройства"
 msgstr "Kabinetga yangi qurilmadan kiriş"
 
