@@ -3111,7 +3111,7 @@ export interface components {
       | "letters";
     /**
      * @description Вид уведомления (событие для контрагента): `quote_sent` — КП ждёт решения, `invoice_issued` — выставлен счёт,
-     *     `payment_overdue` — срок оплаты счёта прошёл, `act_issued` — акт ждёт приёмки, `delivery_status_changed` — статус
+     *     `invoice_paid` — счёт оплачен полностью (`number`, `amount`, `currency`), `payment_overdue` — срок оплаты счёта прошёл, `act_issued` — акт ждёт приёмки, `delivery_status_changed` — статус
      *     поставки, `delivery_eta_changed` — сдвиг срока поставки, `manager_replied` — ответ менеджера в чате кабинета,
      *     `partner_card_returned` — карточка партнёра возвращена на доработку, `partner_card_published` — опубликована,
      *     `partner_order_sent` — направлен заказ на поставку, `partner_rfq_sent` — направлен запрос цен,
@@ -3127,6 +3127,7 @@ export interface components {
     NotificationKind:
       | "quote_sent"
       | "invoice_issued"
+      | "invoice_paid"
       | "payment_overdue"
       | "act_issued"
       | "delivery_status_changed"
@@ -3242,6 +3243,12 @@ export interface components {
       telegram: boolean;
       /** @description Обязательная группа (нельзя отключить email или in_app) */
       required: boolean;
+      /**
+       * @description Каналы, которыми события этой группы на самом деле доходят до сессии (CAB-NOTICE-TRUE-1). Клиент показывает
+       *     только их: канала нет в списке — переключателя нет, даже если настройка `email`/`telegram` сохранена. Пустой
+       *     список — у группы нет событий для этой сессии, строку группы не показывают.
+       */
+      channels: ("in_app" | "email" | "telegram")[];
     };
     NotificationGroupSettingsMap: {
       documents: components["schemas"]["NotificationChannelSettings"];
@@ -4200,6 +4207,7 @@ export interface components {
       can_act: boolean;
       /** @description Права администратора компании (только если сам приглашающий — админ) */
       is_admin?: boolean;
+      /** @description Доставляется только `email`; `telegram` отвечает 422 `INVALID_CHANNEL` — Telegram коллеги ERP не знает */
       channels: ("email" | "telegram")[];
     };
     PortalSessionItem: {
