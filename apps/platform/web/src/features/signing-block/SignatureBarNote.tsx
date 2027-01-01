@@ -19,14 +19,20 @@ export function SignatureBarNote({ bar }: { bar: SignatureBar }) {
   const list = (people: SignatureBar["visas_for"]) => ({ names: holderNames(tc, people) });
   const signer = bar.signer.name;
   // A signature recorded on paper has no route step: nothing to refuse, only whom to name instead
-  const refusable = bar.refusable !== false;
+  // SIGN-DEPUTY-4: the deputy holds the step and signs — nothing to refuse, nobody to choose
+  const deputy = bar.deputy_signs?.name;
+  const holder = bar.holder_signs?.name;
+  const instead = deputy ?? holder;
+  const onRoute = bar.refusable !== false;
+  const refusable = onRoute && !instead;
+  const choosable = bar.choosable !== false && !instead;
   const others = [...bar.other_signers.map((p) => p.name), ...(bar.off_system_signers ?? [])];
   return (
     <Alert
       type="info"
       showIcon
       data-testid="signature-bar"
-      message={t(mine ? (refusable ? "bar.titleMine" : "bar.titlePickMine") : "bar.title", {
+      message={t(mine ? (onRoute ? "bar.titleMine" : "bar.titlePickMine") : "bar.title", {
         signer,
       })}
       description={
@@ -44,15 +50,14 @@ export function SignatureBarNote({ bar }: { bar: SignatureBar }) {
           {bar.end_replacement_by.length > 0 ? (
             <span>{t("bar.endReplacement", list(bar.end_replacement_by))}</span>
           ) : null}
-          {bar.choosable === false ? null : others.length > 0 ? (
+          {deputy ? <span>{t("bar.deputySigns", { name: deputy })}</span> : null}
+          {holder ? <span>{t("bar.holderSigns", { name: holder })}</span> : null}
+          {!choosable ? null : others.length > 0 ? (
             <span>{t("bar.others", { names: others.join(", ") })}</span>
           ) : (
             <span>{t("bar.none")}</span>
           )}
-          {bar.choosable === false || others.length > 0 ? null : canEdit(
-              me,
-              "eds.signing.manage",
-            ) ? (
+          {!choosable || others.length > 0 ? null : canEdit(me, "eds.signing.manage") ? (
             <span>
               <Link to="/admin/signing">{t("bar.grant")}</Link>
             </span>
