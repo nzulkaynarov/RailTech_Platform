@@ -24,6 +24,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+import data_model_as_is
 import yaml
 from data_model_common import is_text_instead_of_record
 from jsonschema import Draft202012Validator
@@ -548,14 +549,15 @@ def build_deviations(model: dict[str, Any], as_is: dict[str, Any]) -> dict[str, 
         if e["system_of_record"] == "unresolved"
     ]
 
-    summary = json.loads((AS_IS / "interfaces.summary.json").read_text(encoding="utf-8"))
+    summary = data_model_as_is.summary()  # числа считаются из контрактов: в git их нет (GEN-REGISTRY-1)
     enums = summary["enum_case"]["enums_by_family"]
     d6 = {
         "money_property_forms": len(summary["forms"]["money"]["property_forms"]),
         "error_response_schemas": len(summary["forms"]["error"]["error_response_schemas"]),
         "enums_not_lower_case": sum(v for k, v in enums.items() if k != "lower"),
-        "distinct_property_names": {c: summary["concepts"][c]["distinct_names"] for c in CONCEPTS},
     }
+    # число различных имён по понятию растёт от обычного нового свойства: только в --report, не в файле (GEN-REGISTRY-1)
+    distinct_names = {c: summary["concepts"][c]["distinct_names"] for c in CONCEPTS}
 
     kinds: dict[str, int] = defaultdict(int)
     statuses: dict[str, int] = defaultdict(int)
@@ -596,6 +598,7 @@ def build_deviations(model: dict[str, Any], as_is: dict[str, Any]) -> dict[str, 
     reference_entities = sum(1 for e in model["entities"] if e["kind"] == "reference")
 
     report = {
+        "contract_distinct_property_names": distinct_names,
         "as_is": {
             "tables": len(real_tables),
             "views": len(tables) - len(real_tables),

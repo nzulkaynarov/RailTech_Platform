@@ -25,7 +25,7 @@ generate: install ## TS-типы и orval-клиент; модели Pydantic v2
 	$(UV_RUN) python scripts/gen_python.py
 
 .PHONY: data-model-as-is-interfaces
-data-model-as-is-interfaces: install ## Реестр интерфейсов as-is (OpenAPI, события) → data-model/as-is/interfaces.*.yaml, events.yaml, interfaces.summary.json (MODEL-ASIS-2)
+data-model-as-is-interfaces: install ## Реестр интерфейсов as-is (OpenAPI, события) → data-model/as-is/interfaces.*.yaml, events.yaml, interfaces.summary.json (MODEL-ASIS-2); числа — --report
 	$(UV_RUN) python scripts/data_model_as_is.py
 
 .PHONY: data-model-as-is-interfaces-check

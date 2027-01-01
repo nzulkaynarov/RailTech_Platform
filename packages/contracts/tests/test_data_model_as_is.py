@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import subprocess
+from pathlib import Path
 
 import data_model_as_is as dm
+import pytest
 import yaml
 from contracts_events import event_types
 
@@ -92,7 +95,7 @@ def test_used_by_follows_refs() -> None:
 
 def test_counts_match_sources() -> None:
     files = dm.build()
-    summary = json.loads(files["interfaces.summary.json"])["counts"]
+    summary = dm.summary()["counts"]
     events = yaml.safe_load(files["events.yaml"])
     assert summary["event_types"] == len(event_types()) == len(events["events"])
     raw_schemas = raw_ops = raw_ids = raw_max = 0
@@ -124,10 +127,97 @@ def test_events_have_publisher_and_subscribers() -> None:
 def test_summary_sections() -> None:
     s = json.loads(dm.build()["interfaces.summary.json"])
     assert set(dm.CONCEPT_PATTERNS) == set(s["concepts"])
-    assert all("distinct_names" in c and "pattern" in c for c in s["concepts"].values())
+    assert all(c["names"] == sorted(c["names"]) and c["pattern"] for c in s["concepts"].values())
     assert set(s["openapi_versions"]) == {p.stem for p in dm.OPENAPI.glob("*.yaml")}
     assert set(s["forms"]) == {"money", "person_ref", "product_ref", "error", "pagination"}
-    assert {"enums_by_family", "values_by_family"} <= set(s["enum_case"])
+    assert set(s["enum_case"]) == {"values_not_lower_case"}
+    full = dm.summary()
+    assert {"enums_by_family", "values_by_family"} <= set(full["enum_case"])
+    assert s == dm.committed_summary(full)
+
+
+def _numbers(node: object) -> list[object]:
+    if isinstance(node, dict):
+        return [n for v in node.values() for n in _numbers(v)]
+    if isinstance(node, list):
+        return [n for v in node for n in _numbers(v)]
+    return [node] if isinstance(node, (int, float)) else []
+
+
+def test_no_volatile_totals_in_git() -> None:
+    """GEN-REGISTRY-1: счётчик в закоммиченном файле — конфликт (или тихое устаревание) у параллельных PR."""
+    files = dm.build()
+    assert _numbers(json.loads(files["interfaces.summary.json"])) == []
+    for name, content in files.items():
+        if name.startswith("interfaces.") and name.endswith(".yaml"):
+            doc = yaml.safe_load(content)
+            assert "operations" not in doc, name
+            sides = [line for line in content.splitlines() if line.startswith(("      request:", "      response:"))]
+            assert sides and all(line.endswith((":", " []")) for line in sides), f"{name}: used_by в одну строку"
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+        check=True,
+        capture_output=True,
+    )
+
+
+def _spec(properties: list[str], operations: list[str]) -> str:
+    ref = {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Thing"}}}}
+    return yaml.safe_dump(
+        {
+            "openapi": "3.1.0",
+            "paths": {f"/{op}": {"get": {"operationId": op, "responses": {"200": ref}}} for op in operations},
+            "components": {
+                "schemas": {"Thing": {"type": "object", "properties": {p: {"type": "string"} for p in properties}}}
+            },
+        },
+        sort_keys=False,  # порядок свойств как в контракте
+    )
+
+
+@pytest.mark.parametrize("second", ["b", "a"], ids=["different-contracts", "same-contract"])
+def test_parallel_branches_merge_cleanly(tmp_path, monkeypatch, second) -> None:  # noqa: ANN001
+    """Две ветки добавляют по свойству и операции — реестр сливается без конфликта и совпадает с выгрузкой."""
+    repo, specs, out = tmp_path, tmp_path / "openapi", tmp_path / "as-is"
+    specs.mkdir()
+    monkeypatch.setattr(dm, "OPENAPI", specs)
+    monkeypatch.setattr(dm, "OUT", out)
+    base_ops = ["get_a", "get_m", "get_z"]
+    for stem in ("a", "b"):
+        (specs / f"{stem}.yaml").write_text(_spec(["id", "name", "title"], [f"{stem}_{o}" for o in base_ops]))
+
+    def change(stem: str, prop: str, op: str) -> None:
+        doc = yaml.safe_load((specs / f"{stem}.yaml").read_text())
+        ops = [o[1:] for o in doc["paths"]]
+        props = list(doc["components"]["schemas"]["Thing"]["properties"])
+        props.insert(props.index("name") if prop.startswith("client") else len(props), prop)
+        (specs / f"{stem}.yaml").write_text(_spec(props, sorted([*ops, f"{stem}_{op}"])))
+
+    def commit(message: str) -> None:
+        assert dm.main([]) == 0
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", message)
+
+    _git(repo, "init", "-q", "-b", "main")
+    commit("base")
+    _git(repo, "checkout", "-qb", "one")
+    change("a", "client_id", "get_b")
+    commit("one")
+    _git(repo, "checkout", "-qb", "two", "main")
+    change(second, "amount", "get_y")
+    commit("two")
+    _git(repo, "merge", "-q", "--no-edit", "one")  # конфликт — CalledProcessError
+    assert dm.main(["--check"]) == 0, "слитый реестр разошёлся с выгрузкой"
+
+
+def test_report_prints_counts_without_writing(tmp_path, monkeypatch, capsys) -> None:  # noqa: ANN001
+    monkeypatch.setattr(dm, "OUT", tmp_path)
+    assert dm.main(["--report"]) == 0
+    assert json.loads(capsys.readouterr().out)["counts"]["operations"] > 0
+    assert not list(tmp_path.iterdir())
 
 
 def test_enum_family() -> None:
