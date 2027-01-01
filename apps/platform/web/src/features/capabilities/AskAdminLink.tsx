@@ -17,7 +17,7 @@ export function AskAdminLink() {
       <Button
         type="link"
         size="small"
-        style={{ padding: 0, height: "auto", fontSize: "inherit" }}
+        className="pf-inline-link"
         onClick={() => {
           setWriting(true);
         }}
