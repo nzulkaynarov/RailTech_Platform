@@ -6,7 +6,6 @@ import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, Download,
 import { apiErrorKey, rowErrorKey } from '@/api/errors';
 import {
   itemThumbnailUrl,
-  listPartnerProducts,
   type PartnerConfirmResult,
   type PartnerProduct,
   type PartnerSubmitResult,
@@ -37,10 +36,10 @@ import { cn } from '@/lib/utils';
 import { downloadTemplate } from '@/lib/priceList';
 import { toast } from '@/lib/toast';
 import {
-  PARTNER_BATCH,
+  CONFIRM_ALL_TABS,
   PARTNER_PAGE_SIZE,
   PARTNER_TABS,
-  chunk,
+  SUBMIT_ALL_TABS,
   fieldLabelKey,
   parseTab,
   selectable,
@@ -49,25 +48,16 @@ import {
 } from '@/lib/partnerProducts';
 import { CanAct } from '@/session/CanAct';
 
+/** `all` — это отправка всех черновиков (`{all: true}`), а не выбранных карточек. */
 type Notice =
-  | { kind: 'submitted'; result: PartnerSubmitResult }
+  | { kind: 'submitted'; result: PartnerSubmitResult; all: boolean }
   | { kind: 'confirmed'; result: PartnerConfirmResult };
 
-/** Что подтверждает диалог отправки: номера карточек. */
-interface Pending {
-  ids: number[];
-}
+/** Сколько отказов называется поимённо: дальше — счётом. */
+const SHOWN_ERRORS = 5;
 
-/** id всех карточек вкладки (до `PARTNER_BATCH`): «отправить все черновики» не ограничено страницей списка. */
-async function collectIds(status: 'draft'): Promise<number[]> {
-  const ids: number[] = [];
-  for (let page = 1; ids.length < PARTNER_BATCH; page += 1) {
-    const result = await listPartnerProducts({ status, page, page_size: 100 });
-    ids.push(...result.items.map((item) => item.id));
-    if (page * 100 >= result.total) break;
-  }
-  return ids.slice(0, PARTNER_BATCH);
-}
+/** Что подтверждает диалог отправки: выбранные карточки или все черновики компании (их число названо в диалоге). */
+type Pending = { ids: number[] } | { all: true; count: number };
 
 /**
  * «Мои товары» (модуль `my_products`, PART-2): свои карточки и свои цены. Вкладки по статусам с количеством, поиск и
@@ -86,13 +76,15 @@ export function MyProductsPage() {
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [wizard, setWizard] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [collecting, setCollecting] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const submit = useSubmitPartnerProducts();
   const confirm = useConfirmPartnerOffers();
 
   const query = usePartnerProducts({ status: tabStatus(tab), q: q || undefined, page, page_size: PARTNER_PAGE_SIZE });
   const data = query.data;
+  // Счётчики вкладок считаются по найденному, а «все черновики» отправляются без оглядки на поиск — число берём без него
+  const everything = usePartnerProducts({ page: 1, page_size: 1 }, { enabled: q !== '' });
+  const draftCount = (q ? everything.data?.counts.draft : data?.counts.draft) ?? 0;
 
   const patchUrl = useUrlParams();
   const update = (patch: Record<string, string | null>) => {
@@ -106,38 +98,21 @@ export function MyProductsPage() {
   const pages = pageCount(total, PARTNER_PAGE_SIZE);
   const openCard = (id: number | null) => patchUrl({ card: id ? String(id) : null });
 
-  const askSubmit = (ids: number[]) => {
+  const askSubmit = (next: Pending) => {
     submit.reset();
-    setPending({ ids });
-  };
-  const askSubmitAllDrafts = async () => {
-    setCollecting(true);
-    try {
-      askSubmit(await collectIds('draft'));
-    } catch {
-      toast.error(t('apiErrors.UNKNOWN'));
-    } finally {
-      setCollecting(false);
-    }
+    setPending(next);
   };
   const runSubmit = () => {
     if (!pending) return;
-    // Больше 500 карточек ERP принимает несколькими запросами; итог складываем в одно сообщение
-    void (async () => {
-      const merged: PartnerSubmitResult = { submitted: [], errors: [] };
-      try {
-        for (const part of chunk(pending.ids, PARTNER_BATCH)) {
-          const result = await submit.mutateAsync(part);
-          merged.submitted.push(...result.submitted);
-          merged.errors.push(...result.errors);
-        }
-        setNotice({ kind: 'submitted', result: merged });
+    const all = 'all' in pending;
+    submit.mutate(all ? { all: true } : { ids: pending.ids }, {
+      // ошибка показана в диалоге (submit.error)
+      onSuccess: (result) => {
+        setNotice({ kind: 'submitted', result, all });
         setPending(null);
         setSelected(new Set());
-      } catch {
-        // ошибка показана в диалоге (submit.error)
-      }
-    })();
+      },
+    });
   };
   const runConfirm = (body: { ids: number[] } | { all: true }) => {
     confirm.mutate(body, {
@@ -160,6 +135,8 @@ export function MyProductsPage() {
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id));
 
   const attention = data?.attention;
+  // Подтверждения ждут устаревшие и скоро истекающие цены: истёкшие подтвердить нельзя, свежим не нужно
+  const waiting = attention ? attention.stale + attention.expiring : 0;
   const attentionTotal = attention ? attention.stale + attention.expired + attention.expiring : 0;
   const nothingAtAll = data !== undefined && data.counts.all === 0 && !q;
 
@@ -231,11 +208,11 @@ export function MyProductsPage() {
             selectedCount={selected.size}
             canSubmitSelected={submitIds.length > 0}
             canConfirmSelected={confirmIds.length > 0}
-            draftCount={data?.counts.draft ?? 0}
-            collecting={collecting}
+            draftCount={SUBMIT_ALL_TABS.includes(tab) ? draftCount : 0}
+            showConfirmAll={CONFIRM_ALL_TABS.includes(tab) && waiting > 0}
             confirming={confirm.isPending}
-            onSubmitSelected={() => askSubmit(submitIds)}
-            onSubmitAll={() => void askSubmitAllDrafts()}
+            onSubmitSelected={() => askSubmit({ ids: submitIds })}
+            onSubmitAll={() => askSubmit({ all: true, count: draftCount })}
             onConfirmSelected={() => runConfirm({ ids: confirmIds })}
             onConfirmAll={() => runConfirm({ all: true })}
             onClear={() => setSelected(new Set())}
@@ -308,17 +285,21 @@ export function MyProductsPage() {
         open={pending !== null}
         onOpenChange={(open) => !open && setPending(null)}
         title={t('partner.submitDialog.title')}
-        description={pending ? t('partner.submitDialog.description', { count: pending.ids.length }) : ''}
+        description={pending ? t('partner.submitDialog.description', { count: pendingCount(pending) }) : ''}
         confirmLabel={t('partner.submitDialog.confirm')}
         pending={submit.isPending}
         error={submit.error}
-        message={pending && pending.ids.length === 0 ? t('partner.submitDialog.nothing') : null}
+        message={pending && pendingCount(pending) === 0 ? t('partner.submitDialog.nothing') : null}
         onSubmit={runSubmit}
       >
         <ConsequenceCallout text={t('partner.submitDialog.consequence')} />
       </ActionDialog>
     </>
   );
+}
+
+function pendingCount(pending: Pending): number {
+  return 'all' in pending ? pending.count : pending.ids.length;
 }
 
 function ProductTitle({ item, checked, onToggle, onOpen }: { item: PartnerProduct; checked: boolean; onToggle: () => void; onOpen: () => void }) {
@@ -400,7 +381,7 @@ function Toolbar(props: {
   canSubmitSelected: boolean;
   canConfirmSelected: boolean;
   draftCount: number;
-  collecting: boolean;
+  showConfirmAll: boolean;
   confirming: boolean;
   allSelected: boolean;
   hasSelectable: boolean;
@@ -412,6 +393,8 @@ function Toolbar(props: {
   onToggleAll: () => void;
 }) {
   const { t } = useTranslation();
+  // Нечего выбирать и нечего делать «со всеми» — панель не занимает место
+  if (!props.hasSelectable && props.selectedCount === 0 && props.draftCount === 0 && !props.showConfirmAll) return null;
   return (
     <CanAct>
       <div role="toolbar" aria-label={t('common.actions')} className="mb-4 flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
@@ -444,13 +427,15 @@ function Toolbar(props: {
         ) : (
           <>
             {props.draftCount > 0 ? (
-              <Button type="button" size="sm" disabled={props.collecting} onClick={props.onSubmitAll}>
+              <Button type="button" size="sm" onClick={props.onSubmitAll}>
                 {t('partner.submitAllDrafts', { count: props.draftCount })}
               </Button>
             ) : null}
-            <Button type="button" size="sm" variant="outline" disabled={props.confirming} onClick={props.onConfirmAll}>
-              {t('partner.confirmAll')}
-            </Button>
+            {props.showConfirmAll ? (
+              <Button type="button" size="sm" variant="outline" disabled={props.confirming} onClick={props.onConfirmAll}>
+                {t('partner.confirmAll')}
+              </Button>
+            ) : null}
           </>
         )}
       </div>
@@ -464,12 +449,13 @@ function NoticeBanner({ notice, names, onClose }: { notice: Notice; names: Reado
   const count = notice.kind === 'submitted' ? notice.result.submitted.length : notice.result.confirmed;
   const clean = count > 0 && failed.length === 0;
   const empty = count === 0 && failed.length === 0 && (notice.kind === 'submitted' || notice.result.expired === 0);
+  const emptyKey = notice.kind === 'submitted' ? 'partner.submitted.none' : 'partner.confirmed.none';
   return (
     <Alert className={cn('mb-4', clean && 'border-success/40 bg-success/10')} role="status">
       {clean ? <CheckCircle2 aria-hidden="true" className="text-success" /> : <Info aria-hidden="true" />}
       <AlertTitle className="flex items-start justify-between gap-2">
         <span>
-          {empty ? t('partner.confirmed.none') : t(notice.kind === 'submitted' ? 'partner.submitted.title' : 'partner.confirmed.title', { count })}
+          {empty ? t(emptyKey) : t(notice.kind === 'submitted' ? 'partner.submitted.title' : 'partner.confirmed.title', { count })}
         </span>
         <Button type="button" variant="ghost" size="icon" className="-my-1 size-7 shrink-0" onClick={onClose} aria-label={t('common.close')}>
           <X aria-hidden="true" />
@@ -482,12 +468,14 @@ function NoticeBanner({ notice, names, onClose }: { notice: Notice; names: Reado
           <div>
             <p>{t(notice.kind === 'submitted' ? 'partner.submitted.failed' : 'partner.confirmed.failed', { count: failed.length })}</p>
             <ul className="list-disc pl-5">
-              {failed.slice(0, 5).map((error) => (
+              {failed.slice(0, SHOWN_ERRORS).map((error) => (
                 <li key={`${error.id}-${error.code}`}>
                   {names.get(error.id) ?? t('partner.cardNumber', { id: error.id })}: {t(rowErrorKey(notice.kind === 'submitted' ? 'partner.submitted.code' : 'partner.confirmed.code', error.code))}
                 </li>
               ))}
             </ul>
+            {failed.length > SHOWN_ERRORS ? <p>{t('partner.submitted.more', { count: failed.length - SHOWN_ERRORS })}</p> : null}
+            {notice.kind === 'submitted' && notice.all ? <p>{t('partner.submitted.stayDrafts')}</p> : null}
           </div>
         ) : null}
       </AlertDescription>

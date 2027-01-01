@@ -9,10 +9,12 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 from parties.models import CompanyRelationship
+from portal.services.partner_products import MAX_BATCH, submit_for_review
 from portal.tests.conftest import forbidden_json
 from portal.tests.partner_world import PREFIX, client_for, make_card, make_offer
 
-from catalog.models import Product, ProductReview, SupplierOffer
+from catalog.models import Product, ProductReview, ProductStatus, SupplierOffer
+from core.models import FieldOrigin
 from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
@@ -290,10 +292,95 @@ class TestSubmit:
         assert response.json()["errors"] == [{"id": w["cards"]["draft"].pk, "code": "NOT_FOUND"}]
         assert Product.objects.get(pk=w["cards"]["draft"].pk).status.code == "DRAFT"
 
-    @pytest.mark.parametrize("body", [{}, {"ids": []}, {"ids": ["x"]}, {"ids": [0]}, {"ids": [1] * 501}, {"ids": 5}])
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {},
+            {"ids": []},
+            {"ids": ["x"]},
+            {"ids": [0]},
+            {"ids": [1] * 501},
+            {"ids": 5},
+            {"all": False},
+            {"ids": [1], "all": True},
+        ],
+    )
     def test_bad_body_is_422(self, partner_world, body):
         response = partner_world["client_a"].post(f"{PREFIX}/products/submit", body, format="json")
         assert response.status_code == 422 and response.json() == {"detail": "VALIDATION_ERROR"}
+
+    def test_all_submits_every_draft_of_own_company_only(self, partner_world):
+        w = partner_world
+        c = w["cards"]
+        # Больше, чем принимает список `ids`: «все» не ограничено этим числом
+        extra = [make_card(f"Черновик {n}", "DRAFT", source=w["a"], owner=w["own"]) for n in range(MAX_BATCH + 1)]
+        foreign = make_card("Черновик Б", "DRAFT", source=w["b"], owner=w["own"])
+        archived = make_card("Черновик в архиве", "DRAFT", source=w["a"], owner=w["own"])
+        archived.status = ProductStatus.objects.get_or_create(code="ARCHIVED", defaults={"name": "Архив"})[0]
+        archived.save()
+        CompanyRelationship.objects.filter(company=w["a"]).update(responsible=w["staff"])
+
+        response = w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json")
+
+        assert response.status_code == 200
+        assert response.json()["errors"] == []
+        expected = {c["draft"].pk, *(card.pk for card in extra)}
+        assert sorted(response.json()["submitted"]) == sorted(expected)
+        assert set(Product.objects.filter(pk__in=expected).values_list("status__code", flat=True)) == {"REVIEW"}
+        assert ProductReview.objects.filter(product_id__in=expected, decision="pending").count() == len(expected)
+        untouched = {foreign.pk: "DRAFT", archived.pk: "ARCHIVED", c["returned"].pk: "RETURNED"}
+        assert dict(Product.objects.filter(pk__in=untouched).values_list("pk", "status__code")) == untouched
+        assert not ProductReview.objects.filter(product_id__in=[foreign.pk, archived.pk]).exists()
+        note = Notification.objects.get(user=w["staff"], event_code="portal.partner_products_submitted")
+        assert note.event_params["count"] == len(expected)
+
+    def test_all_reports_a_draft_that_cannot_be_submitted(self, partner_world):
+        """Во вкладке «Черновики» лежит всё, что не на проверке, не возвращено и не опубликовано; отправить можно не всё."""
+        w = partner_world
+        odd = make_card("Черновик с иным статусом", "DRAFT", source=w["a"], owner=w["own"])
+        odd.status = ProductStatus.objects.create(code="ON_HOLD", name="Отложена")
+        odd.save()
+        listed = w["client_a"].get(f"{PREFIX}/products", {"status": "draft"}).json()
+
+        body = w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json").json()
+
+        assert body["submitted"] == [w["cards"]["draft"].pk]
+        assert body["errors"] == [{"id": odd.pk, "code": "PRODUCT_NOT_SUBMITTABLE"}]
+        assert listed["counts"]["draft"] == len(body["submitted"]) + len(body["errors"])
+        assert Product.objects.get(pk=odd.pk).status.code == "ON_HOLD"
+
+    def test_all_is_one_transaction(self, partner_world, monkeypatch):
+        """Сбой на середине не оставляет половину отправленной: партнёр не знал бы, какую."""
+        w = partner_world
+        make_card("Второй черновик", "DRAFT", source=w["a"], owner=w["own"])
+
+        def failing_bulk_create(*args, **kwargs):
+            raise RuntimeError("boom")  # статусы уже изменены, проверки ещё не созданы
+
+        monkeypatch.setattr(ProductReview.objects, "bulk_create", failing_bulk_create)
+        with pytest.raises(RuntimeError):
+            submit_for_review(company=w["a"], contact=w["a_contact"], ids=None)
+        assert Product.objects.filter(source_supplier=w["a"], status__code="DRAFT").count() == 2
+        assert not ProductReview.objects.filter(
+            submitted_by_contact=w["a_contact"], product__status__code="DRAFT"
+        ).exists()
+
+    def test_submitted_card_keeps_its_history(self, partner_world):
+        """Отправка пачкой оставляет тот же след, что и правка по одной: кто, откуда, что было."""
+        w = partner_world
+        draft = w["cards"]["draft"]
+        previous = draft.status_id
+        before = Product.objects.get(pk=draft.pk).updated_at
+
+        w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json")
+
+        row = FieldOrigin.objects.filter(record_type="catalog.product", record_id=str(draft.pk), field="status").latest(
+            "pk"
+        )
+        assert (row.previous_value, row.value) == (previous, ProductStatus.objects.get(code="REVIEW").pk)
+        assert row.origin_kind == "cabinet" and row.origin_ref["submission_id"] == f"review:{draft.pk}"
+        assert row.author_kind and str(w["a_contact"].pk) in row.author_ref
+        assert Product.objects.get(pk=draft.pk).updated_at > before
 
     def test_responsible_employee_is_notified(self, partner_world):
         w = partner_world

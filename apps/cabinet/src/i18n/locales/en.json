@@ -1783,7 +1783,6 @@
       "description_other": "Submitting {{count}} cards.",
       "consequence": "The cards become “In review” and go to a catalog employee. While under review, price lists do not change them: differences go to “changes under review”.",
       "confirm": "Submit",
-      "loadingAll": "Collecting drafts…",
       "nothing": "No cards can be submitted: only drafts and returned cards can."
     },
     "submitted": {
@@ -1791,6 +1790,10 @@
       "title_other": "{{count}} cards submitted",
       "sla": "The result appears in this tab: Published, or Returned with a reason.",
       "failed": "Not submitted: {{count}}",
+      "none": "There are no drafts to submit",
+      "stayDrafts": "Drafts that were not submitted stay in the Drafts tab.",
+      "more_one": "And {{count}} more card.",
+      "more_other": "And {{count}} more cards.",
       "code": {
         "NOT_FOUND": "card not found",
         "PRODUCT_NOT_SUBMITTABLE": "already in review or published"

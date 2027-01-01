@@ -2201,9 +2201,11 @@ export const handlers = [
     `${API}/partner/products/submit`,
     withSession(
       async ({ db, request }) => {
-        const body = await readJson<{ ids: number[] }>(request);
-        if (!Array.isArray(body.ids) || body.ids.length === 0 || body.ids.length > 500) return error(422, 'VALIDATION_ERROR');
-        return json(partner.submitIds(db.partnerProducts, body.ids));
+        const body = await readJson<{ ids?: number[]; all?: boolean }>(request);
+        const byIds = Array.isArray(body.ids) && body.ids.length > 0;
+        if (byIds === Boolean(body.all) || (body.ids?.length ?? 0) > 500) return error(422, 'VALIDATION_ERROR');
+        const ids = body.all ? db.partnerProducts.filter((item) => item.status === 'draft').map((item) => item.id) : (body.ids as number[]);
+        return json(partner.submitIds(db.partnerProducts, ids));
       },
       { action: true },
     ),

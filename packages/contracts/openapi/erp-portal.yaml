@@ -2801,9 +2801,10 @@ paths:
       operationId: submitPartnerProducts
       summary: Отправить карточки на проверку
       description: |
-        Черновики и возвращённые карточки компании → `review`; сотрудникам уходит уведомление. Ответ 200 всегда
-        построчный: по каждому id либо отправлено, либо ошибка (`NOT_FOUND` — чужая или несуществующая карточка,
-        `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована).
+        Черновики и возвращённые карточки компании → `review`; сотрудникам уходит уведомление. `ids` — выбранные карточки,
+        `all: true` — все черновики компании одним запросом и одной транзакцией (число не ограничено; возвращённые — только
+        по `ids`). Ответ 200 всегда построчный: по каждой карточке либо отправлено, либо ошибка (`NOT_FOUND` — чужая или
+        несуществующая карточка, `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -5060,7 +5061,7 @@ components:
 
     PartnerSubmitRequest:
       type: object
-      required: [ids]
+      description: 'Либо `ids`, либо `all: true`'
       properties:
         ids:
           type: array
@@ -5069,6 +5070,9 @@ components:
           items:
             type: integer
             format: int64
+        all:
+          type: boolean
+          description: 'Все черновики компании (вкладка «Черновики»); возвращённые карточки не входят'
       additionalProperties: false
 
     PartnerItemError:

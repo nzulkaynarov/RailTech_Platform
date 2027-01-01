@@ -126,8 +126,21 @@ class PartnerItemErrorSerializer(serializers.Serializer):
     code = serializers.CharField()
 
 
-class PartnerSubmitRequestSerializer(serializers.Serializer):
-    ids = serializers.ListField(child=serializers.IntegerField(min_value=1), min_length=1, max_length=MAX_BATCH)
+class _IdsOrAllSerializer(serializers.Serializer):
+    ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), min_length=1, max_length=MAX_BATCH, required=False
+    )
+    all = serializers.BooleanField(required=False, default=False)
+
+    def validate(self, attrs):
+        # Ровно одно из двух: список карточек или «всё своей компании».
+        if bool(attrs.get("ids")) == bool(attrs.get("all")):
+            raise serializers.ValidationError("VALIDATION_ERROR")
+        return attrs
+
+
+class PartnerSubmitRequestSerializer(_IdsOrAllSerializer):
+    pass
 
 
 class PartnerSubmitResultSerializer(serializers.Serializer):
@@ -135,17 +148,8 @@ class PartnerSubmitResultSerializer(serializers.Serializer):
     errors = PartnerItemErrorSerializer(many=True)
 
 
-class PartnerConfirmRequestSerializer(serializers.Serializer):
-    ids = serializers.ListField(
-        child=serializers.IntegerField(min_value=1), min_length=1, max_length=MAX_BATCH, required=False
-    )
-    all = serializers.BooleanField(required=False, default=False)
-
-    def validate(self, attrs):
-        # Ровно одно из двух: список карточек или «все цены компании».
-        if bool(attrs.get("ids")) == bool(attrs.get("all")):
-            raise serializers.ValidationError("VALIDATION_ERROR")
-        return attrs
+class PartnerConfirmRequestSerializer(_IdsOrAllSerializer):
+    pass
 
 
 class PartnerConfirmResultSerializer(serializers.Serializer):

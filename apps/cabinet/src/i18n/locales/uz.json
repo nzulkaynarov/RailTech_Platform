@@ -1778,7 +1778,6 @@
       "description_other": "{{count}} ta kartoçka yuboriladi.",
       "consequence": "Kartoçkalar “Tekşiruvda” holatiga ötadi va katalog xodimiga boradi. Tekşiruv davomida prays-list ularni özgartirmaydi: farqlar “tekşiruvdagi özgarişlar”ga tuşadi.",
       "confirm": "Yuboriş",
-      "loadingAll": "Qoralamalar yiğilmoqda…",
       "nothing": "Yuboriladigan kartoçka yöq: faqat qoralamalar va qaytarilgan kartoçkalarni yuboriş mumkin."
     },
     "submitted": {
@@ -1786,6 +1785,10 @@
       "title_other": "{{count}} ta kartoçka yuborildi",
       "sla": "Natija şu yerda çiqadi: «Eʼlon qilingan» yoki sababi bilan «Qaytarilgan».",
       "failed": "Yuborilmadi: {{count}}",
+      "none": "Yuboriladigan qoralama yöq",
+      "stayDrafts": "Yuborilmagan qoralamalar «Qoralamalar» bölimida qoladi.",
+      "more_one": "Yana {{count}} ta kartoçka.",
+      "more_other": "Yana {{count}} ta kartoçka.",
       "code": {
         "NOT_FOUND": "kartoçka topilmadi",
         "PRODUCT_NOT_SUBMITTABLE": "allaqaçon tekşiruvda yoki eʼlon qilingan"

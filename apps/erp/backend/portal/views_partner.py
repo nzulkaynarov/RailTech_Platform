@@ -112,9 +112,10 @@ class PartnerSubmitView(BasePortalView):
         serializer = PartnerSubmitRequestSerializer(data=request.data)
         if not serializer.is_valid():
             raise PortalValidationError("VALIDATION_ERROR")
+        data = serializer.validated_data
         company = request.portal_company
         submitted, errors = products.submit_for_review(
-            company=company, contact=request.portal_contact, ids=serializer.validated_data["ids"]
+            company=company, contact=request.portal_contact, ids=None if data.get("all") else data["ids"]
         )
         products.notify_submitted(company, len(submitted))
         return Response(PartnerSubmitResultSerializer({"submitted": submitted, "errors": errors}).data)

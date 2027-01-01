@@ -1409,9 +1409,10 @@ export interface paths {
         put?: never;
         /**
          * Отправить карточки на проверку
-         * @description Черновики и возвращённые карточки компании → `review`; сотрудникам уходит уведомление. Ответ 200 всегда
-         *     построчный: по каждому id либо отправлено, либо ошибка (`NOT_FOUND` — чужая или несуществующая карточка,
-         *     `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована).
+         * @description Черновики и возвращённые карточки компании → `review`; сотрудникам уходит уведомление. `ids` — выбранные карточки,
+         *     `all: true` — все черновики компании одним запросом и одной транзакцией (число не ограничено; возвращённые — только
+         *     по `ids`). Ответ 200 всегда построчный: по каждой карточке либо отправлено, либо ошибка (`NOT_FOUND` — чужая или
+         *     несуществующая карточка, `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована).
          */
         post: operations["submitPartnerProducts"];
         delete?: never;
@@ -2454,8 +2455,11 @@ export interface components {
             /** Format: date */
             valid_until?: string | null;
         };
+        /** @description Либо `ids`, либо `all: true` */
         PartnerSubmitRequest: {
-            ids: number[];
+            ids?: number[];
+            /** @description Все черновики компании (вкладка «Черновики»); возвращённые карточки не входят */
+            all?: boolean;
         };
         PartnerItemError: {
             /** Format: int64 */

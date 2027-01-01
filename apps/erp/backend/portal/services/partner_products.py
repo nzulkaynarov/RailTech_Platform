@@ -42,8 +42,9 @@ from catalog.models import (
 from catalog.offer_freshness import freshness
 from catalog.policy import policy_for
 from catalog.published import client_visible_documents
-from catalog.review_flow import close_pending_review
+from catalog.review_flow import close_pending_reviews
 from catalog.review_queue import reason_text
+from catalog.signals import drop_product_caches
 from core import provenance
 from core.tenant import own_company_id
 
@@ -519,10 +520,16 @@ def _unique(ids) -> list[int]:
 def submit_for_review(*, company, contact, ids) -> tuple[list[int], list[dict]]:
     """Свои черновики и возвращённые карточки → «на проверке». Итог построчный: `(отправлено, ошибки по id)`.
 
+    `ids=None` — все черновики компании (то, что считает вкладка «Черновики»), одной транзакцией: либо отправлены все,
+    кому это можно, либо никто.
+
     Чужая и несуществующая карточка неотличимы — `NOT_FOUND`; своя, но уже на проверке или опубликованная —
     `PRODUCT_NOT_SUBMITTABLE`. Строки блокируются на время проверки: две одновременные отправки не создают две проверки
     (ограничение `catalog_one_pending_review` — вторая страховка).
     """
+    if ids is None:
+        drafts = partner_cards(company).filter(status_filter(company, DRAFT))
+        ids = list(drafts.order_by("pk").values_list("pk", flat=True))
     ids = _unique(ids)
     locked = {
         product.pk: product
@@ -532,7 +539,7 @@ def submit_for_review(*, company, contact, ids) -> tuple[list[int], list[dict]]:
         .exclude(status__code=CODE_ARCHIVED)
     }
     review_status = ProductStatus.objects.filter(code=CODE_REVIEW).first()
-    submitted, errors = [], []
+    accepted, errors = [], []
     for product_id in ids:
         product = locked.get(product_id)
         if product is None:
@@ -542,17 +549,24 @@ def submit_for_review(*, company, contact, ids) -> tuple[list[int], list[dict]]:
         if code not in (CODE_DRAFT, CODE_RETURNED) or review_status is None:
             errors.append({"id": product_id, "code": "PRODUCT_NOT_SUBMITTABLE"})
             continue
-        # Висящая открытая проверка (статус меняли мимо проверки) закрывается, а не ломает отправку ограничением базы
-        close_pending_review(product, ProductReview.Decision.CANCELLED)
-        product.status = review_status
-        provenance.save_changes(
-            product,
-            update_fields=["status", "updated_at"],
-            origin=provenance.Origin.cabinet(f"review:{product.pk}", type="catalog.product"),
-            author=provenance.Author.cabinet_user(contact),
-        )
-        ProductReview.objects.create(product=product, submitted_by_contact=contact)
-        submitted.append(product_id)
+        accepted.append(product)
+    submitted = [product.pk for product in accepted]
+    if not accepted:
+        return submitted, errors
+    # Пачкой, а не по карточке: тысячи черновиков по одному `save()` шли бы минутами.
+    # Висящая открытая проверка (статус меняли мимо проверки) закрывается, а не ломает отправку ограничением базы
+    close_pending_reviews(submitted, ProductReview.Decision.CANCELLED)
+    provenance.set_on_many(
+        accepted,
+        name="status",
+        value=review_status,
+        origin_of=lambda product: provenance.Origin.cabinet(f"review:{product.pk}", type="catalog.product"),
+        author=provenance.Author.cabinet_user(contact),
+    )
+    ProductReview.objects.bulk_create(
+        [ProductReview(product=product, submitted_by_contact=contact) for product in accepted], batch_size=1000
+    )
+    drop_product_caches(submitted)
     return submitted, errors
 
 
