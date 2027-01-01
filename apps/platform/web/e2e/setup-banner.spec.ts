@@ -46,6 +46,11 @@ async function partialAccess(page: Page): Promise<void> {
   );
 }
 
+const boxOf = async (of: Locator) => {
+  const box = await of.boundingBox();
+  if (!box) throw new Error("no box");
+  return box;
+};
 const banner = (page: Page) => page.getByRole("region", { name: "Настройка Платформы" });
 const title = (page: Page) => page.getByRole("heading", { level: 1 }).first();
 const top = async (of: Locator) => Math.round((await of.boundingBox())?.y ?? -1);
@@ -249,8 +254,8 @@ test.describe("Баннер настройки: одно место над со�
         el.scrollIntoView({ block: "start" });
       });
       // кнопка «Продолжить настройку»: на широком экране — по центру строки заголовка, на телефоне — с отступом от края
-      const bar = (await readiness.locator(".pf-set-state-bar").boundingBox())!;
-      const action = (await readiness.locator(".pf-set-state-bar > .ant-btn").boundingBox())!;
+      const bar = await boxOf(readiness.locator(".pf-set-state-bar"));
+      const action = await boxOf(readiness.locator(".pf-set-state-bar > .ant-btn"));
       if (width === 390) {
         expect(action.x - bar.x).toBeGreaterThanOrEqual(16);
         expect(bar.y + bar.height - (action.y + action.height)).toBeGreaterThanOrEqual(4);
