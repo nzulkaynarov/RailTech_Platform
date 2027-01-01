@@ -31,7 +31,7 @@ describe("Главная · Без ответственного (RESP-3b)", () =
     signInAs("director@demo.example");
     renderApp("/dashboard/queue");
     const tile = await screen.findByRole("link", { name: /Без ответственного/ });
-    expect(tile).toHaveTextContent("8");
+    expect(tile).toHaveTextContent("10");
     expect(tile).toHaveTextContent("3 лида");
     expect(tile).toHaveTextContent("2 заявки");
     expect(tile).toHaveAttribute("href", "/dashboard/unowned");
@@ -92,14 +92,14 @@ describe("Главная · Без ответственного (RESP-3b)", () =
   it("поручение отключённого закрывается со страницы одной кнопкой", async () => {
     signInAs("director@demo.example");
     renderApp("/dashboard/unowned");
-    fireEvent.click(await screen.findByRole("button", { name: /^Закрыть: ВХ-14/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Закрыть: ВХ-108/ }));
     // закрытие необратимо: сначала причина и отдельное подтверждение в строке
     const reason = await screen.findByRole("textbox", { name: /Причина закрытия/ });
     fireEvent.change(reason, { target: { value: "Исполнитель ушёл" } });
     const row = reason.closest("tr") as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Закрыть" }));
     await waitFor(() => {
-      expect(screen.queryByRole("link", { name: /ВХ-14/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /ВХ-108/ })).not.toBeInTheDocument();
     });
   });
 
