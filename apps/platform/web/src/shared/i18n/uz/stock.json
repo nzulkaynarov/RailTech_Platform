@@ -413,6 +413,7 @@
       "prices_other": "Narxsiz: {{count}} qator",
       "date": "Kutilgan sana yöq",
       "hint": "«Özgartiriş»da kiriting — narx va sanasiz buyurtma hamkorga yuborilmaydi.",
+      "hintSupplier": "Avval hamkorni tanlang — «{{action}}» tugmasi; kutilayotgan sana va narx ham şu oynada kiritiladi. Ularsiz buyurtma hamkorga yuborilmaydi.",
       "hintDate": "Sanani kiriting — usiz buyurtma hamkorga ketmaydi.",
       "hintPrices": "Narxni «Özgartiriş»da kiriting — usiz buyurtma hamkorga yuborilmaydi."
     },

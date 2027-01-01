@@ -287,6 +287,26 @@ test.describe("Склад и закупки: снабженец", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(change).toBeVisible();
     await shot("order-rescheduled-390");
+
+    // такой черновик заводит система при принятии КП; в демо-данных его нет — делаем из существующего заказа
+    await page.evaluate((number) => {
+      const key = "rt-pf-mock-stock-v1";
+      const state = JSON.parse(window.localStorage.getItem(key) ?? "null") as {
+        orders: Record<string, unknown>[];
+      };
+      const order = state.orders.find((o) => o["number"] === number);
+      Object.assign(order ?? {}, { status: "draft", supplierId: 0, expectedDate: null });
+      window.localStorage.setItem(key, JSON.stringify(state));
+    }, OVERDUE);
+    await page.reload();
+    await page.setViewportSize({ width: 1512, height: 900 });
+    await expect(page.getByText(/кнопка «Выбрать поставщика»/)).toBeVisible();
+    for (const width of [1920, 1512, 1280, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await waitForMotionEnd(page);
+      if (dir) await page.screenshot({ path: `${dir}/draft-no-supplier-${String(width)}.png` });
+      await expectNoViolations(page, `черновик без поставщика, ${String(width)} px`);
+    }
   });
 
   test("СЦ-9: строки снабжения по проекту в «Моих задачах» открывают экраны с предзаполнением", async ({

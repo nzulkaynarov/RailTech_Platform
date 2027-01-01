@@ -432,14 +432,17 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                       })
                 : null,
               order.actions.edit
-                ? t(
-                    // подсказка называет только то, чего правда не хватает: цену, дату или и то и другое
-                    order.send_missing.prices === 0
-                      ? "order.missing.hintDate"
-                      : order.send_missing.date
-                        ? "order.missing.hint"
-                        : "order.missing.hintPrices",
-                  )
+                ? primary === "setSupplier"
+                  ? // без поставщика дверь к дате и цене одна — окно главной кнопки; подсказка называет её
+                    t("order.missing.hintSupplier", { action: t("order.action.setSupplier") })
+                  : t(
+                      // подсказка называет только то, чего правда не хватает: цену, дату или и то и другое
+                      order.send_missing.prices === 0
+                        ? "order.missing.hintDate"
+                        : order.send_missing.date
+                          ? "order.missing.hint"
+                          : "order.missing.hintPrices",
+                    )
                 : null,
             ]
               .filter(Boolean)

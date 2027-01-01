@@ -505,6 +505,17 @@ describe("Склад · заказы партнёрам", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("ORDER-DATE-1: черновик без поставщика — подсказка называет кнопку, за которой и поставщик, и дата", async () => {
+    const number = seedDraftOrder();
+    patchOrderMock(number, { supplierId: 0 });
+    signIn("supply@demo.example");
+    renderAt(`/erp/stock/${encodeURIComponent(number)}`);
+    expect(await screen.findByText(/кнопка «Выбрать поставщика»/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Выбрать поставщика" }));
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByLabelText("Ожидаемая дата")).toBeInTheDocument();
+  });
+
   it("новый заказ: черновик → отправлен (письмо в журнале) → подтверждён; недопустимые кнопки не показываются", async () => {
     await openStock("supply@demo.example", "orders");
     // новый заказ — страница с секциями (platform-frontend.md §4.1a)

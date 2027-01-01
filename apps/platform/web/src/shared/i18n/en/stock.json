@@ -271,7 +271,7 @@
       "date": "New date",
       "reason": "Reason",
       "reasonHint": "Who told you and why. Stays in the order history; the partner does not see it.",
-      "note": "No message goes to the partner; they will see the new date in their cabinet.",
+      "note": "No message goes to the partner; they will see the new date in their account.",
       "same": "The order already has this date.",
       "submit": "Change date"
     },
@@ -416,6 +416,7 @@
       "prices_other": "No price: {{count}} lines",
       "date": "No expected date",
       "hint": "Add them in “Edit” — the order is not sent to the partner without prices and a date.",
+      "hintSupplier": "Choose the partner first with “{{action}}”; the expected date and prices are set in the same window. Without them the order is not sent.",
       "hintDate": "Set the date — the order will not go to the partner without it.",
       "hintPrices": "Add the prices in “Edit” — the order is not sent to the partner without them."
     },
