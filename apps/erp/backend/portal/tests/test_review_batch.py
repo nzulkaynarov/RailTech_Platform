@@ -97,6 +97,23 @@ class TestScopeAndFilter:
         assert card.pk in scope["ids"]
         assert {p["name"]: p["count"] for p in scope["partners"]}["Завод Юг"] == 2
 
+    def test_the_scope_keeps_the_order_and_the_search_of_the_list(self, desk):
+        for params in ({}, {"q": desk["cards"]["review"].name}, {"partner": desk["a"].pk}):
+            rows = desk["api"].get(ITEMS, {"review": "waiting", **params}).json()["results"]
+            scope = desk["api"].get(f"{ITEMS}review-scope/", params).json()
+            assert scope["ids"] == [row["id"] for row in rows] and rows
+
+    def test_the_scope_does_not_count_the_whole_catalog(self, desk):
+        """Вся очередь без чисел списка: группировка по каталогу не укладывалась в ожидание Платформы (3 с)."""
+        with CaptureQueriesContext(connection) as queries:
+            assert desk["api"].get(f"{ITEMS}review-scope/").status_code == 200
+        assert not [q["sql"] for q in queries if "GROUP BY" in q["sql"] and "catalog_product" in q["sql"]]
+
+    def test_the_database_does_not_compile_list_queries(self):
+        with connection.cursor() as cursor:
+            cursor.execute("SHOW jit")
+            assert cursor.fetchone() == ("off",)
+
 
 class TestCategory:
     def test_one_category_for_all_selected_row_by_row(self, desk):
