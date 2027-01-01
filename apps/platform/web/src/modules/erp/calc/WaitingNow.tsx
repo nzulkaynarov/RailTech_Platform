@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../../../shared/api/errors";
 import type { CalcSheet, CalcWaiting } from "../../../shared/api/generated/model";
 import { useRemindCalcWaiting } from "../../../shared/api/generated/platform-bff";
-import { holderNames } from "../../../features/capabilities/holders";
+import { holderNames, unnamedOrNobody } from "../../../features/capabilities/holders";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { ageOf, canRemind } from "../../dashboard/queueModel";
@@ -74,6 +74,7 @@ export function WaitingNow({
       .map((h) => `${h.name ?? "—"} · ${t(`waiting.zone.${h.zone}`)}`),
     // Шаги без человека в ERP (резолюция, КП у директора): сервер называет тех, кто их решает (WAY-OUT)
     ...(waiting.who_can?.length ? [holderNames(t, waiting.who_can)] : []),
+    ...(waiting.unnamed_holders === true ? [unnamedOrNobody(t, true)] : []),
   ];
   const canNudge = canRemind(
     {

@@ -17,7 +17,7 @@
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import ContainerDep, PrincipalDep, get_rbac, require
 from app.api.v1.me import Settled
@@ -125,8 +125,27 @@ async def granters(
         return await team_service.by_section(session, "admin", "full", skip_service=True)
 
 
-@router.get("/team/holders", response_model=list[TeamMember])
+#: WHO-CAN-TRUE-1: «the list is empty» and «nobody can» are different answers
+UNNAMED_HOLDERS_HEADER = "X-Unnamed-Holders"
+
+
+@router.get(
+    "/team/holders",
+    response_model=list[TeamMember],
+    responses={
+        200: {
+            "headers": {
+                UNNAMED_HOLDERS_HEADER: {
+                    "description": "`true` — есть тот, кто может это сделать, но по правилу "
+                    "ACCESS-HINT в списке не назван (администратор Платформы).",
+                    "schema": {"type": "string", "enum": ["true", "false"]},
+                }
+            }
+        }
+    },
+)
 async def holders(
+    response: Response,
     me: Settled,
     container: ContainerDep,
     section: Annotated[
@@ -140,7 +159,11 @@ async def holders(
 
     Имя и должность тех, к кому идти после отказа; ролей, почты и телефона нет. Раздел у
     вызывающего есть — 403; раздела нет в каталоге — 422; никто не держит — пустой список.
-    Вызывающего, владельца и служебных в списке нет.
+    Вызывающего, владельца и служебных в списке нет; есть ли такой неназванный, говорит заголовок
+    `X-Unnamed-Holders`, поэтому пустой список сам по себе не значит «никто не может».
     """
     async with container.session_factory() as session:
-        return await team_service.holders(session, me.user_id, section, level)
+        people = await team_service.holders(session, me.user_id, section, level)
+        unnamed = await team_service.has_unnamed_holders(session, me.user_id)
+    response.headers[UNNAMED_HOLDERS_HEADER] = "true" if unnamed else "false"
+    return people

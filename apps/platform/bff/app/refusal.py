@@ -2,11 +2,12 @@
 
 Список «кто может» берётся из CRM `/team/holders` (шов ACCESS-HINT, второго нет): имя и
 должность, без почты, телефона и идентификаторов; спрашивающего, владельца и служебных
-записей в списке нет (правило CRM).
+записей в списке нет (правило CRM). Пустой список не значит «никто»: CRM говорит заголовком, что
+есть неназванный (WHO-CAN-TRUE-1), а здесь это признак `unnamed_holders` без имени.
 """
 
 from collections.abc import Awaitable, Callable
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 import httpx
 from pydantic import BaseModel
@@ -28,8 +29,16 @@ Call = Callable[..., Awaitable[httpx.Response]]
 _FORBIDDEN_TEXT = "Раздел или действие не положены вашей роли."
 
 
-async def holder_rows(call: Call, resource: str, need: str) -> list[dict[str, Any]] | None:
-    """Строки CRM «кто держит раздел не ниже `need`»; не прочиталось — `None` («не известно»).
+class HolderRows(NamedTuple):
+    """Ответ CRM «кто держит раздел»."""
+
+    rows: list[dict[str, Any]]
+    #: назвать некого, но такой человек есть: администратор Платформы или запись без имени
+    unnamed: bool
+
+
+async def holder_rows(call: Call, resource: str, need: str) -> HolderRows | None:
+    """Кто держит раздел не ниже `need` (CRM); не прочиталось — `None` («не известно»).
 
     403 CRM — у спрашивающего раздел есть: `PlatformError` «подсказки не нужно».
     """
@@ -43,7 +52,9 @@ async def holder_rows(call: Call, resource: str, need: str) -> list[dict[str, An
         raise not_for_holder()
     if response.status_code != 200:
         return None
-    return list(response.json())
+    rows = list(response.json())
+    hidden = response.headers.get("X-Unnamed-Holders") == "true" or bool(rows)
+    return HolderRows(rows, not who_can_of(rows) and hidden)
 
 
 async def grantor_rows(call: Call, resource: str, need: str) -> list[dict[str, Any]] | None:
@@ -110,16 +121,17 @@ async def forbidden_for(
     Список не прочитался (или раздел у спрашивающего есть) — без `who_can`: экран запросит сам.
     """
     try:
-        people = who_can_of(await holder_rows(call, resource, need))
+        found = await holder_rows(call, resource, need)
     except Exception:  # noqa: BLE001 — подсказка к отказу не должна превращать 403 в 500
-        people = None
+        found = None
     return PlatformError(
         "FORBIDDEN",
         message,
         status_code=403,
         details={"resource": resource, "need": need},
         reason=reason,
-        who_can=people,
+        who_can=None if found is None else who_can_of(found.rows),
+        unnamed_holders=True if found is not None and found.unnamed else None,
     )
 
 
@@ -133,12 +145,12 @@ async def name_step_deciders(call: Call, waiting: Any) -> None:
     if section is None:
         return
     try:
-        rows = await holder_rows(call, section, "full")
+        found = await holder_rows(call, section, "full")
     except Exception:  # noqa: BLE001 — подсказка не должна ронять карточку
         return
-    people = who_can_of(rows)
-    if people is not None:
-        waiting.who_can = [RefusalPerson(**p) for p in people]
+    if found is not None:
+        waiting.who_can = [RefusalPerson(**p) for p in who_can_of(found.rows) or []]
+        waiting.unnamed_holders = found.unnamed
 
 
 #: Право шага маршрута EDS -> раздел каталога Платформы, чьи держатели его решают
@@ -170,6 +182,7 @@ async def name_current_step_holders(
     if details.get("reason") != "not_your_step" or error.body.who_can is not None:
         return error
     people: list[dict[str, str]] | None = None
+    unnamed = False
     try:
         approval, addressee = await load_route()
         steps = approval.get("steps") if isinstance(approval, dict) else None
@@ -186,13 +199,17 @@ async def name_current_step_holders(
                     if isinstance(permission, str)
                     else None
                 )
-                people = who_can_of(await holder_rows(call, section, "full")) if section else None
+                found = await holder_rows(call, section, "full") if section else None
+                if found is not None:
+                    people, unnamed = who_can_of(found.rows), found.unnamed
     except Exception:  # noqa: BLE001 — подсказка не меняет отказ (CRM 403: раздел у вас есть)
         people = None
     if people:
         error.body.who_can = people
     else:
         error.body.message = _STEP_ELSEWHERE
+        if unnamed:
+            error.body.who_can, error.body.unnamed_holders = [], True
     return error
 
 

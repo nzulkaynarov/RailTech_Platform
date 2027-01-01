@@ -6,7 +6,7 @@ import type {
 } from "../shared/api/generated/model";
 import { overview } from "./adminIntegrations";
 import { readIntegrations } from "./fixtures/integrations";
-import { readEmployees } from "./fixtures/employees";
+import { isPlatformOwner, readEmployees } from "./fixtures/employees";
 import { computeAccess, readRoles, rolesOf } from "./fixtures/roles";
 import { buildMe, readSession } from "./mockSession";
 import { hasAuthorities } from "./signing";
@@ -33,13 +33,23 @@ const CARD: Partial<Record<SetupWizardStepKey, string>> = {
 
 const NEEDS_OF: Partial<Record<SetupWizardStepKey, readonly string[]>> = NEEDS;
 
-/** Кто может (как CRM `/team/holders`): действующие с этим разделом на изменение, кроме самого спрашивающего. */
-function holdersOf(resource: string, asker: string | undefined): { name: string }[] {
+/**
+ * Кто может (как CRM `/team/holders`): действующие с этим разделом на изменение, кроме самого спрашивающего и
+ * администратора Платформы; назвать некого, а он есть — `unnamed_holders` (WHO-CAN-TRUE-1).
+ */
+function holdersOf(resource: string, asker: string | undefined) {
   const roles = readRoles();
-  return readEmployees()
-    .filter((e) => e.id !== asker && e.status === "active" && !e.is_service)
+  const others = readEmployees().filter(
+    (e) => e.id !== asker && e.status === "active" && !e.is_service,
+  );
+  const named = others
+    .filter((e) => !isPlatformOwner(e))
     .filter((e) => computeAccess(rolesOf(e.role_ids, roles)).resources[resource] === "full")
     .map((e) => ({ name: e.name }));
+  return {
+    who_can: named,
+    unnamed_holders: named.length === 0 && others.some(isPlatformOwner),
+  };
 }
 
 /** Мастер глазами вошедшего: как `wizard` BFF. */
@@ -90,9 +100,9 @@ export function wizardOf(
           value === "done" &&
           (card === undefined || cards.find((c) => c.key === card)?.fact.state === "works"),
         can: allowed && !waits,
-        who_can: allowed
-          ? null
-          : holdersOf(NEEDS_OF[key]?.find((r) => !full(r)) ?? "", session?.userId),
+        ...(allowed
+          ? { who_can: null }
+          : holdersOf(NEEDS_OF[key]?.find((r) => !full(r)) ?? "", session?.userId)),
       },
     ];
   });

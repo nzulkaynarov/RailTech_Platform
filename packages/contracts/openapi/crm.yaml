@@ -22283,7 +22283,9 @@ paths:
 
         вызывающего есть — 403; раздела нет в каталоге — 422; никто не держит — пустой список.
 
-        Вызывающего, владельца и служебных в списке нет.'
+        Вызывающего, владельца и служебных в списке нет; есть ли такой неназванный, говорит заголовок
+
+        `X-Unnamed-Holders`, поэтому пустой список сам по себе не значит «никто не может».'
       operationId: holders
       parameters:
       - description: Раздел каталога (`eds.payments`, …).
@@ -22316,6 +22318,15 @@ paths:
                 title: Response Holders
                 type: array
           description: Successful Response
+          headers:
+            X-Unnamed-Holders:
+              description: '`true` — есть тот, кто может это сделать, но по правилу ACCESS-HINT в списке не назван (администратор
+                Платформы).'
+              schema:
+                enum:
+                - 'true'
+                - 'false'
+                type: string
         '422':
           content:
             application/json:

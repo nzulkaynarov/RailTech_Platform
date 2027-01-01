@@ -18,4 +18,6 @@ export interface SetupWizardStep {
    * @nullable
    */
   who_can: RefusalPerson[] | null;
+  /** WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван (администратор Платформы) */
+  unnamed_holders?: boolean;
 }

@@ -30,4 +30,6 @@ export interface CalcWaiting {
   remindable: boolean;
   /** WAY-OUT: шаг `resolution` или `quote_approval` без человека в ERP называет тех, кто его решает (имя и должность); нет поля — не известно */
   who_can?: RefusalPerson[];
+  /** WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван (администратор Платформы) */
+  unnamed_holders?: boolean;
 }

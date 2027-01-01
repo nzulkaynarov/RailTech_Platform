@@ -8,4 +8,6 @@ export interface CapabilityHolders {
   /** false — список не прочитался; это не «никого нет» */
   known: boolean;
   items: CapabilityPerson[];
+  /** WHO-CAN-TRUE-1: `items` пуст, но такой человек есть и по правилу не назван (администратор Платформы); только у держателей (не при `grant`) */
+  unnamed_holders?: boolean;
 }

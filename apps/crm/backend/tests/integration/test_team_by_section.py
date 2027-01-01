@@ -291,6 +291,63 @@ async def test_holders_skip_a_disabled_person_and_a_service_account(
     assert names(holders(client, "man@railtech.uz", "?section=eds.payments&level=full")) == []
 
 
+UNNAMED = "x-unnamed-holders"
+
+
+async def set_owner(
+    sessions: async_sessionmaker[AsyncSession], user_id: int | None, value: bool = True
+) -> None:
+    """Make exactly `user_id` the platform owner (`None` — nobody is)."""
+    async with sessions() as session, session.begin():
+        await session.execute(update(User).values(is_platform_owner=False))
+        if user_id is not None:
+            await session.execute(
+                update(User).where(User.id == user_id).values(is_platform_owner=value)
+            )
+
+
+async def test_holders_say_when_only_the_unnamed_owner_can_do_it(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    """WHO-CAN-TRUE-1: the list is empty, yet «nobody can» would be false."""
+    for who in ("accountant", "both"):
+        await UserService(sessions).update(Actor.system(), team[who], UserPatch(is_active=False))
+    await set_owner(sessions, team["admin"])
+    query = "?section=eds.payments&level=full"
+
+    response = holders(client, "man@railtech.uz", query)
+
+    assert names(response) == []
+    assert response.headers[UNNAMED] == "true"
+
+    await set_owner(sessions, None)
+    response = holders(client, "man@railtech.uz", query)
+    assert names(response) == []
+    assert response.headers[UNNAMED] == "false"
+
+
+async def test_holders_still_name_the_holders_and_never_the_owner(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    await set_owner(sessions, team["accountant"])
+
+    response = holders(client, "man@railtech.uz", "?section=eds.payments&level=full")
+
+    assert names(response) == ["Универсал Двоякин"]
+    assert response.headers[UNNAMED] == "true"
+
+
+async def test_holders_flag_does_not_count_a_disabled_owner_or_a_service_account(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    query = "?section=eds.payments&level=full"
+    await set_owner(sessions, team["admin"])
+    for values in ({"is_service": True}, {"is_service": False, "is_active": False}):
+        async with sessions() as session, session.begin():
+            await session.execute(update(User).where(User.id == team["admin"]).values(**values))
+        assert holders(client, "man@railtech.uz", query).headers[UNNAMED] == "false"
+
+
 async def test_holders_of_a_section_nobody_holds_is_an_empty_list_and_a_typo_is_422(
     client: TestClient, team: dict[str, int]
 ) -> None:

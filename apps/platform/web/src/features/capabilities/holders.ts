@@ -44,6 +44,16 @@ export function grantorsSentence(
   return names === "" ? null : t(key, { names });
 }
 
+/**
+ * Назвать некого (WHO-CAN-TRUE-1): если такой человек есть, но по правилу не назван (`unnamed`) — это администратор
+ * Платформы; «не может никто» — только когда его правда нет.
+ */
+export function unnamedOrNobody(t: TFunction, unnamed: boolean | undefined): string {
+  return t(
+    unnamed === true ? "capabilities:denied.unnamedHolders" : "capabilities:denied.nobodyHolds",
+  );
+}
+
 /** Человек из «кто может»: `assign` — не держит право, а может его назначить (права не держит никто). */
 type Who = {
   name: string;
@@ -69,8 +79,8 @@ export function doersSentence(t: TFunction, people: readonly Who[], key: string)
 }
 
 /**
- * Кто может это сделать — одна фраза отказа (ACCESS-HINT): «Это могут: <имена>.»; не может никто — честно об этом и куда идти
- * администратору. `null` — список не пришёл (нет данных, не «никого»): экран говорит прежними словами.
+ * Кто может это сделать — одна фраза отказа (ACCESS-HINT): «Это могут: <имена>.»; назвать некого — администратор
+ * Платформы или «не может никто» (`unnamedOrNobody`). `null` — список не пришёл (нет данных, не «никого»): экран говорит прежними словами.
  */
 export function holdersSentence(
   t: TFunction,
@@ -78,7 +88,7 @@ export function holdersSentence(
 ): string | null {
   if (holders === undefined || !holders.known) return null;
   return holders.items.length === 0
-    ? t("capabilities:denied.nobodyHolds")
+    ? unnamedOrNobody(t, holders.unnamed_holders)
     : t("capabilities:denied.holders", { names: holderNames(t, holders.items) });
 }
 
@@ -92,7 +102,8 @@ export function mergeHolders(
   const items = known
     .flatMap((part) => part.items)
     .filter((person) => !seen.has(person.id) && seen.add(person.id));
-  return { known: true, items };
+  const unnamed = known.some((part) => part.unnamed_holders === true);
+  return { known: true, items, ...(unnamed ? { unnamed_holders: true } : {}) };
 }
 
 /**

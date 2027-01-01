@@ -16,7 +16,12 @@ import type {
 import { companyToday } from "../shared/lib/dates";
 import catalog from "./fixtures/capabilities.generated.json";
 import { type PersonEdits, readCapEdits, writeCapEdits } from "./fixtures/capEdits";
-import { type MockEmployee, readEmployees, toEmployee } from "./fixtures/employees";
+import {
+  isPlatformOwner,
+  type MockEmployee,
+  readEmployees,
+  toEmployee,
+} from "./fixtures/employees";
 import { readLimits } from "./fixtures/limits";
 import { ROLE_ID, type MockRole, readRoles, roleRefOf, rolesOf } from "./fixtures/roles";
 import { buildMe, currentActor, readSession } from "./mockSession";
@@ -742,7 +747,7 @@ export const capabilitiesHandlers = [
       (e) =>
         e.status !== "disabled" &&
         !e.is_service &&
-        e.is_owner !== true &&
+        !isPlatformOwner(e) &&
         e.id !== me.id &&
         holds(e, resource, need),
     );
@@ -750,7 +755,17 @@ export const capabilitiesHandlers = [
     const sorted = [...rows].sort(
       (a, b) => Number(wide(a)) - Number(wide(b)) || a.name.localeCompare(b.name, "ru"),
     );
-    return HttpResponse.json({ known: true, items: sorted.map((e) => personOf(e)) });
+    // WHO-CAN-TRUE-1: назвать некого, но администратор Платформы есть — признак без имени
+    const unnamed =
+      sorted.length === 0 &&
+      readEmployees().some(
+        (e) => isPlatformOwner(e) && e.status !== "disabled" && !e.is_service && e.id !== me.id,
+      );
+    return HttpResponse.json({
+      known: true,
+      items: sorted.map((e) => personOf(e)),
+      ...(unnamed ? { unnamed_holders: true } : {}),
+    });
   }),
 
   http.get("*/me/capabilities", () => {

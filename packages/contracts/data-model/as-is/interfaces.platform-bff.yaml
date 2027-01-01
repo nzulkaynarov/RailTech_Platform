@@ -715,6 +715,7 @@ schemas:
       "details": {"additionalProperties": true, "description": "Код и тело ошибки бэкенда, поля валидации — для разбора, не для показа", "required": false, "type": "object"}
       "reason": {"description": "Подкод отказа (WAY-OUT; как `details.reason`, когда сервер его знает): по нему экран берёт текст причины. Каждый отказ сервера несёт причину, кто может и что сделать — переводчик отказов Платформы собирает это в одну фразу", "required": false, "type": "string"}
       "who_can": {"description": "Кто может это сделать (WAY-OUT): имя и должность, без почты, телефона и идентификаторов; служебных записей и самого спрашивающего в списке нет. Нет поля — сервер не знает или не может назвать", "items": {"ref": "RefusalPerson"}, "required": false, "type": "array"}
+      "unnamed_holders": {"description": "WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу ACCESS-HINT не назван (администратор Платформы). Нет поля — такого нет", "required": false, "type": "boolean"}
       "next": {"ref": "RefusalNext", "required": false}
   "RefusalPerson":
     used_by:
@@ -2690,6 +2691,7 @@ schemas:
     properties:
       "known": {"description": "false — список не прочитался; это не «никого нет»", "required": true, "type": "boolean"}
       "items": {"items": {"ref": "CapabilityPerson"}, "required": true, "type": "array"}
+      "unnamed_holders": {"description": "WHO-CAN-TRUE-1: `items` пуст, но такой человек есть и по правилу не назван (администратор Платформы); только у держателей (не при `grant`)", "required": false, "type": "boolean"}
   "CapabilityPerson":
     used_by:
       request: []
@@ -5322,6 +5324,7 @@ schemas:
       "ready": {"description": "Шаг входит в «готово»; сохранённый, но не работающий шаг службы — `false`", "required": true, "type": "boolean"}
       "can": {"description": "Этот сотрудник может сделать шаг сейчас; `false` — нет права или шаг ждёт другого шага", "required": true, "type": "boolean"}
       "who_can": {"description": "Кто может сделать шаг, который сотруднику не сделать из-за права; `null` — не нужно или список не прочитался", "items": {"ref": "RefusalPerson"}, "nullable": true, "required": true, "type": "array"}
+      "unnamed_holders": {"description": "WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван (администратор Платформы)", "required": false, "type": "boolean"}
   "SetupWizard":
     used_by:
       request: []
@@ -15453,6 +15456,7 @@ schemas:
       "remind_available_at": {"description": "Когда напомнить можно снова (не чаще раза в час на шаг); null — можно сейчас", "format": "date-time", "nullable": true, "required": true, "type": "string"}
       "remindable": {"description": "Кнопка «Напомнить» есть: сотрудник — ответственный заявки и есть кому напоминать; час после прошлого — по `remind_available_at`", "required": true, "type": "boolean"}
       "who_can": {"description": "WAY-OUT: шаг `resolution` или `quote_approval` без человека в ERP называет тех, кто его решает (имя и должность); нет поля — не известно", "items": {"ref": "RefusalPerson"}, "required": false, "type": "array"}
+      "unnamed_holders": {"description": "WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван (администратор Платформы)", "required": false, "type": "boolean"}
   "CalcClose":
     used_by:
       request: []

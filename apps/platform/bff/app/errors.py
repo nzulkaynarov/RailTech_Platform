@@ -55,6 +55,8 @@ class ErrorBody(BaseModel):
     # WAY-OUT: отказ называет выход — подкод, кто может (имя и должность), что сделать
     reason: str | None = None
     who_can: list[dict[str, Any]] | None = None
+    #: WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван
+    unnamed_holders: bool | None = None
     next: dict[str, str] | None = None
 
 
@@ -73,6 +75,7 @@ class PlatformError(Exception):
         clear_session: bool = False,
         reason: str | None = None,
         who_can: list[dict[str, Any]] | None = None,
+        unnamed_holders: bool | None = None,
         next: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
@@ -83,6 +86,7 @@ class PlatformError(Exception):
             details=details,
             reason=reason,
             who_can=who_can,
+            unnamed_holders=unnamed_holders,
             next=next,
         )
         self.status_code = status_code

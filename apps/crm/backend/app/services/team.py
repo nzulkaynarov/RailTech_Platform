@@ -139,6 +139,16 @@ async def holders(
     return sorted(people, key=lambda m: (m.id in wide, m.full_name.casefold(), m.id))
 
 
+async def has_unnamed_holders(session: AsyncSession, caller_id: int) -> bool:
+    """Someone can do it whom `holders` never names: an active platform owner other than the caller
+    (WHO-CAN-TRUE-1). The owner holds every section (`holds`), so the answer does not depend on the
+    section; service accounts hold nothing (RESP-1) and do not count. A flag only, no identity."""
+    return any(
+        user.is_platform_owner and user.is_active and not user.is_service and user.id != caller_id
+        for user in await users_repo.list_users(session)
+    )
+
+
 def member_of(full_name: str, email: str, user_id: int, position: str | None) -> TeamMember:
     return TeamMember(
         id=user_id,
