@@ -127,4 +127,14 @@ describe("downloadFileWhenReady", () => {
     ).rejects.toBeInstanceOf(ApiError);
     expect(refused).toHaveBeenCalledTimes(1);
   });
+
+  it("переданные заголовки уходят с запросом: шаблон просят на языке интерфейса", async () => {
+    const fetched = vi.fn(() => Promise.resolve(new Response("{}", { status: 404 })));
+    vi.stubGlobal("fetch", fetched);
+    await downloadFile("/x", "x.xlsx", { "Accept-Language": "uz" }).catch(() => undefined);
+    expect(fetched).toHaveBeenCalledWith("/x", {
+      credentials: "same-origin",
+      headers: { "Accept-Language": "uz" },
+    });
+  });
 });

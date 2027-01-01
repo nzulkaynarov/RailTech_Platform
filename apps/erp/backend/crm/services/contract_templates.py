@@ -769,6 +769,8 @@ def sign_by_company(contract_id: int, user: CustomUser, signer: Optional[dict] =
             "signer_name": person["full_name"],
             "signer_position": person.get("position") or "",
             "signer_without_account": not person.get("crm_user_id"),
+            # SIGN-DEPUTY-4: the account the registry named, kept even when ERP has no user for it
+            "signer_crm_user_id": person.get("crm_user_id"),
             "recorded_by": user.get_full_name() or user.email,
         },
         user=user,

@@ -216,14 +216,19 @@ async def test_type_header_apply_and_cancel_created(
 
 
 async def test_price_template_streams_from_erp_for_stock_readers(web: Web, be: Any) -> None:
-    mock(be).get(f"{ERP_URL}/api/v1/sourcing/catalog-template/").mock(
-        return_value=httpx.Response(200, content=b"PK\x03\x04")
+    template = (
+        mock(be)
+        .get(f"{ERP_URL}/api/v1/sourcing/catalog-template/")
+        .mock(return_value=httpx.Response(200, content=b"PK\x03\x04"))
     )
     await web.login(["SUPPLY"])
     response = await call(web, "GET", "/erp/imports/price-template")
     assert response.status_code == 200
     assert response.content == b"PK\x03\x04"
     assert "attachment" in response.headers["content-disposition"]
+    assert template.calls.last.request.headers["accept-language"] == "ru"
+    await web.client.get("/api/v1/erp/imports/price-template", headers={"Accept-Language": "uz"})
+    assert template.calls.last.request.headers["accept-language"] == "uz"
     await web.login(["REGISTRAR"])  # раздела снабжения нет
     assert (await call(web, "GET", "/erp/imports/price-template")).status_code == 403
 

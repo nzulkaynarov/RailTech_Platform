@@ -224,6 +224,8 @@
     }
   },
   "bar": {
+    "holderSigns": "{{name}} imzolaşi mumkin.",
+    "deputySigns": "Örinbosar imzolaydi: {{name}}.",
     "titlePickMine": "Sizni imzolovçi sifatida tanlab bölmaydi",
     "ownVisaMany": "Unda vizani {{names}} özlari qöyadi.",
     "titleMine": "Siz imzolay olmaysiz",

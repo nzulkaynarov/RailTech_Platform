@@ -128,15 +128,23 @@ def _person(user: CustomUser, fallback_position: str) -> dict[str, Any]:
 def _recorded_signer(kind: str, doc: Any) -> dict[str, Any]:
     """SIGN-DEPUTY-3: our signature is already recorded, so EDS must know by whom: that person puts no visa for another.
     A signer without an account is not sent: they put no visas at all."""
-    if kind != "contract" or doc.manager_signed_at is None or doc.manager_signer_id is None:
+    if kind != "contract" or doc.manager_signed_at is None:
         return {}
-    mapping = CrmUserMapping.objects.filter(user_id=doc.manager_signer_id).first()
-    if mapping is None:
-        return {}
-    person = doc.manager_signer
-    return {
-        "recorded_signer": {"crm_user_id": int(mapping.crm_user_id), "name": person.get_full_name() or person.email}
-    }
+    mapping = CrmUserMapping.objects.filter(user_id=doc.manager_signer_id).first() if doc.manager_signer_id else None
+    if mapping is not None:
+        person = doc.manager_signer
+        name, crm_user_id = person.get_full_name() or person.email, mapping.crm_user_id
+    else:  # SIGN-DEPUTY-4: ERP has no user for that account — the journal of the signature kept the registry's id
+        entry = (
+            ActivityLog.objects.filter(entity_type="contract", entity_id=doc.pk, event_code="contract.signed_by_us")
+            .order_by("-id")
+            .first()
+        )
+        params = (entry.event_params or {}) if entry else {}
+        name, crm_user_id = doc.signatory_name, params.get("signer_crm_user_id")
+        if not crm_user_id or params.get("signer_name") != name:
+            return {}
+    return {"recorded_signer": {"crm_user_id": int(crm_user_id), "name": name}}
 
 
 #: Plan 0.7 (FR-30): statuses after which nobody signs the document — the signer would wait for nothing.

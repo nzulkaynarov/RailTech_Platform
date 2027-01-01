@@ -2058,6 +2058,24 @@ async def test_the_card_says_why_the_signature_is_not_offered(
     assert bar["visas_for"] == [{"id": 12, "name": "Мадина Р."}]
 
 
+@pytest.mark.parametrize("who", ["deputy_signs", "holder_signs"])
+async def test_the_card_carries_who_can_sign_the_barred_step(
+    web: Web, erp: ProjectsFake, check: ContractChecker, who: str
+) -> None:
+    await _as(web, "DIRECTOR")
+    erp.cards[DEAL] = card(awaiting={"waits_for": "sign", "who": []})
+    route = web.be.router.get(url__regex=r".*/api/v1/signing/waiting.*")
+    EdsFake(web.be)  # the EDS token exchange
+    people = [{"crm_user_id": 5, "full_name": "Person"}]
+    bar = {**_bar(5), who: {"crm_user_id": 7, "full_name": "Дилшод Р."}}
+    route.respond(200, json={"step": "sign", "people": people, "signature_bar": bar})
+
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+
+    check(response, "/eds/projects/{ref}", "get")
+    assert response.json()["awaiting"]["signature_bar"][who] == {"id": 7, "name": "Дилшод Р."}
+
+
 @pytest.mark.parametrize("another_may", [True, False])
 async def test_whoever_put_a_visa_for_another_is_not_offered_as_the_signer(
     web: Web, erp: ProjectsFake, check: ContractChecker, another_may: bool

@@ -35,7 +35,7 @@ from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
-from sourcing.views_templates import build_template_response
+from sourcing.views_templates import accepted_language, build_template_response
 
 MODULE = "my_products"
 
@@ -144,7 +144,9 @@ class PartnerPriceTemplateView(BasePortalView):
     required_module = MODULE
 
     def get(self, request):
-        return build_template_response()
+        # the language switch of the Cabinet lives in the browser: it comes with the request, the profile is the fallback
+        language = accepted_language(request.META.get("HTTP_ACCEPT_LANGUAGE", "")) or request.portal_contact.language
+        return build_template_response(language)
 
 
 class PartnerPriceListView(BasePortalView):

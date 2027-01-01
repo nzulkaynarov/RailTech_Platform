@@ -30081,6 +30081,16 @@ components:
           description: 'Держатели без учётной записи: подписывают на бумаге'
           items: {type: string}
         choosable: {type: boolean, description: 'false — окна выбора на этом маршруте нет: других не называют'}
+        deputy_signs:
+          description: 'Шаг у заместителя подписанта, и он подписать может: отказывать не советуют'
+          oneOf:
+            - {$ref: '#/components/schemas/SigningBlockPerson'}
+            - {type: 'null'}
+        holder_signs:
+          description: 'Наоборот: под запретом заместитель, а замещаемый им может взять шаг и подписать (договор)'
+          oneOf:
+            - {$ref: '#/components/schemas/SigningBlockPerson'}
+            - {type: 'null'}
         refusable: {type: boolean, description: 'false — подпись вносится вне маршрута: отказывать нечего'}
         end_replacement_by:
           type: array

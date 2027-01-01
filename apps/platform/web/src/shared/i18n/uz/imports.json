@@ -443,7 +443,11 @@
     "skipped": "Qatorlar özib ketdi: {{count}}. Ular katalogga tüşmadi.",
     "skippedRow": "{{row}}-qator: {{reason}}",
     "skipReason": {
-      "PRICE_NOT_A_NUMBER": "narx son emas",
+      "PRICE_NOT_A_NUMBER": "narx son emas yoki ikki xil öqiladi: «{{value}}» — minglik ajratgiçsiz yozing, masalan 1250.50",
+      "PRICE_PER_QUANTITY": "narx bir birlik uçun emas («{{value}}»): bir birlik narxini yozing",
+      "MOQ_NOT_READ": "minimal buyurtma «{{value}}» öqilmadi: 1 deb yozildi",
+      "PRICE_COLUMN_GUESSED": "narx «{{value}}» ustunidan olindi — bu bir birlik narxi ekanini tekşiring",
+      "PRICE_COLUMN_UNCLEAR": "narx yozilmadi: bir birlik narxi qayerda ekani aniq emas ({{value}}) — qatorlarga narx yozing yoki ustunni «Narx» deb nomlang",
       "PRICE_NOT_POSITIVE": "narx nöldan katta emas",
       "UNKNOWN_CATEGORY": "nomaʼlum kategoriya «{{value}}»",
       "UNKNOWN_DOMAIN": "nomaʼlum yönalis «{{value}}»",

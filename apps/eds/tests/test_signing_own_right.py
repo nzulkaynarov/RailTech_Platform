@@ -277,14 +277,17 @@ async def test_a_person_without_an_account_is_no_way_out_for_an_invoice(
 # --- rule 2 the other way round: recorded as the signer first ------------------------------------------------------
 
 
+@pytest.mark.parametrize("named", [True, False])
 async def test_the_recorded_signer_puts_no_visa_for_another(
-    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], named: bool
 ) -> None:
     director, accountant = staff["director"], staff["accountant"]
     await _grant_director(client, staff)
     await cover(container, accountant.id, director.id)
     request = _request(staff)
-    request["data"]["recorded_signer"] = {"crm_user_id": director.id, "name": director.name}
+    request["data"]["recorded_signer"] = {"crm_user_id": director.id}  # the schema asks for the account only
+    if named:
+        request["data"]["recorded_signer"]["name"] = director.name
     await deliver_erp(client, container, request)
     [approval_id] = await _open_ids(client, staff)
 
@@ -314,24 +317,76 @@ async def test_the_recorded_signer_may_put_his_own_visa(
     assert (await _decide(client, accountant, approval_id)).status_code == 200
 
 
-async def test_a_deputy_who_got_the_signature_is_told_whose_replacement_to_end(
-    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+@pytest.mark.parametrize("kind", ["contract", "invoice"])
+async def test_a_barred_deputy_is_told_who_else_can_sign_this_step(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], kind: str
+) -> None:
+    director, deputy = staff["director"], staff["registrar"]
+    for who in (director, deputy):
+        body = {"crm_user_id": who.id, "kinds": [kind], "basis": "charter", "valid_from": "2026-01-01"}
+        assert (await client.post(URL_AUTHORITIES, json=body, headers=staff["admin"].headers)).status_code == 201
+    await cover(container, director.id, deputy.id)
+    await cover(container, staff["accountant"].id, deputy.id)
+    request = {**_request(staff), "time": "2026-10-26T08:00:00Z"}
+    request["data"]["object"]["kind"] = kind
+    del request["data"]["requested_signer"]
+    await deliver_erp(client, container, request)
+    [approval_id] = await _open_ids(client, staff)
+    for role in ("accountant", "lawyer") if kind == "contract" else ("accountant",):
+        visa_by = deputy if role == "accountant" else staff[role]
+        assert (await _decide(client, visa_by, approval_id)).status_code == 200
+
+    [row] = await _rows(client, deputy)
+    bar = row["signature_bar"]
+    refused = await _decide(client, deputy, approval_id)
+    assert refused.json()["details"]["reason"] == "own_deputy_visa"
+    words = refused.json()["message"]
+
+    if kind == "invoice":  # no button takes the step back there: refusing and sending again stays the exit
+        assert bar["holder_signs"] is None and "Откажите в подписи" in words
+        assert [p["crm_user_id"] for p in bar["end_replacement_by"]] == [director.id]
+        return
+    assert bar["holder_signs"]["crm_user_id"] == director.id and bar["deputy_signs"] is None
+    assert (bar["own_visa_by"], bar["other_signers"], bar["grant_by"], bar["end_replacement_by"]) == ([], [], [], [])
+    assert f"Подписать может {director.name}." in words and "ткаж" not in words
+    assert (await _waiting(client, staff["manager"]))["signature_bar"]["holder_signs"] == bar["holder_signs"]
+    assert (await _decide(client, director, approval_id)).status_code == 200
+
+
+@pytest.mark.parametrize("deputy_barred", [False, True])
+async def test_a_barred_holder_whose_deputy_holds_the_step_is_told_who_signs(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], deputy_barred: bool
 ) -> None:
     director, deputy = staff["director"], staff["registrar"]
     await _grant_director(client, staff)
     await _grant(client, staff, "registrar")
     await cover(container, director.id, deputy.id)
-    await cover(container, staff["accountant"].id, deputy.id)
+    await cover(container, staff["accountant"].id, director.id)
+    visas_by = {**staff, "accountant": director}
+    if deputy_barred:
+        await cover(container, staff["lawyer"].id, deputy.id)
+        visas_by["lawyer"] = deputy
     request = {**_request(staff), "time": "2026-10-26T08:00:00Z"}
     del request["data"]["requested_signer"]
     await deliver_erp(client, container, request)
     [approval_id] = await _open_ids(client, staff)
-    await _pass_visas(client, {**staff, "accountant": deputy}, approval_id)
+    await _pass_visas(client, visas_by, approval_id)
 
-    bar = (await _waiting(client, deputy))["signature_bar"]
+    [row] = await _rows(client, director)
+    bar = row["signature_bar"]
+    assert row["held_by"]["crm_user_id"] == deputy.id
+    refused = await _decide(client, director, approval_id)
+    assert refused.json()["details"]["reason"] == "own_deputy_visa"
+    words = refused.json()["message"]
 
-    assert [p["crm_user_id"] for p in bar["end_replacement_by"]] == [director.id]
-    assert (await _decide(client, deputy, approval_id)).json()["details"]["reason"] == "own_deputy_visa"
+    if deputy_barred:  # nobody to wait for: the refusal and the new round stay the way out
+        assert bar["deputy_signs"] is None and "Откажите в подписи" in words
+        return
+    assert bar["deputy_signs"]["crm_user_id"] == deputy.id
+    assert (bar["own_visa_by"], bar["other_signers"], bar["grant_by"], bar["end_replacement_by"]) == ([], [], [], [])
+    assert f"Подписывает заместитель: {deputy.name}." in words and "ткаж" not in words
+    assert (await _card(client, director, approval_id))["signature_bar"] == bar
+    assert (await _decide(client, deputy, approval_id)).status_code == 200
 
 
 async def test_ones_own_visa_does_not_bar_the_signature(

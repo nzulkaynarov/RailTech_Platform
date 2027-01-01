@@ -202,7 +202,7 @@ export function detailOf(product: Product): Detail {
     ...product,
     description: product.is_own ? `Описание: ${product.name}.` : '',
     hs_code: product.is_own ? '8708301009' : '',
-    uom: 'шт',
+    uom: 'H87',
     missing: MISSING[product.id] ?? [],
     history,
     documents: documentsOf(product.id),
@@ -283,7 +283,7 @@ function baseReport(dryRun: boolean): Schemas['PriceListReport'] {
     warnings: [],
     rows_truncated: 0,
     unpublishable: 1,
-    missing_breakdown: [{ code: 'category', label: 'Категория', count: 1 }],
+    missing_breakdown: [{ code: 'uom', label: 'Единица измерения', count: 1 }],
   };
 }
 
@@ -300,12 +300,15 @@ export function taskView(taskId: string, task: Task, items: Product[]): Schemas[
     report.error_count = 3;
     report.offers_created = 2;
     report.errors = [
-      { row: 4, field: 'price', code: 'PRICE_NOT_A_NUMBER', value: null },
-      { row: 7, field: 'category', code: 'UNKNOWN_CATEGORY', value: 'Крепёж' },
+      { row: 4, field: 'price', code: 'PRICE_NOT_A_NUMBER', value: '1,250' },
+      { row: 7, field: 'valid_from', code: 'VALID_DATE_INVALID', value: null },
       { row: 12, field: 'currency', code: 'UNKNOWN_CURRENCY', value: 'US' },
     ];
-    report.warning_count = 2;
+    report.warning_count = 4;
     report.warnings = [
+      { row: 2, field: 'price', code: 'PRICE_COLUMN_GUESSED', value: 'Dealer price' },
+      // неизвестная категория строку партнёра не пропускает (CATALOG-INTL-1)
+      { row: 8, field: 'category', code: 'UNKNOWN_CATEGORY', value: 'Fasteners' },
       { row: 9, field: 'hs_code', code: 'HS_CODE_NOT_IN_CLASSIFIER', value: '8708309999' },
       { row: 10, field: 'uom', code: 'UNIT_NOT_RECOGNIZED', value: 'ящ.' },
     ];
