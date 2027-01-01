@@ -136,9 +136,10 @@ _STEP_PARTS = ("services", "system", "erp", "telegram", "models")
 
 async def step_overview(authed: Authed) -> tuple[IntegrationsOverview, bool]:
     """Карточки служб для шагов первого запуска (те же слова, что в «Сервисах») и пришли ли все
-    их части: «не ответила» — счёту «готово N из M» верить нельзя."""
+    их части. Любая спрошенная часть не «ok» (в том числе отказ в праве) — счёту «готово N из M»
+    верить нельзя."""
     parts = await _overview_parts(authed, _STEP_PARTS)
-    return build_overview(parts), all(p.state != "unavailable" for p in parts.all())
+    return build_overview(parts), all(getattr(parts, name).state == "ok" for name in _STEP_PARTS)
 
 
 async def _overview_parts(authed: Authed, wanted: tuple[str, ...]) -> Parts:

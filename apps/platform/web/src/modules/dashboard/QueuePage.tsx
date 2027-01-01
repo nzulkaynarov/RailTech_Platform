@@ -30,7 +30,7 @@ import { SigningDecision } from "../eds/approvals/SigningDecision";
 
 import "../eds/decision/decision.css";
 import { bannerKind } from "../../shared/ui/bannerKind";
-import { ShellNotice } from "../../app/shell/noticeSlot";
+import { ShellNotice, useReportNotices } from "../../app/shell/noticeSlot";
 import { SourceBanner } from "../../shared/ui/SourceBanner";
 import { matchSection } from "../registry";
 import { isUrgent, pluralForm, queueEmptyKinds } from "./queue";
@@ -173,6 +173,7 @@ export function QueuePage() {
   const pageKnown = useKnownWithin(
     fx.pending || signal.pending || nudge.pending || profile.isPending,
   );
+  useReportNotices(pageKnown);
   const fxHeld = useHeldBack(pageKnown, !fx.present);
   const signalHeld = useHeldBack(pageKnown, !signal.present);
   const nudgeHeld = useHeldBack(pageKnown, !nudge.present);

@@ -60,9 +60,10 @@ test.describe("Настройки без переброса", () => {
       // Баннер: «Скрыть до завтра»
       await spaGoto(page, "/admin/org?view=list");
       const banner = page.getByRole("region", { name: "Настройка Платформы" });
+      // на телефоне — крестик с тем же названием
       await expect(
         banner.getByRole("button", { name: "Скрыть до завтра: баннер настройки" }),
-      ).toHaveText(mobile ? "До завтра" : "Скрыть до завтра");
+      ).toHaveText(mobile ? "" : "Скрыть до завтра");
       await expectNoViolations(page, `banner ${String(width)}`);
       await shot(page, "banner");
 

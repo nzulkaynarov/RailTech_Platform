@@ -18,23 +18,28 @@ async function freshSetup(page: Page): Promise<void> {
   );
 }
 
-/** Сотрудник с «Настройками», но без каналов, подключений и прав подписи. */
+/**
+ * Директор с «Настройками» на изменение, но без каналов, подключений и прав подписи. Администраторы остаются с полным
+ * доступом — они и названы как те, кто может.
+ */
 async function partialAccess(page: Page): Promise<void> {
   const access: Partial<Record<string, string>> = { ...accessOf("ADMIN") };
   delete access["admin.system"];
   delete access["eds.signing.manage"];
+  const role = (id: string, name: string, held: Partial<Record<string, string>>) => ({
+    id,
+    name,
+    description: "",
+    system: false,
+    code: "custom",
+    version: 1,
+    access: held,
+    restricted_fields: [],
+    updated_at: "2026-10-23T06:00:00.000Z",
+  });
   const roles = [
-    {
-      id: "1",
-      name: "Настройки без подключений",
-      description: "",
-      system: false,
-      code: "custom",
-      version: 1,
-      access,
-      restricted_fields: [],
-      updated_at: "2026-10-23T06:00:00.000Z",
-    },
+    role("1", "Администратор", accessOf("ADMIN")),
+    role("2", "Настройки без подключений", access),
   ];
   await page.addInitScript(
     `window.localStorage.setItem("rt-pf-mock-roles", ${JSON.stringify(JSON.stringify(roles))})`,
@@ -61,6 +66,56 @@ const LATE_CHECKLIST = `(() => {
       window.sessionStorage.setItem("late-answered", "1");
       return response;
     });
+  };
+})();`;
+
+/** Один адрес отвечает позже на `ms` — после записи `late` в `sessionStorage`. */
+const delayed = (target: string, ms: number) => `(() => {
+  const original = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const late = window.sessionStorage.getItem("late") === "1"
+      && new URL(url, location.href).pathname === ${JSON.stringify(target)};
+    if (!late) return original(input, init);
+    return new Promise((resolve) => setTimeout(resolve, ${String(ms)})).then(() => original(input, init)).then((response) => {
+      window.sessionStorage.setItem("late-answered", "1");
+      return response;
+    });
+  };
+})();`;
+
+interface Seen {
+  banner: number[];
+  strip: number[];
+}
+
+/** Каждый кадр: где стоят видимые баннер и первая строка. Новое значение — значит, видимое сдвинулось. */
+const FRAMES = `(() => {
+  window.__seen = { banner: [], strip: [] };
+  const tick = () => {
+    for (const [key, selector] of [["banner", ".pf-setup-banner"], ["strip", ".pf-tg-nudge"]]) {
+      const el = document.querySelector(selector);
+      if (el && getComputedStyle(el).visibility === "visible") {
+        const y = Math.round(el.getBoundingClientRect().top);
+        const list = window.__seen[key];
+        if (list[list.length - 1] !== y) list.push(y);
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();`;
+
+/** Самый длинный счёт: чек-лист мока отвечает «10 из 10» с несделанным шагом. */
+const TEN_OF_TEN = `(() => {
+  const original = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const response = await original(input, init);
+    if (new URL(url, location.href).pathname !== "/api/v1/setup/checklist" || !response.ok) return response;
+    const body = await response.json();
+    Object.assign(body.wizard, { done: 10, total: 10, complete: true });
+    return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   };
 })();`;
 
@@ -154,7 +209,7 @@ test.describe("Баннер настройки: одно место над со�
       await page.setViewportSize({ width, height: 900 });
       await freshSetup(page);
       await partialAccess(page);
-      await loginAndWait(page, "admin@demo.example");
+      await loginAndWait(page, "director@demo.example");
       await spaGoto(page, "/admin/org");
       await expect(banner(page)).toBeVisible();
       await expect(banner(page).getByRole("link")).toHaveAttribute(
@@ -166,7 +221,9 @@ test.describe("Баннер настройки: одно место над со�
       await spaGoto(page, "/admin/setup?step=bot&panel=open");
       const list = page.getByRole("list", { name: "Шаги настройки" });
       const bot = list.locator('[data-step="bot"]');
-      await expect(bot.getByTestId("who-can")).toBeVisible();
+      // названы другие: спрашивающего среди тех, кто может, нет (как в CRM)
+      await expect(bot.getByTestId("who-can")).toContainText("Админов");
+      await expect(bot.getByTestId("who-can")).not.toContainText("Директоров");
       await expect(bot.getByRole("link")).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Подключить ERP" })).toHaveCount(0);
       await expect(page.getByText("Недоступно вашей роли")).toHaveCount(0);
@@ -176,6 +233,100 @@ test.describe("Баннер настройки: одно место над со�
       await bot.scrollIntoViewIfNeeded();
       await settledScreenshot(page, "partial-wizard-steps");
       await expectNoViolations(page, "Первый запуск, неполный доступ");
+    });
+  }
+
+  for (const width of [1512, 390] as const) {
+    test(`«Состояние» и окно шага на ${String(width)}: тот же счёт, axe 0`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await freshSetup(page);
+      await loginAndWait(page, "all@demo.example");
+      await spaGoto(page, "/admin");
+      const readiness = page.getByRole("region", { name: "Готовность · 3 из 10" });
+      await expect(readiness).toBeVisible();
+      // снимок — с самим блоком «Готовность» в кадре, а не только с верхом страницы
+      await readiness.evaluate((el) => {
+        el.scrollIntoView({ block: "start" });
+      });
+      await settledScreenshot(page, "state");
+      await expectNoViolations(page, "Состояние");
+      await spaGoto(page, "/admin/setup?step=bot&panel=open");
+      await expect(page.getByRole("region", { name: "Шаг 6 из 10: Telegram-бот" })).toBeVisible();
+      await expect(page.locator("[data-pf-skeleton]")).toHaveCount(0);
+      await settledScreenshot(page, "step-window");
+      await expectNoViolations(page, "окно шага");
+    });
+  }
+
+  // Строки «Задач» приходят после баннера, который уже нарисован по прошлому показу: видимое не сдвигается (замер — по кадрам)
+  for (const width of [1512, 390] as const) {
+    for (const late of [900, 3000] as const) {
+      test(`«Задачи» на ${String(width)}: сигнал через ${String(late)} мс — ни баннер, ни строки не двигаются`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await freshSetup(page);
+        await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-no-first-contact", "1")`);
+        await page.addInitScript({
+          content: delayed("/api/v1/admin/telegram/web-lead-signal", late),
+        });
+        await page.addInitScript({ content: FRAMES });
+        await loginAndWait(page, "all@demo.example");
+        await expect(banner(page)).toBeVisible();
+
+        await page.evaluate(`window.sessionStorage.setItem("late", "1")`);
+        await page.reload();
+        await page.waitForFunction(`window.sessionStorage.getItem("late-answered") === "1"`);
+        await page.waitForTimeout(800);
+        const seen = await page.evaluate<Seen>(`window.__seen`);
+        expect(seen.banner, "y видимого баннера по кадрам").toHaveLength(1);
+        const warning = page.locator(".pf-tg-nudge--warn");
+        if (late === 900) {
+          await expect(warning).toBeVisible();
+          expect(seen.strip, "y видимой строки по кадрам").toHaveLength(1);
+          expect(await bottom(warning)).toBeLessThanOrEqual(await top(banner(page)));
+        } else {
+          await expect(warning).toHaveCount(0);
+        }
+      });
+    }
+  }
+
+  // Телефон: баннер — одна строка на всех трёх языках и при самом длинном счёте
+  for (const language of ["ru", "en", "uz"] as const) {
+    test(`390, ${language}: «10 из 10» одной строкой`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await freshSetup(page);
+      await page.addInitScript({ content: TEN_OF_TEN });
+      await loginAndWait(page, "all@demo.example");
+      // язык — тем же запросом, что и меню аватара
+      await page.evaluate(
+        `fetch("/api/v1/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: ${JSON.stringify(JSON.stringify({ language }))} })`,
+      );
+      await page.reload();
+      const own = page.locator(".pf-setup-banner");
+      await expect(own).toBeVisible();
+      const text = own.locator(".pf-setup-banner-title");
+      const expected = { ru: "Настройка: 10 из 10", en: "Setup: 10 of 10", uz: "Sozlaş: 10 / 10" };
+      await expect(text).toHaveText(expected[language]);
+      const measured = await text.evaluate((el) => ({
+        lines: el.getClientRects().length,
+        height: el.getBoundingClientRect().height,
+        line: parseFloat(getComputedStyle(el).lineHeight),
+        cut: el.scrollWidth > el.clientWidth,
+      }));
+      expect(measured.height).toBeLessThan(measured.line * 1.5);
+      expect(measured.cut).toBe(false);
+      // кнопки целиком внутри строки
+      const box = await own.boundingBox();
+      for (const control of await own.locator("a, button").all()) {
+        const inner = await control.boundingBox();
+        expect((inner?.x ?? 0) + (inner?.width ?? 999)).toBeLessThanOrEqual(
+          (box?.x ?? 0) + (box?.width ?? 0),
+        );
+      }
+      expect(box?.height ?? 999).toBeLessThanOrEqual(52);
+      await settledScreenshot(page, `ten-${language}`);
     });
   }
 });

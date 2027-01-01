@@ -7,7 +7,7 @@ import type {
 import { overview } from "./adminIntegrations";
 import { readIntegrations } from "./fixtures/integrations";
 import { readEmployees } from "./fixtures/employees";
-import { ROLE_ID } from "./fixtures/roles";
+import { computeAccess, readRoles, rolesOf } from "./fixtures/roles";
 import { buildMe, readSession } from "./mockSession";
 import { hasAuthorities } from "./signing";
 
@@ -30,6 +30,17 @@ const CARD: Partial<Record<SetupWizardStepKey, string>> = {
   mail: "mail",
   models: "models",
 };
+
+const NEEDS_OF: Partial<Record<SetupWizardStepKey, readonly string[]>> = NEEDS;
+
+/** Кто может (как CRM `/team/holders`): действующие с этим разделом на изменение, кроме самого спрашивающего. */
+function holdersOf(resource: string, asker: string | undefined): { name: string }[] {
+  const roles = readRoles();
+  return readEmployees()
+    .filter((e) => e.id !== asker && e.status === "active" && !e.is_service)
+    .filter((e) => computeAccess(rolesOf(e.role_ids, roles)).resources[resource] === "full")
+    .map((e) => ({ name: e.name }));
+}
 
 /** Мастер глазами вошедшего: как `wizard` BFF. */
 export function wizardOf(
@@ -63,10 +74,6 @@ export function wizardOf(
     "first_employee",
     "signing",
   ];
-  const holders = readEmployees()
-    .filter((employee) => employee.role_ids.includes(ROLE_ID.ADMIN))
-    .slice(0, 2)
-    .map((employee) => ({ name: employee.name }));
   const steps = order.flatMap((key) => {
     const value = states[key];
     if (value === undefined) return [];
@@ -83,7 +90,9 @@ export function wizardOf(
           value === "done" &&
           (card === undefined || cards.find((c) => c.key === card)?.fact.state === "works"),
         can: allowed && !waits,
-        who_can: allowed ? null : holders,
+        who_can: allowed
+          ? null
+          : holdersOf(NEEDS_OF[key]?.find((r) => !full(r)) ?? "", session?.userId),
       },
     ];
   });

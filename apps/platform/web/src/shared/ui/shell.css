@@ -371,8 +371,13 @@
   display: contents;
 }
 
-/* Телефон: баннер настройки — одна строка с теми же двумя действиями, заголовок страницы на первом экране. Счёт не
-   обрезается: не помещается рядом с кнопками — переносится на вторую строку */
+/* Строки экрана над баннером ещё неизвестны: место занято, но не видно */
+.pf-setup-banner--held {
+  visibility: hidden;
+}
+
+/* Телефон: баннер настройки — одна строка с теми же двумя действиями («Скрыть» — крестиком), заголовок страницы на
+   первом экране; счёт не обрезается и не переносится */
 .pf-setup-banner.pf-setup-banner--compact {
   flex-wrap: nowrap;
   gap: 0.5rem;
@@ -385,16 +390,12 @@
 
 .pf-setup-banner--compact .pf-setup-banner-title {
   font-size: var(--rt-font-size-sm);
-  line-height: var(--rt-line-height-heading);
+  white-space: nowrap;
 }
 
 .pf-setup-banner--compact .pf-setup-banner-actions {
   flex: none;
   flex-wrap: nowrap;
-}
-
-.pf-setup-banner--compact .pf-setup-banner-actions .ant-btn {
-  padding-inline: 0.625rem;
 }
 
 /* A phone toast is the full width with equal margins, and its title keeps room for the cross (UI-SMALLS-2). */
@@ -413,4 +414,10 @@
     .ant-notification-notice-message.ant-notification-notice-message {
     padding-inline-end: 2.5em;
   }
+}
+
+/* «Состояние» на телефоне: кнопка, перенесённая под заголовок «Готовность», не прижимается к краю карточки */
+.pf-set-state-bar > .ant-btn {
+  margin-inline-start: 1.25rem;
+  margin-block-end: 0.5rem;
 }

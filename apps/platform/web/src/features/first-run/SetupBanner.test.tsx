@@ -144,7 +144,7 @@ describe("место баннера", () => {
     expect(within(banner).getByRole("link", { name: "Продолжить" })).toBeVisible();
     expect(
       within(banner).getByRole("button", { name: "Скрыть до завтра: баннер настройки" }),
-    ).toHaveTextContent("До завтра");
+    ).toHaveAttribute("title", "Скрыть до завтра");
     expect(within(banner).queryByText(/Дальше/)).toBeNull();
   });
 });

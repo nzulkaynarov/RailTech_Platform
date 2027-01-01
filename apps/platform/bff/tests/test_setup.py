@@ -1052,20 +1052,46 @@ async def test_company_without_the_erp_right_is_not_offered(web: Web, crm: Setup
     assert wizard(response)["company"]["can"] is False
 
 
-@pytest.mark.parametrize("broken", ["erp", "cabinet", "signing", "services"])
-async def test_a_silent_source_makes_the_count_incomplete(
-    web: Web, crm: SetupCrm, check: ContractChecker, broken: str
+SOURCES = (
+    "erp_company",
+    "cabinet",
+    "signing",
+    "services",
+    "system",
+    "erp_connector",
+    "telegram",
+    "models",
+)
+
+
+@pytest.mark.parametrize("status", [403, 429, 500, "timeout"])
+@pytest.mark.parametrize("broken", SOURCES)
+async def test_a_source_without_a_real_state_makes_the_count_incomplete(
+    web: Web, crm: SetupCrm, check: ContractChecker, broken: str, status: int | str
 ) -> None:
     await web.login(["ADMIN"])
-    down = httpx.Response(503, json={"detail": "down"})
-    if broken == "erp":
-        crm.erp_status = down
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if status == "timeout":
+            raise httpx.ReadTimeout("slow", request=request)
+        return httpx.Response(int(status), json={"detail": "no"})
+
+    if broken == "erp_company":
+        crm.erp_setup_status.mock(side_effect=answer)
     elif broken == "cabinet":
-        crm.cabinet.mock(return_value=down)
+        crm.cabinet.mock(side_effect=answer)
     elif broken == "signing":
-        crm.signing_hint.mock(return_value=down)
+        crm.signing_hint.mock(side_effect=answer)
+    elif broken == "erp_connector":
+        crm.erp.mock(side_effect=answer)
     else:
-        crm.integrations.answer("GET", "admin/external-services", 503, {"detail": "down"})
+        path = {
+            "services": "admin/external-services",
+            "system": "system/status",
+            "telegram": "integrations/telegram",
+            "models": "models",
+        }[broken]
+        crm.integrations.overrides[("GET", f"/api/v1/{path}")] = answer
 
     response = await web.client.get("/api/v1/setup/checklist")
 

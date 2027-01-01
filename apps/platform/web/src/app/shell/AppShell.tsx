@@ -16,7 +16,7 @@ import { SetupBanner } from "../../features/first-run/SetupBanner";
 import { MaintenanceBanner } from "../../features/maintenance/MaintenanceBanner";
 import { WIZARD_PATH } from "../../entities/setup/steps";
 import { useSetupBanner } from "../../features/first-run/useSetupBanner";
-import { NoticeSlotContext } from "./noticeSlot";
+import { NoticeReportContext, NoticeSlotContext, useNoticeGate } from "./noticeSlot";
 import { useHeldBack } from "../../shared/lib/useLateArrival";
 import { GlobalSearch } from "../../features/global-search/GlobalSearch";
 import { HelpDrawer } from "../../features/help/HelpDrawer";
@@ -227,6 +227,7 @@ export function AppShell() {
 
   // Счётчики меню и уведомления открыты разделом «Моя очередь» (как в BFF): без него запросов нет.
   const hasQueue = canSee(me, { resource: "dashboard.queue" });
+  const notices = useNoticeGate(hasQueue);
   const poll = usePollQuery();
   const counters = useGetMenuCounters({ query: { ...poll, enabled: hasQueue } });
   // Поток подсказок BFF (SSE): события шины обновляют колокольчик, бейджи и очередь без ожидания опроса.
@@ -714,16 +715,18 @@ export function AppShell() {
           >
             {/* Сообщения экрана — над баннером настройки (`ShellNotice`); пустое место не занимает высоты */}
             <div ref={setNoticeSlot} className="pf-shell-notices" />
-            {setupView ? <SetupBanner view={setupView} /> : null}
+            {setupView ? <SetupBanner view={setupView} held={notices.pending} /> : null}
             {sectionTabs && tabsSlot ? createPortal(sectionTabs, tabsSlot) : sectionTabs}
-            <NoticeSlotContext.Provider value={noticeSlot}>
-              <PageTabsSlotContext.Provider value={tabsSlotValue}>
-                {/* другая запись по адресу — новый экран (`recordRouteKey`) */}
-                <Fragment key={recordRouteKey(location.pathname, location.search)}>
-                  <Outlet />
-                </Fragment>
-              </PageTabsSlotContext.Provider>
-            </NoticeSlotContext.Provider>
+            <NoticeReportContext.Provider value={notices.report}>
+              <NoticeSlotContext.Provider value={noticeSlot}>
+                <PageTabsSlotContext.Provider value={tabsSlotValue}>
+                  {/* другая запись по адресу — новый экран (`recordRouteKey`) */}
+                  <Fragment key={recordRouteKey(location.pathname, location.search)}>
+                    <Outlet />
+                  </Fragment>
+                </PageTabsSlotContext.Provider>
+              </NoticeSlotContext.Provider>
+            </NoticeReportContext.Provider>
           </Layout.Content>
           {!viewport.mobile && hasPanel ? (
             <ContextPanel open={panels.panelOpen} docked={panelDocked} {...panelProps} />

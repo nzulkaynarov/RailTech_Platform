@@ -54,13 +54,14 @@ def _state(done: bool | None) -> SetupStepState:
 
 
 async def _source[T](fetch: Callable[[], Awaitable[T]]) -> tuple[T | None, bool]:
-    """Ответ источника и «спрошенное получено»: отказ в праве постоянен и счёт не меняет."""
+    """Ответ источника и «получено настоящее состояние шага». Любое другое (403, 429, 5xx, тайм-аут)
+    — нет: счёт по такому ответу меньше настоящего. Истёкшая сессия уходит наверх."""
     try:
         return await fetch(), True
     except PlatformError as exc:
         if exc.status_code == 401:
             raise
-        return None, exc.status_code == 403
+        return None, False
 
 
 def _missing(authed: Authed, resources: tuple[str, ...]) -> str:

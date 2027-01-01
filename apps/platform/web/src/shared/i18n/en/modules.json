@@ -619,7 +619,6 @@
         "titleShort": "Setup: {{done}} of {{total}}",
         "titlePlainShort": "Setup",
         "openShort": "Continue",
-        "hideShort": "Hide",
         "label": "Platform setup",
         "title": "Platform setup: {{done}} of {{total}} done",
         "company": "Your company is not in ERP yet.",
