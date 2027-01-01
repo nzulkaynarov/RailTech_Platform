@@ -49,6 +49,15 @@ class PortalLoginRateThrottle(SimpleRateThrottle):
         return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
 
 
+class PortalBrandRateThrottle(SimpleRateThrottle):
+    """Название и логотип оператора до входа: свой лимит на IP — BFF Платформы читает их служебным вызовом."""
+
+    scope = "portal_brand"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
 class PortalVerifyRateThrottle(SimpleRateThrottle):
     """Публичная проверка подлинности официального документа (/verify/<код>, SIGN-VERIFY-1): лимит на IP."""
 

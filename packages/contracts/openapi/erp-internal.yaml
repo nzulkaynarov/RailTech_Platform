@@ -25852,8 +25852,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
     patch:
       operationId: stock_order_update
-      description: GET/PATCH /api/v1/stock/orders/<id>/ — карточка заказа; правка (состав — только в черновике).
-      summary: Изменить заказ (состав — в черновике; ожидаемая дата и примечание — пока заказ не закрыт)
+      description: Дата отправленного или подтверждённого заказа меняется только POST …/expected-date/ (409 `EXPECTED_DATE_BY_ACTION`).
+      summary: Изменить заказ (состав и ожидаемая дата — в черновике; примечание — пока заказ не закрыт)
       parameters:
       - in: path
         name: order_id
@@ -25994,6 +25994,70 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/OrderConfirmInRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockError'
+          description: Тело не прошло проверку
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockError'
+          description: Нет права, не сотрудник или нет права на цены поставщиков
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockError'
+          description: Заказа, строки, поставщика или заявки нет
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockError'
+          description: Состояние не позволяет (недопустимый переход статуса, нет адреса, письмо не ушло — `EMAIL_FAILED`,
+            мало товара, нет цены или ожидаемой даты — `ORDER_INCOMPLETE`)
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/stock/orders/{order_id}/expected-date/:
+    post:
+      operationId: stock_order_expected_date
+      description: 'Заказ отправлен или подтверждён и не получен целиком. Дата — не раньше сегодня; причина обязательна и
+        пишется в историю заказа («было → стало»), партнёру не уходит и ничего ему не отправляет. Запрос партнёра на перенос
+        этим решён. Отказы: `ORDER_CLOSED`, `TRANSITION_NOT_ALLOWED` (черновик), `EXPECTED_DATE_PAST`, `EXPECTED_DATE_UNCHANGED`,
+        `REASON_REQUIRED`.'
+      summary: Новая ожидаемая дата заказа
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderExpectedDateInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrderExpectedDateInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrderExpectedDateInRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -41561,6 +41625,9 @@ components:
           description: 'ПАРТНЁР-ЗА-2: подтверждённый заказ — записать отгрузку партнёра'
         receive:
           type: boolean
+        reschedule:
+          type: boolean
+          description: 'ORDER-DATE-1: отправленный или подтверждённый заказ — назначить новую ожидаемую дату (POST …/expected-date/)'
         cancel:
           type: boolean
       required:
@@ -41569,6 +41636,7 @@ components:
       - edit
       - receive
       - request_price
+      - reschedule
       - send
       - ship
     OrderAwaitingContract:
@@ -41894,6 +41962,22 @@ components:
       - status
       - supplier
       - total
+    OrderExpectedDateInRequest:
+      type: object
+      description: 'ORDER-DATE-1: new expected date of a sent or confirmed order.'
+      properties:
+        expected_date:
+          type: string
+          format: date
+          description: Не раньше сегодня и не та же, что сейчас
+        reason:
+          type: string
+          minLength: 1
+          description: Кто сообщил и почему; партнёру не уходит
+          maxLength: 300
+      required:
+      - expected_date
+      - reason
     OrderFromDealInRequest:
       type: object
       properties:
@@ -52330,6 +52414,9 @@ components:
           description: 'partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система;
             order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать; ship_project: in_transit или delivered
             — товар уже отгружен, ждёт этой отметки'
+        needs_supplier:
+          type: boolean
+          description: 'send_order: у черновика не выбран поставщик — сначала выбрать его'
         acting_for:
           type: integer
           description: 'Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё'

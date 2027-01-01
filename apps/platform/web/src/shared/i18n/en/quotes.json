@@ -11,7 +11,7 @@
     },
     "forbidden": {
       "title": "No access",
-      "text": "The \"Quotes for approval\" section is not available to your role."
+      "text": "The “Quotes for approval” section is not open to you."
     },
     "notGranted": {
       "title": "No access to document flow",
@@ -19,7 +19,7 @@
     },
     "notFound": {
       "title": "Quote not found",
-      "text": "There is no such quote, or your role cannot see it.",
+      "text": "There is no such quote, or it is not open to you.",
       "action": "Back to quotes"
     }
   },
@@ -299,8 +299,8 @@
       "documents": "Product documents",
       "documentsTooMany": "A letter holds at most {{max}} documents — uncheck some",
       "documentsTooLarge": "Attachments exceed {{max}}\u00a0MB — uncheck some documents",
-      "sizeKb": "{{n}} KB",
-      "sizeMb": "{{n}} MB"
+      "sizeKb": "{{n}}\u00a0KB",
+      "sizeMb": "{{n}}\u00a0MB"
     }
   },
   "panel": {
@@ -412,7 +412,7 @@
       "checklist_not_green_plain": "the checklist is not complete, the card is refreshed",
       "not_your_step": "it is not your step now",
       "eds_not_granted": "you are not added to document flow",
-      "forbidden": "the action is not available to your role",
+      "forbidden": "this action is not open to you",
       "unavailable": "the documents service is not responding, what you typed stays in the form",
       "validation": "check the comment",
       "unknown": "something went wrong, what you typed stays in the form",

@@ -2,6 +2,8 @@ import type { TFunction } from "i18next";
 
 import { entityLabel } from "../../../entities/audit/labels";
 import type { AuditEntry } from "../../../shared/api/generated/model";
+import { projectPath } from "../../eds/projects/api";
+import { invoiceCardPath } from "../../objectLinks";
 
 /** Кто сделал: имя из CRM, иначе из списка сотрудников, иначе роль автора (система, бот) или номер. */
 export function actorText(
@@ -16,6 +18,23 @@ export function actorText(
   return t(`audit:actorKind.${entry.actor_type === "bot" ? "bot" : "system"}`);
 }
 
+/** Ссылка на документ клиенту, как её пишет окно «Отправка»: `project:<номер>`, `invoice:<id>` и т. п. */
+const REFERENCE = /^(project|invoice|contract|act|quote):(.+)$/;
+
+function reference(entry: AuditEntry): { kind: string; value: string } | null {
+  if (entry.entity_type !== "outgoing_document") return null;
+  const [, kind, value] = REFERENCE.exec(entry.entity_id ?? "") ?? [];
+  return kind && value ? { kind, value } : null;
+}
+
+/** Документ по ссылке словами: номер — только там, где ссылка его несёт (проект); внутренний id не показываем. */
+function referenceText(t: TFunction, { kind, value }: { kind: string; value: string }): string {
+  if (kind !== "project") return t(`audit:reference.${kind}`);
+  return /^[0-9]+$/.test(value)
+    ? t("audit:reference.projectNoNumber")
+    : t("audit:reference.project", { number: value });
+}
+
 /** Над чем: «Сотрудник: Анна Демова», «Роль Платформы: Закупки», иначе «Тип №id» или просто «Тип». */
 export function entityText(
   t: TFunction,
@@ -25,6 +44,11 @@ export function entityText(
   const type = entityLabel(t, entry.entity_type);
   const id = entry.entity_id;
   if (!id) return type;
+  if (entry.entity_type === "outgoing_document") {
+    // Сырой код остаётся только подсказкой (`title`) для поддержки
+    const found = reference(entry);
+    return found ? t("audit:entityText.withName", { type, name: referenceText(t, found) }) : type;
+  }
   const known =
     entry.entity_type === "user"
       ? names.get(id)
@@ -44,6 +68,9 @@ export function entityText(
 export function entityHref(entry: AuditEntry): string | null {
   const id = entry.entity_id;
   if (!id) return null;
+  const found = reference(entry);
+  if (found?.kind === "invoice") return invoiceCardPath(found.value);
+  if (found?.kind === "project" && !/^[0-9]+$/.test(found.value)) return projectPath(found.value);
   if (entry.entity_type === "user") return `/admin/org/${encodeURIComponent(id)}`;
   if (entry.entity_type === "platform_role") {
     return `/admin/roles?role=${encodeURIComponent(id)}&panel=open&tab=role`;

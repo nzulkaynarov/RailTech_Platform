@@ -130,6 +130,7 @@
         "resolve_letter": "Add resolution",
         "instruction": "Carry out",
         "instruction_reply": "Prepare reply",
+        "choose_supplier": "Choose supplier",
         "instruction_extension": "Decide",
         "acquaint": "Acknowledged",
         "rework_document": "Revise",

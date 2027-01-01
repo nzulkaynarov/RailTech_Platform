@@ -30,7 +30,6 @@
       "articles": "Articles",
       "keys": "Hotkeys",
       "news": "What is new",
-      "roadmap": "What is coming",
       "about": "About",
       "requests": "My requests"
     },
@@ -263,9 +262,6 @@
     "intro": "What has changed in the Platform, by release date. The mark on an item says who it is for.",
     "forAll": "For everyone",
     "empty": "No entries yet: they will appear after the next update."
-  },
-  "roadmap": {
-    "missing": "The plan is not published yet."
   },
   "about": {
     "title": "About",

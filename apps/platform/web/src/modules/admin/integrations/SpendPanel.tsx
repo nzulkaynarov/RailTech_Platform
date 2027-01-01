@@ -10,6 +10,7 @@ import type {
   SpendReport,
 } from "../../../shared/api/generated/model";
 import { useGetAiSpendReport, useGetSpendReport } from "../../../shared/api/generated/platform-bff";
+import { aiTaskName } from "../../../features/ai-tasks/taskName";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { Field, LevelTag, PanelState, PanelTitle, ReportTable } from "./parts";
 
@@ -179,7 +180,7 @@ function BotSpend() {
                     header: t("spend.purpose.key"),
                     width: null,
                     rowHeader: true,
-                    cell: (row) => row.key,
+                    cell: (row) => <span title={row.key}>{aiTaskName(t, row.key)}</span>,
                   },
                   {
                     id: "calls",
@@ -286,7 +287,14 @@ function EnsembleBody({ report }: { report: AiSpendReport }) {
               header: t(`spend.ensemble.group.${report.group}`),
               width: null,
               rowHeader: true,
-              cell: (row) => (report.group === "day" ? date(row.key) : row.key),
+              cell: (row) =>
+                report.group === "day" ? (
+                  date(row.key)
+                ) : report.group === "feature" ? (
+                  <span title={row.key}>{aiTaskName(t, row.key)}</span>
+                ) : (
+                  row.key
+                ),
             },
             {
               id: "calls",

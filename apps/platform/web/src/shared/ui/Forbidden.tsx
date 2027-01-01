@@ -1,15 +1,17 @@
 import { Button, Card } from "antd";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AccessRule } from "../../modules/types";
-import { holdersSentence, useHolders, holderNames } from "../../features/capabilities/holders";
+import { AuthContext } from "../../app/auth/useAuth";
+import { grantorsSentence, holdersSentence, useHolders } from "../../features/capabilities/holders";
 import { findMissing } from "../../features/capabilities/model";
 import { WriteToAdminModal } from "../../features/tickets/WriteToAdminModal";
 import { useGetMyCapabilities } from "../api/generated/platform-bff";
 import { pickText } from "../../features/capabilities/model";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { EmptyState } from "./EmptyState";
+import { LinkButton } from "./LinkButton";
 import { PageHeader } from "./PageHeader";
 
 export interface ForbiddenProps {
@@ -29,6 +31,7 @@ export interface ForbiddenProps {
 export function Forbidden({ roles, embedded = false, rule }: ForbiddenProps) {
   const { t, i18n } = useTranslation(["shell", "capabilities"]);
   const [writing, setWriting] = useState(false);
+  const me = useContext(AuthContext)?.me;
   // «Мои возможности» читаются только когда известно, какой раздел закрыт; не пришли — общий текст, а не ошибка.
   const mine = useGetMyCapabilities({ query: { enabled: rule !== undefined, retry: false } });
   const missing =
@@ -53,15 +56,23 @@ export function Forbidden({ roles, embedded = false, rule }: ForbiddenProps) {
     rule?.level ?? "read",
     rule !== undefined,
   );
-  const holdersLine = holdersSentence(t, holders.data);
+  // Кто может: владелец платформы выдаёт себе сам; держатели; иначе выдающие без самого читающего; никого, кроме него —
+  // тот, у кого возможность уже есть (ADR-0033 п. 6)
+  const owner = me?.is_owner === true;
+  const holdersLine = owner ? null : holdersSentence(t, holders.data);
+  const others = grantors?.filter((person) => person.id !== me?.id);
+  // Читающий сам среди выдающих и других нет: просьба ушла бы ему же
+  const onlyMe = !owner && holdersLine === null && others?.length === 0 && grantors?.length !== 0;
   const who =
-    holdersLine !== null
-      ? holdersLine
-      : grantors === undefined
-        ? t("capabilities:denied.who")
-        : grantors.length === 0
-          ? t("capabilities:denied.nobody")
-          : t("capabilities:denied.grantors", { names: holderNames(t, grantors) });
+    holdersLine ??
+    (me === undefined
+      ? null
+      : grantorsSentence(t, grantors ?? [], me, "capabilities:denied.cantGrantors")) ??
+    (grantors === undefined
+      ? t("capabilities:denied.who")
+      : grantors.length === 0
+        ? t("capabilities:denied.nobody")
+        : t("capabilities:denied.grantByHolder"));
   const text = missing
     ? `${t(partial ? "capabilities:denied.needPartial" : "capabilities:denied.need", { name, needed: level, current })} ${who}`
     : roles && roles.length > 0
@@ -72,18 +83,30 @@ export function Forbidden({ roles, embedded = false, rule }: ForbiddenProps) {
       {embedded ? null : <PageHeader title={t("forbidden.heading")} />}
       <Card style={{ marginTop: embedded ? 0 : 16 }}>
         <EmptyState
-          title={missing ? t("capabilities:denied.title", { name }) : t("forbidden.title")}
+          title={
+            missing
+              ? t(partial ? "capabilities:denied.titlePartial" : "capabilities:denied.title", {
+                  name,
+                })
+              : t("forbidden.title")
+          }
           text={text}
           level={embedded ? 3 : 2}
           action={
-            <Button
-              type="primary"
-              onClick={() => {
-                setWriting(true);
-              }}
-            >
-              {missing ? t("capabilities:denied.ask") : t("forbidden.write")}
-            </Button>
+            missing && owner ? (
+              <LinkButton type="primary" to={`/admin/org/${encodeURIComponent(me.id)}`}>
+                {t("capabilities:denied.grantSelfAction")}
+              </LinkButton>
+            ) : missing && onlyMe ? undefined : (
+              <Button
+                type="primary"
+                onClick={() => {
+                  setWriting(true);
+                }}
+              >
+                {missing ? t("capabilities:denied.ask") : t("forbidden.write")}
+              </Button>
+            )
           }
         />
       </Card>

@@ -946,6 +946,18 @@ async def test_state_without_a_company_name_is_null(web: Web, crm: SetupCrm) -> 
     assert response.json()["company_name"] is None
 
 
+async def test_state_is_asked_again_after_the_first_admin_is_created(
+    web: Web, crm: SetupCrm
+) -> None:
+    web.be.set_roles(["ADMIN"])
+    assert (await web.client.get("/api/v1/setup/state")).json()["needs_admin"] is True
+
+    assert (await web.client.post("/api/v1/setup/admin", json=payload())).status_code == 200
+    crm.needs_setup = False
+
+    assert (await web.client.get("/api/v1/setup/state")).json()["needs_admin"] is False
+
+
 # --- мастер глазами сотрудника (SETUP-BANNER-1) ------------------------------------------------
 
 

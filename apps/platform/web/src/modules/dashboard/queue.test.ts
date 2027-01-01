@@ -199,31 +199,37 @@ describe("«Что ждёт вас»: группы, чипы, быстрые д�
 });
 
 describe("actionKeyOf: подпись кнопки строки — из i18n по виду, не из русского глагола BFF", () => {
-  it("виза отличается от подписи категорией, ответ по поручению — глаголом", () => {
-    expect(
-      actionKeyOf({ kind: "sign_document", category: "sign", action_label: "Подписать" }),
-    ).toBe("sign_document");
-    expect(actionKeyOf({ kind: "sign_document", category: "approve", action_label: "x" })).toBe(
-      "visa",
-    );
+  it("виза отличается от подписи категорией, шаг — признаком сервера", () => {
+    expect(actionKeyOf({ kind: "sign_document", category: "sign" })).toBe("sign_document");
+    expect(actionKeyOf({ kind: "sign_document", category: "approve" })).toBe("visa");
     expect(
       actionKeyOf({
         kind: "instruction",
         category: "instruction",
-        action_label: "Подготовить ответ",
+        action_key: "instruction_reply",
       }),
     ).toBe("instruction_reply");
+    const order = { kind: "send_supplier_order", category: "supply" } as const;
+    expect(actionKeyOf({ ...order, action_key: "choose_supplier" })).toBe("choose_supplier");
+    expect(actionKeyOf(order)).toBe("send_supplier_order");
+    // неизвестный шаг не подменяется подписью вида: остаётся глагол сервера
+    expect(actionKeyOf({ ...order, action_key: "something_new" })).toBeNull();
   });
 
   it("отгрузка и отметки — разные дела одного вида: подпись даёт только BFF", () => {
-    expect(
-      actionKeyOf({ kind: "ship_project", category: "supply", action_label: "Отметить поставку" }),
-    ).toBeNull();
+    expect(actionKeyOf({ kind: "ship_project", category: "supply" })).toBeNull();
   });
 
   it.each(["ru", "en", "uz"])("у каждого ключа есть текст на языке %s", async (lang) => {
     await i18n.changeLanguage(lang);
-    const keys = ["sign_document", "visa", "acquaint", "take_lead", "instruction_reply"];
+    const keys = [
+      "sign_document",
+      "visa",
+      "acquaint",
+      "take_lead",
+      "instruction_reply",
+      "choose_supplier",
+    ];
     for (const key of keys) {
       expect(i18n.exists(`modules:dashboard.queue.actions.${key}`)).toBe(true);
     }
@@ -238,7 +244,7 @@ describe("actionKeyOf: подпись кнопки строки — из i18n п
 describe("SIGN-DEPUTY-2: застрявшая подпись", () => {
   it("строку открывают: «Подписать» на ней нет", () => {
     const row = { kind: "sign_document", category: "sign" } as const;
-    expect(actionKeyOf({ ...row, action_label: "Открыть", blocked: true })).toBeNull();
-    expect(actionKeyOf({ ...row, action_label: "Подписать" })).toBe("sign_document");
+    expect(actionKeyOf({ ...row, blocked: true })).toBeNull();
+    expect(actionKeyOf(row)).toBe("sign_document");
   });
 });

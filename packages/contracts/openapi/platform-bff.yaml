@@ -16307,7 +16307,7 @@ paths:
       operationId: updateSupplierOrder
       summary: 'Склад · Изменить заказ'
       description: >-
-        ERP `PATCH /stock/orders/{id}/`: состав и поставщик — только в черновике (409 `details.reason = order_not_draft`), ожидаемая дата и примечание — пока заказ не закрыт. Раздел `erp.stock` — полный.
+        ERP `PATCH /stock/orders/{id}/`: состав, поставщик и ожидаемая дата — в черновике (409 `details.reason = order_not_draft`; дата отправленного заказа — только POST …/expected-date, 409 `expected_date_by_action`), примечание — пока заказ не закрыт. Раздел `erp.stock` — полный.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
         - {$ref: '#/components/parameters/StockOrderNumberPath'}
@@ -16429,6 +16429,37 @@ paths:
       responses:
         '200':
           description: 'Склад · Поставщик подтвердил (отправлен → подтверждён)'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SupplierOrderDetail'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/StockConflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
+  /erp/stock/orders/{order_number}/expected-date:
+    post:
+      tags: [stock]
+      operationId: changeSupplierOrderExpectedDate
+      summary: 'Склад · Новая ожидаемая дата заказа партнёру'
+      description: >-
+        ERP `POST /stock/orders/{id}/expected-date/` (ORDER-DATE-1): новая дата отправленного или подтверждённого заказа, который не
+        получен целиком. Причина обязательна и пишется в историю («было → стало»). Партнёру ничего не отправляется; новую дату он
+        видит в Кабинете. Черновик — 409 `TRANSITION_NOT_ALLOWED`, полученный и отменённый — 409 `ORDER_CLOSED`. Раздел
+        `erp.stock` — полный.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - {$ref: '#/components/parameters/StockOrderNumberPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SupplierOrderExpectedDateIn'}
+      responses:
+        '200':
+          description: 'Склад · Заказ с новой датой'
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SupplierOrderDetail'}
@@ -26348,6 +26379,9 @@ components:
         action_label:
           type: string
           description: 'ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть»'
+        action_key:
+          type: string
+          description: 'Не зависящий от языка признак шага, когда вид строки его не называет: `choose_supplier` (черновик заказа без поставщика), `instruction_reply` (поручение «подготовить ответ»). Подпись кнопки экран берёт по нему; неизвестный — `action_label`'
         blocked:
           type: boolean
           description: 'SIGN-DEPUTY-2: действие строки сейчас невыполнимо (подписать пока некому) — строку только открывают'
@@ -37176,7 +37210,7 @@ components:
     SupplierOrderActions:
       type: object
       additionalProperties: false
-      required: [edit, send, request_price, confirm, ship, receive, cancel]
+      required: [edit, send, request_price, confirm, ship, receive, reschedule, cancel]
       description: Что можно сделать с заказом сейчас (статус и права сотрудника)
       properties:
         edit: {type: boolean}
@@ -37186,6 +37220,7 @@ components:
         confirm: {type: boolean}
         ship: {type: boolean, description: 'ПАРТНЁР-ЗА-2: заказ подтверждён — записать «Партнёр отгрузил»'}
         receive: {type: boolean}
+        reschedule: {type: boolean, description: 'ORDER-DATE-1: заказ отправлен или подтверждён и не получен — «Изменить ожидаемую дату» (POST …/expected-date)'}
         cancel: {type: boolean}
 
     SupplierOrderRow:
@@ -37623,6 +37658,14 @@ components:
           oneOf: [{$ref: '#/components/schemas/PersonRef'}, {type: 'null'}]
           description: 'Сотрудник, записавший за партнёра; из Кабинета — null'
         at: {type: string, format: date-time}
+
+    SupplierOrderExpectedDateIn:
+      type: object
+      additionalProperties: false
+      required: [expected_date, reason]
+      properties:
+        expected_date: {type: string, format: date, description: 'Не раньше сегодня и не та же, что сейчас (ERP: 409 EXPECTED_DATE_PAST, EXPECTED_DATE_UNCHANGED)'}
+        reason: {type: string, minLength: 1, maxLength: 300, description: 'Кто сообщил и почему; пишется в историю заказа, партнёру не уходит'}
 
     SupplierOrderCancelIn:
       type: object

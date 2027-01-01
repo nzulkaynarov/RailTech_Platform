@@ -15,7 +15,14 @@ from app.client_ip import UNKNOWN
 from app.clients import crm_setup
 from app.clients.operator_brand import fetch_operator_logo
 from app.cookies import set_session_cookies
-from app.deps import Authed, AuthServiceDep, LoginLimiterDep, SettingsDep, require
+from app.deps import (
+    Authed,
+    AuthServiceDep,
+    LoginLimiterDep,
+    PublicDep,
+    SettingsDep,
+    require,
+)
 from app.errors import PlatformError
 from app.schemas import SessionOut, build_session
 from app.schemas_setup import (
@@ -41,8 +48,8 @@ _COUNTED = frozenset({"SETUP_CODE_INVALID", "SETUP_LOCKED"})
 
 
 @router.get("/setup/state", response_model=SetupState, operation_id="getSetupState")
-async def get_setup_state(request: Request, response: Response) -> SetupState:
-    state = await crm_setup.fetch_state(request.app.state.crm)
+async def get_setup_state(request: Request, response: Response, public: PublicDep) -> SetupState:
+    state = await public.setup_state.get(lambda: crm_setup.fetch_state(request.app.state.crm))
     response.headers["Cache-Control"] = "no-store"
     return SetupState(
         needs_admin=state.needs_setup, company_name=(state.company_name or "").strip() or None
@@ -55,13 +62,13 @@ async def get_setup_state(request: Request, response: Response) -> SetupState:
     status_code=status.HTTP_200_OK,
     operation_id="getOperatorLogo",
 )
-async def get_operator_logo(settings: SettingsDep) -> Response:
+async def get_operator_logo(settings: SettingsDep, public: PublicDep) -> Response:
     """Логотип своей компании для экрана входа и рейла (ДВ-3), без сессии.
 
     Нет логотипа — 204 без тела (не ошибка: Платформа спрашивает логотип на каждой странице,
     а 404 засоряет консоль), Платформа рисует буквы названия.
     """
-    file = await fetch_operator_logo(settings.erp_url)
+    file = await public.logo.get(lambda: fetch_operator_logo(settings.erp_url))
     if file is None:
         return Response(
             status_code=status.HTTP_204_NO_CONTENT, headers={"Cache-Control": "public, max-age=60"}
@@ -86,6 +93,7 @@ async def create_first_admin(
     service: AuthServiceDep,
     limiter: LoginLimiterDep,
     settings: SettingsDep,
+    public: PublicDep,
 ) -> SessionOut:
     email = body.email.strip()
     ip: str = request.state.client_ip
@@ -120,6 +128,8 @@ async def create_first_admin(
     except Exception:
         await limiter.refund(attempt)
         raise
+    finally:
+        public.setup_state.drop()  # создан администратор или нет — спросим CRM заново
     # CRM после создания вошла сама и выдала refresh-токен; сессию Платформы открывает обычный
     # вход (роли, доступ к ERP), поэтому токен CRM не нужен и не должен висеть.
     if opened is None:

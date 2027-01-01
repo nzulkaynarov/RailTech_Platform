@@ -14,7 +14,7 @@
       "text": "Bir daqiqa kutib, qayta urinib köring: maʼlumotlar yöqolmagan."
     },
     "forbidden": {
-      "title": "Rolingizga oçiq emas",
+      "title": "Sizga oçiq emas",
       "text": "Bot sozlamalari administratorga va sozlamalarni öqiş huquqi borlarga (faqat köriş) oçiq."
     }
   },
@@ -176,7 +176,7 @@
   },
   "errors": {
     "DEFAULT": "Amal bajarilmadi. Keyinroq qayta urinib köring yoki administratorga murojaat qiling.",
-    "FORBIDDEN": "Bu amal rolingizga ruxsat etilmagan.",
+    "FORBIDDEN": "Bu amal sizga oçiq emas.",
     "NOT_FOUND": "Obyekt topilmadi: ehtimol, u allaqaçon özgartirilgan. Sahifani yangilang.",
     "BACKEND_UNAVAILABLE": "Server javob bermayapti. Bir daqiqa kutib, qayta urinib köring.",
     "INTEGRATION_FAILED": "Amal uçun kerakli xizmat javob bermadi. Keyinroq qayta urinib köring.",

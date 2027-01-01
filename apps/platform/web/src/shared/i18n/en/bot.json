@@ -14,7 +14,7 @@
       "text": "Wait a minute and try again: nothing has been lost."
     },
     "forbidden": {
-      "title": "Not available to your role",
+      "title": "Not open to you",
       "text": "The bot settings are available to the administrator and to staff allowed to read settings (view only)."
     }
   },
@@ -176,7 +176,7 @@
   },
   "errors": {
     "DEFAULT": "The action was not completed. Try again later or contact the administrator.",
-    "FORBIDDEN": "This action is not available to your role.",
+    "FORBIDDEN": "This action is not open to you.",
     "NOT_FOUND": "The object was not found: it may have been changed already. Refresh the page.",
     "BACKEND_UNAVAILABLE": "The server is not responding. Wait a minute and try again.",
     "INTEGRATION_FAILED": "A service needed for the action did not respond. Try again later.",

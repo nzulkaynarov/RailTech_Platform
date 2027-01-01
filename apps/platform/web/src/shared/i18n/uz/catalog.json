@@ -50,13 +50,13 @@
       "text": "Keyinroq qayta uriniş."
     },
     "forbidden": {
-      "title": "Bu bölim rolingiz uçun emas",
+      "title": "Bu bölim sizga oçiq emas",
       "text": "Ruxsat yetarli emas."
     }
   },
   "errors": {
     "DEFAULT": "Amalni bajarib bölmadi. Qayta urinib köring.",
-    "FORBIDDEN": "Bu amal rolingizga ruxsat etilmagan.",
+    "FORBIDDEN": "Bu amal sizga oçiq emas.",
     "ERP_FORBIDDEN": "Ruxsat berilmadi: katalogni yoki hamkorlarni yuritiş huquqi kerak.",
     "SUPPLIER_PRICES_REQUIRED": "Hamkor narxlarini faqat ularni köra oladiganlar özgartiradi.",
     "CREW_RATES_REQUIRED": "Brigada stavkalarini faqat ularni köra oladiganlar özgartiradi.",

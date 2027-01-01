@@ -33,6 +33,7 @@ import {
   EditModal,
   PriceRequestModal,
   ReceiveModal,
+  RescheduleModal,
   SendModal,
 } from "./OrderModals";
 import { MoneyText } from "../../../shared/ui/MoneyText";
@@ -44,7 +45,8 @@ import "../calc/calc.css";
 import "./stock.css";
 import { RefButton, RefLink } from "../../../features/capabilities/RefLink";
 
-type Dialog = "send" | "price" | "confirm" | "ship" | "receive" | "cancel" | "edit" | null;
+type Dialog =
+  "send" | "price" | "confirm" | "ship" | "receive" | "cancel" | "edit" | "reschedule" | null;
 
 /** СНАБ-1: запись «Отправлен партнёру» не врёт, пока письмо в очереди или не ушло (итог письма — `order.mail`). */
 function logKey(kind: string, order: SupplierOrderDetail): string {
@@ -286,6 +288,17 @@ function Content({ order }: { order: SupplierOrderDetail }) {
     setDialog(null);
   };
   const a = order.actions;
+  // ORDER-DATE-1: у просроченного заказа кнопка стоит в плашке, иначе — в шапке; только по списку действий сервера
+  const overdue = Boolean(order.overdue && order.days_overdue);
+  const reschedule = a.reschedule ? (
+    <Button
+      onClick={() => {
+        setDialog("reschedule");
+      }}
+    >
+      {t("order.action.reschedule")}
+    </Button>
+  ) : null;
   const primary = a.send
     ? ("send" as const)
     : a.resend
@@ -352,6 +365,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                   {t("order.action.ship")}
                 </Button>
               ) : null}
+              {overdue ? null : reschedule}
               {a.edit && primary !== "setDate" && primary !== "setSupplier" ? (
                 <Button
                   onClick={() => {
@@ -375,14 +389,21 @@ function Content({ order }: { order: SupplierOrderDetail }) {
             </div>
           }
         />
-        {order.overdue && order.days_overdue ? (
+        {overdue ? (
           <Alert
             type="error"
             showIcon
-            message={t("order.overdueBanner", {
-              date: order.expected_date ? date(order.expected_date) : "",
-              count: order.days_overdue,
-            })}
+            message={
+              <Flex wrap gap="small" justify="space-between" align="center">
+                <span>
+                  {t(a.reschedule ? "order.overdueBanner" : "order.overdueBannerPlain", {
+                    date: order.expected_date ? date(order.expected_date) : "",
+                    count: order.days_overdue ?? 0,
+                  })}
+                </span>
+                {reschedule}
+              </Flex>
+            }
           />
         ) : null}
         {order.send_missing ? (
@@ -411,14 +432,17 @@ function Content({ order }: { order: SupplierOrderDetail }) {
                       })
                 : null,
               order.actions.edit
-                ? t(
-                    // подсказка называет только то, чего правда не хватает: цену, дату или и то и другое
-                    order.send_missing.prices === 0
-                      ? "order.missing.hintDate"
-                      : order.send_missing.date
-                        ? "order.missing.hint"
-                        : "order.missing.hintPrices",
-                  )
+                ? primary === "setSupplier"
+                  ? // без поставщика дверь к дате и цене одна — окно главной кнопки; подсказка называет её
+                    t("order.missing.hintSupplier", { action: t("order.action.setSupplier") })
+                  : t(
+                      // подсказка называет только то, чего правда не хватает: цену, дату или и то и другое
+                      order.send_missing.prices === 0
+                        ? "order.missing.hintDate"
+                        : order.send_missing.date
+                          ? "order.missing.hint"
+                          : "order.missing.hintPrices",
+                    )
                 : null,
             ]
               .filter(Boolean)
@@ -640,6 +664,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
         {dialog === "ship" ? <ShipModal order={order} onClose={close} /> : null}
         {dialog === "cancel" ? <CancelModal order={order} onClose={close} /> : null}
         {dialog === "edit" ? <EditModal order={order} onClose={close} /> : null}
+        {dialog === "reschedule" ? <RescheduleModal order={order} onClose={close} /> : null}
         {dialog === "receive" ? <ReceiveModal number={order.number} onClose={close} /> : null}
       </div>
     </PageFrame>

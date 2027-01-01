@@ -17,7 +17,7 @@
   "actions": "Actions",
   "required": "Fill in this field",
   "subtitle": "Your company's details, letterhead, numbering and reference lists",
-  "readOnly": "Your role can only read company settings: the fields are locked.",
+  "readOnly": "Company settings are open to you for reading only: the fields are locked. Someone who can edit company settings can change them.",
   "tabsLabel": "Company settings sections",
   "tabs": {
     "details": "Details",
@@ -74,9 +74,9 @@
   },
   "errors": {
     "DEFAULT": "The action failed. Try again later.",
-    "FORBIDDEN": "This section or action is not allowed for your role.",
+    "FORBIDDEN": "This section or action is not open to you.",
     "ERP_FORBIDDEN": "Insufficient permissions.",
-    "MARGIN_FORBIDDEN": "Margin fields are changed by roles that may see cost and margin.",
+    "MARGIN_FORBIDDEN": "Margin fields are changed by someone with the “Cost and margin” capability.",
     "COMPANY_NOT_SET": "Your company has not been created yet.",
     "VALIDATION_FAILED": "Check the fields.",
     "CONFLICT": "The object has changed or is in use. Refresh the page and try again.",
@@ -248,7 +248,7 @@
     "importTemplateInvalid": "Check the template: one {seq:N}, the label {label}, the year {year} or {yy}."
   },
   "quote": {
-    "marginHidden": "Margin fields are hidden: roles with cost and margin rights see them.",
+    "marginHidden": "Margin fields are hidden: someone with the “Cost and margin” capability sees them.",
     "currency": "Cost currency",
     "currencyHint": "From the Currencies list",
     "basis": "Delivery basis",

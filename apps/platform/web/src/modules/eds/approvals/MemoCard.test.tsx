@@ -131,7 +131,7 @@ describe("Карточка согласования: маршрут и реше�
     renderAt(MEMO("СЗ-2026/014"));
 
     expect(await screen.findByText("Документ вам не открыт")).toBeVisible();
-    expect(screen.getByText("Он не положен вашей роли.")).toBeVisible();
+    expect(screen.getByText("Он вам не открыт.")).toBeVisible();
     expect(screen.queryByText(/Раздел «На согласовании»/)).toBeNull();
   });
 });

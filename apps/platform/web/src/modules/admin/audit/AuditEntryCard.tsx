@@ -103,13 +103,14 @@ export function AuditEntryCard({
             value: href ? (
               <Link
                 className="pf-focusable"
+                title={entry.entity_id}
                 to={href}
                 aria-label={t("card.open", { name: object })}
               >
                 {object}
               </Link>
             ) : (
-              object
+              <span title={entry.entity_id}>{object}</span>
             ),
           },
           { label: t("card.ip"), value: entry.ip },

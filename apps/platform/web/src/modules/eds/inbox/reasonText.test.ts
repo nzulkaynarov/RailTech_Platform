@@ -21,7 +21,7 @@ describe("СЦ-7: причина отказа письма", () => {
 
   it("403 без права — прежняя общая фраза; другие причины не меняются", () => {
     expect(reasonText(t, new ApiError(403, "FORBIDDEN", "x", "eds"))).toBe(
-      "действие не положено вашей роли",
+      "действие вам не открыто",
     );
     expect(
       reasonText(t, new ApiError(409, "CONFLICT", "x", "eds", { permission: "letters.resolve" })),

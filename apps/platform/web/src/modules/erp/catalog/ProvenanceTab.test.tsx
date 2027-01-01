@@ -40,7 +40,7 @@ describe("Карточка товара: «Происхождение и ист�
     renderAt("/erp/catalog?item=1");
     const drawer = await screen.findByRole("dialog", { name: "Кабель силовой ВВГнг 3×2,5" });
     fireEvent.click(within(drawer).getByRole("tab", { name: "Происхождение и история" }));
-    expect(await within(drawer).findByText("Раздел не положен вашей роли")).toBeVisible();
+    expect(await within(drawer).findByText("Раздел вам не открыт")).toBeVisible();
   });
 
   it("значение поля — строка как есть, пустое — «—», объект — коротким JSON", () => {

@@ -11,7 +11,7 @@
     },
     "forbidden": {
       "title": "Ruxsat yöq",
-      "text": "«Moliya» bölimi rolingiz uçun mavjud emas."
+      "text": "«Moliya» bölimi sizga oçiq emas."
     },
     "erpForbidden": {
       "title": "Mijoz hisoblari sizga körsatilmaydi",
@@ -23,12 +23,12 @@
     },
     "notFound": {
       "title": "Hisob topilmadi",
-      "text": "Bunday hisob yöq yoki u rolingizga körinmaydi.",
+      "text": "Bunday hisob yöq, yoki u sizga oçiq emas.",
       "action": "Hisoblar röyxatiga"
     },
     "memoNotFound": {
       "title": "Xizmat xati topilmadi",
-      "text": "Bunday xat yöq, u xizmat xati emas yoki rolingizga körinmaydi.",
+      "text": "Bunday xat yöq, u xizmat xati emas yoki sizga oçiq emas.",
       "action": "Tölanadigan xizmat xatlariga"
     }
   },
@@ -188,7 +188,7 @@
     "needFile": "Tölov topşiriqnomasi faylini tanlang.",
     "reasons": {
       "not_open": "hisob endi tölovni kutmaydi, kartoçka yangilandi",
-      "forbidden": "amal rolingiz uçun mavjud emas",
+      "forbidden": "bu amal sizga oçiq emas",
       "too_large": "fayl 25\u00a0MB dan katta",
       "unsupported": "PDF, rasm va Word, Excel va PowerPoint fayllari mumkin",
       "unavailable": "xizmat javob bermayapti, fayl şaklda qoldi",
@@ -250,7 +250,7 @@
       "not_open": "hisob endi tölovni kutmaydi, kartoçka yangilandi",
       "cancelled": "hisob bekor qilingan",
       "reference_conflict": "bunday operatsiya raqamli tölov boşqa summa, sana yoki boşqa tölov topşiriqnomasi böyiça allaqaçon yozilgan",
-      "forbidden": "amal rolingiz uçun mavjud emas",
+      "forbidden": "bu amal sizga oçiq emas",
       "unavailable": "xizmat javob bermayapti, kiritilgan maʼlumot şaklda qoldi",
       "validation": "summa va sanani tekşiring",
       "not_found": "tölov topşiriqnomasi yoki hisob topilmadi, kartoçka yangilandi",
@@ -424,7 +424,7 @@
         "route_closed": "xat böyiça qaror allaqaçon qabul qilingan, kartoçka yangilandi",
         "not_your_step": "hozir sizning qadamingiz emas",
         "file": "tölov topşiriqnomasi mavjud emas, uni qayta yuklang",
-        "forbidden": "amal rolingiz uçun mavjud emas",
+        "forbidden": "bu amal sizga oçiq emas",
         "unavailable": "hujjatlar xizmati javob bermayapti, kiritilgan maʼlumot şaklda qoldi",
         "validation": "summa va sanani tekşiring",
         "unknown": "nimadir notöğri ketdi, kiritilgan maʼlumot şaklda qoldi"
@@ -451,7 +451,7 @@
     "reasons": {
       "already_issued": "Hisob allaqaçon çiqarilgan. Karta yangilandi.",
       "bank_details_required": "Kompaniyaning hisob raqami va MFO siz hisobni çiqarib bölmaydi: ularni «Sozlamalar · Rekvizitlar va blanka»da töldiring.",
-      "forbidden": "Hisob çiqariş sizning rolingizga ruxsat etilmagan.",
+      "forbidden": "Hisob çiqariş sizga oçiq emas.",
       "not_found": "Hisob topilmadi. Röyxatni yangilang.",
       "unavailable": "Maʼlumotlar yuklanmadi. Keyinroq qayta urinib köring.",
       "unknown": "Hisobni çiqarib bölmadi. Qaytaring.",

@@ -284,7 +284,7 @@ describe("Admin · Внешние интеграции: обзор", () => {
     expect(await within(side).findByRole("table", { name: "Расходы по группам" })).toBeVisible();
   });
 
-  it("CRM отказала в части данных: карточка помечена, остальные работают, в панели — «Недоступно вашей роли»", async () => {
+  it("CRM отказала в части данных: карточка помечена, остальные работают, в панели — «Вам не открыто»", async () => {
     signIn("admin@demo.example");
     server.use(
       http.get("*/admin/integrations/models", () =>
@@ -293,7 +293,7 @@ describe("Admin · Внешние интеграции: обзор", () => {
     );
     renderAt("/admin/integrations?card=models&panel=open");
 
-    expect(await within(await panelEl()).findByText("Недоступно вашей роли")).toBeVisible();
+    expect(await within(await panelEl()).findByText("Вам не открыто")).toBeVisible();
     expect(await screen.findByRole("heading", { level: 2, name: "Сервисы" })).toBeVisible();
   });
 

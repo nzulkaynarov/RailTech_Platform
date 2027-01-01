@@ -199,7 +199,10 @@ test.describe("Нет возможности", () => {
     await spaGoto(page, "/admin/org");
     await h1(page, "Нет доступа");
     await expect(
-      page.getByRole("heading", { level: 2, name: "«Сотрудники и возможности» вам не выдано" }),
+      page.getByRole("heading", {
+        level: 2,
+        name: "У вас нет возможности «Сотрудники и возможности»",
+      }),
     ).toBeVisible();
     await expect(
       page.getByText("Чтобы здесь смотреть, нужна возможность «Сотрудники и возможности»."),

@@ -130,6 +130,7 @@
         "resolve_letter": "Наложить резолюцию",
         "instruction": "Исполнить",
         "instruction_reply": "Подготовить ответ",
+        "choose_supplier": "Выбрать поставщика",
         "instruction_extension": "Решить",
         "acquaint": "Ознакомлен",
         "rework_document": "Доработать",

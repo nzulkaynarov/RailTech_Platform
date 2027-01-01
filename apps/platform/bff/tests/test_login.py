@@ -1,5 +1,6 @@
 """POST /auth/login: сессия, cookie, перехват refresh-токенов CRM и ERP, ошибки."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 
@@ -321,3 +322,17 @@ async def test_redis_down_with_a_session_cookie_is_503_not_500(
     body = response.json()
     assert body["code"] == "BACKEND_UNAVAILABLE"
     assert body["source"] == "bff"
+
+
+@pytest.mark.parametrize(("status", "reason"), [(429, "sso_throttled"), (503, None)])
+async def test_a_postponed_erp_exchange_has_its_own_reason_in_the_journal(
+    web: Web, capsys: pytest.CaptureFixture[str], status: int, reason: str | None
+) -> None:
+    web.be.erp_exchange.mock(return_value=httpx.Response(status))
+
+    response = await web.login(["MANAGER"])
+
+    assert response.status_code == 200
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("{")]
+    failed = [e for e in map(json.loads, lines) if e["event"] == "erp_connect_failed"]
+    assert [entry.get("reason") for entry in failed] == [reason]

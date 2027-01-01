@@ -1680,6 +1680,7 @@ export * from "./supplierOrderCreate";
 export * from "./supplierOrderDetail";
 export * from "./supplierOrderDetailMailState";
 export * from "./supplierOrderDetailReceiptState";
+export * from "./supplierOrderExpectedDateIn";
 export * from "./supplierOrderFromRequest";
 export * from "./supplierOrderLine";
 export * from "./supplierOrderLineIn";
