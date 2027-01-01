@@ -14179,6 +14179,8 @@ export interface components {
       state: components["schemas"]["MailState"];
       /** @description Только при `failed` */
       reason: components["schemas"]["MailRefusalReason"] | null;
+      /** @description Срок ссылки из этого письма истёк — войти по ней нельзя */
+      link_expired?: boolean;
     };
     ThreadMail: {
       /** @description Письмо журнала — для «Отправить ещё раз» (`POST /mail/sent/{id}/resend`) */

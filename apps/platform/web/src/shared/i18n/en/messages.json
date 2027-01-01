@@ -300,8 +300,8 @@
     "request_not_allowed": "The lead is already closed or is a client. Refresh the page",
     "reply_channel_changed": "The client wrote another way, the reply would go elsewhere. Refresh the conversation",
     "mail_not_resendable": "This email cannot be sent again",
-    "lead_address_changed": "The lead has another address now — write a new message",
-    "mail_resend_limited": "Too many resends to this address — try again in an hour"
+    "address_changed": "The lead has another address now — write a new message",
+    "rate_limited": "Too many resends to this address — try again in an hour"
   },
   "triageOnly": "Triage and hand over",
   "requestTypes": {

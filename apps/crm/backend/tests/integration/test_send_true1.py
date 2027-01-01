@@ -528,7 +528,7 @@ async def refused_reply(
 
 @pytest.mark.parametrize(
     ("change", "reason"),
-    [("address", "lead_address_changed"), ("block", "email_undeliverable")],
+    [("address", "mail_not_resendable"), ("block", "email_undeliverable")],
 )
 async def test_resend_conditions_are_checked_by_the_server(
     client: TestClient,
@@ -581,5 +581,5 @@ async def test_resends_to_one_address_are_limited_per_hour(
     over = client.post(f"/api/v1/mail/sent/{row_id}/resend", headers=me)
 
     assert over.status_code == 429, over.text
-    assert over.json()["details"]["reason"] == "mail_resend_limited"
+    assert over.json()["details"]["reason"] == "rate_limited"
     assert await reply_letters(sessions) == 1 + RESENDS_PER_HOUR

@@ -1119,9 +1119,9 @@
       "resendError": {
         "mail_not_resendable": "Bu xatni qayta yuborib bölmaydi: uning matni saqlanmaydi.",
         "smtp_not_configured": "Poçta sozlanmagan — Sozlamalar · Ulanişlar · Poçta.",
-        "lead_address_changed": "Lidning manzili özgargan — yangi xabar yozing.",
         "email_undeliverable": "Bu manzilga xatlar yetib bormaydi.",
-        "mail_resend_limited": "Bu manzilga juda köp qayta yuborildi — bir soatdan keyin urinib köring."
+        "address_changed": "Lidning manzili özgargan — yangi xabar yozing.",
+        "rate_limited": "Bu manzilga juda köp qayta yuborildi — bir soatdan keyin urinib köring."
       },
       "resendDialog": {
         "title": "Xat yana yuborilsinmi?",

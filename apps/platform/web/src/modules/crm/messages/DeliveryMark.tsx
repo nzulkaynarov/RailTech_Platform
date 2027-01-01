@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
+import { ApiError } from "../../../shared/api/errors";
 import type { ThreadMail, ThreadMessage } from "../../../shared/api/generated/model";
 import {
   getListNotificationsQueryKey,
@@ -25,7 +26,11 @@ function ReplyMail({ mail }: { mail: ThreadMail }) {
         void client.invalidateQueries({ queryKey: getListNotificationsQueryKey() });
       },
       onError: (error) => {
-        notify.error(actionError(t, error));
+        notify.error(
+          error instanceof ApiError && error.details["why"] === "address_changed"
+            ? t("errors.address_changed")
+            : actionError(t, error),
+        );
         refresh();
       },
     },

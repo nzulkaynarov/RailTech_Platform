@@ -300,8 +300,8 @@
     "request_not_allowed": "Lid allaqaçon yopilgan yoki mijoz sifatida yuritiladi. Sahifani yangilang",
     "reply_channel_changed": "Mijoz boşqaça yozdi, javob boşqa yerga ketadi. Yozişmani yangilang",
     "mail_not_resendable": "Bu xatni qayta yuborib bölmaydi",
-    "lead_address_changed": "Lidning manzili özgargan — yangi xabar yozing",
-    "mail_resend_limited": "Bu manzilga juda köp qayta yuborildi — bir soatdan keyin urinib köring"
+    "address_changed": "Lidning manzili özgargan — yangi xabar yozing",
+    "rate_limited": "Bu manzilga juda köp qayta yuborildi — bir soatdan keyin urinib köring"
   },
   "triageOnly": "Saralaş va topşiriş",
   "requestTypes": {

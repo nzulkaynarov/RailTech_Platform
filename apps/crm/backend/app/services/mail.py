@@ -100,7 +100,11 @@ async def _check_reply_resend(session: AsyncSession, original: EmailLog) -> None
     """The conditions of «Send again» under the message, checked where the letter is made."""
     lead = await session.get(Lead, int(original.ref_id or 0))
     if lead is None or (lead.email or "").strip().lower() != original.to_email.lower():
-        raise ConflictError("the lead has another address", reason=Reason.LEAD_ADDRESS_CHANGED)
+        raise ConflictError(
+            "the lead has another address",
+            reason=Reason.MAIL_NOT_RESENDABLE,
+            why="address_changed",
+        )
     if await bounces.is_blocked(session, original.to_email):
         raise ConflictError("address is undeliverable", reason=Reason.EMAIL_UNDELIVERABLE)
     recent = await session.scalar(
@@ -116,7 +120,7 @@ async def _check_reply_resend(session: AsyncSession, original: EmailLog) -> None
     if (recent or 0) >= RESENDS_PER_HOUR:
         raise RateLimitedError(
             "too many resends to this address",
-            reason=Reason.MAIL_RESEND_LIMITED,
+            reason=Reason.RATE_LIMITED,
             retry_after_s=int(RESEND_WINDOW.total_seconds()),
         )
 

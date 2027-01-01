@@ -193,9 +193,9 @@ export function SentMail() {
 const RESEND_ERRORS = [
   "mail_not_resendable",
   "smtp_not_configured",
-  "lead_address_changed",
+  "address_changed",
   "email_undeliverable",
-  "mail_resend_limited",
+  "rate_limited",
 ] as const;
 
 const isResendError = (reason: unknown): reason is (typeof RESEND_ERRORS)[number] =>
@@ -220,7 +220,11 @@ function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => voi
       await queryClient.invalidateQueries({ queryKey: getListSentMailQueryKey() });
       onClose();
     } catch (failure) {
-      const reason = failure instanceof ApiError ? failure.details["reason"] : undefined;
+      // «Адрес лида другой» — уточнение к «нельзя отправить ещё раз»
+      const reason =
+        failure instanceof ApiError
+          ? (failure.details["why"] ?? failure.details["reason"])
+          : undefined;
       setError(
         isResendError(reason)
           ? t(`mail.sent.resendError.${reason}`)
