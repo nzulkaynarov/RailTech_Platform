@@ -387,16 +387,6 @@ D6_contract_forms:
   money_property_forms: 22
   error_response_schemas: 13
   enums_not_lower_case: 38
-  distinct_property_names:
-    person_ref: 33
-    company_ref: 14
-    product_ref: 12
-    email: 19
-    phone: 10
-    inn: 4
-    currency: 16
-    unit: 15
-    status: 33
 D7_service_tables:
 - table: crm.bot_runtime
   category: internal_state

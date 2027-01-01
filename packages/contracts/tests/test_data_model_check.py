@@ -384,3 +384,11 @@ def test_only_registry_key_question_stays_open() -> None:
     assert "### Q-10" in questions
     for closed in ("Q-01", "Q-07", "Q-11", "Q-17"):
         assert f"### {closed}" not in questions
+
+
+def test_deviations_keep_no_volatile_name_totals() -> None:
+    """GEN-REGISTRY-1: числа различных имён свойств — в --report, в deviations.yaml они конфликтовали бы у PR."""
+    errors, deviations = check.run_checks()
+    assert not errors
+    assert deviations["_report"]["contract_distinct_property_names"]["person_ref"] > 0
+    assert "distinct_property_names" not in check.render_deviations(deviations)
