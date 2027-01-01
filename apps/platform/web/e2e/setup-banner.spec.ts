@@ -236,7 +236,7 @@ test.describe("Баннер настройки: одно место над со�
     });
   }
 
-  for (const width of [1512, 390] as const) {
+  for (const width of WIDTHS) {
     test(`«Состояние» и окно шага на ${String(width)}: тот же счёт, axe 0`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await freshSetup(page);
@@ -248,6 +248,17 @@ test.describe("Баннер настройки: одно место над со�
       await readiness.evaluate((el) => {
         el.scrollIntoView({ block: "start" });
       });
+      // кнопка «Продолжить настройку»: на широком экране — по центру строки заголовка, на телефоне — с отступом от края
+      const bar = (await readiness.locator(".pf-set-state-bar").boundingBox())!;
+      const action = (await readiness.locator(".pf-set-state-bar > .ant-btn").boundingBox())!;
+      if (width === 390) {
+        expect(action.x - bar.x).toBeGreaterThanOrEqual(16);
+        expect(bar.y + bar.height - (action.y + action.height)).toBeGreaterThanOrEqual(4);
+      } else {
+        const above = action.y - bar.y;
+        const below = bar.y + bar.height - (action.y + action.height);
+        expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
+      }
       await settledScreenshot(page, "state");
       await expectNoViolations(page, "Состояние");
       await spaGoto(page, "/admin/setup?step=bot&panel=open");

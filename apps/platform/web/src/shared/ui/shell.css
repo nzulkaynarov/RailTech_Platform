@@ -417,7 +417,9 @@
 }
 
 /* «Состояние» на телефоне: кнопка, перенесённая под заголовок «Готовность», не прижимается к краю карточки */
-.pf-set-state-bar > .ant-btn {
-  margin-inline-start: 1.25rem;
-  margin-block-end: 0.5rem;
+@media (max-width: 47.9375em) {
+  .pf-set-state-bar > .ant-btn {
+    margin-inline-start: 1.25rem;
+    margin-block-end: 0.5rem;
+  }
 }
