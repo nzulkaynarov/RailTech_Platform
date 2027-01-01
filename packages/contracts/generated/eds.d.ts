@@ -4036,6 +4036,8 @@ export interface components {
        * @description Документ маршрута; пусто у КП — его экран открывается по id маршрута
        */
       document_id: string | null;
+      /** @description Видит ли спросивший сам маршрут (то же правило, что у карточки); иначе ссылки на него нет */
+      can_open: boolean;
       title: string;
       /** @description Название шага */
       label: string;
