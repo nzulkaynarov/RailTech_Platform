@@ -80,19 +80,21 @@ export function quickActionOf(
 
 /**
  * Ключ подписи кнопки в i18n (`dashboard.queue.actions.<ключ>`): вид строки; визу отличает категория
- * «согласовать» у `sign_document`, ответ по поручению — глагол BFF у `instruction`. Нет ключа — глагол BFF.
+ * «согласовать» у `sign_document`; шаг, который вид не называет, сервер даёт признаком `action_key`, не зависящим от
+ * языка (переведённый глагол не сравниваем). Нет ключа — глагол BFF.
  */
 export function actionKeyOf(
-  item: Pick<QueueItem, "kind" | "category" | "action_label" | "blocked">,
+  item: Pick<QueueItem, "kind" | "category" | "action_key" | "blocked">,
 ): string | null {
   if (item.kind === "sign_document" && item.category === "approve") return "visa";
   // SIGN-DEPUTY-2: nobody can act on a blocked row now — it is opened, not signed
   if (item.blocked) return null;
-  if (item.kind === "instruction" && item.action_label === "Подготовить ответ") {
-    return "instruction_reply";
-  }
+  // an unknown step keeps the server's verb: the kind would name a different action
+  if (item.action_key) return STEP_KEYS.has(item.action_key) ? item.action_key : null;
   return ACTION_KINDS.has(item.kind) ? item.kind : null;
 }
+
+const STEP_KEYS: ReadonlySet<string> = new Set(["choose_supplier", "instruction_reply"]);
 
 const ACTION_KINDS: ReadonlySet<string> = new Set([
   "sign_document",

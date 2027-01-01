@@ -14562,6 +14562,8 @@ export interface components {
       category?: components["schemas"]["QueueCategory"];
       /** @description ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
       action_label?: string;
+      /** @description Не зависящий от языка признак шага, когда вид строки его не называет: `choose_supplier` (черновик заказа без поставщика), `instruction_reply` (поручение «подготовить ответ»). Подпись кнопки экран берёт по нему; неизвестный — `action_label` */
+      action_key?: string;
       /** @description SIGN-DEPUTY-2: действие строки сейчас невыполнимо (подписать пока некому) — строку только открывают */
       blocked?: boolean;
       /** @description ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять кнопкой «Взять расчёт» */

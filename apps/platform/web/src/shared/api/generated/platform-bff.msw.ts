@@ -2573,6 +2573,10 @@ export const getGetQueueResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
     ]),
+    action_key: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     blocked: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     take_zones: faker.helpers.arrayElement([
       faker.helpers.arrayElements(["goods", "services"] as const),

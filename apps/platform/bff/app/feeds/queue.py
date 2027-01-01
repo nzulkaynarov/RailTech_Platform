@@ -602,6 +602,7 @@ def letter_task_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
             action_label=tr("Подготовить ответ", "Javob tayyorlaş", "Prepare a reply")
             if entry.get("kind") == "reply"
             else None,
+            action_key="instruction_reply" if entry.get("kind") == "reply" else None,
             title=f"{action} {number}",
             subtitle=join(
                 sender,
@@ -1320,7 +1321,7 @@ def _supply_task_item(task: dict[str, Any], kind: QueueItemKind, role_id: str) -
                 else None,
             ),
         )
-    action_label = None
+    action_label = action_key = None
     if kind == "send_supplier_order" and task.get("needs_supplier") is True:
         # ORDER-DATE-1: без поставщика отправить нечего — строка называет шаг карточки
         title = tr(
@@ -1329,6 +1330,7 @@ def _supply_task_item(task: dict[str, Any], kind: QueueItemKind, role_id: str) -
             f"Choose a supplier for order {number}",
         )
         action_label = tr("Выбрать поставщика", "Taʼminotçini tanlaş", "Choose supplier")
+        action_key = "choose_supplier"
         supplier, subtitle = None, _auto_draft(task) or ""
     return QueueItem(
         id=f"{kind}:{task.get('id')}",
@@ -1337,6 +1339,7 @@ def _supply_task_item(task: dict[str, Any], kind: QueueItemKind, role_id: str) -
         title=title,
         subtitle=subtitle,
         action_label=action_label,
+        action_key=action_key,
         due_label="later",
         object=supplier_order_ref(number, supplier),
     )

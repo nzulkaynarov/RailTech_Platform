@@ -307,6 +307,20 @@ test.describe("Склад и закупки: снабженец", () => {
       if (dir) await page.screenshot({ path: `${dir}/draft-no-supplier-${String(width)}.png` });
       await expectNoViolations(page, `черновик без поставщика, ${String(width)} px`);
     }
+    // строка в «Задачах» называет тот же шаг, что и карточка, и на кнопке тоже
+    await page.setViewportSize({ width: 1512, height: 900 });
+    await spaGoto(page, "/dashboard/queue");
+    const row = page
+      .getByRole("listitem")
+      .filter({ hasText: `Выбрать поставщика для заказа ${OVERDUE}` });
+    await expect(row.getByText("Выбрать поставщика", { exact: true })).toBeVisible();
+    for (const width of [1512, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await row.scrollIntoViewIfNeeded();
+      await waitForMotionEnd(page);
+      if (dir) await page.screenshot({ path: `${dir}/queue-no-supplier-${String(width)}.png` });
+      await expectNoViolations(page, `«Задачи», черновик без поставщика, ${String(width)} px`);
+    }
   });
 
   test("СЦ-9: строки снабжения по проекту в «Моих задачах» открывают экраны с предзаполнением", async ({

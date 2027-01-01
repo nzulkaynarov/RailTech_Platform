@@ -980,6 +980,24 @@ export function supplyTaskQueueItems(
       .orders.filter((o) => o.status === "draft")
       .map((o): QueueItem => {
         const supplier = SUPPLIERS.find((s) => s.id === o.supplierId)?.name ?? null;
+        // как у BFF: черновик без поставщика — шаг «выбрать», а не «отправить» (ORDER-DATE-1)
+        if (o.supplierId === NO_SUPPLIER) {
+          return {
+            id: `send_supplier_order:${String(o.id)}`,
+            role_id: full.id,
+            kind: "send_supplier_order",
+            title: `Выбрать поставщика для заказа ${o.number}`,
+            subtitle: "черновик создан системой",
+            action_label: "Выбрать поставщика",
+            action_key: "choose_supplier",
+            due_label: "later",
+            object: {
+              kind: "supplier_order",
+              number: o.number,
+              path: `/erp/stock/${seg(o.number)}`,
+            },
+          };
+        }
         return {
           id: `send_supplier_order:${String(o.id)}`,
           role_id: full.id,
