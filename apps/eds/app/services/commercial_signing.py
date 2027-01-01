@@ -222,7 +222,9 @@ async def step_block(
     )
 
 
-async def _bar(session: AsyncSession, route: ApprovalRoute, signer_id: int, *, refusable: bool) -> SignatureBar | None:
+async def _bar(
+    session: AsyncSession, route: ApprovalRoute, signer_id: int, *, refusable: bool, sits_with: int | None = None
+) -> SignatureBar | None:
     visas = await _deputy_visas(session, route)
     replaced = dict(v.on_behalf_of for v in visas if v.by[0] == signer_id)
     if not replaced:
@@ -248,6 +250,12 @@ async def _bar(session: AsyncSession, route: ApprovalRoute, signer_id: int, *, r
     off_system = [o.full_name for o in result.off_system] if snap["kind"] == "contract" or not refusable else []
     # on the route a window to choose opens only when several could be taken without asking (ERP `choose_signer`)
     choosable = not (refusable and (others or off_system) and len(result.candidates) + len(result.off_system) < 2)
+    # `sits_with`: the deputy the step went to; one who can sign it is the way out, nothing to refuse or choose
+    deputy = next(
+        (c.signer for c in result.candidates if c.signer.crm_user_id == sits_with and sits_with not in barred), None
+    )
+    if deputy is not None:
+        choosable = False
     if not choosable:
         others, off_system = [], []
     end_by = [p for c in result.candidates if c.signer.crm_user_id == signer_id for p in c.acting_for]
@@ -255,10 +263,11 @@ async def _bar(session: AsyncSession, route: ApprovalRoute, signer_id: int, *, r
     bar = SignatureBar(
         signer=PersonRef(crm_user_id=signer_id, full_name=directory.name(signer_id)),
         visas_for=visas_for,
-        own_visa_by=[p for p in visas_for if p.crm_user_id in active],
+        own_visa_by=[p for p in visas_for if p.crm_user_id in active and deputy is None],
         other_signers=others,
         off_system_signers=off_system,
-        end_replacement_by=end_by if refusable else [],
+        end_replacement_by=end_by if refusable and deputy is None else [],
+        deputy_signs=deputy,
         grant_by=[] if others or off_system or not choosable else await signing_resolve.grant_managers(session),
         choosable=choosable,
         refusable=refusable,
@@ -276,7 +285,8 @@ async def signature_bar(
     signer_id = signer_id or step.assignee_crm_user_id
     if route.template != ApprovalTemplate.SIGNING.value or step.assignee_permission is not None or signer_id is None:
         return None
-    return await _bar(session, route, signer_id, refusable=True)
+    sits_with = step.assignee_crm_user_id if step.assignee_crm_user_id != signer_id else None
+    return await _bar(session, route, signer_id, refusable=True, sits_with=sits_with)
 
 
 async def _last_route(session: AsyncSession, kind: str, erp_id: int) -> ApprovalRoute | None:
@@ -317,6 +327,8 @@ def bar_text(bar: SignatureBar, *, own: bool) -> str:
     rule = " Визу за замещаемого и подпись ставят разные люди."
     who_else = [*(p.full_name for p in bar.other_signers), *bar.off_system_signers]
     fix = ""
+    if bar.deputy_signs is not None:
+        return head + rule + f" Подписывает заместитель: {bar.deputy_signs.full_name}."
     if bar.refusable:
         refuse = "Откажите в подписи" if own else f"Пусть {bar.signer.full_name} откажет в подписи"
         ways = []

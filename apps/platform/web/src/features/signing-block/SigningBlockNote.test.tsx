@@ -187,4 +187,16 @@ describe("Виза за замещаемого и подпись — разны�
     expect(note).toHaveTextContent("визу поставит сам Демо Бухгалтеров");
     expect(note).not.toHaveTextContent("выбрать");
   });
+
+  it("шаг у заместителя: сказано, что подписывает он, — ни отказывать, ни выбирать не советуют", () => {
+    const deputy = { id: 5, name: "Демо Менеджеров" };
+    show(<SignatureBarNote bar={{ ...BAR, deputy_signs: deputy }} />, "3", {});
+
+    const note = screen.getByTestId("signature-bar");
+    expect(note).toHaveTextContent("Подписать вам нельзя");
+    expect(note).toHaveTextContent("Подписывает заместитель: Демо Менеджеров.");
+    expect(note).not.toHaveTextContent("Откажите");
+    expect(note).not.toHaveTextContent("поставит сам");
+    expect(note).not.toHaveTextContent("выбрать");
+  });
 });

@@ -255,7 +255,7 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
       }
     >
       {bar === null ? <p className="pf-hint">{row.step}</p> : <SignatureBarNote bar={bar} />}
-      {row.held_by ? (
+      {row.held_by && bar === null ? (
         <p className="pf-hint" data-testid="signing-held">
           {t("signing.heldBy", { name: row.held_by })}
         </p>

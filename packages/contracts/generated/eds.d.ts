@@ -3507,6 +3507,8 @@ export interface components {
       off_system_signers?: string[];
       /** @description false — окна выбора подписанта на этом маршруте нет: других не называют */
       choosable?: boolean;
+      /** @description Шаг у заместителя подписанта, и он подписать может: отказывать не советуют */
+      deputy_signs?: components["schemas"]["PersonRef"] | null;
       /** @description false — подпись вносится вне маршрута (на бумаге): отказывать нечего */
       refusable?: boolean;
       /** @description Чьё замещение привело задачу к подписанту: снимет — документ придёт им */

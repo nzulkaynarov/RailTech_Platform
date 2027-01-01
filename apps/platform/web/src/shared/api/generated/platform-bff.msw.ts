@@ -493,6 +493,7 @@ import type {
   SigningAuthorityDetail,
   SigningAuthorityList,
   SigningBlock,
+  SigningBlockPerson,
   SigningDocument,
   SigningFile,
   SigningPeople,
@@ -4846,6 +4847,13 @@ export const getGetEdsProjectResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getGetEdsProjectResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getGetEdsProjectResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -4877,6 +4885,10 @@ export const getGetEdsProjectResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -6090,6 +6102,13 @@ export const getCreateEdsProjectContractResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getCreateEdsProjectContractResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getCreateEdsProjectContractResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -6121,6 +6140,10 @@ export const getCreateEdsProjectContractResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -7379,6 +7402,13 @@ export const getActEdsProjectContractResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getActEdsProjectContractResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getActEdsProjectContractResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -7410,6 +7440,10 @@ export const getActEdsProjectContractResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -8711,6 +8745,13 @@ export const getScanEdsProjectContractResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getScanEdsProjectContractResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getScanEdsProjectContractResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -8742,6 +8783,10 @@ export const getScanEdsProjectContractResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -9953,6 +9998,13 @@ export const getScanEdsProjectContractResponseMock = (
   ...overrideResponse,
 });
 
+export const getListEdsProjectContractSignersResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getListEdsProjectContractSignersResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -9984,6 +10036,10 @@ export const getListEdsProjectContractSignersResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getListEdsProjectContractSignersResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -10074,6 +10130,13 @@ export const getRecordEdsProjectContractOriginalResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectContractOriginalResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectContractOriginalResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -10105,6 +10168,10 @@ export const getRecordEdsProjectContractOriginalResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -11363,6 +11430,13 @@ export const getRecordEdsProjectContractRemarksResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectContractRemarksResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectContractRemarksResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -11394,6 +11468,10 @@ export const getRecordEdsProjectContractRemarksResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -12652,6 +12730,13 @@ export const getUploadEdsProjectContractRemarksFileResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getUploadEdsProjectContractRemarksFileResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getUploadEdsProjectContractRemarksFileResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -12683,6 +12768,10 @@ export const getUploadEdsProjectContractRemarksFileResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -13941,6 +14030,13 @@ export const getRequestEdsProjectSigningResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getRequestEdsProjectSigningResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getRequestEdsProjectSigningResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -13972,6 +14068,10 @@ export const getRequestEdsProjectSigningResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -15205,6 +15305,13 @@ export const getListSigningApprovalsResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getListSigningApprovalsResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getListSigningApprovalsResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -15236,6 +15343,10 @@ export const getListSigningApprovalsResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getListSigningApprovalsResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -15378,6 +15489,13 @@ export const getCreateEdsProjectInvoiceResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getCreateEdsProjectInvoiceResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getCreateEdsProjectInvoiceResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -15409,6 +15527,10 @@ export const getCreateEdsProjectInvoiceResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -16667,6 +16789,13 @@ export const getCancelEdsProjectInvoiceResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getCancelEdsProjectInvoiceResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getCancelEdsProjectInvoiceResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -16698,6 +16827,10 @@ export const getCancelEdsProjectInvoiceResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -17956,6 +18089,13 @@ export const getActEdsProjectActResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getActEdsProjectActResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getActEdsProjectActResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -17987,6 +18127,10 @@ export const getActEdsProjectActResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -19264,6 +19408,13 @@ export const getScanEdsProjectActResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getScanEdsProjectActResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getScanEdsProjectActResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -19295,6 +19446,10 @@ export const getScanEdsProjectActResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -20541,6 +20696,13 @@ export const getMarkEdsProjectDeliveryResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getMarkEdsProjectDeliveryResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getMarkEdsProjectDeliveryResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -20572,6 +20734,10 @@ export const getMarkEdsProjectDeliveryResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -21827,6 +21993,13 @@ export const getRecordEdsProjectDeliveryClientResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectDeliveryClientResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectDeliveryClientResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -21858,6 +22031,10 @@ export const getRecordEdsProjectDeliveryClientResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -23116,6 +23293,13 @@ export const getAcceptEdsProjectActResponseSigningBlockMock = (
   ...overrideResponse,
 });
 
+export const getAcceptEdsProjectActResponseSigningBlockPersonMock = (
+  overrideResponse: Partial<SigningBlockPerson> = {},
+): SigningBlockPerson => ({
+  ...{ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  ...overrideResponse,
+});
+
 export const getAcceptEdsProjectActResponseSignatureBarMock = (
   overrideResponse: Partial<SignatureBar> = {},
 ): SignatureBar => ({
@@ -23147,6 +23331,10 @@ export const getAcceptEdsProjectActResponseSignatureBarMock = (
       undefined,
     ]),
     choosable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    deputy_signs: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseSigningBlockPersonMock() },
+      null,
+    ]),
     refusable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     end_replacement_by: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },

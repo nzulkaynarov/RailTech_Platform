@@ -17,6 +17,8 @@ export interface SignatureBar {
   off_system_signers?: string[];
   /** false — окна выбора на этом маршруте нет: других не называют */
   choosable?: boolean;
+  /** Шаг у заместителя подписанта, и он подписать может: отказывать не советуют */
+  deputy_signs?: SigningBlockPerson | null;
   /** false — подпись вносится вне маршрута: отказывать нечего */
   refusable?: boolean;
   end_replacement_by: SigningBlockPerson[];

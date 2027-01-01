@@ -355,6 +355,8 @@ class SignatureBar(BaseModel):
     refusable: bool = True
     #: false — the route gives the sender no window to choose a signer: no other person is named
     choosable: bool = True
+    #: the step sits with the signer's deputy, who can sign: no refusal is advised
+    deputy_signs: PersonRef | None = None
     #: whose replacement brought the task to the signer: ending it sends the document to them
     end_replacement_by: list[PersonRef]
     #: who can give a signing authority to another person; empty when `other_signers` is not

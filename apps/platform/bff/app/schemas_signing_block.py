@@ -67,6 +67,8 @@ class SignatureBar(BaseModel):
     refusable: bool = True
     #: false — no window to choose a signer on this route: nobody else is named
     choosable: bool = True
+    #: the step sits with the signer's deputy, who can sign
+    deputy_signs: SigningBlockPerson | None = None
     #: whose replacement brought the task to the signer
     end_replacement_by: list[SigningBlockPerson]
     #: who can give a signing authority to another person
@@ -86,6 +88,7 @@ def to_bar(raw: Any) -> SignatureBar | None:
             off_system_signers=list(raw.get("off_system_signers") or []),
             refusable=raw.get("refusable") is not False,
             choosable=raw.get("choosable") is not False,
+            deputy_signs=block_person(raw["deputy_signs"]) if raw.get("deputy_signs") else None,
             end_replacement_by=[block_person(p) for p in raw["end_replacement_by"]],
             grant_by=[block_person(p) for p in raw["grant_by"]],
         )

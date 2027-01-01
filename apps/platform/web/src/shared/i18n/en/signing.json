@@ -224,6 +224,7 @@
     }
   },
   "bar": {
+    "deputySigns": "The deputy signs: {{name}}.",
     "titlePickMine": "You cannot be named as the signer",
     "ownVisaMany": "{{names}} will then put their visas themselves.",
     "titleMine": "You cannot sign it",

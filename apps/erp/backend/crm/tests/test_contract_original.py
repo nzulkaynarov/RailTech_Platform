@@ -379,3 +379,22 @@ def test_the_request_tells_eds_who_is_already_recorded(pw, registry, account):  
     [envelope] = [row.envelope for row in Outbox.objects.filter(type=signing_outbound.SIGNING_REQUESTED)]
     assert (envelope["data"].get("recorded_signer") or {}).get("crm_user_id") == (director if account else None)
     assert not bus_support.registry().validate_data(envelope["type"], envelope["data"], tolerant=False)
+
+
+def test_the_signer_account_reaches_eds_without_a_link_in_erp(pw, registry):  # noqa: F811
+    """The registry knows the account, ERP has no user for it: the id of the answer is kept."""
+    rules(pw, contract_auto_send=False, contract_sign_before_send=True)
+    make_template(pw)
+    contract, _ = generate(pw)
+    CrmUserMapping.objects.get_or_create(user=pw.accountant, defaults={"crm_user_id": 901})
+    registry.add_user(777, "Борис Пример")
+    url = URL.format(id=contract.id, action="sign-ours")
+    assert api(pw.accountant).post(url, {"signer_crm_user_id": 777}, format="json").status_code == 200
+    contract.refresh_from_db()
+    assert contract.manager_signer is None
+
+    signing_outbound.request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)
+
+    [envelope] = [row.envelope for row in Outbox.objects.filter(type=signing_outbound.SIGNING_REQUESTED)]
+    assert envelope["data"]["recorded_signer"] == {"crm_user_id": 777, "name": "Борис Пример"}
+    assert not bus_support.registry().validate_data(envelope["type"], envelope["data"], tolerant=False)

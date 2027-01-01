@@ -6226,6 +6226,11 @@ components:
         choosable:
           type: boolean
           description: 'false — окна выбора подписанта на этом маршруте нет: других не называют'
+        deputy_signs:
+          description: 'Шаг у заместителя подписанта, и он подписать может: отказывать не советуют'
+          oneOf:
+            - { $ref: '#/components/schemas/PersonRef' }
+            - { type: 'null' }
         refusable:
           type: boolean
           description: 'false — подпись вносится вне маршрута (на бумаге): отказывать нечего'
