@@ -1,6 +1,7 @@
 """RESP-3b: «Без ответственного» — склейка CRM, ERP, EDS и передача одним шагом."""
 
 import json
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -270,7 +271,7 @@ async def test_every_row_opens_the_screen_where_it_can_be_handled(web: Web, be: 
         "total": 4,
         "proposed": {},
     }
-    step = EDS["steps"][0]
+    step = cast(list[dict[str, Any]], EDS["steps"])[0]
     eds = {
         "items": EDS["items"],
         "steps": [
