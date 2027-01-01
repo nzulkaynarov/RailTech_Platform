@@ -7,7 +7,10 @@
     interfaces.<контракт>.yaml   по одному на openapi/<контракт>.yaml: версия OpenAPI, число операций, схемы
                                  (поля по строке; used_by — operationId, где схема в запросе и в ответе)
     events.yaml                  конверт, общие $defs, схемы data каждого типа события, publisher и subscribers
-    interfaces.summary.json      счётчики, понятия, формы, регистр enum, версии OpenAPI
+    interfaces.summary.json      понятия (имена свойств), формы, значения enum не в lower_case, версии OpenAPI
+
+Изменчивых счётчиков в git нет (GEN-REGISTRY-1): любое новое свойство меняло бы одну и ту же строку и давало конфликт
+параллельных PR. Все числа считаются из контрактов на месте — summary(), печать: --report.
 
 Строки — flow-YAML (валидный JSON, удобный diff); ключи отсортированы, ни времени, ни абсолютных путей: повторный
 запуск даёт те же байты. Поле: type, format, nullable, required, enum, const, max_length, min_length, pattern, minimum,
@@ -20,7 +23,8 @@ maximum, default, description (первая строка), x (расширени
 без учёта регистра; имена-флаги (has_/is_/can_/show_/allow_) в понятия не попадают; имя может попасть в несколько
 понятий. Формы (money, ссылки на человека и товар, error, pagination) и регистр значений enum — разделы summary.
 
-Запуск: uv run python scripts/data_model_as_is.py [--check]   (--check — только сверка с закоммиченным;
+Запуск: uv run python scripts/data_model_as_is.py [--check | --report]   (--check — только сверка с закоммиченным;
+--report — полная сводка со счётчиками, ничего не пишет;
 make -C packages/contracts data-model-as-is-interfaces — запись).
 """
 
@@ -442,6 +446,7 @@ def summarize(openapi: dict[str, Any], events: dict[str, Any]) -> dict[str, Any]
             page_shapes["+".join(keys)] += 1
 
     enum_values, enum_families, enum_by_source = Counter(), Counter(), {}
+    not_lower: dict[str, set[str]] = {}
     for src, root in roots:
         for node in iter_nodes(root):
             vals = [v for v in node.get("enum", []) if isinstance(v, str)]
@@ -450,6 +455,9 @@ def summarize(openapi: dict[str, Any], events: dict[str, Any]) -> dict[str, Any]
             fams = {_enum_family(v) for v in vals}
             fam = fams.pop() if len(fams) == 1 else "mixed"
             enum_values.update(_enum_family(v) for v in vals)
+            for v in vals:
+                if _enum_family(v) != "lower":
+                    not_lower.setdefault(_enum_family(v), set()).add(v)
             enum_families[fam] += 1
             enum_by_source.setdefault(src.split("/")[0] if src.startswith("events") else src, Counter())[fam] += 1
 
@@ -500,8 +508,24 @@ def summarize(openapi: dict[str, Any], events: dict[str, Any]) -> dict[str, Any]
             "enums_by_family": _tally(enum_families),
             "values_by_family": _tally(enum_values),
             "enums_by_family_per_source": {k: _tally(v) for k, v in sorted(enum_by_source.items())},
+            "values_not_lower_case": {k: sorted(v) for k, v in sorted(not_lower.items())},
         },
     }
+
+
+def committed_summary(full: dict[str, Any]) -> dict[str, Any]:
+    """Часть сводки, которая хранится в git: только множества (имена, формы), без чисел и порядка по частоте."""
+    return {
+        "openapi_versions": full["openapi_versions"],
+        "concepts": {k: {"pattern": c["pattern"], "names": sorted(c["names"])} for k, c in full["concepts"].items()},
+        "forms": {name: {k: sorted(v) for k, v in section.items()} for name, section in full["forms"].items()},
+        "enum_case": {"values_not_lower_case": full["enum_case"]["values_not_lower_case"]},
+    }
+
+
+def summary() -> dict[str, Any]:
+    """Полная сводка со счётчиками, посчитанная из контрактов (в git лежит только committed_summary)."""
+    return summarize(extract_openapi(), extract_events())
 
 
 # --- запись --------------------------------------------------------------------------------------------------------
@@ -511,15 +535,33 @@ def j(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, default=str)
 
 
-def emit_schema(name: str, d: dict[str, Any], indent: int, extra: dict[str, Any] | None = None) -> list[str]:
+def emit_list(key: str, items: list[str], indent: int) -> list[str]:
+    """Список по элементу в строке: два PR, добавившие разные операции одной схеме, сливаются без конфликта."""
+    pad = " " * indent
+    if not items:
+        return [f"{pad}{key}: []"]
+    return [f"{pad}{key}:", *(f"{pad}- {j(item)}" for item in items)]
+
+
+def emit_schema(
+    name: str,
+    d: dict[str, Any],
+    indent: int,
+    extra: dict[str, Any] | None = None,
+    used_by: dict[str, list[str]] | None = None,
+) -> list[str]:
     pad = " " * indent
     props = d.get("properties", {})
     meta = {k: v for k, v in d.items() if k != "properties"}
     extra = extra or {}
-    if not props and not meta and not extra:
+    if not props and not meta and not extra and not used_by:
         return [f"{pad}{j(name)}: {{}}"]
     lines = [f"{pad}{j(name)}:"]
     lines += [f"{pad}  {k}: {j(v)}" for k, v in sorted(extra.items())]
+    if used_by:
+        lines.append(f"{pad}  used_by:")
+        for side in ("request", "response"):
+            lines += emit_list(side, used_by[side], indent + 4)
     if meta:
         lines.append(f"{pad}  meta: {j(meta)}")
     if props:
@@ -536,13 +578,12 @@ HEADER = (
 
 def render_openapi(doc: dict[str, Any]) -> str:
     out = [HEADER.rstrip("\n"), f"openapi: {j(doc['openapi'])}", f"source: {j(doc['source'])}"]
-    out.append(f"operations: {j(doc['operations'])}")
     out.append("extensions:" if doc["extensions"] else "extensions: {}")
     out += [f"  {j(at)}: {j(ext)}" for at, ext in doc["extensions"].items()]
     out.append("schemas:")
     for name, d in doc["schemas"].items():
-        used = d["used_by"]
-        out += emit_schema(name, {k: v for k, v in d.items() if k != "used_by"}, 2, {"used_by": used})
+        schema = {k: v for k, v in d.items() if k != "used_by"}
+        out += emit_schema(name, schema, 2, used_by=d["used_by"])
     return "\n".join(out) + "\n"
 
 
@@ -569,14 +610,19 @@ def dump(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2, default=str) + "\n"
 
 
-def build() -> dict[str, str]:
-    """Имя файла (относительно data-model/as-is) → содержимое."""
+def render_all() -> tuple[dict[str, str], dict[str, Any]]:
+    """(имя файла относительно data-model/as-is → содержимое, полная сводка со счётчиками)."""
     openapi = extract_openapi()
     events = extract_events()
     files = {f"interfaces.{stem}.yaml": render_openapi(doc) for stem, doc in openapi.items()}
     files["events.yaml"] = render_events(events)
-    files["interfaces.summary.json"] = dump(summarize(openapi, events))
-    return files
+    full = summarize(openapi, events)
+    files["interfaces.summary.json"] = dump(committed_summary(full))
+    return files, full
+
+
+def build() -> dict[str, str]:
+    return render_all()[0]
 
 
 def own_files() -> set[str]:
@@ -585,7 +631,10 @@ def own_files() -> set[str]:
 
 
 def main(argv: list[str]) -> int:
-    files = build()
+    if "--report" in argv:
+        print(dump(summary()), end="")
+        return 0
+    files, full = render_all()
     if "--check" in argv:
         stale = [n for n, c in files.items() if not (OUT / n).is_file() or (OUT / n).read_text(encoding="utf-8") != c]
         stale += sorted(own_files() - set(files))
@@ -598,7 +647,7 @@ def main(argv: list[str]) -> int:
         (OUT / name).unlink()
     for name, content in files.items():
         (OUT / name).write_text(content, encoding="utf-8")
-    print(json.dumps(json.loads(files["interfaces.summary.json"])["counts"], ensure_ascii=False, sort_keys=True))
+    print(json.dumps(full["counts"], ensure_ascii=False, sort_keys=True))
     return 0
 
 
