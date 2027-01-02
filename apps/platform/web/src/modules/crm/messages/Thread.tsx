@@ -198,7 +198,17 @@ export function Thread({
   canCreate?: boolean;
 }) {
   const { t } = useTranslation("messages");
-  const latest = useGetCrmThread(lead, { limit: PAGE_SIZE });
+  const latest = useGetCrmThread(
+    lead,
+    { limit: PAGE_SIZE },
+    {
+      query: {
+        // Письмо уходит очередью: пока оно не принято и не отклонено, лента перечитывается (SEND-TRUE-1)
+        refetchInterval: (q) =>
+          q.state.data?.items.some((m) => m.mail?.state === "queued") ? 5000 : false,
+      },
+    },
+  );
   const [older, setOlder] = useState<ThreadMessage[]>([]);
   const [olderHasMore, setOlderHasMore] = useState<boolean | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);

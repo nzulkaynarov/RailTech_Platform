@@ -6,6 +6,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.domain.mail_delivery import Reason as MailReason
+from app.domain.mail_delivery import State as MailState
 from app.schemas.close_reasons import CloseReasonOption, LocalizedName
 from app.schemas.inbound_mail import InboundMailReplyBody
 from app.schemas.notices import EmailUndeliverableOut, InvitationOut, NoticeOut
@@ -299,6 +301,16 @@ class MessageContextOut(BaseModel):
     number: str
 
 
+class MessageMailOut(BaseModel):
+    """SEND-TRUE-1: state of the letter of a reply by e-mail (`domain/mail_delivery.py`)."""
+
+    email_log_id: int
+    state: MailState
+    reason: MailReason | None
+    # «Отправить ещё раз» (`POST /mail/sent/{id}/resend`) for the reader.
+    can_resend: bool
+
+
 class MessageOut(BaseModel):
     id: int
     role: str
@@ -316,6 +328,8 @@ class MessageOut(BaseModel):
     sent_by_user_id: int | None
     created_at: datetime
     meta: dict[str, Any]
+    # Letter of a reply by e-mail; null - not a letter.
+    mail: MessageMailOut | None = None
 
 
 class NoteOut(BaseModel):

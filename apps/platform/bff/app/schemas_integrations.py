@@ -12,7 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from app.schemas_crm_leads import EmailProblem
+from app.schemas_crm_leads import BounceReason, EmailProblem
 from app.status_model import StatusFact
 
 CardKey = Literal["erp", "telegram", "mail", "services", "models", "spend", "storage", "system"]
@@ -313,6 +313,8 @@ class MailLogItem(_Out):
     attachments: int
     attempts: int
     bounce: EmailProblem | None = None
+    bounce_address: str | None = None
+    refusal_reason: BounceReason | None = None
     created_at: datetime
     error: str | None
     id: int

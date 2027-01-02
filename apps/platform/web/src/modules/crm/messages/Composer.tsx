@@ -160,7 +160,8 @@ export function Composer({ card, draft }: { card: ConversationCard; draft?: Draf
   const reply = useReplyCrmLead({
     mutation: {
       onSuccess: () => {
-        done(t("composer.sent"));
+        // Письмо только поставлено в очередь; Telegram и кабинет отвечают, когда сообщение ушло
+        done(t(via === "email" ? "composer.sentEmail" : "composer.sent"));
       },
       onError: (error) => {
         setFailed(sendFailure(t, error, via));

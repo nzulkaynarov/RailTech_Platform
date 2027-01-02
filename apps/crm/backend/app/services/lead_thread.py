@@ -15,11 +15,14 @@ from typing import Any
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.email import EmailLog
 from app.models.inbound_mail import InboundMail
 from app.models.leads import Conversation, Lead, Message
 from app.models.qualification import QualifierRun
 from app.repositories import crm, lead_mail
-from app.schemas.leads import MessageOut
+from app.schemas.leads import MessageMailOut, MessageOut
+from app.services import bounces, mail_delivery
+from app.services.mail import can_resend
 
 #: Real message ids are far below; the item of a letter is `MAIL_ITEM_BASE + inbound_mail.id`.
 MAIL_ITEM_BASE = 2_000_000_000
@@ -114,6 +117,45 @@ async def web_request_item(session: AsyncSession, lead_id: int) -> MessageOut | 
         created_at=lead.created_at,
         meta={"channel": "web", "web_request": True},
     )
+
+
+async def with_mail(
+    session: AsyncSession,
+    lead_id: int,
+    items: list[MessageOut],
+    reader_id: int,
+    *,
+    sees_all: bool,
+) -> list[MessageOut]:
+    """SEND-TRUE-1: a reply by e-mail carries the state of its letter. «Send again» is offered to
+    whoever may resend it in the mail journal, for a refused letter, while the lead still has that
+    address and the address is not marked undeliverable."""
+    ids = {
+        m.id: m.meta["email_log_id"] for m in items if isinstance(m.meta.get("email_log_id"), int)
+    }
+    if not ids:
+        return items
+    rows = await session.scalars(select(EmailLog).where(EmailLog.id.in_(ids.values())))
+    letters = {row.id: row for row in rows.all()}
+    lead = await session.get(Lead, lead_id)
+    address = (lead.email or "").strip().lower() if lead is not None else ""
+    blocked = await bounces.is_blocked(session, address)
+    for item in items:
+        row = letters.get(ids.get(item.id, 0))
+        if row is None:
+            continue
+        delivery = mail_delivery.of(row)
+        item.mail = MessageMailOut(
+            email_log_id=row.id,
+            state=delivery.state,
+            reason=delivery.reason,
+            can_resend=delivery.state == "failed"
+            and (sees_all or row.requested_by == reader_id)
+            and row.to_email == address
+            and not blocked
+            and can_resend(row),
+        )
+    return items
 
 
 async def page(

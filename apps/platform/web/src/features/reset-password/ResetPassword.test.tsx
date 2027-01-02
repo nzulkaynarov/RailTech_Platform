@@ -41,7 +41,7 @@ describe("Сброс пароля сотрудника по почте (карт
     fireEvent.click(within(group).getByRole("button", { name: "Сбросить и отправить письмо" }));
 
     expect(
-      await screen.findByText("Письмо со ссылкой отправлено на manager@demo.example"),
+      await screen.findByText("Письмо со ссылкой поставлено в отправку на manager@demo.example"),
     ).toBeVisible();
     await waitFor(() => {
       expect(within(side).queryByRole("group", { name: "Сброс пароля" })).toBeNull();

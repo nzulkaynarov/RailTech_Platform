@@ -157,7 +157,7 @@ async def send_reply(
         # set is the other axis: it comes from the facts of the letter (the person's wins).
         in_thread = headers is not None or await _has_earlier_reply(session, conversation.id)
         kind: Kind = "short" if in_thread else "full"
-        meta: dict[str, Any] = {"mode": "manager", "channel": EMAIL, "delivery": "sent"}
+        meta: dict[str, Any] = {"mode": "manager", "channel": EMAIL}
         if key is not None:
             meta["client_message_id"] = key
         if on_behalf_of is not None:

@@ -16,6 +16,7 @@ from app.clients.crm_proxy import CrmProxy, crm_error
 from app.deps import Authed, require_any_section
 from app.errors import backend_unavailable
 from app.feeds.numbers import outgoing_document_path
+from app.schemas_crm_leads import BounceReason
 
 router = APIRouter(tags=["mail"])
 
@@ -37,6 +38,8 @@ class _CrmItem(BaseModel):
     ref_id: str | None
     attachments: int
     resendable: bool = False
+    refusal_reason: BounceReason | None = None
+    resent: bool = False
     requested_by: int | None
     requested_by_name: str | None
     created_at: datetime
@@ -57,6 +60,8 @@ class SentMail(BaseModel):
     source: Source
     attachments: int
     resendable: bool
+    refusal_reason: BounceReason | None = None
+    resent: bool = False
     requested_by: str | None
     created_at: datetime
     sent_at: datetime | None
@@ -91,6 +96,8 @@ def _mail(i: _CrmItem) -> SentMail:
         source=i.source,
         attachments=i.attachments,
         resendable=i.resendable,
+        refusal_reason=i.refusal_reason,
+        resent=i.resent,
         requested_by=i.requested_by_name,
         created_at=i.created_at,
         sent_at=i.sent_at,

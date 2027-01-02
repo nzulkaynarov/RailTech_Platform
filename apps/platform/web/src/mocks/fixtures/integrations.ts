@@ -349,6 +349,17 @@ function seedMailLog(): MailLogItem[] {
       created_at: "2026-10-26T09:10:00Z",
       sent_at: "2026-10-26T09:10:03Z",
       bounce: { reason: "domain_not_found", at: "2026-10-26T09:10:40Z" },
+      bounce_address: "em@tvorog-demo.example",
+      refusal_reason: "domain_not_found",
+    }),
+    row(9, "sent", "Коммерческое предложение КП-2026/121", "zakupki@demo-trade.example", {
+      template: "quote_sent",
+      purpose: "quote_sent",
+      source: "erp",
+      created_at: "2026-10-26T08:53:00Z",
+      sent_at: "2026-10-26T08:53:04Z",
+      bounce: { reason: "mailbox_not_found", at: "2026-10-26T08:53:40Z" },
+      bounce_address: "copy@demo-trade.example",
     }),
     row(6, "failed", "Вход в кабинет", "old-address@demo.example", {
       template: "portal_magic_link",

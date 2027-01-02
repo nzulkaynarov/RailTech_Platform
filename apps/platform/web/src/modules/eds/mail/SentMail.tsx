@@ -12,6 +12,7 @@ import {
   useGetSentMailBody,
   useListSentMail,
 } from "../../../shared/api/generated/platform-bff";
+import { bounceReason } from "../../../shared/lib/bounceReason";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { Dialog } from "../../../shared/ui/Dialog";
@@ -87,9 +88,16 @@ export function SentMail() {
       header: t("mail.sent.columns.status"),
       width: 150,
       cell: (row) => (
-        <StatusTag kind="mail" status={row.status} title={row.error ?? undefined}>
-          {t(`mail.sent.status.${row.status}`)}
-        </StatusTag>
+        <>
+          <StatusTag
+            kind="mail"
+            status={row.refusal_reason ? "failed" : row.status}
+            title={row.error ?? undefined}
+          >
+            {row.refusal_reason ? t("mail.sent.refused") : t(`mail.sent.status.${row.status}`)}
+          </StatusTag>
+          {row.resent ? <div className="pf-hint">{t("mail.sent.sentAgain")}</div> : null}
+        </>
       ),
     },
     {
@@ -190,6 +198,17 @@ export function SentMail() {
   );
 }
 
+const RESEND_ERRORS = [
+  "mail_not_resendable",
+  "smtp_not_configured",
+  "address_changed",
+  "email_undeliverable",
+  "rate_limited",
+] as const;
+
+const isResendError = (reason: unknown): reason is (typeof RESEND_ERRORS)[number] =>
+  RESEND_ERRORS.some((known) => known === reason);
+
 function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => void }) {
   const { t } = useTranslation("letters");
   const { message } = App.useApp();
@@ -209,9 +228,13 @@ function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => voi
       await queryClient.invalidateQueries({ queryKey: getListSentMailQueryKey() });
       onClose();
     } catch (failure) {
-      const reason = failure instanceof ApiError ? failure.details["reason"] : undefined;
+      // «Адрес лида другой» — уточнение к «нельзя отправить ещё раз»
+      const reason =
+        failure instanceof ApiError
+          ? (failure.details["why"] ?? failure.details["reason"])
+          : undefined;
       setError(
-        reason === "mail_not_resendable" || reason === "smtp_not_configured"
+        isResendError(reason)
           ? t(`mail.sent.resendError.${reason}`)
           : failure instanceof ApiError
             ? failure.message
@@ -245,6 +268,16 @@ function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => voi
       {error ? <Alert type="error" showIcon message={error} /> : null}
       <p className="pf-hint">{t("mail.sent.to", { to: row.to })}</p>
       {row.error ? <Alert type="error" showIcon message={row.error} /> : null}
+      {row.refusal_reason ? (
+        <Alert
+          type="error"
+          showIcon
+          message={t("mail.sent.refusedReason", {
+            reason: bounceReason(t, row.refusal_reason),
+          })}
+        />
+      ) : null}
+      {row.resent ? <p className="pf-hint">{t("mail.sent.sentAgain")}</p> : null}
       {row.path ? <Link to={row.path}>{t("mail.sent.openDocument")}</Link> : null}
       {body.isPending ? (
         <Skeleton active paragraph={{ rows: 4 }} />

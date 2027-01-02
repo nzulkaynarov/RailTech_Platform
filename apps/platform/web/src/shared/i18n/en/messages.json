@@ -147,6 +147,22 @@
       "sending": "Sending…",
       "unconfirmedFinal": "Delivery not confirmed — check with the client whether the reply arrived"
     },
+    "mail": {
+      "queued": "Queued for sending",
+      "sent": "Accepted by the mail server",
+      "failed": "Not delivered. {{reason}}",
+      "resend": "Send again",
+      "reason": {
+        "refused": "The mail server refused it",
+        "mailbox_not_found": "There is no such mailbox",
+        "domain_not_found": "There is no such mail domain",
+        "mailbox_full": "The mailbox is full",
+        "unreachable": "The mail server does not answer",
+        "not_configured": "Mail is not connected",
+        "other": "It could not be sent"
+      },
+      "expired": "The link has expired"
+    },
     "toRequest": "To request",
     "toRequestLabel": "To request: {{name}} as a letter for approval",
     "channelCabinet": "Account",
@@ -182,6 +198,7 @@
     "selfHint": "Will be sent to the client in Telegram",
     "noteHint": "Only the team will see it",
     "send": "Send",
+    "sentEmail": "The letter is queued for sending",
     "sending": "Sending…",
     "save": "Save note",
     "templates": "Reply template",
@@ -281,7 +298,10 @@
     "field_duplicate_of": "Choose another lead: this one does not fit",
     "field_name": "Enter a name",
     "request_not_allowed": "The lead is already closed or is a client. Refresh the page",
-    "reply_channel_changed": "The client wrote another way, the reply would go elsewhere. Refresh the conversation"
+    "reply_channel_changed": "The client wrote another way, the reply would go elsewhere. Refresh the conversation",
+    "mail_not_resendable": "This email cannot be sent again",
+    "address_changed": "The lead has another address now — write a new message",
+    "rate_limited": "Too many resends to this address — try again in an hour"
   },
   "triageOnly": "Triage and hand over",
   "requestTypes": {

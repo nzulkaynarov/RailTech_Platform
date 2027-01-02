@@ -63,6 +63,8 @@ import {
   LetterStatus,
   LetterTrack,
   LetterZone,
+  MailRefusalReason,
+  MailState,
   ModuleCode,
   NotificationTab,
   NumberingKind,
@@ -549,6 +551,7 @@ import type {
   TemplateCatalog,
   TemplateWordCheck,
   ThreadLetter,
+  ThreadMail,
   Ticket,
   TicketList,
   TicketPage,
@@ -2841,6 +2844,10 @@ export const getListNotificationsResponseMock = (
       },
       undefined,
     ]),
+    link: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     read: faker.datatype.boolean(),
     needs_action: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -3499,6 +3506,17 @@ export const getListSentMailResponseMock = (
     source: faker.helpers.arrayElement(["crm", "erp", "eds"] as const),
     attachments: faker.number.int({ min: 0 }),
     resendable: faker.datatype.boolean(),
+    refusal_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "domain_not_found",
+        "mailbox_not_found",
+        "mailbox_full",
+        "rejected",
+        "other",
+      ] as const),
+      null,
+    ]),
+    resent: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     requested_by: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -3536,6 +3554,17 @@ export const getResendSentMailResponseMock = (
   source: faker.helpers.arrayElement(["crm", "erp", "eds"] as const),
   attachments: faker.number.int({ min: 0 }),
   resendable: faker.datatype.boolean(),
+  refusal_reason: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      "domain_not_found",
+      "mailbox_not_found",
+      "mailbox_full",
+      "rejected",
+      "other",
+    ] as const),
+    null,
+  ]),
+  resent: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   requested_by: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -33029,6 +33058,20 @@ export const getListMailLogResponseMock = (
     attachments: faker.number.int(),
     attempts: faker.number.int(),
     bounce: faker.helpers.arrayElement([{ ...getListMailLogResponseEmailProblemMock() }, null]),
+    bounce_address: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    refusal_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "domain_not_found",
+        "mailbox_not_found",
+        "mailbox_full",
+        "rejected",
+        "other",
+      ] as const),
+      null,
+    ]),
     created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     error: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     id: faker.number.int(),
@@ -34988,6 +35031,18 @@ export const getListEmployeesResponseMock = (
     ]),
     is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    access_mail: faker.helpers.arrayElement([
+      {
+        kind: faker.helpers.arrayElement(["invite", "password_reset"] as const),
+        state: faker.helpers.arrayElement(Object.values(MailState)),
+        reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+          null,
+        ]),
+        link_expired: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      },
+      undefined,
+    ]),
     can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
@@ -35063,6 +35118,18 @@ export const getCreateEmployeeResponseMock = (
     ]),
     is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    access_mail: faker.helpers.arrayElement([
+      {
+        kind: faker.helpers.arrayElement(["invite", "password_reset"] as const),
+        state: faker.helpers.arrayElement(Object.values(MailState)),
+        reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+          null,
+        ]),
+        link_expired: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      },
+      undefined,
+    ]),
     can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
@@ -35136,6 +35203,18 @@ export const getInviteEmployeeResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  access_mail: faker.helpers.arrayElement([
+    {
+      kind: faker.helpers.arrayElement(["invite", "password_reset"] as const),
+      state: faker.helpers.arrayElement(Object.values(MailState)),
+      reason: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+        null,
+      ]),
+      link_expired: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    },
+    undefined,
+  ]),
   can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
@@ -35234,6 +35313,18 @@ export const getResendInviteResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  access_mail: faker.helpers.arrayElement([
+    {
+      kind: faker.helpers.arrayElement(["invite", "password_reset"] as const),
+      state: faker.helpers.arrayElement(Object.values(MailState)),
+      reason: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+        null,
+      ]),
+      link_expired: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    },
+    undefined,
+  ]),
   can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
@@ -35305,6 +35396,18 @@ export const getRetryEmployeeErpSyncResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  access_mail: faker.helpers.arrayElement([
+    {
+      kind: faker.helpers.arrayElement(["invite", "password_reset"] as const),
+      state: faker.helpers.arrayElement(Object.values(MailState)),
+      reason: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+        null,
+      ]),
+      link_expired: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    },
+    undefined,
+  ]),
   can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
@@ -35410,6 +35513,18 @@ export const getIssueTemporaryPasswordResponseMock = (
     ]),
     is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    access_mail: faker.helpers.arrayElement([
+      {
+        kind: faker.helpers.arrayElement(["invite", "password_reset"] as const),
+        state: faker.helpers.arrayElement(Object.values(MailState)),
+        reason: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+          null,
+        ]),
+        link_expired: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      },
+      undefined,
+    ]),
     can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
@@ -35483,6 +35598,18 @@ export const getGetEmployeeResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  access_mail: faker.helpers.arrayElement([
+    {
+      kind: faker.helpers.arrayElement(["invite", "password_reset"] as const),
+      state: faker.helpers.arrayElement(Object.values(MailState)),
+      reason: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+        null,
+      ]),
+      link_expired: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    },
+    undefined,
+  ]),
   can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
@@ -35554,6 +35681,18 @@ export const getUpdateEmployeeResponseMock = (
   ]),
   is_service: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   show_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  access_mail: faker.helpers.arrayElement([
+    {
+      kind: faker.helpers.arrayElement(["invite", "password_reset"] as const),
+      state: faker.helpers.arrayElement(Object.values(MailState)),
+      reason: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+        null,
+      ]),
+      link_expired: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    },
+    undefined,
+  ]),
   can_manage: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   is_owner: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
@@ -48885,6 +49024,21 @@ export const getGetCrmThreadResponseThreadLetterMock = (
   ...overrideResponse,
 });
 
+export const getGetCrmThreadResponseThreadMailMock = (
+  overrideResponse: Partial<ThreadMail> = {},
+): ThreadMail => ({
+  ...{
+    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    can_resend: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCrmThreadResponseMock = (
   overrideResponse: Partial<Extract<ConversationThread, object>> = {},
 ): ConversationThread => ({
@@ -48924,6 +49078,7 @@ export const getGetCrmThreadResponseMock = (
       faker.helpers.arrayElement(["sending", "unconfirmed"] as const),
       null,
     ]),
+    mail: faker.helpers.arrayElement([{ ...getGetCrmThreadResponseThreadMailMock() }, null]),
   })),
   notes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.number.int(),

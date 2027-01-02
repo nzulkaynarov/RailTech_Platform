@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.rbac_generated import RestrictedField
 from app.schemas import AccessFlags, RoleId, RoleRef, initials_of
+from app.schemas_mail_delivery import AccessMail
 from app.schemas_profile import (
     DeputyPeriod,
     DeputyUpdate,
@@ -73,6 +74,8 @@ class Employee(BaseModel):
     can_manage: bool | None = None
     # Владелец платформы (пометка на человеке, ADR-0033 п. 5)
     is_owner: bool = False
+    # SEND-TRUE-1: последнее письмо со ссылкой входа, пока ссылка действует
+    access_mail: AccessMail | None = None
 
 
 class EmployeeList(BaseModel):
@@ -245,6 +248,9 @@ def to_employee(user: dict[str, Any], names: Mapping[str, str] | None = None) ->
         show_test=bool(user.get("show_test")),
         can_manage=user["can_manage"] if isinstance(user.get("can_manage"), bool) else None,
         is_owner=bool(user.get("is_platform_owner")),
+        access_mail=AccessMail.model_validate(user["access_mail"])
+        if user.get("access_mail")
+        else None,
     )
 
 
