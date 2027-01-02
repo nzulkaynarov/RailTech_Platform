@@ -895,7 +895,6 @@
     }
   },
   "health": {
-    "copyFailed": "Nusxalab bölmadi: matnni belgilab, qölda nusxalang.",
     "state": {
       "ok": "Işlayapti",
       "broken": "Buzilgan",

@@ -61,11 +61,21 @@
     "save": "Save changes",
     "discard": "Discard"
   },
+  "copy": {
+    "failed": "Couldn’t copy — select the text and copy it yourself",
+    "text": "Text to copy",
+    "close": "Close"
+  },
+  "download": {
+    "failed": "The file was not downloaded. {{reason}}",
+    "retry": "The file was not downloaded. Try again.",
+    "offline": "The file was not downloaded — check your connection and try again.",
+    "later": "The file was not downloaded — try again later."
+  },
   "docNumber": {
     "copy": "Copy number",
     "copyNumber": "Copy number {{number}}",
-    "copied": "Number copied",
-    "copyFailed": "Couldn’t copy: the browser blocked clipboard access"
+    "copied": "Number copied"
   },
   "fileSize": {
     "b": "{{value}}\u00a0B",

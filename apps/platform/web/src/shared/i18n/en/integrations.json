@@ -895,7 +895,6 @@
     }
   },
   "health": {
-    "copyFailed": "Could not copy: select the text and copy it by hand.",
     "state": {
       "ok": "Working",
       "broken": "Broken",
