@@ -122,17 +122,20 @@ compose). Задание `packages · contracts` идёт на любую пра
   Обновить: `gh api repos/<owner>/<action>/commits/<тег> --jq .sha` и
   `docker buildx imagetools inspect <образ>:<тег> --format '{{.Manifest.Digest}}'`; версия не моложе семи дней, один PR, тег в
   комментарии — тот же или новый, если меняется старшая версия.
-- **Окно семи дней** (DEPS-COOLDOWN-1, DECISIONS 2027-01-02): версию, выложенную меньше семи дней назад, менеджеры пакетов не берут.
+- **Окно семи дней** (DEPS-COOLDOWN-1, DECISIONS 2027-01-02): версию, выложенную меньше семи дней назад, менеджеры пакетов не берут
+  при подборе версий.
   Где задано: uv — `exclude-newer = "7 days"` в `[tool.uv]` каждого из восьми `pyproject.toml` с `uv.lock` (ERP: тот же
   `apps/erp/pyproject.toml` читает `uv pip compile` из `apps/erp/backend`; `pip-compile` настройку не видит); pnpm —
   `minimumReleaseAge: 10080` в `pnpm-workspace.yaml` Платформы (web) и контрактов; npm (Cabinet) — `min-release-age=7` в
   `apps/cabinet/.npmrc`. Там же `ignore-scripts=true`: скрипты установки зависимостей не выполняются (после подъёма msw —
   `npx msw init public --save`).
   Исключение — только именованное и с датой (строка DECISIONS и комментарий рядом), после того как версии исполнится семь дней —
-  убрать: uv — `exclude-newer-package = { имя = "<дата RFC 3339>" }` и `uv lock`; pnpm —
-  `minimumReleaseAgeExclude: ['имя@версия']`; npm (11.17 и новее) — `min-release-age-exclude[]=имя`.
-  Не закрыто: npm младше 11.10 (в том числе тот, что идёт с Node 22) настройку молча пропускает — зависимости Cabinet меняют
-  npm 11.10 и новее; окно обходят `--exclude-newer`/`UV_EXCLUDE_NEWER`, ключи командной строки pnpm и npm, `uv add --frozen`
-  (пишет зависимость без разрешения версий), `uvx`, `pnpm dlx`, `npx` и `pip install` в Dockerfile и скриптах.
+  убрать. Одного пакета может не хватить: называют и его свежие зависимости. uv —
+  `exclude-newer-package = { имя = "<дата RFC 3339>" }` и `uv lock`; pnpm — `minimumReleaseAgeExclude: ['имя@версия']`; npm (11.17 и новее) — `min-release-age-exclude[]=имя`.
+  Не закрыто: окно действует только при подборе версий — `npm ci`, `pnpm install --frozen-lockfile` и `uv sync --frozen` ставят
+  готовый lock как есть; возраст версий в lock-файлах npm и pnpm CI не проверяет, это смотрит ревью. npm младше 11.10 окно не
+  держит: npm 10 (идёт с Node 22) пропускает настройку молча, npm 11 до 11.10 (проверено на 11.9.0) пишет
+  `Unknown project config "min-release-age"` — зависимости Cabinet меняют npm 11.10 и новее. Окно обходят
+  `--exclude-newer`/`UV_EXCLUDE_NEWER`, ключи командной строки pnpm и npm, `uv add --frozen` (пишет зависимость без разрешения версий), `uvx`, `pnpm dlx`, `npx` и `pip install` в Dockerfile и скриптах.
 - Актуально: GitHub Actions работают (прежняя блокировка биллингом, Q-10, снята); `make ci-local` остаётся локальным аналогом workflow.
 - **CI → деплой** (W14-S4): `.github/workflows/deploy.yml` стартует по `workflow_run` после успешного workflow «CI» на push в `main` (schedule, ручной запуск CI, красный CI и запуски из форков не деплоят), на том же sha ещё раз проверяет зелёную проверку «CI ok» (`checks: read`) и входит ли sha в `main`, собирает образы параллельно и ждёт одобрения владельца в environment `production`. Порядок и режимы (в том числе `build` — сборка без выкладки) — `docs/runbooks/deploy.md` §2.
