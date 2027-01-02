@@ -1,6 +1,6 @@
 ---
 title: Переписка с клиентами
-sections: chats.all
+sections: crm.leads
 order: 95
 screens: []
 ---

@@ -482,7 +482,6 @@ menu:
     catalog: [erp.stock]
     docs: [erp.stock]
   chats:
-    all: [chats.internal, chats.external]
     contacts: [chats.internal]
   admin:
     # ЕВ-2а (отчёт 2026-11-22 §8.1, DECISIONS q.5 и q.29): «Состояние» первым экраном, затем пять групп — Люди и доступ ·

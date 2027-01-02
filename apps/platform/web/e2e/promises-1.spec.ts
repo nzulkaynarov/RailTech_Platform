@@ -43,7 +43,10 @@ for (const width of [1920, 1512, 1280, 390]) {
 
     test("статья называет возможности, вложенный список — список", async ({ page }) => {
       await page.goto("/help/articles/admin-spend");
-      await expect(page.locator(".pf-md li li").first()).toBeVisible();
+      const nested = page.locator(".pf-md li li").first();
+      await expect(nested).toBeVisible();
+      // страница прокручивается внутри рамки: без этого на телефоне список остаётся ниже снимка
+      await nested.evaluate((item) => item.scrollIntoView({ block: "center" }));
       await check(page, "article-nested", width);
     });
 

@@ -323,7 +323,6 @@ export const MENU = {
     docs: ["erp.stock"],
   },
   chats: {
-    all: ["chats.internal", "chats.external"],
     contacts: ["chats.internal"],
   },
   admin: {

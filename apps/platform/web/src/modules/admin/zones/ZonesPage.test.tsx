@@ -54,7 +54,7 @@ describe("Настройки · Зоны ответственности (ЕВ-З
     for (const name of ["Право", "Продажи", "Первый контакт", "Делопроизводство", "Снабжение"]) {
       expect(await rowOf(name)).toBeInTheDocument();
     }
-    expect(screen.getByText(/право решать даёт роль сотрудника/)).toBeInTheDocument();
+    expect(screen.getByText(/право решать дают возможности сотрудника/)).toBeInTheDocument();
   });
 
   it("администратору у зоны без ответственного виден выход: «Добавить сотрудника»", async () => {

@@ -8,3 +8,4 @@
 \b(администратор\w*|админ\w*)	L	ru	staff	«тот, кто ведёт настройки» / (убрать)	ui-standard §13
 \b(director|accountant|lawyer|storekeeper)\b	M	en	*	(remove)
 \b(direktor\w*|buxgalter\w*|yurist\w*|rahbar\w*)	M	uz	*	(olib taşlaş)
+\b(юрисконсульт\w*|закупщи\w+)\b	M	ru	*	(убрать; назвать действие или возможность)
