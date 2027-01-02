@@ -36,6 +36,14 @@ export function StatusBadge<E extends StatusEntity>({ entity, code, nowrap }: { 
   );
 }
 
+/** Статус карточки партнёра; у отложенной сотрудником — настоящее название статуса из справочника. */
+export function PartnerStatusBadge({ product }: { product: { status: StatusCode<'partner'>; status_name?: string | null } }) {
+  const { t } = useTranslation();
+  return (
+    <ToneBadge tone={statusTone('partner', product.status)}>{product.status_name || t(statusLabelKey('partner', product.status))}</ToneBadge>
+  );
+}
+
 /** Contract status: while the client's remarks wait for our answer it does not say «awaits your agreement». */
 export function ContractStatusBadge({ contract, nowrap }: { contract: Pick<Contract, 'status' | 'awaits_client_acceptance'>; nowrap?: boolean }) {
   const { t } = useTranslation();

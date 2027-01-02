@@ -7,9 +7,13 @@ password-reset email bombing. These add tight, purpose-built limits.
 import hashlib
 from collections.abc import Mapping
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.services.sso import verified_subject
+from accounts.services.tokens import token_version_of
 
 
 class PasswordResetEmailThrottle(SimpleRateThrottle):
@@ -71,6 +75,64 @@ class SsoExchangeUnverifiedThrottle(SimpleRateThrottle):
         return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
 
 
+def presented_refresh(request):
+    """Refresh-токен запроса: тело (переходный способ) или HttpOnly-cookie. Счётчик и view читают один и тот же."""
+    data = request.data
+    raw = data.get("refresh") if isinstance(data, Mapping) else None
+    return raw or request.COOKIES.get(settings.REFRESH_COOKIE_NAME)
+
+
+def _live_refresh_user(request):
+    """Чей действующий refresh-токен предъявлен (тело или cookie, как во view), иначе None.
+
+    Действующий — верные подпись и срок, не погашен, версия не отозвана. Любая ошибка — None: такой запрос
+    считается по адресу, а не выпадает из счёта.
+    """
+    try:
+        request.data  # нечитаемое тело не отменяет счёт: после ошибки разбора DRF отдаёт пустое, и view берёт cookie
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        raw = presented_refresh(request)
+        if not raw:  # RefreshToken(None) выпустил бы новый токен
+            return None
+        token = RefreshToken(raw)
+        user = get_user_model().objects.get(pk=token["user_id"], is_active=True)
+        return user.pk if token_version_of(token) == user.token_version else None
+    except Exception:  # noqa: BLE001 — лимит обязан посчитать любой запрос
+        return None
+
+
+def _refresh_subject(request):
+    """Токен проверяется один раз на запрос, для обоих лимитов."""
+    if not hasattr(request, "_refresh_subject"):
+        request._refresh_subject = _live_refresh_user(request)
+    return request._refresh_subject
+
+
+class TokenRefreshThrottle(SimpleRateThrottle):
+    """Обновление сессии: один счётчик на человека — пользователь действующего refresh-токена."""
+
+    scope = "token_refresh"
+
+    def get_cache_key(self, request, view):
+        subject = _refresh_subject(request)
+        if subject is None:
+            return None  # считает TokenRefreshUnverifiedThrottle
+        return self.cache_format % {"scope": self.scope, "ident": subject}
+
+
+class TokenRefreshUnverifiedThrottle(SimpleRateThrottle):
+    """Обновление без действующего refresh-токена: лимит по адресу вызывающего."""
+
+    scope = "token_refresh_unverified"
+
+    def get_cache_key(self, request, view):
+        if _refresh_subject(request) is not None:
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
 # IP-scoped throttle whose rate is taken from the view's `throttle_scope`
 # (DEFAULT_THROTTLE_RATES). Re-exported so views import everything from one place.
 __all__ = [
@@ -78,4 +140,6 @@ __all__ = [
     "ScopedRateThrottle",
     "SsoExchangeThrottle",
     "SsoExchangeUnverifiedThrottle",
+    "TokenRefreshThrottle",
+    "TokenRefreshUnverifiedThrottle",
 ]

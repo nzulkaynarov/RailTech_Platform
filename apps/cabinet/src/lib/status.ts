@@ -61,7 +61,7 @@ const TONES: { [E in StatusEntity]: Record<StatusMaps[E], StatusTone> } = {
   },
   availability: { in_stock: 'success', on_order: 'neutral', expected: 'info' },
   // Черновик — серый (ничего не ждём), на проверке — синий (ждём нас), возвращена — оранжевый (нужно исправить), опубликована — зелёный
-  partner: { draft: 'neutral', review: 'info', returned: 'warning', published: 'success', matched: 'neutral' },
+  partner: { draft: 'neutral', review: 'info', returned: 'warning', published: 'success', matched: 'neutral', set_aside: 'neutral' },
   freshness: { fresh: 'success', expiring: 'warning', stale: 'warning', expired: 'danger' },
 };
 

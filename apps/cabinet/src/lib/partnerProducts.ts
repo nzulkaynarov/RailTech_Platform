@@ -8,8 +8,8 @@ export const PARTNER_TABS = ['all', 'draft', 'review', 'returned', 'published', 
 export type PartnerTab = (typeof PARTNER_TABS)[number];
 
 export const PARTNER_PAGE_SIZE = 20;
-/** Один запрос «отправить / подтвердить» ERP принимает не больше стольких карточек (контракт). */
-export const PARTNER_BATCH = 500;
+/** Где уместна «Отправить все черновики»: там, где черновики видны. */
+export const SUBMIT_ALL_TABS: readonly PartnerTab[] = ['all', 'draft'];
 
 export function parseTab(value: string | null): PartnerTab {
   return (PARTNER_TABS as readonly string[]).includes(value ?? '') ? (value as PartnerTab) : 'all';
@@ -47,11 +47,4 @@ export function fieldLabelKey(field: string): string {
 export function issueKey(issue: Pick<PriceListRowIssue, 'code'>, known: (key: string) => boolean): string {
   const own = `partner.issues.${issue.code}`;
   return known(own) ? own : 'partner.issues.UNKNOWN';
-}
-
-/** Постраничный обход списка вкладки (для «отправить все черновики»): id всех карточек, не больше `limit`. */
-export function chunk<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let start = 0; start < items.length; start += size) out.push(items.slice(start, start + size));
-  return out;
 }

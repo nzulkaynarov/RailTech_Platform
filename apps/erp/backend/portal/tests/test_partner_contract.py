@@ -12,9 +12,10 @@ from types import SimpleNamespace
 import pytest
 from django.utils import timezone
 from portal.tests.contract_support import check_response, component, contract_get_paths, response_schema
-from portal.tests.partner_world import PREFIX, row, upload, xlsx
+from portal.tests.partner_world import PREFIX, make_card, row, upload, xlsx
 from portal.tests.test_contract_guard import PARTNER_GET_PATHS
 
+from catalog.models import ProductStatus
 from sourcing.catalog_import import run_catalog_import
 
 pytestmark = pytest.mark.django_db
@@ -31,6 +32,9 @@ def assert_matches(body, path, method="get", status="200"):
 
 def test_list_and_detail_match_the_contract(partner_world):
     w = partner_world
+    aside = make_card("Отложенная карточка", "DRAFT", source=w["a"], owner=w["own"])
+    aside.status = ProductStatus.objects.create(code="ON_HOLD", name="Отложена")
+    aside.save()
     page = w["client_a"].get(f"{PREFIX}/products")
     assert page.status_code == 200
     assert_matches(page.json(), "/partner/products")

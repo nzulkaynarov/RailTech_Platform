@@ -303,6 +303,7 @@ describe("Проект: карточка", () => {
 
   it("принята редакция клиента: главная кнопка — новая редакция, замечание видно", async () => {
     renderContract("AGREED_EDITION_OUTSIDE", {
+      our_turn: "new_edition",
       actions: ["revise", "reject"],
       agreed_remark: {
         id: 1,
@@ -331,10 +332,46 @@ describe("Проект: карточка", () => {
   });
 
   it("принята редакция клиента, новая не в правах: названо, кто её готовит", async () => {
-    const card = renderContract("AGREED_EDITION_OUTSIDE", { actions: [] });
+    const card = renderContract("AGREED_EDITION_OUTSIDE", {
+      our_turn: "new_edition",
+      actions: [],
+    });
     expect(await screen.findByText(/Новую редакцию готовит:/)).toBeVisible();
     expect(card.who_can.request_signing.length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Подготовить новую редакцию" })).toBeNull();
+  });
+
+  // CONTRACT-TURN-1: a signature of ours from before the client's edition was accepted makes the refusal «already signed»
+  it("ход за нами при нашей подписи: блок не ждёт клиента, обе кнопки на месте", async () => {
+    renderContract("ALREADY_SIGNED", {
+      our_turn: "new_edition",
+      signed_by_us: true,
+      signing_state: "signed",
+      actions: ["revise", "reject"],
+      original_actions: ["record_original"],
+    });
+    const button = await screen.findByRole("button", { name: "Подготовить новую редакцию" });
+    expect(button).toHaveClass("ant-btn-primary");
+    expect(screen.getByRole("button", { name: "Внести подписанный оригинал" })).toBeVisible();
+    expect(screen.getByText("Принята редакция клиента.")).toBeVisible();
+    expect(screen.getByText(/подготовьте новую редакцию или внесите/)).toBeVisible();
+    expect(screen.queryByText(/Ждём подписи клиента/)).toBeNull();
+  });
+
+  it("замечания без ответа: блок говорит, что ответ за нами, а не что ждём клиента", async () => {
+    renderContract("CONTRACT_REMARK_OPEN", {
+      status: "project" as const,
+      sent_to_client: true,
+      our_turn: "answer_remarks",
+    });
+    expect(await screen.findByText("Клиент прислал замечания: ответ за нами.")).toBeVisible();
+    expect(screen.queryByText(/Ждём ответ/)).toBeNull();
+  });
+
+  it("наша подпись стоит без запроса подписи: блок ждёт клиента, как и шапка", async () => {
+    renderContract("ALREADY_SIGNED", { signed_by_us: true, signing_state: null });
+    expect(await screen.findByText(/наша подпись уже есть\. Ждём подписи клиента/)).toBeVisible();
+    expect(screen.queryByText("Ждёт нашей подписи.")).toBeNull();
   });
 
   const extraTerms = {
