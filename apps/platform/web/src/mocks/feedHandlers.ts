@@ -1,6 +1,8 @@
 import { contractTemplateQueueItems } from "./contractTemplates";
+import { myProjectsCount } from "./edsProjects";
 import { HttpResponse, http } from "msw";
 
+import { refusedNotes } from "./mailDelivery";
 import type { Notification, QueueItem, Sources } from "../shared/api/generated/model";
 import {
   activityToday,
@@ -13,13 +15,13 @@ import {
 import { reworkQueueItems } from "./edsRework";
 import { isMockNotificationClosed, resetClosedMockNotifications } from "./bellClosed";
 import { signingQueueItems } from "./edsSigning";
-import { registeredQueueItems } from "./edsLetters";
+import { awaitingResolutionCount, registeredQueueItems, resolverOf } from "./edsLetters";
 import { letterNotificationsOf, letterTaskQueueItems, markLetterNoteRead } from "./edsInstructions";
 import { computeAccess, type MockRole } from "./fixtures/roles";
 import { readSession, sessionRoles } from "./mockSession";
 import { inboundMailCards, inboundMailCounters, inboundMailQueueItems } from "./inboundMail";
 import { crmNotificationsOf, markCrmNoteRead, ticketQueueItems } from "./ticketsHandlers";
-import { stockQueueItems, supplyTaskQueueItems } from "./erpStock";
+import { overdueOrdersCount, stockQueueItems, supplyTaskQueueItems } from "./erpStock";
 import { erpWorkCards, erpWorkCounters, erpWorkQueueItems } from "./erpWork";
 import { edsDecisionQueueItems, quoteCounter, quotesToApprove } from "./edsQueue";
 import { coveredQueueItems } from "./profileStore";
@@ -310,7 +312,8 @@ export const feedHandlers = [
     const answerRole = ownQueue(roles.view).find((i) => i.kind === "answer_lead")?.role_id;
     const coveredCount = userId && answerRole ? coveredQueueItems(userId, answerRole).length : 0;
     const tickets = ticketQueueItems(roles.view).length;
-    const stockOverdue = stockQueueItems(roles.view).length;
+    const stockOverdue = stockQueueItems(roles.view).length > 0 ? overdueOrdersCount() : 0;
+    const holds = (key: string) => roles.view.some((r) => r.access[key] === "full");
     return HttpResponse.json({
       // ERP не отвечает: бейджи разделов ERP (EDS, ERP, «Все проекты») не показываются, остаются очередь и CRM
       items: [
@@ -318,6 +321,11 @@ export const feedHandlers = [
           ownQueue(roles.view).length +
             (edsDown() ? 0 : reworkQueueItems(roles.view).length) +
             coveredCount,
+          {
+            triageOnly: holds("crm.leads.triage") && !holds("crm.leads"),
+            projects: myProjectsCount(),
+            letters: resolverOf(roles.view) ? awaitingResolutionCount() : 0,
+          },
         )
           .filter((c) => !erpDown() || c.module === "crm" || c.section === "queue")
           .filter(
@@ -330,13 +338,28 @@ export const feedHandlers = [
         ...(erpDown() ? [] : erpWorkCounters(roles.view)),
         // «Расчёт · Склад»: просроченные заказы партнёрам (D2-2)
         ...(stockOverdue > 0 && !erpDown()
-          ? [{ module: "erp" as const, section: "stock", count: stockOverdue, attention: true }]
+          ? [
+              {
+                module: "erp" as const,
+                section: "purchases",
+                count: stockOverdue,
+                attention: true,
+                view: "/erp/stock?view=orders&overdue=1",
+              },
+            ]
           : []),
         // «Документы · Входящая почта»: письма общего ящика ждут разбора (W18A-P2)
         ...(crmDown() ? [] : inboundMailCounters(roles.view)),
         // «Настройки · Обращения сотрудников»: число новых обращений (W15-H7)
         ...(tickets > 0
-          ? [{ module: "admin" as const, section: "tickets", count: tickets, attention: true }]
+          ? [
+              {
+                module: "admin" as const,
+                section: "tickets",
+                count: tickets,
+                attention: true,
+              },
+            ]
           : []),
       ],
       sources: sources(),
@@ -368,6 +391,7 @@ export const feedHandlers = [
           ...crmNotificationsOf(userId),
           ...letterNotificationsOf(userId),
           ...handOverNotificationsOf(userId),
+          ...refusedNotes(),
         ]
       : [];
     const pushed = pushedNotes.map((n) => ({

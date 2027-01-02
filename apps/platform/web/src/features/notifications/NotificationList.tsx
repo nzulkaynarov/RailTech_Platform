@@ -88,7 +88,7 @@ export function NotificationList({ items, onOpen, label }: NotificationListProps
       </>
     );
     const className = unread ? "pf-note pf-note--unread" : "pf-note";
-    const to = item.object ? objectLink(item.object) : undefined;
+    const to = item.object ? objectLink(item.object) : item.link;
     const open = () => {
       onOpen(item, group.items);
     };

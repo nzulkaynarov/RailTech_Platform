@@ -498,9 +498,12 @@ async def counts(session: AsyncSession, employee: Employee) -> schema.ImportCoun
         count(mine),
         count(Import.source_kind == "cabinet"),
         count(Import.state == "unreadable"),
+        count(mine & Import.state.in_(WAITING_STATES)),
     ).where(*visible)
-    total, waiting, own, partners, unread = (await session.execute(stmt)).one()
-    return schema.ImportCounts(all=total, waiting=waiting, mine=own, partners=partners, unread=unread)
+    total, waiting, own, partners, unread, own_waiting = (await session.execute(stmt)).one()
+    return schema.ImportCounts(
+        all=total, waiting=waiting, mine=own, mine_waiting=own_waiting, partners=partners, unread=unread
+    )
 
 
 async def update(

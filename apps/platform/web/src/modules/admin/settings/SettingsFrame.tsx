@@ -7,6 +7,7 @@ import { canList } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { USER_SCOPE, panelsKey, usePanelsStore } from "../../../app/shell/panelsStore";
 import { useViewport } from "../../../app/shell/useViewport";
+import { visibleItems } from "../../navigation";
 import { FormField } from "../../../shared/ui/FormParts";
 import { SETTINGS_HOME } from "../module";
 import { SETTINGS, SETTINGS_GROUPS, entryAt, settingsInMenuOrder } from "../settingsRegistry";
@@ -31,11 +32,16 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
   const current = entryAt(pathname);
   const onState = pathname.replace(/\/+$/, "") === SETTINGS_HOME;
   if (!current && !onState) return <>{children}</>;
-  const showPicker = mobile || !menuOpen;
   const ordered = settingsInMenuOrder(SETTINGS.filter((entry) => canList(me, entry)));
   const stateLabel = t("admin.nav.state");
+  // Предлагается только то, что показывает меню: «Состояние» — тоже по праву (WHO-CAN-TRUE-2).
+  const stateListed = visibleItems("admin", (section) => canList(me, section)).some(
+    ({ item }) => item.key === "state",
+  );
+  // Открытая страница может быть закрытой («Нет доступа»): её нет в списке, а имя — из меню, не адрес.
+  const currentLabel = current ? t(`admin.sections.${current.key}`) : stateLabel;
   const options = [
-    { value: SETTINGS_HOME, label: stateLabel },
+    ...(stateListed ? [{ value: SETTINGS_HOME, label: stateLabel }] : []),
     ...SETTINGS_GROUPS.map((group) => ({
       label: t(`admin.groups.${group}`),
       title: t(`admin.groups.${group}`),
@@ -44,6 +50,8 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
         .map((entry) => ({ value: entry.path, label: t(`admin.sections.${entry.key}`) })),
     })).filter((group) => group.options.length > 0),
   ];
+  // Выбирать не из чего — выбора нет: страница закрыта и других меню не показывает.
+  const showPicker = (mobile || !menuOpen) && options.length > 0;
   return (
     <div className="pf-set-frame" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
       {showPicker ? (
@@ -54,6 +62,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
             virtual={false}
             optionFilterProp="label"
             value={current?.path ?? SETTINGS_HOME}
+            labelRender={() => currentLabel}
             options={options}
             onChange={(path: string) => {
               void navigate(path);

@@ -164,8 +164,6 @@ class ChargeTemplateViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
         from accounts.services.permissions import member_has_permission
 
         user = self.request.user
-        if getattr(user, "is_superuser", False):
-            return
         # Keep the explicit NO_SELLER_COMPANY signal: member_has_permission(user, None, …) is False
         # and would otherwise collapse into the generic denial below.
         if not company_id:

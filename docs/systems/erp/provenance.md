@@ -15,7 +15,9 @@
   `CHECK` «автор задан, если вид не `before_provenance`». Значений по умолчанию нет: сырой `INSERT` без начала падает.
 - `core.provenance` — **единственный способ** создать и править такие записи: `create(Model, origin=, author=, fields=)`,
   `create_prepared(instance, …)` (собранный, но не сохранённый экземпляр), `update(instance, …, fields=)`, `save_changes(instance, …)`
-  (поля уже изменены на месте), `upsert(Model, lookup=, defaults=, …)` (вместо `update_or_create`). Вызов без начала или автора
+  (поля уже изменены на месте), `upsert(Model, lookup=, defaults=, …)` (вместо `update_or_create`),
+  `set_on_many(instances, name=, value=, origin_of=, author=)` (одно поле у тысяч заблокированных записей одним `UPDATE` с тем
+  же журналом; `save()` модели не выполняется — ни `full_clean`, ни сигналов). Вызов без начала или автора
   — `ProvenanceError`, ничего не сохраняется; прямой `Model(...).save()` новой записи — `ProvenanceRequired`.
   Для DRF — `ProvenanceSerializerMixin`, для админки — `ProvenanceAdminMixin` и `ProvenanceResourceMixin`.
 - Начало по пути: экран и API — `manual` + сотрудник; загрузка прайса — `import` с `import_id`, если путь его знает (после

@@ -21,6 +21,7 @@ import datetime
 
 import pytest
 from integration.tests.world import make_shippable
+from parties.models import Contact
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from core.tests.rights import grant_all_rights
@@ -144,9 +145,9 @@ def test_unknown_status_rejected(world):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("status_code", [FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED])
-@pytest.mark.parametrize("actor", ["seller", "buyer"])
+@pytest.mark.parametrize("actor", ["seller", "buyer", "superuser"])
 def test_buyer_status_inside_erp_rejected(world, status_code, actor):
-    """Neither a seller nor a client-company member can drive a buyer-side status inside ERP
+    """Neither a seller, a client-company member nor the platform owner can drive a buyer-side status inside ERP
     (there are no buyer accounts — FIX-13); the client accepts in the portal.
 
     Отказ называет ПРИЧИНУ, а не общее «нужно членство»: продавец членом своей компании
@@ -254,8 +255,8 @@ def test_extra_fields_persisted_and_none_ignored(world):
 
 @pytest.mark.django_db
 def test_accepted_closes_deal_won(world, shippable):
-    """ACCEPTED auto-closes the deal — requires CONTRACT_SIGNED + a signed Contract and an issued invoice (set by the
-    administrator here: the client's own acceptance comes from the portal, FIX-24)."""
+    """ACCEPTED auto-closes the deal — requires CONTRACT_SIGNED + a signed Contract and an issued invoice; the fact is
+    the client's own acceptance from the portal (FIX-24)."""
     deal = world["deal"]
     deal.stage = DealStage.objects.get(code=DealStageCode.CONTRACT_SIGNED)
     deal.save(update_fields=["stage"])
@@ -263,7 +264,10 @@ def test_accepted_closes_deal_won(world, shippable):
     crm_services.ensure_fulfillment(deal)
     _, err = crm_services.update_fulfillment_status(deal.id, world["superuser"], FulfillmentStatusCode.DELIVERED)
     assert err is None
-    obj, err = crm_services.update_fulfillment_status(deal.id, world["superuser"], FulfillmentStatusCode.ACCEPTED)
+    contact = Contact.objects.create(company=deal.company, name="Demo Buyer", can_act=True)
+    obj, err = crm_services.update_fulfillment_status(
+        deal.id, None, FulfillmentStatusCode.ACCEPTED, client_contact=contact
+    )
     assert err is None
     assert obj.status.code == FulfillmentStatusCode.ACCEPTED
     assert obj.accepted_at is not None

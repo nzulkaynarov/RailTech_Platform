@@ -316,6 +316,9 @@
       },
       "attachments_one": "вложение: {{count}}",
       "attachments_other": "вложений: {{count}}",
+      "notReached": "Не дошло",
+      "reportFor": "Отчёт почтового сервера по адресу {{address}}: {{reason}}",
+      "report": "Отчёт почтового сервера: {{reason}}",
       "bounce": "Не дошло: {{reason}}"
     },
     "reason": {

@@ -1609,15 +1609,22 @@ async def test_when_erp_fails_the_queue_is_partial_not_an_error(
 async def test_counter_counts_the_overdue_orders(
     web: Web, fb: FeedBackends, check: ContractChecker
 ) -> None:
-    fb.state["overdue"] = {"results": [overdue_row(), overdue_row(id=32, number="ЗП-2026-032")]}
+    fb.state["orders"] = {"results": [overdue_row(), overdue_row(id=32, number="ЗП-2026-032")]}
     await web.login(["SUPPLY"])
 
     counters = await web.client.get("/api/v1/menu-counters")
     check(counters, "/menu-counters", "get")
     stock = next(
-        i for i in counters.json()["items"] if (i["module"], i["section"]) == ("erp", "stock")
+        i for i in counters.json()["items"] if (i["module"], i["section"]) == ("erp", "purchases")
     )
-    assert stock == {"module": "erp", "section": "stock", "count": 2, "attention": True}
+    assert stock == {
+        "module": "erp",
+        "section": "purchases",
+        "count": 2,
+        "attention": True,
+        "view": "/erp/stock?view=orders&overdue=1",
+    }
+    assert fb.query(fb.erp["orders"]) == {"overdue": "1"}
 
 
 async def test_the_overdue_notification_opens_the_order(

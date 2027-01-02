@@ -230,9 +230,9 @@
   "forbidden": {
     "heading": "No access",
     "title": "This section is not open to you",
-    "text": "If you need it for work, write to the administrator.",
-    "textRoles": "The section is available to roles: {{roles}}. If you need it for work, write to the administrator.",
-    "write": "Write to the administrator"
+    "text": "If you need it for work, write to the person who runs the Platform settings.",
+    "textRoles": "The section is available to roles: {{roles}}. If you need it for work, write to the person who runs the Platform settings.",
+    "write": "Write"
   },
   "notFound": {
     "heading": "Page not found",

@@ -278,7 +278,7 @@
   min-height: 160px;
   overflow-y: auto;
   border-top: 1px solid var(--rt-color-surface-split);
-  padding-top: 8px;
+  padding-block: 8px 0.5rem;
 }
 
 .pf-msg-scroll:focus-visible {

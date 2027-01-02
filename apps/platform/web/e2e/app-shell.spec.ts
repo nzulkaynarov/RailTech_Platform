@@ -167,7 +167,8 @@ test.describe("панели", () => {
     );
     // D26G-4: четыре «Одобрить КП» из «КП на одобрение» (EDS) входят в число «Моих задач»; RESP-CALC-HOME: плюс расчёт свободной зоны
     await expect(menu.getByRole("link", { name: "Задачи 11, требует действия" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: /^Проекты 4/ })).toBeVisible();
+    // OWN-COUNTERS-1: число «Проектов» — строки вида «Мои», у директора своих проектов нет
+    await expect(menu.getByRole("link", { name: "Проекты", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Центр уведомлений, 3 новых/ })).toBeVisible();
   });
 });
@@ -222,7 +223,7 @@ test.describe("роли и доступ", () => {
     }
   });
 
-  test("модуль вне роли не рендерится в рейле; раздел вне роли — Forbidden с кнопкой «Написать администратору»", async ({
+  test("модуль вне роли не рендерится в рейле; раздел вне роли — Forbidden с кнопкой «Написать»", async ({
     page,
   }) => {
     await loginAndWait(page, "manager@demo.example");
@@ -233,7 +234,7 @@ test.describe("роли и доступ", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Нет доступа" })).toBeVisible();
     // W15-H7: кнопка рабочая (раньше была неактивна с подсказкой «Появится к пилоту»)
     await expect(
-      page.getByRole("button", { name: /^(Написать администратору|Попросить возможность)$/ }),
+      page.getByRole("button", { name: /^(Написать|Попросить возможность)$/ }),
     ).toBeEnabled();
     await expect(page.getByRole("complementary", { name: "Боковое окно" })).toHaveCount(0);
     await settledScreenshot(page, "forbidden");
@@ -271,7 +272,7 @@ test.describe("узкие экраны", () => {
       await page.getByRole("button", { name: "Меню" }).click();
       const drawerMenu = page.getByRole("navigation", { name: "Разделы модуля" });
       await expect(drawerMenu).toBeVisible();
-      await drawerMenu.getByRole("link", { name: /^Проекты 4/ }).click();
+      await drawerMenu.getByRole("link", { name: "Проекты", exact: true }).click();
       await expect(page).toHaveURL(/\/eds\/projects$/);
       await expect(drawerMenu).toBeHidden();
 

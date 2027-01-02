@@ -225,6 +225,7 @@ class LetterListItem(BaseModel):
 class LetterPage(BaseModel):
     items: list[LetterListItem]
     next_cursor: str | None
+    total: int  # all letters of these filters, on every page
 
 
 class Letter(BaseModel):

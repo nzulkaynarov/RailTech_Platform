@@ -1405,6 +1405,7 @@ schemas:
       "name": {"required": true, "type": "string"}
       "position": {"required": false, "type": "string"}
       "assign": {"description": "WAY-1b: true — не держит право, а может его назначить (права не держит никто)", "nullable": true, "required": false, "type": "boolean"}
+      "nameless": {"description": "WHO-CAN-TRUE-2: true — держит право, но имени у записи нет (`name` пустое); экран называет его словами на языке читающего", "nullable": true, "required": false, "type": "boolean"}
   "RefusalNext":
     used_by:
       request: []
@@ -2371,6 +2372,8 @@ schemas:
       "source": {"enum": ["crm", "erp", "eds"], "required": true, "type": "string"}
       "attachments": {"minimum": 0, "required": true, "type": "integer"}
       "resendable": {"description": "Можно «Отправить ещё раз»: текст хранится и письмо без секрета (MAIL-2)", "required": true, "type": "boolean"}
+      "refusal_reason": {"description": "Отчёт о доставке окончательно вернул письмо адресату; `null` — нет", "enum": ["domain_not_found", "mailbox_not_found", "mailbox_full", "rejected", "other", null], "nullable": true, "required": false, "type": "string"}
+      "resent": {"description": "Ответ лиду уже отправлен ещё раз новым письмом", "required": false, "type": "boolean"}
       "requested_by": {"description": "Кто отправил", "nullable": true, "required": true, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "sent_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
@@ -2712,6 +2715,7 @@ schemas:
       "initials": {"max_length": 3, "required": true, "type": "string"}
       "position": {"required": false, "type": "string"}
       "avatar_url": {"required": false, "type": "string"}
+      "nameless": {"description": "WHO-CAN-TRUE-2: держатель есть, а имени у записи нет (`name` пустое) — экран называет его словами на языке читающего", "required": false, "type": "boolean"}
   "CapabilityAction":
     used_by:
       request: []
@@ -3817,6 +3821,8 @@ schemas:
       "attachments": {"description": "Число вложений (по ссылке на объект хранилища системы-источника)", "required": true, "type": "integer"}
       "attempts": {"required": true, "type": "integer"}
       "bounce": {"description": "Отчёт о недоставке этого письма — сервер принял его, затем вернул; `null` или нет поля — не возвращали", "nullable": true, "ref": "EmailProblem", "required": false}
+      "bounce_address": {"description": "Адрес, о котором этот отчёт (получатель или копия)", "nullable": true, "required": false, "type": "string"}
+      "refusal_reason": {"description": "Отчёт окончателен для получателя — письмо не дошло; `null` — нет", "enum": ["domain_not_found", "mailbox_not_found", "mailbox_full", "rejected", "other", null], "nullable": true, "required": false, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "error": {"nullable": true, "required": true, "type": "string"}
       "id": {"required": true, "type": "integer"}
@@ -5190,8 +5196,66 @@ schemas:
       "avatar_url": {"description": "Фото сотрудника (СУЩ-3) — адрес на BFF `/staff/{id}/avatar?v=<версия>`; нет фото или сотрудник отключён — поля нет, показываются инициалы", "required": false, "type": "string"}
       "is_service": {"description": "Служебная учётная запись (ДОСТ-1п): тестовый или технический вход. В списке сотрудников она с меткой «Служебная», а в таблице «Кто что может», расчёте «единственный, кто решает» и счётчиках команды её нет. По умолчанию `false`", "required": false, "type": "boolean"}
       "show_test": {"description": "ТЕСТ-2. У сотрудника включено «Показывать тестовые» (одна малая отметка в «Сотрудники и возможности»)", "required": false, "type": "boolean"}
+      "access_mail": {"description": "SEND-TRUE-1. Последнее письмо со ссылкой входа (приглашение или сброс пароля), пока ссылка не использована и не отменена. Нет поля — такого письма нет", "ref": "AccessMail", "required": false}
       "can_manage": {"description": "Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может менять этого сотрудника. `false` — доступ сотрудника выше вашего: действия над ним затеняются с причиной, код подтверждения не запрашивается. Тот же разбор уровня, что у проверки в CRM; она остаётся решающей (403 `FORBIDDEN`, `details.reason = grant_exceeds_own`). Поля нет — не считалось (ответы на запись)", "required": false, "type": "boolean"}
       "is_owner": {"description": "Владелец платформы — пометка на человеке (CRM `users.is_platform_owner`, ADR-0033 п. 5); последнего активного владельца не отключить и не лишить пометки. Нет поля — не владелец", "required": false, "type": "boolean"}
+  "MailState":
+    used_by:
+      request: []
+      response:
+      - "createEmployee"
+      - "getCrmThread"
+      - "getEmployee"
+      - "inviteEmployee"
+      - "issueTemporaryPassword"
+      - "listEmployees"
+      - "resendInvite"
+      - "retryEmployeeErpSync"
+      - "updateEmployee"
+    meta: {"description": "SEND-TRUE-1. Один словарь состояния письма: `queued` — поставлено в отправку (в том числе повторяется после временного сбоя); `sent` — почтовый сервер принял (это не «доставлено»); `failed` — не принял или вернул", "enum": ["queued", "sent", "failed"], "type": "string"}
+  "MailRefusalReason":
+    used_by:
+      request: []
+      response:
+      - "createEmployee"
+      - "getCrmThread"
+      - "getEmployee"
+      - "inviteEmployee"
+      - "issueTemporaryPassword"
+      - "listEmployees"
+      - "resendInvite"
+      - "retryEmployeeErpSync"
+      - "updateEmployee"
+    meta: {"description": "Почему `failed`, простыми словами; тексты — в Платформе", "enum": ["refused", "mailbox_not_found", "domain_not_found", "mailbox_full", "unreachable", "not_configured", "other"], "type": "string"}
+  "AccessMail":
+    used_by:
+      request: []
+      response:
+      - "createEmployee"
+      - "getEmployee"
+      - "inviteEmployee"
+      - "issueTemporaryPassword"
+      - "listEmployees"
+      - "resendInvite"
+      - "retryEmployeeErpSync"
+      - "updateEmployee"
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"enum": ["invite", "password_reset"], "required": true, "type": "string"}
+      "state": {"ref": "MailState", "required": true}
+      "reason": {"description": "Только при `failed`", "nullable": true, "ref": "MailRefusalReason", "required": true}
+      "link_expired": {"description": "Срок ссылки из этого письма истёк — войти по ней нельзя", "required": false, "type": "boolean"}
+  "ThreadMail":
+    used_by:
+      request: []
+      response:
+      - "getCrmThread"
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"description": "Письмо журнала — для «Отправить ещё раз» (`POST /mail/sent/{id}/resend`)", "required": true, "type": "string"}
+      "state": {"ref": "MailState", "required": true}
+      "reason": {"description": "Только при `failed`", "nullable": true, "ref": "MailRefusalReason", "required": true}
+      "can_resend": {"description": "Читающий может отправить это письмо ещё раз: оно не доставлено, его текст хранится, адрес лида не менялся и не отмечен недоставляемым", "required": true, "type": "boolean"}
   "TelegramRefusalReason":
     used_by:
       request: []
@@ -5505,6 +5569,7 @@ schemas:
       "section": {"description": "Ключ раздела подменю (`queue`, `inbox`, `drafts`, `approvals`, `payments`, `calc`, `leads`, `messages`…)", "required": true, "type": "string"}
       "count": {"minimum": 0, "required": true, "type": "integer"}
       "attention": {"description": "true — красный бейдж «требует действия», false — серый счётчик", "required": true, "type": "boolean"}
+      "view": {"description": "Адрес Платформы того вида, строки которого считает число (`/eds/payments?show=proofs`): пункт меню с этим числом открывает ровно его, `count` равен числу строк вида у этого сотрудника (правило одно с самим списком). Поля нет — ни один экран не показывает именно эти строки, и пункт меню числа не показывает.", "required": false, "type": "string"}
   "MenuCounters":
     used_by:
       request: []
@@ -5913,6 +5978,7 @@ schemas:
       "title": {"required": true, "type": "string"}
       "subtitle": {"description": "Объект и срок", "required": false, "type": "string"}
       "object": {"ref": "ObjectRef", "required": false}
+      "link": {"description": "SEND-TRUE-1. Путь в SPA, когда у уведомления нет объекта своего вида (письмо сотруднику не доставлено — его карточка `/admin/org/{id}`); при `object` поля нет", "required": false, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "read": {"required": true, "type": "boolean"}
       "needs_action": {"description": "Требует действия сотрудника (решение, ответ); иначе — к сведению. От этого зависит всплывающее уведомление: требующее действия остаётся на экране, пока его не закроют (УВЕД-1). У прочитанной строки (в том числе прочитанной источником, когда дело решено) — false.", "required": false, "type": "boolean"}
@@ -12446,7 +12512,7 @@ schemas:
       request:
       - "listEdsImports"
       response: []
-    meta: {"enum": ["all", "waiting", "mine", "partners", "unread"], "type": "string"}
+    meta: {"enum": ["all", "waiting", "mine", "mine_waiting", "partners", "unread"], "type": "string"}
   "ImportRegisterIn":
     used_by:
       request:
@@ -12575,6 +12641,7 @@ schemas:
       "all": {"minimum": 0, "required": true, "type": "integer"}
       "waiting": {"minimum": 0, "required": true, "type": "integer"}
       "mine": {"minimum": 0, "required": true, "type": "integer"}
+      "mine_waiting": {"description": "Свои импорты, которые ждут проверки", "minimum": 0, "required": true, "type": "integer"}
       "partners": {"minimum": 0, "required": true, "type": "integer"}
       "unread": {"minimum": 0, "required": true, "type": "integer"}
   "ImportCardRef":
@@ -14511,6 +14578,7 @@ schemas:
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "attachments": {"items": {"ref": "ThreadAttachment"}, "required": true, "type": "array"}
       "delivery": {"description": "Только у ответа менеджера с ключом повтора: `sending` — отправка идёт («Отправляется…»); `unconfirmed` — доставка не подтверждена (таймаут Telegram или сбой записи итога, отправка старше 2 минут — тот же срок, что у CRM): повтор этим ключом сообщение не шлёт, проверьте у клиента (B-013). `null` — доставлено или это не ответ менеджера", "enum": ["sending", "unconfirmed", null], "nullable": true, "required": true, "type": "string"}
+      "mail": {"description": "SEND-TRUE-1: ответ менеджера письмом — состояние письма; у прочих сообщений нет поля или `null`", "nullable": true, "ref": "ThreadMail", "required": false}
   "TeamNote":
     used_by:
       request: []

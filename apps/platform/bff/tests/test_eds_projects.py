@@ -1288,6 +1288,7 @@ async def test_signing_request_created_by_erp_with_201_is_success(
         "NO_NUMBER",
         "ALREADY_REQUESTED",
         "ALREADY_SIGNED",
+        "SIGNED_BY_US",
         "DOCUMENT_CLOSED",
         "NO_CRM_USER",
     ],

@@ -93,6 +93,14 @@ export function partnerProducts(): Product[] {
       manufacturer_part_number: 'SEAL-D1',
       offer: offer('3.40'),
     }),
+    // Отложенные сотрудником: вместо «черновика» — название статуса из справочника, короткое и длинное
+    card(9009, 'Прокладка паронитовая', { status: 'set_aside', status_name: 'Отложена', can_submit: false, offer: null }),
+    card(9010, 'Шайба пружинная М16', {
+      status: 'set_aside',
+      status_name: 'Отложена до получения обновлённого сертификата соответствия от изготовителя',
+      can_submit: false,
+      offer: null,
+    }),
   ];
 }
 
@@ -224,6 +232,11 @@ export function statusCounts(items: Product[]): Schemas['PartnerStatusCounts'] {
 export function attention(items: Product[]): Schemas['PartnerAttention'] {
   const count = (freshness: Schemas['OfferFreshness']) => items.filter((item) => item.offer?.freshness === freshness).length;
   return { expired: count('expired'), stale: count('stale'), expiring: count('expiring') };
+}
+
+export function confirmScope(items: Product[]): Schemas['PartnerConfirmScope'] {
+  const waiting = items.filter((item) => item.offer?.freshness === 'stale' || item.offer?.freshness === 'expiring');
+  return { total: items.filter((item) => item.offer && item.offer.freshness !== 'expired').length, waiting: statusCounts(waiting) };
 }
 
 export function submitIds(items: Product[], ids: number[]): Schemas['PartnerSubmitResult'] {

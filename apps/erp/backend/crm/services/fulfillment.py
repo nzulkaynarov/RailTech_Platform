@@ -158,7 +158,8 @@ def update_fulfillment_status(
     после записи строк с источником (канал, лицо клиента); голый вызов сотрудника по-прежнему отказ.
 
     Продавец ведёт отгрузку, приёмку и спор подтверждает ЗАКАЗЧИК. Заказчика-пользователя в ERP нет (FIX-13), поэтому
-    изнутри ERP приёмку не делает никто, кроме администратора. Единственный путь клиента — `client_contact`: контакт
+    изнутри ERP голым вызовом приёмку не делает никто, и администратор тоже (RESP-OWNER-2): факт всегда
+    несёт источник — действие клиента или запись сотрудника со строками (`on_behalf_by`). Единственный путь клиента — `client_contact`: контакт
     портала с `can_act` компании сделки, который принял ВСЕ строки поставки (`sales.services.delivery_lines`,
     FIX-62). Это системный актор «клиент», а не человек-исполнитель: `actor` для него `None`, кто принял — в журнале
     (`fulfillment.accepted_by_client`) и в событии `delivery.status_changed` (`actor.type=client`). Статусы продавца
@@ -192,8 +193,6 @@ def update_fulfillment_status(
         from sales.services.delivery_progress import may_mark
 
         authorized = may_mark(on_behalf_by)
-    elif status_code in buyer_statuses and getattr(actor, "is_superuser", False):
-        authorized = True
     elif status_code in buyer_statuses:
         # Приёмку и спор подтверждает ЗАКАЗЧИК, а заказчика-пользователя в ERP нет (FIX-13):
         # шаг вернёт портал (FIX-24). Продавцу говорим именно это, а не общее «нужно членство»:

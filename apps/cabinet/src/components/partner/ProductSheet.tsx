@@ -9,7 +9,6 @@ import { DetailList, SectionTitle } from '@/components/Details';
 import { DateField } from '@/components/DateField';
 import { FileField } from '@/components/FileField';
 import { DetailSkeleton, ErrorState } from '@/components/QueryStates';
-import { StatusBadge } from '@/components/StatusBadge';
 import { CutText } from '@/components/list/CutText';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,7 +33,7 @@ import i18n from '@/i18n';
 import { downloadPartnerProductDocument } from '@/lib/download';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { fieldLabelKey } from '@/lib/partnerProducts';
-import { ToneBadge } from '@/components/StatusBadge';
+import { PartnerStatusBadge, ToneBadge } from '@/components/StatusBadge';
 import { displayTone } from '@/lib/status';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
@@ -106,7 +105,7 @@ function ProductBody({ product }: { product: PartnerProductDetail }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge entity="partner" code={product.status} />
+        <PartnerStatusBadge product={product} />
         {product.has_pending_change ? <span className="text-xs text-muted-foreground">{t('partner.pendingChange')}</span> : null}
         {product.status === 'matched' ? null : (
           <span className="text-xs text-muted-foreground">{t('partner.sheet.completeness', { percent: product.completeness })}</span>

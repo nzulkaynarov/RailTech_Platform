@@ -21,13 +21,13 @@ class RefusalPerson(BaseModel):
     name: str
     position: str | None = None
     assign: bool | None = None  # не держит право, а может его назначить (права не держит никто)
+    nameless: bool | None = None  # держит право, но имени у записи нет: слова — на экране
 
 
 NextAction = Literal["remind", "ask", "take", "open"]
 Call = Callable[..., Awaitable[httpx.Response]]
 
 _FORBIDDEN_TEXT = "Раздел или действие не положены вашей роли."
-_NAMELESS = "Сотрудник без имени"
 
 
 class HolderRows(NamedTuple):
@@ -55,8 +55,9 @@ async def holder_rows(call: Call, resource: str, need: str) -> HolderRows | None
         return None
     rows = list(response.json())
     if rows and not who_can_of(rows):
-        # Держатели есть, но без имени (только почта): это они, а не «кто ведёт настройки»
-        rows = [{**row, "full_name": _NAMELESS} for row in rows]
+        # Держатели есть, но без имени (только почта): это они, а не «кто ведёт настройки».
+        # Слова — на экране, на языке читающего (WHO-CAN-TRUE-2).
+        rows = [{**row, "full_name": "", "nameless": True} for row in rows]
     hidden = response.headers.get("X-Unnamed-Holders") == "true"
     return HolderRows(rows, hidden and not rows)
 
@@ -83,13 +84,18 @@ def not_for_holder() -> PlatformError:
 
 
 def who_can_of(rows: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
-    """Имя, должность, `assign` (может назначить право, не держит его); ни почты, ни телефона."""
+    """Имя, должность, `assign` (может назначить право, не держит его); ни почты, ни телефона.
+
+    `nameless` — держатель без имени: имя пустое, экран называет его словами на своём языке."""
     if rows is None:
         return None
     people: list[dict[str, Any]] = []
     for row in rows:
         name = str(row.get("full_name") or row.get("name") or "").strip()
-        if not name or "@" in name or name.startswith("Сотрудник #"):
+        nameless = row.get("nameless") is True
+        if nameless:
+            name = ""
+        elif not name or "@" in name or name.startswith("Сотрудник #"):
             continue  # у записи нет имени: почта и «Сотрудник #N» людьми не называем
         position = str(row.get("position") or "").strip()
         people.append(
@@ -97,6 +103,7 @@ def who_can_of(rows: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None
                 "name": name,
                 **({"position": position} if position else {}),
                 **({"assign": True} if row.get("assign") is True else {}),
+                **({"nameless": True} if nameless else {}),
             }
         )
     return people

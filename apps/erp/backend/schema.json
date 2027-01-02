@@ -27254,7 +27254,7 @@
             },
             "delete": {
                 "operationId": "crm_deals_destroy",
-                "description": "Members may delete only their own DRAFT deals; once a deal enters the\nworkflow (RFQ_OPEN and beyond) it carries bids/quotes/contracts and must\nnot be silently dropped — only a platform admin can remove it then\n(checkup 2026-06-10: destroy was open to any member at any stage).",
+                "description": "Only a DRAFT request is deleted, by anyone including the platform owner (RESP-OWNER-2): from then on it\ncarries quotes and contracts and is closed with a reason (`close_request`). Every deletion is journaled.",
                 "summary": "Delete deal",
                 "parameters": [
                     {
@@ -47026,7 +47026,7 @@
                     },
                     "signing_refusal": {
                         "type": "string",
-                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
+                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`, `SIGNED_BY_US`); пусто — не откажет"
                     },
                     "total": {
                         "allOf": [
@@ -53319,7 +53319,7 @@
                     },
                     "signing_refusal": {
                         "type": "string",
-                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
+                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`, `SIGNED_BY_US`); пусто — не откажет"
                     },
                     "template": {
                         "allOf": [
@@ -63981,7 +63981,7 @@
                     },
                     "signing_refusal": {
                         "type": "string",
-                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
+                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`, `SIGNED_BY_US`); пусто — не откажет"
                     }
                 },
                 "required": [

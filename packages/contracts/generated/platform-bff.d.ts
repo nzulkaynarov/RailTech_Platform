@@ -12029,6 +12029,8 @@ export interface components {
       position?: string;
       /** @description WAY-1b: true — не держит право, а может его назначить (права не держит никто) */
       assign?: boolean | null;
+      /** @description WHO-CAN-TRUE-2: true — держит право, но имени у записи нет (`name` пустое); экран называет его словами на языке читающего */
+      nameless?: boolean | null;
     };
     /** @description Что сделать после отказа — действие рядом с причиной */
     RefusalNext: {
@@ -12225,6 +12227,19 @@ export interface components {
       attachments: number;
       /** @description Можно «Отправить ещё раз»: текст хранится и письмо без секрета (MAIL-2) */
       resendable: boolean;
+      /**
+       * @description Отчёт о доставке окончательно вернул письмо адресату; `null` — нет
+       * @enum {string|null}
+       */
+      refusal_reason?:
+        | "domain_not_found"
+        | "mailbox_not_found"
+        | "mailbox_full"
+        | "rejected"
+        | "other"
+        | null;
+      /** @description Ответ лиду уже отправлен ещё раз новым письмом */
+      resent?: boolean;
       /** @description Кто отправил */
       requested_by: string | null;
       /** Format: date-time */
@@ -12372,6 +12387,8 @@ export interface components {
       initials: string;
       position?: string;
       avatar_url?: string;
+      /** @description WHO-CAN-TRUE-2: держатель есть, а имени у записи нет (`name` пустое) — экран называет его словами на языке читающего */
+      nameless?: boolean;
     };
     CapabilityAction: {
       key: string;
@@ -13278,6 +13295,19 @@ export interface components {
       attempts: number;
       /** @description Отчёт о недоставке этого письма — сервер принял его, затем вернул; `null` или нет поля — не возвращали */
       bounce?: components["schemas"]["EmailProblem"] | null;
+      /** @description Адрес, о котором этот отчёт (получатель или копия) */
+      bounce_address?: string | null;
+      /**
+       * @description Отчёт окончателен для получателя — письмо не дошло; `null` — нет
+       * @enum {string|null}
+       */
+      refusal_reason?:
+        | "domain_not_found"
+        | "mailbox_not_found"
+        | "mailbox_full"
+        | "rejected"
+        | "other"
+        | null;
       /** Format: date-time */
       created_at: string;
       error: string | null;
@@ -14153,10 +14183,47 @@ export interface components {
       is_service?: boolean;
       /** @description ТЕСТ-2. У сотрудника включено «Показывать тестовые» (одна малая отметка в «Сотрудники и возможности») */
       show_test?: boolean;
+      /** @description SEND-TRUE-1. Последнее письмо со ссылкой входа (приглашение или сброс пароля), пока ссылка не использована и не отменена. Нет поля — такого письма нет */
+      access_mail?: components["schemas"]["AccessMail"];
       /** @description Подсказка экрану (ADR-0033 п. 6, ACCESS-GRANT-LIMIT-UI): читающий может менять этого сотрудника. `false` — доступ сотрудника выше вашего: действия над ним затеняются с причиной, код подтверждения не запрашивается. Тот же разбор уровня, что у проверки в CRM; она остаётся решающей (403 `FORBIDDEN`, `details.reason = grant_exceeds_own`). Поля нет — не считалось (ответы на запись) */
       can_manage?: boolean;
       /** @description Владелец платформы — пометка на человеке (CRM `users.is_platform_owner`, ADR-0033 п. 5); последнего активного владельца не отключить и не лишить пометки. Нет поля — не владелец */
       is_owner?: boolean;
+    };
+    /**
+     * @description SEND-TRUE-1. Один словарь состояния письма: `queued` — поставлено в отправку (в том числе повторяется после временного сбоя); `sent` — почтовый сервер принял (это не «доставлено»); `failed` — не принял или вернул
+     * @enum {string}
+     */
+    MailState: "queued" | "sent" | "failed";
+    /**
+     * @description Почему `failed`, простыми словами; тексты — в Платформе
+     * @enum {string}
+     */
+    MailRefusalReason:
+      | "refused"
+      | "mailbox_not_found"
+      | "domain_not_found"
+      | "mailbox_full"
+      | "unreachable"
+      | "not_configured"
+      | "other";
+    AccessMail: {
+      /** @enum {string} */
+      kind: "invite" | "password_reset";
+      state: components["schemas"]["MailState"];
+      /** @description Только при `failed` */
+      reason: components["schemas"]["MailRefusalReason"] | null;
+      /** @description Срок ссылки из этого письма истёк — войти по ней нельзя */
+      link_expired?: boolean;
+    };
+    ThreadMail: {
+      /** @description Письмо журнала — для «Отправить ещё раз» (`POST /mail/sent/{id}/resend`) */
+      id: string;
+      state: components["schemas"]["MailState"];
+      /** @description Только при `failed` */
+      reason: components["schemas"]["MailRefusalReason"] | null;
+      /** @description Читающий может отправить это письмо ещё раз: оно не доставлено, его текст хранится, адрес лида не менялся и не отмечен недоставляемым */
+      can_resend: boolean;
     };
     /**
      * @description `not_started` — бот не запущен у сотрудника (чата с ботом нет); `blocked` — сотрудник остановил бота; `other` — прочий отказ Telegram (например, учётная запись удалена). Временный сбой связи отказом не считается.
@@ -14422,6 +14489,8 @@ export interface components {
       count: number;
       /** @description true — красный бейдж «требует действия», false — серый счётчик */
       attention: boolean;
+      /** @description Адрес Платформы того вида, строки которого считает число (`/eds/payments?show=proofs`): пункт меню с этим числом открывает ровно его, `count` равен числу строк вида у этого сотрудника (правило одно с самим списком). Поля нет — ни один экран не показывает именно эти строки, и пункт меню числа не показывает. */
+      view?: string;
     };
     MenuCounters: {
       items: components["schemas"]["MenuCounter"][];
@@ -14740,6 +14809,8 @@ export interface components {
       /** @description Объект и срок */
       subtitle?: string;
       object?: components["schemas"]["ObjectRef"];
+      /** @description SEND-TRUE-1. Путь в SPA, когда у уведомления нет объекта своего вида (письмо сотруднику не доставлено — его карточка `/admin/org/{id}`); при `object` поля нет */
+      link?: string;
       /** Format: date-time */
       created_at: string;
       read: boolean;
@@ -19444,7 +19515,7 @@ export interface components {
     /** @enum {string} */
     ImportSource: "platform" | "cabinet" | "mail";
     /** @enum {string} */
-    ImportView: "all" | "waiting" | "mine" | "partners" | "unread";
+    ImportView: "all" | "waiting" | "mine" | "mine_waiting" | "partners" | "unread";
     ImportRegisterIn: {
       /** Format: binary */
       file?: string;
@@ -19532,6 +19603,8 @@ export interface components {
       all: number;
       waiting: number;
       mine: number;
+      /** @description Свои импорты, которые ждут проверки */
+      mine_waiting: number;
       partners: number;
       unread: number;
     };
@@ -21188,6 +21261,8 @@ export interface components {
        * @enum {string|null}
        */
       delivery: "sending" | "unconfirmed" | null;
+      /** @description SEND-TRUE-1: ответ менеджера письмом — состояние письма; у прочих сообщений нет поля или `null` */
+      mail?: components["schemas"]["ThreadMail"] | null;
     };
     TeamNote: {
       id: number;

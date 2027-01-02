@@ -50,8 +50,12 @@ export function EmployeeCapabilitiesPage({ id }: { id: string }) {
   const query = useGetEmployeeCapabilities(id);
   const staff = useListEmployees(undefined, {
     query: {
-      // Доступ в ERP выдаёт очередь: пока он «выдаётся», перечитываем — итог приходит без перезагрузки.
-      refetchInterval: (q) => (anyErpPending(q.state.data?.items) ? 3000 : false),
+      // Доступ в ERP выдаёт очередь, письмо уходит очередью: пока итога нет, перечитываем без перезагрузки.
+      refetchInterval: (q) => {
+        const items = q.state.data?.items;
+        const mailing = items?.find((e) => e.id === id)?.access_mail?.state === "queued";
+        return anyErpPending(items) || mailing ? 3000 : false;
+      },
     },
   });
   const employee = staff.data?.items.find((item) => item.id === id);

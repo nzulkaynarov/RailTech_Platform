@@ -74,6 +74,7 @@ class ImportCounts(BaseModel):
     all: int
     waiting: int  # ждёт проверки сотрудника или его решения (из Кабинета)
     mine: int
+    mine_waiting: int  # own imports waiting for the check
     partners: int
     unread: int
 

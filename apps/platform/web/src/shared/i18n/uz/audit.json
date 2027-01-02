@@ -116,7 +116,7 @@
     "confirm": "Tiklaş va xat yuboriş",
     "cancel": "Bekor qiliş",
     "self": "Öz parolingizni bu yerda tiklab bölmaydi: avatar menyusidagi «Parolni almaştiriş» ni tanlang.",
-    "sent": "Havolali xat {{email}} manziliga yuborildi",
+    "sent": "Havolali xat {{email}} manziliga yuboriş navbatiga qöyildi",
     "errors": {
       "NOT_CONFIGURED": "Poçta ulanmagan, parol özgarmadi. Sozlamalar · Ulanişlar bölimida poçtani ulang va takrorlang.",
       "SECRETS_KEY_MISSING": "Serverda sirlarni şifrlaş kaliti yöq: xat yuborib bölmaydi. Uni server sozlamalarida belgilang.",

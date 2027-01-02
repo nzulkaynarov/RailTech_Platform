@@ -20,7 +20,7 @@ ImportState = Literal[
     "parsing", "awaiting_review", "awaiting_decision", "done", "unreadable", "cancelled"
 ]
 ImportSource = Literal["platform", "cabinet", "mail"]
-ImportView = Literal["all", "waiting", "mine", "partners", "unread"]
+ImportView = Literal["all", "waiting", "mine", "mine_waiting", "partners", "unread"]
 FINAL_STATES = frozenset({"done", "cancelled"})
 #: Читается дольше — зависло: повторить чтение можно (то же число, что у EDS, `STALE_PARSING`).
 STALE_PARSING = dt.timedelta(minutes=10)
@@ -124,6 +124,7 @@ class ImportCounts(BaseModel):
     all: int
     waiting: int
     mine: int
+    mine_waiting: int
     partners: int
     unread: int
 
