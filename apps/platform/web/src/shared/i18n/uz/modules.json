@@ -368,11 +368,9 @@
     "name": "Organayzer",
     "title": "Organayzer",
     "sections": {
-      "all": "Çatlar",
       "contacts": "Odamlar",
       "calendar": "Taqvim"
     },
-    "action": "Çat yaratiş",
     "nav": {
       "calendar": "Taqvim",
       "people": "Odamlar"
@@ -390,15 +388,6 @@
       "retry": "Qayta uriniş",
       "prev": "Orqaga",
       "next": "Oldinga"
-    },
-    "inbox": {
-      "search": "Muhokamani topiş",
-      "message": "Xabar yoziş",
-      "noData": "Maʼlumotlar şu yerda paydo böladi",
-      "groups": {
-        "objects": "Obyektlar böyiça muhokamalar",
-        "direct": "Şaxsiy"
-      }
     },
     "people": {
       "filter": "Kimni körsatiş",
@@ -1138,8 +1127,6 @@
     "agree": "Kelişiş",
     "payment": "Tölov",
     "task": "Topşiriq",
-    "about": "Çat haqida",
-    "files": "Fayllar",
     "role": "Rol",
     "employees": "Xodimlar",
     "journal": "Jurnal",
@@ -1185,8 +1172,8 @@
       "text": "Jadvaldan qatorni tanlang — kartoçka ötişsiz şu yerda oçiladi."
     },
     "chat": {
-      "title": "Çat oçilmagan",
-      "text": "Loyiha çati ariza bilan birga yaratiladi; loyiha hodisalari unga tizim xabarlari sifatida yoziladi."
+      "title": "Muhokama yöq",
+      "text": "Bu obyekt böyiça izohlar yöq."
     },
     "documents": {
       "title": "Hujjatlar yöq",
@@ -1211,14 +1198,6 @@
     "task": {
       "title": "Hisob-kitob tanlanmagan",
       "text": ""
-    },
-    "about": {
-      "title": "Çat tanlanmagan",
-      "text": "Bu yerda çatdagi hujjatlar, iştirokçilar va qisqa qoida paydo böladi."
-    },
-    "files": {
-      "title": "Fayllar yöq",
-      "text": "Tanlangan çat fayllari."
     },
     "employees": {
       "title": "Xodimlar yöq",

@@ -1,14 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Input } from "antd";
-import { type DragEvent, useId, useState } from "react";
+import { Alert, Button, Input, Radio } from "antd";
+import { type DragEvent, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 
 import { useViewport } from "../../../app/shell/useViewport";
-import type { ImportDetail } from "../../../shared/api/generated/model";
+import type { ImportDetail, ImportTypes } from "../../../shared/api/generated/model";
 import {
   getDownloadImportPriceTemplateUrl,
   getExportDictionaryUrl,
+  getGetEdsImportCountsQueryKey,
+  getListEdsImportsQueryKey,
   useGetEdsImport,
   useGetEdsImportCounts,
   useListEdsImportTypes,
@@ -21,6 +23,7 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { FilePicker } from "../../../shared/ui/FileField";
 import { ImportStateTag } from "./ImportStateTag";
+import { typeLabel } from "./params";
 import { importPath, reviewPath } from "./importPath";
 
 import "./imports.css";
@@ -30,6 +33,14 @@ export const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
 
 /** Ширина окна «Импорт» — по макету владельца (доска 149): зона перетаскивания и подсказка в одну строку. */
 const IMPORT_WINDOW_WIDTH = 768;
+
+/** Форматы словами; справочник файлом читается только по шаблону — таблицей */
+function formatsOf(data: ImportTypes | undefined, type: string | undefined): string {
+  return (data?.formats ?? [])
+    .filter((ext) => type !== "dictionary" || ext === "xlsx")
+    .map((ext) => ext.toUpperCase())
+    .join(", ");
+}
 
 type Step = { kind: "pick" } | { kind: "paste" } | { kind: "done"; result: ImportDetail };
 
@@ -59,12 +70,15 @@ export function ImportWindow({
   const counts = useGetEdsImportCounts();
   // Типы, которые этому сотруднику можно регистрировать (одна карта на BFF): без «Импорта» тип обязателен
   const types = useListEdsImportTypes();
-  // Без «Импорта» тип обязателен: берём первый доступный; список ещё не пришёл к моменту загрузки — ждём его
+  // Без «Импорта» тип обязателен: при нескольких своих разделах человек называет его сам
+  const [picked, setPicked] = useState<string | null>(null);
   const typeFor = async (): Promise<string | undefined> => {
     if (type) return type;
     const list = types.data ?? (await types.refetch()).data;
-    return list && !list.any ? list.types[0] : undefined;
+    return list && !list.any ? (picked ?? list.types[0]) : undefined;
   };
+  const choices = !type && types.data && !types.data.any ? types.data.types : [];
+  const formats = formatsOf(types.data, type);
   const [step, setStep] = useState<Step>({ kind: "pick" });
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -85,11 +99,15 @@ export function ImportWindow({
       setText("");
       setStep({ kind: "done", result });
     } catch (caught) {
-      setError(
-        caught instanceof ApiError && caught.status === 415
-          ? t("errors.unsupported")
-          : actionReason(t, caught, "imports"),
-      );
+      if (caught instanceof ApiError && caught.status === 415) {
+        // список форматов — тот же, что называет окно; он мог прийти уже после выбора файла
+        const list = formatsOf(types.data ?? (await types.refetch()).data, type);
+        setError(
+          list ? t("errors.unsupportedFormats", { formats: list }) : t("errors.unsupported"),
+        );
+        return;
+      }
+      setError(actionReason(t, caught, "imports"));
     }
   };
 
@@ -188,7 +206,27 @@ export function ImportWindow({
             <p className="pf-import-drop-title">
               {dragging ? t("window.dropActive") : t("window.dropTitle")}
             </p>
-            <p className="pf-hint pf-import-drop-text">{t("window.dropText")}</p>
+            {types.data ? (
+              <p className="pf-hint pf-import-drop-text">
+                {t("window.dropText", {
+                  // тип, выбранный экраном-источником, называется сам: справочник в общем списке сервера не значится
+                  types: (type ? [type] : types.data.types)
+                    .map((code) => typeLabel(t, code))
+                    .join(", "),
+                  formats,
+                })}
+              </p>
+            ) : null}
+            {choices.length > 1 ? (
+              <Radio.Group
+                aria-label={t("window.typeLabel")}
+                value={picked ?? choices[0]}
+                options={choices.map((code) => ({ value: code, label: typeLabel(t, code) }))}
+                onChange={(event) => {
+                  setPicked(event.target.value as string);
+                }}
+              />
+            ) : null}
             <FilePicker
               loading={busy}
               disabled={busy}
@@ -279,6 +317,13 @@ function ImportDone({
     query: { refetchInterval: (q) => (q.state.data?.state === "parsing" ? 3000 : false) },
   });
   const state = live.data?.state ?? result.state;
+  // Файл прочитан — «Ждут проверки» и архив меняются только сейчас, а не в момент загрузки
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (state === "parsing") return;
+    void queryClient.invalidateQueries({ queryKey: getGetEdsImportCountsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListEdsImportsQueryKey() });
+  }, [state, queryClient]);
   return (
     <div className="pf-import-done">
       <DefinitionList

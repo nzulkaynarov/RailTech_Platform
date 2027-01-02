@@ -132,7 +132,7 @@
     "mismatch": "The total in records ({{erp}}) differs from the snapshot total ({{snapshot}}): the quote changed after it was sent for approval. Refresh the card or ask the author of the costing.",
     "clientComments": "Client comments",
     "clientCommentsList": "Client comments on the quote",
-    "clientCommentsHint": "The client writes them in the account while the quote awaits a decision. Reply in Chats or with a new quote version.",
+    "clientCommentsHint": "The client writes them in the account while the quote awaits a decision. The quote card has no reply: contact the client yourself; if the terms change, a new quote version is needed.",
     "clientCommentAuthor": "Client",
     "delivery": {
       "title": "Sending to the client",

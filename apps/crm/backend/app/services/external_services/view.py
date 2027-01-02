@@ -5,6 +5,7 @@
 выключатель сбрасывают его. Сервисы ERP — «нет данных», пока ERP не передаёт (M3-ERP-06).
 """
 
+import asyncio
 import time
 from collections.abc import Callable, Mapping
 from datetime import date, datetime, timedelta
@@ -50,6 +51,15 @@ HISTORY_LIMIT = 300
 INCIDENTS_LIMIT = 50
 
 
+_Built = tuple[ExternalServicesOut, list[cause.Group]]
+
+
+def _seen(task: "asyncio.Task[_Built]") -> None:
+    """Read a finished build's outcome: a failure nobody waited for is not reported as lost."""
+    if not task.cancelled():
+        task.exception()
+
+
 class ExternalServicesView:
     def __init__(
         self,
@@ -71,25 +81,49 @@ class ExternalServicesView:
         self._ttl_s = ttl_s
         self._clock = clock
         self._cache: tuple[float, ExternalServicesOut, list[cause.Group]] | None = None
+        # One build for everyone who asked at the same moment: a page sends several requests at
+        # once, and each of them used to rebuild the whole list on its own. The build runs as
+        # its own task, so a reader that gives up early (a caller's time limit) does not stop it.
+        self._generation = 0
+        self._building: tuple[int, asyncio.Task[_Built]] | None = None
 
     def invalidate(self) -> None:
+        # A build that began before this call has read the old rows: its result is not kept,
+        # and the next reader starts a new build instead of waiting for that one.
         self._cache = None
+        self._generation += 1
 
     async def causes(self, now: datetime) -> tuple[list[cause.Group], dict[str, cause.State]]:
         """Группы по причине и состояние каждого сервиса — вход для оповещений `ExternalChecks`."""
-        out = await self.list(now)
-        assert self._cache is not None  # noqa: S101 — список только что построен или взят из кэша
+        out, groups = await self._listed(now)
         # «Восстановлено» ждёт `ok` проверки, а не конца дребезга: `ok` с «Нестабильно»
         # для записи причины уже `ok`.
         states: dict[str, cause.State] = {
             s.key: "ok" if s.status == "ok" and s.state == "unstable" else s.state
             for s in out.services
         }
-        return self._cache[2], states
+        return groups, states
 
     async def list(self, now: datetime) -> ExternalServicesOut:
+        return (await self._listed(now))[0]
+
+    async def _listed(self, now: datetime) -> "_Built":
         if self._cache is not None and self._clock() < self._cache[0]:
-            return self._cache[1]
+            return self._cache[1], self._cache[2]
+        building = self._building
+        if building is None or building[0] != self._generation or building[1].done():
+            task = asyncio.create_task(self._build_and_keep(now, self._generation))
+            task.add_done_callback(_seen)
+            building = self._building = (self._generation, task)
+        return await asyncio.shield(building[1])
+
+    async def _build_and_keep(self, now: datetime, generation: int) -> "_Built":
+        out, groups = await self._build(now)
+        if generation == self._generation:
+            self._cache = (self._clock() + self._ttl_s, out, groups)
+        return out, groups
+
+    async def _build(self, now: datetime) -> "_Built":
         providers = await self._providers()
         specs = reg.registry(providers)
         cfg = await self._settings.get()
@@ -112,8 +146,7 @@ class ExternalServicesView:
             stand=self._stand,
             groups=[_group_out(g) for g in groups],
         )
-        self._cache = (self._clock() + self._ttl_s, out, groups)
-        return out
+        return out, groups
 
     async def get(self, key: str, now: datetime) -> ExternalServiceOut:
         found = next((s for s in (await self.list(now)).services if s.key == key), None)

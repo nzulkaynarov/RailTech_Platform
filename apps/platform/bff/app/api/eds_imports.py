@@ -19,10 +19,12 @@ from app.deps import Authed, require, require_any
 from app.eds_documents import API, EdsProxy, eds_error
 from app.errors import PlatformError, backend_unavailable
 from app.import_types import (
+    IMPORT_FORMATS,
     SECTION_PREFIX,
     TYPE_CAPABILITY,
     can_register_any,
     may_register,
+    offered_types,
     registrable_types,
 )
 from app.rbac import allows
@@ -190,9 +192,10 @@ async def register_import(
 
 @router.get("/types", response_model=ImportTypes, operation_id="listEdsImportTypes")
 async def import_types(authed: Registrant) -> ImportTypes:
-    """Какие типы окно «Импорт» предлагает этому сотруднику: `any` — любой (возможность «Импорт»),
-    иначе список."""
-    return ImportTypes(any=can_register_any(authed), types=registrable_types(authed))
+    """Типы и форматы окна «Импорт» этого сотрудника; `any` — возможность «Импорт»."""
+    return ImportTypes(
+        any=can_register_any(authed), types=offered_types(authed), formats=list(IMPORT_FORMATS)
+    )
 
 
 @router.get("", response_model=ImportPage, operation_id="listEdsImports")

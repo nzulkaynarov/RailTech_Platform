@@ -229,13 +229,13 @@
         "innHint": "9 raqam; xorijiy kompaniyada böş",
         "country": "Mamlakat",
         "address": "Manzil",
-        "existsHidden": "Bunday kompaniya bor, lekin tanlov röyxatida yöq. Administratorga murojaat qiling.",
+        "existsHidden": "Bunday kompaniya bor, lekin tanlov röyxatida yöq. «Yordam»dan murojaat yuboring.",
         "failed": "Kompaniyani qöşib bölmadi. Qayta uriniş."
       },
       "roleFailed": {
         "denied": {
-          "supplier": "Kompaniyani yetkazib beruvçi deb belgilab bölmadi: ruxsat yöq. Boşqasini tanlang yoki administratorga murojaat qiling.",
-          "manufacturer": "Kompaniyani işlab çiqaruvçi deb belgilab bölmadi: ruxsat yöq. Boşqasini tanlang yoki administratorga murojaat qiling."
+          "supplier": "Kompaniyani yetkazib beruvçi deb belgilab bölmadi: ruxsat yöq. Boşqasini tanlang.",
+          "manufacturer": "Kompaniyani işlab çiqaruvçi deb belgilab bölmadi: ruxsat yöq. Boşqasini tanlang."
         },
         "notListed": "Kompaniya kontragentlar röyxatida yöq, unga rol berib bölmaydi. Boşqasini tanlang.",
         "other": "Kompaniya rolini belgilab bölmadi. Qayta uriniş."

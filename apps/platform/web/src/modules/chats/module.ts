@@ -1,8 +1,6 @@
 import type { ModuleConfig } from "../types";
 
-const CHATS_TABS = [{ key: "about" }, { key: "documents" }, { key: "files" }] as const;
-
-/** Старые фильтры `?scope=internal|external` — `legacyRedirects.ts`. */
+/** «Чатов» как экрана нет: прежние адреса `/chats` ведут к переписке в лидах — `legacyRedirects.ts`. */
 export const chats: ModuleConfig = {
   code: "chats",
   sections: [
@@ -12,13 +10,6 @@ export const chats: ModuleConfig = {
       access: { resource: "dashboard.queue" },
       hidden: true,
       defaults: { panelOpen: false },
-    },
-    {
-      key: "all",
-      path: "/chats",
-      detail: "/chats/:id",
-      access: { anyOf: ["chats.internal", "chats.external"] },
-      tabs: CHATS_TABS,
     },
     {
       key: "contacts",
