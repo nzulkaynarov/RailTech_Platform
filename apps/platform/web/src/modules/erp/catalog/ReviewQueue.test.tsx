@@ -259,8 +259,6 @@ describe("SEND-TRUE-2: письмо партнёру о решении", () => {
   it("не принятое письмо видно на карточке с причиной", async () => {
     window.localStorage.setItem("rt-pf-mock-mail-refused", "1");
     decide(await returnCard());
-    expect(
-      await screen.findByText("Не дошло. Такого почтового ящика нет"),
-    ).toBeVisible();
+    expect(await screen.findByText("Не дошло. Такого почтового ящика нет")).toBeVisible();
   });
 });
