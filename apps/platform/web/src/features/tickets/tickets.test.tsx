@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../app/shell/panelsStore";
@@ -6,6 +7,7 @@ import { resetFeedMocks } from "../../mocks/feedHandlers";
 import { endSession } from "../../mocks/mockSession";
 import { readTickets, resetTicketsMock } from "../../mocks/ticketsStore";
 import i18n from "../../shared/i18n";
+import { server } from "../../test/server";
 import { renderApp, signInAs } from "../../test/renderApp";
 import { setViewportWidth } from "../../test/viewport";
 
@@ -80,6 +82,33 @@ describe("Обращения к администратору", () => {
     await screen.findByText("Обращение TK-0001 отправлено");
     expect(readTickets().tickets[0]?.page).toBe("/admin/org");
   });
+
+  it.each([
+    [
+      true,
+      "Опишите, что случилось. Сообщение уйдёт тому, кто ведёт настройки Платформы. Ответ — в Платформе и в Telegram.",
+    ],
+    [
+      false,
+      "Опишите, что случилось. Сообщение уйдёт тому, кто ведёт настройки Платформы. Ответ — в Платформе. Привязать Telegram",
+    ],
+  ])(
+    "Telegram в окне обещан только тому, у кого он привязан (привязан: %s)",
+    async (linked, lead) => {
+      server.use(
+        http.get("*/me/notification-settings", () =>
+          HttpResponse.json({ telegram_linked: linked, delivery_failed_at: null }),
+        ),
+      );
+      const dialog = await writeFromForbidden("Нужен доступ");
+      await waitFor(() => {
+        expect(dialog.querySelector("p")?.textContent).toBe(lead);
+      });
+      expect(within(dialog).queryByRole("link", { name: "Привязать Telegram" }) === null).toBe(
+        linked,
+      );
+    },
+  );
 
   it("Escape закрывает окно без отправки", async () => {
     const dialog = await writeFromForbidden("Нужен доступ");

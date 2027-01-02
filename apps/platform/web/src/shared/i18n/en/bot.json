@@ -175,7 +175,7 @@
     }
   },
   "errors": {
-    "DEFAULT": "The action was not completed. Try again later or contact the administrator.",
+    "DEFAULT": "The action was not completed. Try again later; if that does not help, send a request from “Help”.",
     "FORBIDDEN": "This action is not open to you.",
     "NOT_FOUND": "The object was not found: it may have been changed already. Refresh the page.",
     "BACKEND_UNAVAILABLE": "The server is not responding. Wait a minute and try again.",

@@ -64,4 +64,35 @@ describe("Markdown: безопасный показ чужого текста", 
     expect(screen.getAllByRole("cell")).toHaveLength(2);
     expect(container.textContent).not.toContain("|");
   });
+
+  it("вложенные списки остаются списками: внутри пункта, а не абзацем с дефисами", () => {
+    const { container } = render(
+      <Markdown
+        source={[
+          "- Где счёт:",
+          "  - **в стране** — 20 цифр;",
+          "  - за рубежом — SWIFT.",
+          "- Ошибка видна у поля.",
+          "",
+          "1. Первый шаг",
+          "   1. подшаг",
+          "   - заметка",
+          "2. Второй шаг",
+          "   с продолжением",
+        ].join("\n")}
+      />,
+    );
+    expect(container.querySelector("p")).toBeNull();
+    const top = [...container.querySelectorAll(".pf-md > ul, .pf-md > ol")];
+    expect(top.map((node) => node.tagName)).toEqual(["UL", "OL"]);
+    expect(container.querySelectorAll(".pf-md > ul > li")).toHaveLength(2);
+    expect(container.querySelectorAll(".pf-md > ul > li:first-child > ul > li")).toHaveLength(2);
+    expect(container.querySelector("ul ul strong")?.textContent).toBe("в стране");
+    expect(container.querySelectorAll(".pf-md > ol > li")).toHaveLength(2);
+    expect(container.querySelectorAll(".pf-md > ol > li:first-child > ol > li")).toHaveLength(1);
+    expect(container.querySelectorAll(".pf-md > ol > li:first-child > ul > li")).toHaveLength(1);
+    expect(container.querySelector(".pf-md > ol > li:last-child")?.textContent).toBe(
+      "Второй шаг с продолжением",
+    );
+  });
 });

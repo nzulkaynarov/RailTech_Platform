@@ -229,13 +229,13 @@
         "innHint": "9 digits; empty for a foreign company",
         "country": "Country",
         "address": "Address",
-        "existsHidden": "This company already exists but is not in the picker. Ask an administrator.",
+        "existsHidden": "This company already exists but is not in the picker. Send a request from “Help”.",
         "failed": "Could not add the company. Try again."
       },
       "roleFailed": {
         "denied": {
-          "supplier": "Could not mark the company as a supplier: no permission. Pick another or ask an administrator.",
-          "manufacturer": "Could not mark the company as a manufacturer: no permission. Pick another or ask an administrator."
+          "supplier": "Could not mark the company as a supplier: no permission. Pick another.",
+          "manufacturer": "Could not mark the company as a manufacturer: no permission. Pick another."
         },
         "notListed": "The company is not in the counterparty list, so it cannot get a role. Pick another.",
         "other": "Could not set the company role. Try again."

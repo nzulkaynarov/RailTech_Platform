@@ -368,11 +368,9 @@
     "name": "Organizer",
     "title": "Organizer",
     "sections": {
-      "all": "Chats",
       "contacts": "People",
       "calendar": "Calendar"
     },
-    "action": "Create chat",
     "nav": {
       "calendar": "Calendar",
       "people": "People"
@@ -390,15 +388,6 @@
       "retry": "Retry",
       "prev": "Back",
       "next": "Next"
-    },
-    "inbox": {
-      "search": "Find a conversation",
-      "message": "Write a message",
-      "noData": "Data will appear here",
-      "groups": {
-        "objects": "Object discussions",
-        "direct": "Direct"
-      }
     },
     "people": {
       "filter": "Show",
@@ -1138,8 +1127,6 @@
     "agree": "Sign-off",
     "payment": "Payment",
     "task": "Task",
-    "about": "About the chat",
-    "files": "Files",
     "role": "Role",
     "employees": "Employees",
     "journal": "Journal",
@@ -1185,8 +1172,8 @@
       "text": "Pick a table row and its card opens here without leaving the page."
     },
     "chat": {
-      "title": "No chat open",
-      "text": "A project chat is created with the request; project events are posted to it as system messages."
+      "title": "No discussion",
+      "text": "There are no comments on this object."
     },
     "documents": {
       "title": "No documents",
@@ -1211,14 +1198,6 @@
     "task": {
       "title": "No calculation selected",
       "text": ""
-    },
-    "about": {
-      "title": "No chat selected",
-      "text": "Documents from the chat, participants and a short rule will appear here."
-    },
-    "files": {
-      "title": "No files",
-      "text": "Files of the selected chat."
     },
     "employees": {
       "title": "No employees",

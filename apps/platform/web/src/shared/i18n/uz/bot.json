@@ -175,7 +175,7 @@
     }
   },
   "errors": {
-    "DEFAULT": "Amal bajarilmadi. Keyinroq qayta urinib köring yoki administratorga murojaat qiling.",
+    "DEFAULT": "Amal bajarilmadi. Keyinroq qayta urinib köring; yordam bermasa, «Yordam»dan murojaat yuboring.",
     "FORBIDDEN": "Bu amal sizga oçiq emas.",
     "NOT_FOUND": "Obyekt topilmadi: ehtimol, u allaqaçon özgartirilgan. Sahifani yangilang.",
     "BACKEND_UNAVAILABLE": "Server javob bermayapti. Bir daqiqa kutib, qayta urinib köring.",

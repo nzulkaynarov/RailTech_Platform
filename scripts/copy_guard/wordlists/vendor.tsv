@@ -8,3 +8,4 @@
 (?-i:\b1[СC]\b)|1С:Предприятие	M	ru	*	учётная программа
 \bRailTech\b	M	*	*	{{company}} — название компании из Настроек	своё имя тоже не хардкодим (memory)
 (?-i:\bSoliq\b)	H	ru,en	*	оплата / «проверка в налоговой»	название сервиса; в uz «soliq» — обычное слово «налог»
+\b(OpenAI|Anthropic|Claude|Gemini|ChatGPT|DeepSeek|LiteLLM|Zoho|Mail\.ru|Viber|Skype|Dropbox|Trello|amoCRM|WeChat|Instagram|Facebook)\b	M	*	*	сервис ИИ / почта / мессенджер

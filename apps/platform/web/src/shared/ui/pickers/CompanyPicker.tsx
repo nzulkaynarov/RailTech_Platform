@@ -2,6 +2,7 @@ import { Input, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { whoCanSentence } from "../../api/actionError";
 import { ApiError } from "../../api/errors";
 import type {
   CounterpartyPick,
@@ -95,7 +96,11 @@ export function useApplyCompanyRole(): (company: PickedCompany | null) => Promis
       return null;
     } catch (error) {
       const status = error instanceof ApiError ? error.status : 0;
-      if (status === 403) return t(`picker.company.roleFailed.denied.${wanted}`);
+      if (status === 403)
+        // Кто может — из ответа сервера; не назвал — только причина
+        return [t(`picker.company.roleFailed.denied.${wanted}`), whoCanSentence(t, error)]
+          .filter(Boolean)
+          .join(" ");
       if (status === 404) return t("picker.company.roleFailed.notListed");
       return t("picker.company.roleFailed.other");
     }

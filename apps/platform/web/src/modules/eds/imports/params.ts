@@ -2,14 +2,8 @@ import type { TFunction } from "i18next";
 
 import type { ImportView } from "../../../shared/api/generated/model";
 
-export const VIEWS: readonly ImportView[] = [
-  "all",
-  "waiting",
-  "mine_waiting",
-  "mine",
-  "partners",
-  "unread",
-];
+// Вид `partners` (из Кабинета) не показан: файлы партнёров в этот реестр не приходят
+export const VIEWS: readonly ImportView[] = ["all", "waiting", "mine_waiting", "mine", "unread"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function viewOf(value: string | null): ImportView {

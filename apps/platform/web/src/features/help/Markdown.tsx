@@ -4,8 +4,8 @@ import "../../shared/ui/markdown.css";
 
 /**
  * Простой markdown статей помощи без `dangerouslySetInnerHTML`: заголовки `##` и `###`, абзацы, списки `-` и `1.` (в том
- * числе вложенные и с переносом строки пункта), таблицы `|…|`, **жирный**, *курсив* и `код`. Всё остальное — обычный
- * текст; `scripts/kb-lint.mjs` не пускает в статьи разметку, которую этот разбор не понимает. Заголовки статьи
+ * числе вложенные — отступом, и с переносом строки пункта), таблицы `|…|`, **жирный**, *курсив* и `код`. Всё остальное —
+ * обычный текст; `scripts/kb-lint.mjs` не пускает в статьи разметку, которую этот разбор не понимает. Заголовки статьи
  * начинаются с `h{level}`: статья внутри страницы под `h1` получает `##` -> `h3` (параметр `headingLevel`).
  */
 function inline(text: string): ReactNode[] {
@@ -33,8 +33,12 @@ function inline(text: string): ReactNode[] {
 
 interface ListBlock {
   kind: "ul" | "ol";
-  indent: number;
-  items: { text: string; lists: ListBlock[] }[];
+  items: ListItem[];
+}
+
+interface ListItem {
+  text: string;
+  children: ListBlock[];
 }
 
 type Block =
@@ -52,41 +56,48 @@ const cells = (line: string): string[] =>
 function blocks(source: string): Block[] {
   const out: Block[] = [];
   let paragraph: string[] = [];
-  /** Open lists, the outer one first: a deeper indent nests, a shallower one returns. */
-  let open: ListBlock[] = [];
+  // Открытые уровни вложенности: отступ маркера и список этого уровня
+  let open: { indent: number; list: ListBlock }[] = [];
   const flush = () => {
     if (paragraph.length > 0) out.push({ kind: "p", text: paragraph.join(" ") });
     paragraph = [];
   };
+  const addItem = (indent: number, kind: ListBlock["kind"], text: string) => {
+    let level = open.at(-1);
+    while (level && level.indent > indent) {
+      open.pop();
+      level = open.at(-1);
+    }
+    const item: ListItem = { text, children: [] };
+    // Тот же уровень, но другой маркер — новый список рядом
+    if (level?.indent === indent && level.list.kind !== kind) {
+      open.pop();
+      level = undefined;
+    }
+    if (level?.indent === indent) {
+      level.list.items.push(item);
+      return;
+    }
+    const list: ListBlock = { kind, items: [item] };
+    const parent = open.at(-1)?.list.items.at(-1);
+    if (parent) parent.children.push(list);
+    else out.push(list);
+    open.push({ indent, list });
+  };
   for (const raw of source.split("\n")) {
     const line = raw.trimEnd();
     const heading = /^(#{2,3})\s+(.*)$/.exec(line);
-    const item = /^(\s*)([-*]|\d+\.)\s+(.*)$/.exec(line);
+    const marker = /^(\s*)(?:([-*])|\d+\.)\s+(.*)$/.exec(line);
+    const continued = open.at(-1)?.list.items.at(-1);
     if (line.trim() === "") {
       flush();
     } else if (heading) {
       flush();
       open = [];
       out.push({ kind: "h", level: heading[1] === "##" ? 2 : 3, text: heading[2] ?? "" });
-    } else if (item) {
+    } else if (marker) {
       flush();
-      const indent = item[1]?.length ?? 0;
-      const kind = /\d/.test(item[2] ?? "") ? "ol" : "ul";
-      open = open.filter((list) => list.indent <= indent);
-      let list = open.at(-1);
-      if (!list || list.indent < indent || list.kind !== kind) {
-        const next: ListBlock = { kind, indent, items: [] };
-        if (list && list.indent < indent) list.items.at(-1)?.lists.push(next);
-        else {
-          open.pop();
-          const parent = open.at(-1);
-          if (parent) parent.items.at(-1)?.lists.push(next);
-          else out.push(next);
-        }
-        open.push(next);
-        list = next;
-      }
-      list.items.push({ text: item[3] ?? "", lists: [] });
+      addItem((marker[1] ?? "").length, marker[2] ? "ul" : "ol", marker[3] ?? "");
     } else if (line.startsWith("|")) {
       flush();
       open = [];
@@ -94,10 +105,9 @@ function blocks(source: string): Block[] {
       const last = out.at(-1);
       if (last?.kind === "table") last.rows.push(cells(line));
       else out.push({ kind: "table", rows: [cells(line)] });
-    } else if (open.length > 0 && /^\s+/.test(line)) {
-      // a wrapped line of the item above
-      const tail = open.at(-1)?.items.at(-1);
-      if (tail) tail.text += ` ${line.trim()}`;
+    } else if (continued && /^\s/.test(line)) {
+      // Строка с отступом под пунктом — продолжение пункта
+      continued.text += ` ${line.trim()}`;
     } else {
       open = [];
       paragraph.push(line.trim());
@@ -107,19 +117,17 @@ function blocks(source: string): Block[] {
   return out;
 }
 
-function List({ list }: { list: ListBlock }) {
-  const Tag = list.kind;
+function list(block: ListBlock, key: number): ReactNode {
+  const List = block.kind;
   return (
-    <Tag>
-      {list.items.map((item, index) => (
-        <li key={index}>
+    <List key={key}>
+      {block.items.map((item, i) => (
+        <li key={i}>
           {inline(item.text)}
-          {item.lists.map((nested, i) => (
-            <List key={i} list={nested} />
-          ))}
+          {item.children.map(list)}
         </li>
       ))}
-    </Tag>
+    </List>
   );
 }
 
@@ -163,7 +171,7 @@ export function Markdown({
             </div>
           );
         }
-        return <List key={index} list={block} />;
+        return list(block, index);
       })}
     </div>
   );
