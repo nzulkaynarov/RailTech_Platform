@@ -24,6 +24,7 @@ from app.repositories import events
 from app.repositories import lead_intake as repo
 from app.repositories import leads as leads_repo
 from app.security import audit
+from app.services import lead_parts
 from app.services.contact_identity import company_has_number
 
 logger = structlog.get_logger(__name__)
@@ -107,6 +108,8 @@ def _apply(lead: Lead, plan: MergePlan) -> None:
     lead.source = plan.source
     lead.score = plan.score
     lead.owner_mode = plan.owner_mode
+    if plan.owner_mode == "bot":
+        lead_parts.give_to_bot(lead)
     lead.assigned_user_id = plan.assigned_user_id
     lead.language = plan.language
     lead.language_confirmed = plan.language_confirmed

@@ -190,13 +190,11 @@ class LeadService:
             if lead.stage in (Stage.HANDOFF, Stage.IN_PROGRESS):
                 target = stage_before_handoff(await lead_parts.history(session, lead_id))
                 await _move(session, lead, target, who, "returned to bot")
-            lead.owner_mode = OwnerMode.BOT.value
+            lead_parts.give_to_bot(lead)
             lead.assigned_user_id = None
             lead.snoozed_until = None
             # A manager handled the lead: the bot now leads it, the old deadline no longer applies.
             lead.first_response_due_at = None
-            # The next hand-over counts its own moment; the old one must not cut the bot's answers
-            lead.handoff_notice_sent_at = None
             lead.consecutive_fallbacks = 0
             lead.bot_turns_without_progress = 0
             if note and note.strip():
@@ -488,7 +486,7 @@ class LeadService:
             )
             # Итог зафиксирован — диалог снова ведёт бот, иначе лид пишет в тишину.
             # Владелец остаётся: он ответственный за клиента после сделки.
-            lead.owner_mode = OwnerMode.BOT.value
+            lead_parts.give_to_bot(lead)
             lead.snoozed_until = None
             lead.consecutive_fallbacks = 0
             lead.bot_turns_without_progress = 0
@@ -551,7 +549,7 @@ class LeadService:
             lead.handed_partner_company_id = partner_company_id
             lead.handed_partner_name = name
             lead.handed_partner_comment = note
-            lead.owner_mode = OwnerMode.BOT.value
+            lead_parts.give_to_bot(lead)
             lead.snoozed_until = None
             escalation = await _active_escalation(session, lead_id)
             if escalation is not None:
@@ -598,7 +596,7 @@ class LeadService:
             await _move(session, lead, Stage.LOST, who, f"discarded: {kind}")
             lead.discarded_kind = kind
             lead.duplicate_of_lead_id = duplicate_of if kind == "duplicate" else None
-            lead.owner_mode = OwnerMode.BOT.value
+            lead_parts.give_to_bot(lead)
             lead.snoozed_until = None
             await deals.close_open_deal_lost(session, who, lead, DISCARD_REASONS[kind])
             escalation = await _active_escalation(session, lead_id)

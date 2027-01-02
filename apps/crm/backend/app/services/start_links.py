@@ -40,7 +40,7 @@ from app.repositories import events
 from app.repositories import leads as repo
 from app.repositories.lead_intake import CLOSED_STAGES, has_open_escalation
 from app.security import audit
-from app.services import message_log
+from app.services import lead_parts, message_log
 from app.services.lead_merge import merge_with_lead
 
 if TYPE_CHECKING:
@@ -203,7 +203,7 @@ class StartLinkService:
             has_open_escalation=await has_open_escalation(session, target.id),
         ):
             return False
-        target.owner_mode = OwnerMode.BOT.value
+        lead_parts.give_to_bot(target)
         await audit.record(
             session,
             audit.Actor.system(),

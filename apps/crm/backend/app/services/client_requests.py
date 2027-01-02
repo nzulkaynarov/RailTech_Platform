@@ -614,7 +614,7 @@ async def _become_customer(session: AsyncSession, lead: Lead, who: Principal) ->
         lead.assigned_user_id = lead.assigned_user_id or await lead_acting.creator_as_owner(
             session, who
         )
-        lead.owner_mode = OwnerMode.BOT.value
+        lead_parts.give_to_bot(lead)
         lead.snoozed_until = None
         await stages.transition(
             session,

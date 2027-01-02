@@ -23,7 +23,7 @@ from app.domain.contacts import partner_email
 from app.domain.errors import ConflictError, InvalidTransitionError, Reason
 from app.domain.lead_acting import Action
 from app.domain.stage_machine import decide
-from app.domain.stages import OwnerMode, Stage, TransitionSource
+from app.domain.stages import Stage, TransitionSource
 from app.integrations.erp_partner import ErpPartnerClient, PartnerApplicationPayload
 from app.models.leads import Lead
 from app.repositories import events
@@ -96,7 +96,7 @@ class PartnerHandoffService:
             await _move(session, lead, Stage.LOST, who, "handed over as a partner")
             lead.discarded_kind = "partner"
             lead.partner_application_id = result.erp_application_id
-            lead.owner_mode = OwnerMode.BOT.value
+            lead_parts.give_to_bot(lead)
             lead.snoozed_until = None
             # An open deal stays: a partner hand-over is not a lost sale (summaries skip it).
             escalation = await lead_parts.active_escalation(session, lead_id)

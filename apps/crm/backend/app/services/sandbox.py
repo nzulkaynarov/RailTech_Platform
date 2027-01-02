@@ -17,7 +17,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.language import Language
 from app.domain.sandbox import SANDBOX_SOURCE, chunk_ids, decision_of, sandbox_identity
-from app.domain.stages import OwnerMode
 from app.integrations.ai_scope import ai_scope, employee
 from app.integrations.llm_usage import kind_scope
 from app.models.kb import KbChunk, KbDocument
@@ -26,6 +25,7 @@ from app.models.qualification import Escalation
 from app.repositories import leads as repo
 from app.schemas.sandbox import SandboxReply, SandboxTurnOut, SandboxWhy
 from app.schemas.settings import AppSettings
+from app.services import lead_parts
 from app.services.conversation import ConversationService, Incoming, Outgoing
 from app.services.settings import SettingsService
 
@@ -158,7 +158,7 @@ async def _withdraw_handoff(session: AsyncSession, lead_id: int) -> tuple[list[s
     await session.execute(delete(Escalation).where(Escalation.lead_id == lead_id))
     lead = await repo.get_lead(session, lead_id, for_update=True)
     if lead is not None:
-        lead.owner_mode = OwnerMode.BOT
+        lead_parts.give_to_bot(lead)
     return triggers, priority
 
 

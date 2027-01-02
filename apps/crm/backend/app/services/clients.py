@@ -35,7 +35,7 @@ from app.domain.errors import (
 from app.domain.lead_access import may_make_customer
 from app.domain.lead_acting import Action
 from app.domain.stage_machine import stage_after_unlink
-from app.domain.stages import OwnerMode, Stage, TransitionSource
+from app.domain.stages import Stage, TransitionSource
 from app.domain.triggers import TriggerCode
 from app.models.auth import User
 from app.models.clients import Client, ServiceRequest
@@ -341,7 +341,7 @@ class ClientService:
             return _CustomerResult(client_id, enqueue=True)
 
         # Сервисный режим ведёт бот (BUSINESS §5): документы и вопросы клиента — без менеджера.
-        lead.owner_mode = OwnerMode.BOT.value
+        lead_parts.give_to_bot(lead)
         lead.snoozed_until = None
         await stages.transition(
             session,

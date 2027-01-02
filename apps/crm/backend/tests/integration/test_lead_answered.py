@@ -2,7 +2,7 @@
 of the menu and the column «Ждёт»."""
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,9 +15,15 @@ from app.domain.triggers import Priority, TriggerCode, TriggerHit
 from app.models.email import EmailLog
 from app.models.leads import Conversation, Lead, Message
 from app.schemas.settings import AppSettings
+from app.security.principal import Principal
 from app.services import bounces, escalation
+from app.services.conversation import ConversationService, Incoming
 from app.services.lead_messenger import LeadMessenger
+from app.services.settings import SettingsService
 from tests.integration.crm_helpers import FakeSender, login, make_user
+from tests.integration.test_client_requests import _body as request_body
+from tests.integration.test_client_requests import _lead as request_lead
+from tests.integration.test_client_requests import _service as request_service
 from tests.integration.test_lead_waiting import add_lead, ago, at, headers_of, post_web, rows
 from tests.integration.test_send_true1 import (
     FakeTransport,
@@ -351,3 +357,74 @@ async def test_a_long_site_request_is_kept_whole(
             .where(Conversation.lead_id == lead_id, Message.role == "lead")
         )
         assert text in stored.all()
+
+
+async def handed_over_lead(sessions: async_sessionmaker[AsyncSession], owner: int) -> int:
+    """A Telegram lead the bot handed over 7 days ago, waiting for a person since."""
+    lead_id = await request_lead(sessions, stage="handoff", owner=owner)
+    async with sessions() as session, session.begin():
+        lead = await session.get(Lead, lead_id)
+        assert lead is not None
+        lead.handoff_notice_sent_at = lead.last_lead_msg_at = ago(days=7)
+    await talk(sessions, lead_id, ("lead", ago(days=7), {}))
+    return lead_id
+
+
+async def test_a_request_created_from_the_lead_forgets_the_old_hand_over(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    me, headers = await headers_of(sessions, client)
+    lead_id = await handed_over_lead(sessions, me)
+    who = Principal(me, "Менеджер", ("manager",))
+    await request_service(sessions).create_from_lead(who, lead_id, request_body())
+    asked = ago(minutes=5)
+    await talk(
+        sessions,
+        lead_id,
+        ("bot", ago(days=6), {"action": "answer"}),
+        ("lead", asked, {}),
+    )
+    async with sessions() as session, session.begin():
+        lead = await session.get(Lead, lead_id)
+        assert lead is not None
+        lead.last_lead_msg_at = asked
+
+    taken = client.post(f"/api/v1/leads/{lead_id}/actions/take", headers=headers)
+    assert taken.status_code == 200, taken.text
+
+    assert waiting(client, headers)[lead_id] == asked
+
+
+async def test_a_lost_lead_that_writes_again_forgets_the_old_hand_over(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    me, headers = await headers_of(sessions, client)
+    lead_id = await handed_over_lead(sessions, me)
+    taken = client.post(f"/api/v1/leads/{lead_id}/actions/take", headers=headers)
+    assert taken.status_code == 200, taken.text
+    lost = client.post(
+        f"/api/v1/leads/{lead_id}/actions/close_lost",
+        json={"lost_reason": "PRICE", "reason": "дорого"},
+        headers=headers,
+    )
+    assert lost.status_code == 200, lost.text
+    await talk(sessions, lead_id, ("bot", ago(days=6), {"action": "answer"}))
+    # the client writes again: the real path of an incoming message, which reopens the lead
+    service = ConversationService(
+        sessions,
+        SettingsService(sessions, ttl_s=0),
+        cast(Any, None),  # the agent's turn is not run here
+        live_settings.agent_context_key_bytes,
+    )
+    await service._receive(
+        Incoming(tg_user_id=88001, chat_id=1000 + lead_id, text="Ещё вопрос"),
+        await SettingsService(sessions, ttl_s=0).get(),
+    )
+    async with sessions() as session:
+        written = await session.scalar(
+            select(Message.created_at).where(Message.text == "Ещё вопрос")
+        )
+    again = client.post(f"/api/v1/leads/{lead_id}/actions/take", headers=headers)
+    assert again.status_code == 200, again.text
+
+    assert waiting(client, headers)[lead_id] == written
