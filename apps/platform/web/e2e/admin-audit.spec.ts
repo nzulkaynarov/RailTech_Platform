@@ -186,7 +186,7 @@ test.describe("Сброс пароля сотрудника", () => {
 
     await side.getByRole("button", { name: "Сбросить и отправить письмо" }).click();
     await expect(
-      page.getByText("Письмо со ссылкой отправлено на manager@demo.example"),
+      page.getByText("Письмо со ссылкой поставлено в отправку на manager@demo.example"),
     ).toBeVisible();
 
     // Действие записано в журнал.

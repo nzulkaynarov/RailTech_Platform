@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.feeds.models import PersonRef
 from app.schemas_inbound_mail import InboundMailReplyBody
+from app.schemas_mail_delivery import ThreadMail
 
 Language = Literal["ru", "uz", "en"]
 OwnerMode = Literal["bot", "waiting", "manager"]
@@ -194,6 +195,8 @@ class ThreadMessage(BaseModel):
     context: MessageContext | None = None
     # Письмо клиента (`channel = email`): тема, отправитель, копия, цитата; у прочих — `None`
     letter: ThreadLetter | None = None
+    # SEND-TRUE-1: состояние письма ответа по почте; у прочих — `None`
+    mail: ThreadMail | None = None
 
 
 class TeamNote(BaseModel):

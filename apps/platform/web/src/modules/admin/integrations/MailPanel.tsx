@@ -255,8 +255,10 @@ function MailLog() {
                 <li key={row.id}>
                   <div className="pf-int-item-head">
                     <span className="pf-int-item-title">{row.subject}</span>
-                    <StatusTag kind="mail" status={row.status}>
-                      {t(`mail.log.status.${row.status}`)}
+                    <StatusTag kind="mail" status={row.refusal_reason ? "failed" : row.status}>
+                      {row.refusal_reason
+                        ? t("mail.log.notReached")
+                        : t(`mail.log.status.${row.status}`)}
                     </StatusTag>
                   </div>
                   <p className="pf-int-sub">
@@ -273,10 +275,18 @@ function MailLog() {
                       {t("mail.log.error", { error: reason(row.error) })}
                     </p>
                   ) : null}
-                  {row.bounce ? (
+                  {row.refusal_reason ? (
                     <p className="pf-int-sub">
-                      {t("mail.log.bounce", { reason: bounceReason(t, row.bounce.reason) })} ·{" "}
-                      {date(row.bounce.at, "datetime")}
+                      {t("mail.log.bounce", { reason: bounceReason(t, row.refusal_reason) })}
+                      {row.bounce ? ` · ${date(row.bounce.at, "datetime")}` : ""}
+                    </p>
+                  ) : row.bounce ? (
+                    <p className="pf-int-sub">
+                      {t(row.bounce_address ? "mail.log.reportFor" : "mail.log.report", {
+                        address: row.bounce_address,
+                        reason: bounceReason(t, row.bounce.reason),
+                      })}{" "}
+                      · {date(row.bounce.at, "datetime")}
                     </p>
                   ) : null}
                 </li>

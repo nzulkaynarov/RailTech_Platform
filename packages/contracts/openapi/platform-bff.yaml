@@ -22583,6 +22583,8 @@ components:
         source: {type: string, enum: [crm, erp, eds]}
         attachments: {type: integer, minimum: 0}
         resendable: {type: boolean, description: 'Можно «Отправить ещё раз»: текст хранится и письмо без секрета (MAIL-2)'}
+        refusal_reason: {type: [string, 'null'], enum: [domain_not_found, mailbox_not_found, mailbox_full, rejected, other, null], description: 'Отчёт о доставке окончательно вернул письмо адресату; `null` — нет'}
+        resent: {type: boolean, description: 'Ответ лиду уже отправлен ещё раз новым письмом'}
         requested_by: {type: [string, 'null'], description: Кто отправил}
         created_at: {type: string, format: date-time}
         sent_at: {type: [string, 'null'], format: date-time}
@@ -24214,6 +24216,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/EmailProblem'
             - type: 'null'
+        bounce_address:
+          description: Адрес, о котором этот отчёт (получатель или копия)
+          type: [string, 'null']
+        refusal_reason: {type: [string, 'null'], enum: [domain_not_found, mailbox_not_found, mailbox_full, rejected, other, null], description: 'Отчёт окончателен для получателя — письмо не дошло; `null` — нет'}
         created_at: {format: date-time, type: string}
         error: {type: [string, 'null']}
         id: {type: integer}
@@ -25555,6 +25561,11 @@ components:
         show_test:
           type: boolean
           description: ТЕСТ-2. У сотрудника включено «Показывать тестовые» (одна малая отметка в «Сотрудники и возможности»)
+        access_mail:
+          $ref: '#/components/schemas/AccessMail'
+          description: >-
+            SEND-TRUE-1. Последнее письмо со ссылкой входа (приглашение или сброс пароля), пока ссылка не использована и не
+            отменена. Нет поля — такого письма нет
         can_manage:
           type: boolean
           description: >-
@@ -25567,6 +25578,58 @@ components:
           description: >-
             Владелец платформы — пометка на человеке (CRM `users.is_platform_owner`, ADR-0033 п. 5); последнего активного
             владельца не отключить и не лишить пометки. Нет поля — не владелец
+
+    MailState:
+      type: string
+      enum: [queued, sent, failed]
+      description: >-
+        SEND-TRUE-1. Один словарь состояния письма: `queued` — поставлено в отправку (в том числе повторяется после
+        временного сбоя); `sent` — почтовый сервер принял (это не «доставлено»); `failed` — не принял или вернул
+
+    MailRefusalReason:
+      type: string
+      enum: [refused, mailbox_not_found, domain_not_found, mailbox_full, unreachable, not_configured, other]
+      description: Почему `failed`, простыми словами; тексты — в Платформе
+
+    AccessMail:
+      type: object
+      additionalProperties: false
+      required: [kind, state, reason]
+      properties:
+        kind:
+          type: string
+          enum: [invite, password_reset]
+        state:
+          $ref: '#/components/schemas/MailState'
+        reason:
+          description: Только при `failed`
+          oneOf:
+            - $ref: '#/components/schemas/MailRefusalReason'
+            - type: 'null'
+        link_expired:
+          type: boolean
+          description: Срок ссылки из этого письма истёк — войти по ней нельзя
+
+    ThreadMail:
+      type: object
+      additionalProperties: false
+      required: [id, state, reason, can_resend]
+      properties:
+        id:
+          type: string
+          description: Письмо журнала — для «Отправить ещё раз» (`POST /mail/sent/{id}/resend`)
+        state:
+          $ref: '#/components/schemas/MailState'
+        reason:
+          description: Только при `failed`
+          oneOf:
+            - $ref: '#/components/schemas/MailRefusalReason'
+            - type: 'null'
+        can_resend:
+          type: boolean
+          description: >-
+            Читающий может отправить это письмо ещё раз: оно не доставлено, его текст хранится, адрес лида не менялся и не
+            отмечен недоставляемым
 
     TelegramRefusalReason:
       type: string
@@ -26628,6 +26691,11 @@ components:
           description: Объект и срок
         object:
           $ref: '#/components/schemas/ObjectRef'
+        link:
+          type: string
+          description: >-
+            SEND-TRUE-1. Путь в SPA, когда у уведомления нет объекта своего вида (письмо сотруднику не доставлено — его
+            карточка `/admin/org/{id}`); при `object` поля нет
         created_at:
           type: string
           format: date-time
@@ -35858,6 +35926,12 @@ components:
             Только у ответа менеджера с ключом повтора: `sending` — отправка идёт («Отправляется…»); `unconfirmed` — доставка
             не подтверждена (таймаут Telegram или сбой записи итога, отправка старше 2 минут — тот же срок, что у CRM): повтор
             этим ключом сообщение не шлёт, проверьте у клиента (B-013). `null` — доставлено или это не ответ менеджера
+        mail:
+          description: >-
+            SEND-TRUE-1: ответ менеджера письмом — состояние письма; у прочих сообщений нет поля или `null`
+          oneOf:
+            - $ref: '#/components/schemas/ThreadMail'
+            - type: 'null'
 
     TeamNote:
       type: object

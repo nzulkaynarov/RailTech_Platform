@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from app.domain.erp_connector import DEFAULT_INTERNAL_ERP_URL
-from app.schemas.notices import EmailBounceOut
+from app.schemas.notices import BounceReason, EmailBounceOut
 from app.schemas.settings_profile import BotProfileSettings
 
 
@@ -251,6 +251,10 @@ class EmailLogItem(BaseModel):
     attachments: int
     # Delivery report of the letter (the server accepted it, then returned it); null — none.
     bounce: EmailBounceOut | None = None
+    # The address that report is about (the recipient or a copy).
+    bounce_address: str | None = None
+    # Set when the report is final for the recipient: the letter did not reach them.
+    refusal_reason: BounceReason | None = None
 
 
 class EmailQueuedOut(BaseModel):

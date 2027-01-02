@@ -8,7 +8,8 @@ import yaml
 
 from app.domain import smtp as domain
 from app.domain.errors import MailTemplateMissingError
-from app.services import mail_templates, user_invites
+from app.domain.mail_delivery import INVITE, PASSWORD_RESET
+from app.services import mail_templates
 from app.services.mail import MailService
 
 CONTEXT = {
@@ -148,7 +149,7 @@ def _sent_template_names() -> set[str]:
             "".join(path.read_text(encoding="utf-8") for path in (_BACKEND / "app").rglob("*.py")),
         )
     )
-    return names | {user_invites.INVITE, user_invites.PASSWORD_RESET}
+    return names | {INVITE, PASSWORD_RESET}
 
 
 def test_every_template_used_by_code_is_known() -> None:

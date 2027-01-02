@@ -6,6 +6,7 @@ from typing import Literal, cast
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.domain.erp_roles import ErpRoleCode, normalize_erp_roles
+from app.domain.mail_delivery import Reason, State
 from app.domain.platform_roles import POSITION_MAX_LEN
 from app.schemas.user_access import PersonalAccessOut
 
@@ -160,6 +161,15 @@ class PositionNames(BaseModel):
     en: str = ""
 
 
+class AccessMailOut(BaseModel):
+    """SEND-TRUE-1: the sign-in link letter the employee still waits for."""
+
+    kind: Literal["invite", "password_reset"]
+    state: State
+    reason: Reason | None
+    link_expired: bool = False
+
+
 class UserOut(BaseModel):
     id: int
     email: str
@@ -234,6 +244,8 @@ class UserOut(BaseModel):
     # Подсказка экрану (ADR-0033 п. 6): читающий может менять этого сотрудника. Только в
     # `GET /users` и `GET /users/{id}`; в остальных ответах `null`. Отказ при записи решает сервер.
     can_manage: bool | None = None
+    # Only in `GET /users` and `GET /users/{id}`; null - no letter is waited for.
+    access_mail: AccessMailOut | None = None
 
 
 class PlatformRoleGrantRef(PlatformRoleRef):
