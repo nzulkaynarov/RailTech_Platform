@@ -88,6 +88,8 @@ class FeedBackends:
             "crm_zones": {"zones_total": 0, "without_responsible": 0, "with_problems": 0},
             # Просроченные заказы поставщикам (ERP `stock/overdue`, D2-2): пусто, пока нет строк
             "overdue": {"results": []},
+            # Список заказов поставщикам (ERP `stock/orders`): из него число «Только просроченные»
+            "orders": {"results": []},
             # Шаблоны договоров (ERP `document-templates/contracts`, TEMPLATE-DOOR-1)
             "contract_templates": [],
             # Дела снабженца (ERP `stock/tasks`, план 0.7): пусто, пока нет строк
@@ -111,7 +113,7 @@ class FeedBackends:
             # ГЛ-1: «Вы ждёте других» (EDS `GET /waiting`)
             "waiting": {"items": [], "more": False},
             # D2-8, работа ERP: мои задания на расчёт, доска счетов по вкладкам, проекты по шагам
-            "calc_tasks": {"results": []},
+            "calc_tasks": {"count": 0, "results": []},
             "receivables": {"proofs": [], "to_issue": []},
             "receivable_counts": {"to_issue": 0, "awaiting": 0, "proofs": 0, "overdue": 0},
             "projects": {"CONTRACT": [], "PAYMENT": []},
@@ -163,6 +165,7 @@ class FeedBackends:
             "activity_logs": self._erp("activity_logs", router.get(f"{base}/crm/activity-logs/")),
             "timeline": self._erp("timeline", router.get(f"{base}/crm/timeline/")),
             "overdue": self._erp("overdue", router.get(f"{base}/stock/overdue/")),
+            "orders": self._erp("orders", router.get(f"{base}/stock/orders/")),
             "supply_tasks": self._erp("supply_tasks", router.get(f"{base}/stock/tasks/")),
             "contract_templates": self._erp(
                 "contract_templates", router.get(f"{base}/crm/document-templates/contracts/")

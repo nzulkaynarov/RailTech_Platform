@@ -538,6 +538,7 @@ async def test_counts_follow_the_archive_visibility_and_the_views(
     b = (await register(client, staff["manager"], PDF + b"2", name="b.pdf")).json()
     c = (await register(client, staff["manager"], PDF + b"3", name="c.pdf")).json()
     states = {a["import_id"]: "awaiting_decision", b["import_id"]: "awaiting_review", c["import_id"]: "unreadable"}
+    states[mine["import_id"]] = "awaiting_review"  # another author's: waiting for the manager, not «mine»
     async with container.session_factory() as session, session.begin():
         for import_id, state in states.items():
             (await service.load(session, uuid.UUID(import_id))).state = state
@@ -549,14 +550,24 @@ async def test_counts_follow_the_archive_visibility_and_the_views(
         validate("ImportCounts", body)
         return body
 
-    assert await counts("manager") == {"all": 4, "waiting": 2, "mine": 3, "partners": 1, "unread": 1}
-    assert await counts("admin") == {"all": 1, "waiting": 0, "mine": 1, "partners": 0, "unread": 0}, (
-        "без права читать реестр — только свои"
-    )
+    assert await counts("manager") == {"all": 4, "waiting": 3, "mine": 3, "mine_waiting": 2, "partners": 1, "unread": 1}
+    assert await counts("admin") == {
+        "all": 1,
+        "waiting": 1,
+        "mine": 1,
+        "mine_waiting": 1,
+        "partners": 0,
+        "unread": 0,
+    }, "без права читать реестр — только свои"
     assert mine["state"] == "parsing"
-    assert await counts("nobody") == {"all": 0, "waiting": 0, "mine": 0, "partners": 0, "unread": 0}, (
-        "чужое не считается"
-    )
+    assert await counts("nobody") == {
+        "all": 0,
+        "waiting": 0,
+        "mine": 0,
+        "mine_waiting": 0,
+        "partners": 0,
+        "unread": 0,
+    }, "чужое не считается"
 
 
 async def test_import_owned_file_cannot_be_attached_elsewhere(

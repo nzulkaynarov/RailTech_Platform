@@ -483,8 +483,19 @@ export function inboundMailCards(view: readonly MockRole[]): QueueCard[] {
 
 export function inboundMailCounters(view: readonly MockRole[]) {
   if (!clerkRole(view)) return [];
-  const count = taskMails(viewer()).length;
-  return [{ module: "eds" as const, section: "mail", count, attention: count > 0 }];
+  // одна вкладка, не сумма двух (как BFF): «Новые», пока они есть, затем «Мои»
+  const counts = countsOf();
+  const tab = counts.new > 0 ? "new" : "mine";
+  const count = imapOff() ? 0 : counts[tab];
+  return [
+    {
+      module: "eds" as const,
+      section: "mail",
+      count,
+      attention: count > 0,
+      view: `/eds/mail?tab=${tab}`,
+    },
+  ];
 }
 
 /** Серверы провайдера ящика по хосту IMAP (как в CRM, `domain/sender_auth.PROVIDERS`). */

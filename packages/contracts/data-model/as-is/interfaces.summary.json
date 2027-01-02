@@ -701,6 +701,7 @@
         "has_more+items",
         "items+limit+offset+total",
         "items+next_cursor",
+        "items+next_cursor+total",
         "items+page+page_size+total",
         "items+total"
       ]

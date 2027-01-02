@@ -131,6 +131,7 @@ class MenuCounter(BaseModel):
     section: str
     count: int = Field(ge=0)
     attention: bool
+    view: str | None = None
 
 
 class MenuCounters(BaseModel):

@@ -7,7 +7,8 @@ import type {
   QueueItem,
 } from "../shared/api/generated/model";
 import { QUEUE, allows } from "../app/rbac.generated";
-import { type MockCalcRow, myCalcRows } from "./erpCalc";
+import { type MockCalcRow, myCalcRows, myRequestsCount } from "./erpCalc";
+import { invoiceTabCounts } from "./edsPayments";
 import { companyToday, readInvoices } from "./fixtures/payments";
 import { actDelivered, readProjects, toRow } from "./fixtures/projects";
 import type { MockRole } from "./fixtures/roles";
@@ -339,15 +340,29 @@ export function erpWorkQueueItems(view: readonly MockRole[]): QueueItem[] {
 
 /** Бейджи «Мои расчёты» и «Счета и оплаты» — из тех же строк (как `build_counters` BFF). */
 export function erpWorkCounters(view: readonly MockRole[]): MenuCounter[] {
-  const items = erpWorkQueueItems(view);
   const out: MenuCounter[] = [];
   if (roleFor(view, "calc_task")) {
-    const calc = items.filter((i) => i.kind === "calc_task").length;
-    out.push({ module: "erp", section: "calc", count: calc, attention: calc > 0 });
+    const calc = myRequestsCount();
+    out.push({
+      module: "erp",
+      section: "calc",
+      count: calc,
+      attention: calc > 0,
+      view: "/erp/requests?mine=1",
+    });
   }
   if (roleFor(view, "confirm_payment") || roleFor(view, "issue_invoice")) {
-    const pay = items.filter((i) => i.kind === "confirm_payment" || i.kind === "issue_invoice");
-    out.push({ module: "eds", section: "payments", count: pay.length, attention: pay.length > 0 });
+    const tabs = invoiceTabCounts();
+    const proofs = roleFor(view, "confirm_payment") ? tabs.proofs : 0;
+    const toIssue = roleFor(view, "issue_invoice") ? tabs.to_issue : 0;
+    const [tab, count] = proofs > 0 || toIssue === 0 ? ["proofs", proofs] : ["to_issue", toIssue];
+    out.push({
+      module: "eds",
+      section: "payments",
+      count,
+      attention: count > 0,
+      view: `/eds/payments?show=${tab}`,
+    });
   }
   return out;
 }

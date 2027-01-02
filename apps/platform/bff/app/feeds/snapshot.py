@@ -87,6 +87,8 @@ class Snapshot:
     memos: list[dict[str, Any]] | None = None
     # Есть следующая страница EDS: число в карточке — «не меньше», а не точное
     letters_more: bool = False
+    # all letters awaiting a resolution, on every page; `None` — unknown, the menu shows no number
+    letters_total: int | None = None
     memos_more: bool = False
     # Новые обращения сотрудников (CRM `staff-tickets?status=new`): админу — «Мои задачи» (W15-H7).
     tickets: list[dict[str, Any]] = field(default_factory=list)
@@ -97,6 +99,12 @@ class Snapshot:
     mail: list[dict[str, Any]] | None = None
     mail_total: int = 0
     mail_configured: bool = True
+    # OWN-COUNTERS-1: rows of the views the menu numbers open, asked with the same parameters as the
+    # screens ask; `None` — not read or the source did not answer (no number)
+    my_requests: int | None = None
+    my_projects: int | None = None
+    overdue_rows: int | None = None
+    mail_counts: dict[str, int] | None = None
     # Просроченные заказы поставщикам (ERP `stock/overdue`): снабженцу — «Мои задачи» (D2-2).
     overdue_orders: list[dict[str, Any]] = field(default_factory=list)
     # TEMPLATE-DOOR-1: шаблоны договоров на утверждении (ERP) — тому, кто может утвердить
@@ -312,6 +320,7 @@ async def _quote_snapshots(feed: Feed, routes: list[dict[str, Any]]) -> dict[str
 
 
 OVERDUE_PATH = "/api/v1/stock/overdue/"
+ORDERS_PATH = "/api/v1/stock/orders/"
 CONTRACT_TEMPLATES_PATH = "/api/v1/crm/document-templates/contracts/"
 SUPPLY_TASKS_PATH = "/api/v1/stock/tasks/"
 # ЕВ-З: сигнал «зона без ответственного» держателям `company.settings` (CRM `ticket_label:read`).
@@ -338,6 +347,7 @@ async def load_snapshot(
     stock: bool = False,
     work: bool = False,
     zones: bool = False,
+    menu: bool = False,
 ) -> Snapshot:
     """Параллельно прочитать нужные источники. `view` — роли «вида» (активная роль, если задана);
     сделки нужны и для подписей к очереди и уведомлениям, поэтому их читает тот, кто их просит."""
@@ -372,6 +382,11 @@ async def load_snapshot(
             if payload is not None:
                 snap.letters = rows(payload)
                 snap.letters_more = _has_more(payload)
+                total = payload.get("total") if isinstance(payload, dict) else None
+                if isinstance(total, int):
+                    snap.letters_total = total
+                elif not snap.letters_more:
+                    snap.letters_total = len(snap.letters)
 
     async def load_memos() -> None:
         if eds and (wants_memos(view) or wants_memo_addressee(view) or snap.deputy):
@@ -451,6 +466,9 @@ async def load_snapshot(
                 snap.mail = rows(payload)
                 total = payload.get("total")
                 snap.mail_total = total if isinstance(total, int) else len(snap.mail)
+                counts = payload.get("counts")
+                if isinstance(counts, dict):
+                    snap.mail_counts = {k: v for k, v in counts.items() if isinstance(v, int)}
                 mailbox = payload.get("mailbox")
                 snap.mail_configured = not (
                     isinstance(mailbox, dict) and mailbox.get("configured") is False
@@ -528,7 +546,32 @@ async def load_snapshot(
             step("CONTRACT"), step("PAYMENT")
         )
 
+    async def load_menu_views() -> None:
+        """The rows of the views behind «Заявки», «Проекты» and overdue orders."""
+        if not menu:
+            return
+
+        async def count(path: str, params: dict[str, Any]) -> int | None:
+            payload = await feed.get("erp", path, params, ttl=SNAPSHOT_TTL_SECONDS)
+            total = payload.get("count") if isinstance(payload, dict) else None
+            return total if isinstance(total, int) else None
+
+        if wants_calc_tasks(view):
+            # «Заявки» · «В работе» · «Мои» (`api/erp_calc.list_requests`)
+            snap.my_requests = await count(
+                CALC_TASKS_PATH, {"mine": 1, "state": "open", "q": "", "limit": 1, "offset": 0}
+            )
+        if wants_projects(view):
+            # «Проекты» · «Мои» (`api/eds_projects.list_projects`)
+            snap.my_projects = await count(PROJECTS_PATH, {"mine": "true", "limit": 1})
+        if wants_supplier_overdue(view):
+            # «Закупки» · «Только просроченные» (`api/erp_stock.list_orders`)
+            payload = await feed.get("erp", ORDERS_PATH, {"overdue": 1}, ttl=SNAPSHOT_TTL_SECONDS)
+            if isinstance(payload, dict):
+                snap.overdue_rows = len(rows(payload))
+
     await asyncio.gather(
+        load_menu_views(),
         load_calc(),
         load_invoices(),
         load_project_work(),
