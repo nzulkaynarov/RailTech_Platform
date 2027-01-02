@@ -11,4 +11,9 @@ export interface RefusalPerson {
    * @nullable
    */
   assign?: boolean | null;
+  /**
+   * WHO-CAN-TRUE-2: true — держит право, но имени у записи нет (`name` пустое); экран называет его словами на языке читающего
+   * @nullable
+   */
+  nameless?: boolean | null;
 }

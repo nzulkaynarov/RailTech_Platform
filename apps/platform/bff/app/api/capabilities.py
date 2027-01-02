@@ -226,6 +226,7 @@ def _member(row: dict[str, Any]) -> CapabilityPerson:
         name=name,
         initials=str(row.get("initials") or initials_of(name, name or "?")),
         **({"position": position} if position else {}),
+        **({"nameless": True} if row.get("nameless") is True else {}),
     )
 
 

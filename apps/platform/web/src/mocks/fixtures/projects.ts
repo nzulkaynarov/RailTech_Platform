@@ -73,6 +73,8 @@ interface MutableContract {
   template?: MutableContractTemplate;
   /** Х-1: визы маршрута подписи до отправки клиенту; нет поля — собраны (все прежние проекты уже у клиента). */
   visas?: "none" | "pending" | "returned" | "no_holder" | "collected" | "collecting" | "signed";
+  /** CONTRACT-TURN-2: подписали от компании до отправки (подпись без запроса и кода проверки). */
+  signed_before_send?: boolean;
   /** ДС-1: отказ от продления записан (срок считает `termOf` из факта подписи; нет поля — не отказывались). */
   term_declined_by?: "company" | "client";
   /** ДС-1: продлён соглашением — новый срок до этой даты. */
@@ -1234,7 +1236,11 @@ export function remarkOf(c: MutableContract, writer: boolean): ProjectContractRe
 
 /** КОНТРАКТ-РОЛИ: наша подпись стоит — подписал уполномоченный (запрос подписан) или подпись от компании до отправки. */
 export function signedByUs(c: MutableContract): boolean {
-  return signingStateOf(c) === "signed" || (c.template?.signed_ours_at ?? null) !== null;
+  return (
+    c.signed_before_send === true ||
+    signingStateOf(c) === "signed" ||
+    (c.template?.signed_ours_at ?? null) !== null
+  );
 }
 
 /** Чего ждёт сделка по договору (как `projects.awaiting_step` ERP); имена — демо-сотрудники с правом шага. */
@@ -1573,6 +1579,21 @@ function supplyStage(source: ProjectState): ProjectState {
   if (window.localStorage.getItem("rt-pf-mock-signed-by-us") && p.contract) {
     p = { ...p, contract: { ...p.contract, visas: "signed" } };
   }
+  // CONTRACT-TURN-2, снимки: подписали от компании до отправки (без кода проверки), клиент согласовал
+  if (window.localStorage.getItem("rt-pf-mock-signed-before-send") && p.contract) {
+    p = {
+      ...p,
+      contract: {
+        ...p.contract,
+        status: "client_agreed",
+        sent_to_client: true,
+        visas: "none",
+        signed_before_send: true,
+        client_agreed_at: "2026-11-26T11:20:00+05:00",
+        signed_at: null,
+      },
+    };
+  }
   // CONTRACT-TURN-1, снимки: редакцию клиента приняли до того, как принятие стало снимать нашу подпись
   if (window.localStorage.getItem("rt-pf-mock-agreed-still-signed") && p.contract) {
     p = {
@@ -1777,7 +1798,9 @@ export function toCard(
                 ? "DOCUMENT_CLOSED"
                 : c.status === "signed" || c.status === "rejected" || c.agreed_remark
                   ? "ALREADY_SIGNED"
-                  : "",
+                  : signedByUs(c) && (c.sent_to_client || c.status !== "project")
+                    ? "SIGNED_BY_US"
+                    : "",
           ),
           actions: contractActions(c, writer),
           template: templateOf(c, writer, approver),
