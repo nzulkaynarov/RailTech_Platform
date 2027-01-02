@@ -1,5 +1,6 @@
+import type { TextAreaRef } from "antd/es/input/TextArea";
 import { Alert, App, Button, Input } from "antd";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type {
@@ -13,8 +14,9 @@ import {
   useListAiModels,
   useListExternalServices,
 } from "../../../shared/api/generated/platform-bff";
+import { useCopyText } from "../../../shared/lib/useCopyText";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { copyText, mailtoLink, telegramShareLink } from "./copy";
+import { mailtoLink, telegramShareLink } from "./copy";
 import { ActionForm, Field, PanelState } from "./parts";
 import { useRefreshIntegrations } from "./refresh";
 import { SwitchForm } from "./SwitchForm";
@@ -64,6 +66,7 @@ export function TechnicalDetails({
   const { message } = App.useApp();
   const [open, setOpen] = useState(false);
   const regionId = useId();
+  const copyText = useCopyText();
   if (lines.length === 0) return null;
   const details = lines.join("\n");
   const support = t("health.technical.support", { ...context, details });
@@ -92,7 +95,6 @@ export function TechnicalDetails({
               onClick={() => {
                 void copyText(support).then((ok) => {
                   if (ok) void message.success(t("health.technical.copied"));
-                  else void message.error(t("health.copyFailed"));
                 });
               }}
             >
@@ -121,6 +123,8 @@ export function WriteBox({
   const { t } = useTranslation("integrations");
   const { message } = App.useApp();
   const id = useId();
+  const copyText = useCopyText();
+  const field = useRef<TextAreaRef>(null);
   return (
     <div
       className="pf-health-write"
@@ -130,13 +134,18 @@ export function WriteBox({
       <label htmlFor={id} className="pf-health-label">
         {t("health.write.label")}
       </label>
-      <Input.TextArea id={id} value={text} readOnly autoSize={{ minRows: 3, maxRows: 8 }} />
+      <Input.TextArea
+        id={id}
+        ref={field}
+        value={text}
+        readOnly
+        autoSize={{ minRows: 3, maxRows: 8 }}
+      />
       <div className="pf-int-row">
         <Button
           onClick={() => {
-            void copyText(text).then((ok) => {
+            void copyText(text, field.current?.resizableTextArea?.textArea).then((ok) => {
               if (ok) void message.success(t("health.write.copied"));
-              else void message.error(t("health.copyFailed"));
             });
           }}
         >

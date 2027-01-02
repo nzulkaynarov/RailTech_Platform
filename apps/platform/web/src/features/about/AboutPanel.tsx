@@ -1,9 +1,10 @@
 import { Alert, Button } from "antd";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../../app/auth/useAuth";
 import type { ServiceVersion } from "../../shared/api/generated/model";
+import { copyText } from "../../shared/lib/clipboard";
 import { useFormat } from "../../shared/lib/useFormat";
 import { StatusTag } from "../../shared/ui/StatusTag";
 import { releaseText, supportText, useAbout } from "./release";
@@ -50,6 +51,7 @@ export function AboutPanel() {
   const { date } = useFormat();
   const about = useAbout();
   const supportId = useId();
+  const supportBlock = useRef<HTMLPreElement>(null);
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
   const release = about.data?.release;
   const support = useMemo(
@@ -65,12 +67,7 @@ export function AboutPanel() {
   );
 
   const onCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(support);
-      setCopy("done");
-    } catch {
-      setCopy("failed");
-    }
+    setCopy((await copyText(support, supportBlock.current)) ? "done" : "failed");
   };
 
   return (
@@ -118,7 +115,12 @@ export function AboutPanel() {
         <p className="pf-hint" style={{ margin: "0 0 8px" }}>
           {t("about.supportHint")}
         </p>
-        <pre className="pf-about-support" aria-labelledby={supportId} tabIndex={0}>
+        <pre
+          ref={supportBlock}
+          className="pf-about-support"
+          aria-labelledby={supportId}
+          tabIndex={0}
+        >
           {support}
         </pre>
         <Button onClick={() => void onCopy()}>{t("about.copy")}</Button>
