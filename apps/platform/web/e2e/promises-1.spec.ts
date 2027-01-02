@@ -62,7 +62,7 @@ for (const width of [1920, 1512, 1280, 390]) {
       await page.goto("/help");
       await page.getByRole("button", { name: "Написать" }).first().click();
       const dialog = page.getByRole("dialog", { name: "Написать" });
-      await expect(dialog.getByText(/Ответ придёт в Платформе/)).toBeVisible();
+      await expect(dialog.getByText(/Ответ — в Платформе и в Telegram\./)).toBeVisible();
       await check(page, "write", width);
     });
 
