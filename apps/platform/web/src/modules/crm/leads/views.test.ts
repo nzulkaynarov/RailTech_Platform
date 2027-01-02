@@ -20,7 +20,8 @@ function row(over: Partial<LeadRow>): LeadRow {
     language: "ru",
     assigned: null,
     need: null,
-    last_message_at: "2026-12-01T10:20:00Z",
+    last_message_at: "2026-12-01T11:50:00Z",
+    waiting_since: "2026-12-01T10:20:00Z",
     unread: false,
     handoff_open: false,
     overdue: false,
@@ -64,18 +65,14 @@ describe("виды списка лидов — адрес (ЛИД-2)", () => {
 });
 
 describe("колонка «Ждёт»", () => {
-  it("в «Ждут ответа» и «Просроченных» — минуты с последнего сообщения клиента", () => {
-    expect(waitMinutes(row({}), "waiting", NOW)).toBe(100);
-    expect(waitMinutes(row({}), "overdue", NOW)).toBe(100);
+  it("минуты с `waiting_since` строки — факт CRM, вид списка на него не влияет", () => {
+    expect(waitMinutes(row({}), NOW)).toBe(100);
+    expect(waitMinutes(row({ unread: true, handoff_open: true }), NOW)).toBe(100);
   });
-  it("в остальных видах — только если лид ждёт (написал последним или открыта передача)", () => {
-    expect(waitMinutes(row({}), "all", NOW)).toBeNull();
-    expect(waitMinutes(row({ unread: true }), "all", NOW)).toBe(100);
-    expect(waitMinutes(row({ handoff_open: true }), "mine", NOW)).toBe(100);
-  });
-  it("закрытые и лиды без сообщений — прочерк", () => {
-    expect(waitMinutes(row({ unread: true }), "closed", NOW)).toBeNull();
-    expect(waitMinutes(row({ last_message_at: null }), "waiting", NOW)).toBeNull();
+  it("не ждёт — прочерк, даже с новым сообщением или открытой передачей", () => {
+    expect(waitMinutes(row({ waiting_since: null }), NOW)).toBeNull();
+    expect(waitMinutes(row({ waiting_since: null, unread: true }), NOW)).toBeNull();
+    expect(waitMinutes(row({ waiting_since: null, handoff_open: true }), NOW)).toBeNull();
   });
 });
 
@@ -88,10 +85,5 @@ describe("вид «Команда» (ЛИД-4)", () => {
     expect(visibleLeadViews({ ...counts, team: null })).not.toContain("team");
     expect(visibleLeadViews(counts)).not.toContain("team");
     expect(visibleLeadViews(undefined)).not.toContain("team");
-  });
-
-  it("«Ждёт» — по тем же признакам, что в остальных видах", () => {
-    expect(waitMinutes(row({ unread: true }), "team", NOW)).toBe(100);
-    expect(waitMinutes(row({}), "team", NOW)).toBeNull();
   });
 });

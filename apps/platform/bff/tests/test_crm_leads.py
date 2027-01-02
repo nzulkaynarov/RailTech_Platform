@@ -52,6 +52,7 @@ async def test_list_maps_rows_and_keeps_the_total_of_crm(
         "assigned": None,
         "need": "Насосы Н65, 40 т",
         "last_message_at": "2026-10-27T08:48:00Z",
+        "waiting_since": "2026-10-27T08:48:00Z",  # факт CRM, один во всех видах (LEADS-WAIT-1)
         "unread": False,
         "handoff_open": True,
         "take": False,
@@ -65,6 +66,7 @@ async def test_list_maps_rows_and_keeps_the_total_of_crm(
         "lost_reason_code": None,
         "lost_reason_names": None,
     }
+    assert second["waiting_since"] is None  # CRM: не ждёт
     assert second["company"] == "ООО Демо-Логистик"  # КОНТР-1а: компания рядом с именем
     assert second["status"] == "client"  # CRM без platform_status — по стадии `customer`
     assert second["channel"] == "web"
@@ -201,6 +203,7 @@ async def test_view_counts_need_the_leads_section(web: Web, crm: CrmLeadsFake) -
         ("last_message", {"sort": "last_message", "order": "asc"}),
         ("-last_message", {"sort": "last_message", "order": "desc"}),
         ("-created", {"sort": "created", "order": "desc"}),
+        ("-waiting", {"sort": "waiting", "order": "desc"}),
     ],
 )
 async def test_order_becomes_crm_sort_and_direction(

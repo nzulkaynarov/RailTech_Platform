@@ -10,14 +10,15 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import BigInteger, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain import mail_delivery as rules
 from app.models.auth import PasswordResetToken, User
 from app.models.email import EmailLog
-from app.models.leads import Conversation, Message
+from app.models.leads import Conversation, Lead, Message
 from app.models.staff_tickets import StaffNotification
+from app.repositories import events
 from app.services import staff_notifications
 
 
@@ -57,6 +58,45 @@ _ABOUT: dict[str, Callable[[AsyncSession, EmailLog], Awaitable[_About | None]]] 
 
 def of(row: EmailLog) -> rules.Delivery:
     return rules.delivery_of(row.status, row.error, row.refusal_reason)
+
+
+async def recount_answer(session: AsyncSession, lead_id: int) -> None:
+    """`last_human_msg_at` = the latest reply of a person that went out: a letter that was refused
+    is not an answer, so the lead returns to «Ждут ответа» with the time it was waiting from
+    (LEADS-WAIT-1). Locks the lead: the send that queued the letter commits first."""
+    lead = await session.get(Lead, lead_id, with_for_update=True)
+    if lead is None or lead.erased_at is not None:
+        return
+    letter = cast(Message.meta["email_log_id"].astext, BigInteger)
+    refused_letter = (
+        select(EmailLog.id)
+        .where(
+            EmailLog.id == letter,
+            or_(
+                EmailLog.status.in_(("failed", "skipped_no_smtp")),
+                EmailLog.refusal_reason.is_not(None),  # returned by a delivery report
+            ),
+        )
+        .exists()
+    )
+    stmt = (
+        select(func.max(Message.created_at))
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.lead_id == lead_id,
+            Message.role == "manager",
+            func.coalesce(Message.meta["delivery"].astext, "sent") == "sent",
+            ~refused_letter,
+        )
+    )
+    lead.last_human_msg_at = await session.scalar(stmt)
+    await events.publish(session, "lead.updated", lead_id=lead_id, owner_mode=lead.owner_mode)
+
+
+async def recount_after_refusal(session: AsyncSession, row: EmailLog) -> None:
+    """The refused letter was a reply to a lead: that lead may be waiting again."""
+    if row.template == rules.LEAD_REPLY and row.ref_kind == "lead" and row.ref_id:
+        await recount_answer(session, int(row.ref_id))
 
 
 async def refused(session: AsyncSession, row: EmailLog) -> None:

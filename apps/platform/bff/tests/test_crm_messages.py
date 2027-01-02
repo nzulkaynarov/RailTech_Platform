@@ -294,6 +294,29 @@ async def test_thread_carries_the_letter_of_the_client_and_the_card_the_reply_co
     assert card["reply_cc"] == ["boss@client.test"]
 
 
+async def test_the_site_request_is_not_a_message_of_the_page(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    """LEADS-WAIT-1: CRM adds the site request on top of `limit`, so it never promises «earlier»."""
+    crm.answer(
+        "GET",
+        "leads/2041/messages",
+        body=[
+            message(2_000_000_000, channel="web", meta={"channel": "web", "web_request": True}),
+            message(97),
+        ],
+    )
+    await web.login(["MANAGER"])
+
+    thread = check(
+        await web.client.get(f"{BASE}/L-2041/thread?limit=2"),
+        "/crm/messages/{lead}/thread",
+        "get",
+    ).json()
+    assert (thread["items"][0]["id"], thread["items"][0]["channel"]) == (2_000_000_000, "web")
+    assert thread["has_more"] is False
+
+
 async def test_reply_passes_the_copy_as_chosen_and_keeps_it_out_when_not_given(
     web: Web, crm: CrmMessagesFake, check: ContractChecker
 ) -> None:

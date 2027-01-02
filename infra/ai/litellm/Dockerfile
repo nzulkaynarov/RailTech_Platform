@@ -3,7 +3,8 @@
 # Версия — та же, что была у официального образа. Колёса litellm и зависимостей — manylinux под базовый x86-64.
 # Режим с БД (STORE_MODEL_IN_DB, DATABASE_URL = Postgres) требует prisma: клиент генерируется и движки скачиваются
 # при сборке, на старте контейнер в сеть за бинарниками не ходит.
-FROM python:3.12-slim-bookworm
+# Base image is pinned by digest: a re-pushed tag cannot change what gets built. Refresh — docs/systems/infra/ci.md «Прочее».
+FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
 
 ARG LITELLM_VERSION=1.105.0
 ARG PRISMA_PY_VERSION=0.15.0

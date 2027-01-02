@@ -394,6 +394,7 @@ async def _new_web_lead(
         after={**_audit_view(lead), **_consent_view(moment)},
     )
     await bus_events.lead_created(session, lead, audit.Actor.system())
+    await _keep_site_request(session, lead, text)
     await events.publish(session, "lead.updated", lead_id=lead.id, owner_mode="paused")
     logger.info("web_lead_created", lead_id=lead.id, language=lead.language)
     # КОНТР-1а: форма от известного контакта компании — переписка компании, не свободный лид.
@@ -563,6 +564,19 @@ def _repeat_origin(body: WebLeadIn) -> dict[str, object]:
         "landing_language": origin.lang,
     }
     return {k: v for k, v in facts.items() if v}
+
+
+async def _keep_site_request(session: AsyncSession, lead: Lead, text: str) -> None:
+    """The client's own words of the first request, before anyone rewrites `need_summary`: the
+    first message of the conversation, whole (`need_summary` is cut), with the time of the request
+    (LEADS-WAIT-1)."""
+    if not text:
+        return
+    conversation = Conversation(lead_id=lead.id, channel=WEB_CHANNEL, tg_chat_id=None)
+    session.add(conversation)
+    await session.flush()
+    meta = {"channel": WEB_CHANNEL, "author_name": lead.display_name, "site_request": True}
+    await message_log.add(session, conversation, role="lead", text=text, meta=meta)
 
 
 async def _inbound_web_message(

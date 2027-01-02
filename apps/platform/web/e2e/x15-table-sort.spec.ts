@@ -106,13 +106,13 @@ test.describe("Сортировка по шапке: десктоп", () => {
     await expect(table.locator("tbody > tr").first()).toBeVisible();
     const header = table.getByRole("columnheader", { name: /Ждёт/ });
     const asked = page.waitForRequest(
-      (r) => /crm\/leads\?/.test(r.url()) && /sort=last_message(&|$)/.test(r.url()),
+      (r) => /crm\/leads\?/.test(r.url()) && /sort=waiting(&|$)/.test(r.url()),
     );
     await header.getByRole("button").click();
     await asked;
     await expect(header).toHaveAttribute("aria-sort", "ascending");
     await header.getByRole("button").click();
-    await expect(page).toHaveURL(/[?&]sort=-last_message(&|$)/);
+    await expect(page).toHaveURL(/[?&]sort=-waiting(&|$)/);
     await expect(header).toHaveAttribute("aria-sort", "descending");
     await settledScreenshot(page, "x15-leads-sorted-desc");
     await expectNoViolations(page, "лиды, порядок по убыванию");
@@ -150,7 +150,7 @@ test.describe("Сортировка по шапке: телефон", () => {
     async ({ page, isMobile }) => {
       test.skip(!isMobile, "узкий экран — проект mobile");
       await loginAndWait(page, "manager@demo.example");
-      await spaGoto(page, "/crm/leads?sort=-last_message");
+      await spaGoto(page, "/crm/leads?sort=-waiting");
       await expect(page.getByRole("heading", { level: 1, name: "Лиды" })).toBeVisible();
       expect(
         await page.evaluate(
