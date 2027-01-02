@@ -57,6 +57,14 @@ def is_approver(user) -> bool:
     )
 
 
+def may_read_sample(user, company_id) -> bool:
+    """Who reads a sample document: whoever edits the settings, and whoever decides on contract templates — a decision
+    is taken on a text that can be read where it is taken (TEMPLATE-SAMPLE-1)."""
+    from accounts.services.permissions import member_has_permission
+
+    return bool(company_id) and (member_has_permission(user, company_id, "settings.edit") or is_approver(user))
+
+
 def _may_manage(user) -> bool:
     from .contract_flow import is_staff, may
 

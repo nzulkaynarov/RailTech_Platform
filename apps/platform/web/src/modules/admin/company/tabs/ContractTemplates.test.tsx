@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../../../app/shell/panelsStore";
+import { resetSampleMock, sampleRequests } from "../../../../mocks/adminCompany";
 import { resetContractTemplates } from "../../../../mocks/contractTemplates";
 import { resetCompanyMock } from "../../../../mocks/fixtures/company";
 import { buildMe, endSession, readSession } from "../../../../mocks/mockSession";
@@ -16,6 +17,7 @@ beforeEach(() => {
   window.localStorage.clear();
   resetCompanyMock();
   resetContractTemplates();
+  resetSampleMock();
   usePanelsStore.setState({ entries: {} });
   setViewportWidth(1440);
   void i18n.changeLanguage("ru");
@@ -121,17 +123,30 @@ describe("Документы · Шаблоны · Договоры (ДОК-10)",
     });
   });
 
-  it("юрист без раздела Настроек: карточка без образца, с файлом Word и решением", async () => {
+  it("решающий без раздела Настроек читает образец в карточке решения (TEMPLATE-SAMPLE-1)", async () => {
     signInAs("lawyer@demo.example");
+    renderApp("/eds/contract-templates");
+    fireEvent.click(await rowOf("Договор с клиентом · услуги"));
+    const card = await screen.findByRole("dialog", {
+      name: /^Образец: Договор с клиентом · услуги, ред\. 1/,
+    });
+    expect(within(card).getByRole("button", { name: "Утвердить" })).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Отозвать с утверждения" })).toBeNull();
+    await waitFor(() => {
+      expect(sampleRequests).toEqual([{ template_id: 3, language: "ru" }]);
+    });
+  });
+
+  it("без настроек и без решения карточка образца не просит: только файл Word", async () => {
+    signInAs("manager@demo.example");
     renderApp("/eds/contract-templates");
     fireEvent.click(await rowOf("Договор с клиентом · услуги"));
     const card = await screen.findByRole("dialog", {
       name: /^Договор с клиентом · услуги, ред\. 1/,
     });
-    expect(within(card).queryByRole("button", { name: /PDF/ })).toBeNull();
     expect(within(card).getByRole("button", { name: "Скачать Word" })).toBeInTheDocument();
-    expect(within(card).getByRole("button", { name: "Утвердить" })).toBeInTheDocument();
-    expect(within(card).queryByRole("button", { name: "Отозвать с утверждения" })).toBeNull();
+    expect(within(card).queryByRole("button", { name: /PDF/ })).toBeNull();
+    expect(sampleRequests).toEqual([]);
   });
 
   it("юрист без раздела Настроек утверждает на странице «Документы · Шаблоны · Договоры»", async () => {
@@ -176,7 +191,7 @@ describe("Документы · Шаблоны · Договоры (ДОК-10)",
     signInAs("lawyer@demo.example");
     const { router } = renderApp("/admin/templates?tab=contracts&template=3");
     const card = await screen.findByRole("dialog", {
-      name: /^Договор с клиентом · услуги, ред\. 1/,
+      name: /^Образец: Договор с клиентом · услуги, ред\. 1/,
     });
     fireEvent.click(within(card).getByRole("button", { name: "Утвердить" }));
     await waitFor(() => {

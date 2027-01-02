@@ -906,6 +906,7 @@ export const getGetSetupChecklistResponseMock = (
           ),
           null,
         ]),
+        unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       }),
     ),
     done: faker.number.int({ min: 0 }),
@@ -2870,6 +2871,7 @@ export const getListContractTemplatesResponseMock = (
   overrideResponse: Partial<Extract<ContractTemplateList, object>> = {},
 ): ContractTemplateList => ({
   can_approve: faker.datatype.boolean(),
+  can_sample: faker.datatype.boolean(),
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.string.alpha({ length: { min: 10, max: 20 } }),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -36870,6 +36872,7 @@ export const getGetCapabilityHoldersResponseMock = (
       undefined,
     ]),
   })),
+  unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -49528,6 +49531,7 @@ export const getGetCalcSheetResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -50074,6 +50078,7 @@ export const getStartCalcResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -50620,6 +50625,7 @@ export const getAddCalcLinesResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -51166,6 +51172,7 @@ export const getUpdateCalcLineResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -51715,6 +51722,7 @@ export const getDeleteCalcLineResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -52264,6 +52272,7 @@ export const getSignCalcLineResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -52810,6 +52819,7 @@ export const getUpdateCalcTermsResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -53359,6 +53369,7 @@ export const getMarkCalcReadyResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -53905,6 +53916,7 @@ export const getNewCalcQuoteVersionResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -54460,6 +54472,7 @@ export const getLoseCalcRequestResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -55009,6 +55022,7 @@ export const getWithdrawCalcQuoteResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -55558,6 +55572,7 @@ export const getReviseCalcQuoteResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -56124,6 +56139,7 @@ export const getSetCalcZoneExecutorResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -56483,6 +56499,7 @@ export const getGetCalcRequestCardResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -56629,6 +56646,7 @@ export const getSetCalcRequestExecutorResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -56760,6 +56778,7 @@ export const getCloseCalcRequestResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -56888,6 +56907,7 @@ export const getSetCalcRequestContactResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -57289,6 +57309,7 @@ export const getCopyCalcLinesResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -58318,6 +58339,7 @@ export const getReserveCalcLineResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });
@@ -58867,6 +58889,7 @@ export const getReleaseCalcLineReservationResponseCalcWaitingMock = (
       })),
       undefined,
     ]),
+    unnamed_holders: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   },
   ...overrideResponse,
 });

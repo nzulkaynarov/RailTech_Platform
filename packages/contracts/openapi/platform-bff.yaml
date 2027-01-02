@@ -10554,7 +10554,8 @@ paths:
         документ: бланк компании (или несохранённый `draft`), действующий шаблон (или несохранённый `body_html` из
         редактора; вид — `template_kind`), следующий номер схемы (счётчик не занимается), язык печати `language`. PDF
         рендерит воркер ERP: ответ — состояние, дальше `getDocumentSample` и `downloadDocumentSample`. Ничего не
-        сохраняется. Раздел `company.settings` — чтение.
+        сохраняется. Раздел `company.settings` — чтение; «Шаблоны договоров: решать» — только сохранённый шаблон
+        договора своей компании по `template_id` и `language` (решает ERP).
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
@@ -10588,7 +10589,9 @@ paths:
         - admin
       operationId: getDocumentSample
       summary: Состояние образца документа
-      description: Раздел `company.settings` — чтение. Образец живёт в ERP несколько минут; позже — 404.
+      description: >-
+        Раздел `company.settings` — чтение или «Шаблоны договоров: решать»; виден только тому, кто его запросил.
+        Образец живёт в ERP несколько минут; позже — 404.
       parameters:
         - {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-f]{32}$'}}
       responses:
@@ -10610,7 +10613,8 @@ paths:
         - admin
       operationId: downloadDocumentSample
       summary: PDF образца документа
-      description: Готовый PDF (`application/pdf`, `inline`) для просмотра в окне. Не готов — 404. Раздел `company.settings` — чтение.
+      description: >-
+        Готовый PDF (`application/pdf`, `inline`) для просмотра в окне. Не готов — 404. Права — как у состояния образца.
       parameters:
         - {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-f]{32}$'}}
       responses:
@@ -22341,6 +22345,11 @@ components:
             Кто может это сделать (WAY-OUT): имя и должность, без почты, телефона и идентификаторов; служебных записей и
             самого спрашивающего в списке нет. Нет поля — сервер не знает или не может назвать
           items: {$ref: '#/components/schemas/RefusalPerson'}
+        unnamed_holders:
+          type: boolean
+          description: >-
+            WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу ACCESS-HINT не назван (администратор
+            Платформы). Нет поля — такого нет
         next:
           $ref: '#/components/schemas/RefusalNext'
 
@@ -22802,6 +22811,11 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/CapabilityPerson'}
+        unnamed_holders:
+          type: boolean
+          description: >-
+            WHO-CAN-TRUE-1: `items` пуст, но такой человек есть и по правилу не назван (администратор Платформы);
+            только у держателей (не при `grant`)
 
     CapabilityPerson:
       type: object
@@ -25758,6 +25772,10 @@ components:
           description: >-
             Кто может сделать шаг, который сотруднику не сделать из-за права; `null` — не нужно или список не
             прочитался
+        unnamed_holders:
+          type: boolean
+          description: >-
+            WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван (администратор Платформы)
 
     SetupWizard:
       type: object
@@ -31000,11 +31018,14 @@ components:
     ContractTemplateList:
       type: object
       additionalProperties: false
-      required: [items, can_approve]
+      required: [items, can_approve, can_sample]
       properties:
         can_approve:
           type: boolean
           description: 'Читающий может «Утвердить» и «Вернуть в черновик» (возможность «Шаблоны договоров: решать»)'
+        can_sample:
+          type: boolean
+          description: 'Читающий может открыть образец (PDF) шаблона: правит настройки компании или решает по шаблону'
         items:
           type: array
           items: {$ref: '#/components/schemas/ContractTemplate'}
@@ -36623,6 +36644,9 @@ components:
           type: array
           items: {$ref: '#/components/schemas/RefusalPerson'}
           description: 'WAY-OUT: шаг `resolution` или `quote_approval` без человека в ERP называет тех, кто его решает (имя и должность); нет поля — не известно'
+        unnamed_holders:
+          type: boolean
+          description: 'WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван (администратор Платформы)'
 
     CalcClose:
       type: object

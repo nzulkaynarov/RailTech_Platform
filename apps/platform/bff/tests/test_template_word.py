@@ -271,22 +271,20 @@ async def test_submit_goes_through_and_carries_the_unknown_fields_as_a_note(
     assert response.json()["unknown_placeholders"] == ["a.b", "{{c}"]
 
 
-async def test_sample_from_a_stored_template_takes_the_text_of_its_language(
+async def test_sample_from_a_stored_template_is_asked_by_its_id_and_language(
     web: Web, be: Backends
 ) -> None:
+    """Текст и вид сохранённого шаблона берёт сам ERP (TEMPLATE-SAMPLE-1)."""
     be.router.get(f"{ERP_URL}/api/v1/setup/status/").mock(
         return_value=httpx.Response(
             200, json={"setup_required": False, "can_setup": False, "own_company_id": 3}
         )
     )
-    be.router.get(f"{ERP}/12/").mock(
-        return_value=httpx.Response(200, json=erp_template(body_html_uz="<p>Shartnoma</p>"))
-    )
     route = be.router.post(f"{ERP_URL}/api/v1/crm/document-samples/").mock(
         return_value=httpx.Response(202, json={"id": "a" * 32, "status": "pending"})
     )
     assert (await web.login(["DIRECTOR", "ADMIN"])).status_code == 200
-    for language, text in (("uz", "<p>Shartnoma</p>"), ("en", "<p>1. Продажа.</p>")):
+    for language in ("uz", "en"):
         response = await web.send(
             "POST",
             "/api/v1/admin/company/document-samples",
@@ -294,8 +292,6 @@ async def test_sample_from_a_stored_template_takes_the_text_of_its_language(
         )
         assert response.status_code == 202, response.text
         assert json.loads(route.calls.last.request.content) == {
-            "template_kind": "CONTRACT",
             "template_id": 12,
-            "body_html": text,
             "language": language,
         }

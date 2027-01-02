@@ -336,3 +336,32 @@ async def test_the_right_to_approve_alone_reads_and_decides(web: Web, be: Backen
     for decision in ("approve", "return-to-draft"):
         url = f"/api/v1/document-templates/contracts/12/{decision}"
         assert (await web.send("POST", url)).status_code == 200
+
+
+# --- TEMPLATE-SAMPLE-1 ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("roles", "access", "expected"),
+    [
+        (["LAWYER"], None, True),
+        (["DIRECTOR"], None, True),
+        (["SUPPLY"], {"company.settings": "read"}, False),
+        (["SUPPLY"], {"eds.projects": "full"}, False),
+    ],
+)
+async def test_the_list_says_who_may_open_the_sample(
+    web: Web,
+    be: Backends,
+    check: ContractChecker,
+    roles: list[str | dict[str, Any]],
+    access: dict[str, str] | None,
+    expected: bool,
+) -> None:
+    if access is not None:
+        be.profile["personal_access"] = {"access": access, "restricted_fields": [], "version": 1}
+    be.router.get(f"{ERP}/contracts/").mock(return_value=httpx.Response(200, json=[erp_row()]))
+    assert (await web.login(roles)).status_code == 200
+    listed = await web.client.get("/api/v1/document-templates/contracts")
+    check(listed, "/document-templates/contracts", "get")
+    assert listed.json()["can_sample"] is expected

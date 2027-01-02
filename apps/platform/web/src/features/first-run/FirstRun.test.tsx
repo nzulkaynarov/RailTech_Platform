@@ -154,7 +154,7 @@ describe("Первый запуск до входа", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/admin/setup");
     });
-    expect(await screen.findByText("Администратор создан: Первая Админова.")).toBeVisible();
+    expect(await screen.findByText("Администратор создан.")).toBeVisible();
     expect(readSetup().needsAdmin).toBe(false);
     // повторный заход на «Первый запуск» уже вошедшего ведёт в Платформу
     expect(document.body).not.toHaveTextContent(password);

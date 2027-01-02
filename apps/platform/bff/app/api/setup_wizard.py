@@ -68,12 +68,15 @@ def _missing(authed: Authed, resources: tuple[str, ...]) -> str:
     return next(r for r in resources if not allows(authed.access, r, "full"))
 
 
-async def _who_can(authed: Authed, missing: str) -> list[RefusalPerson] | None:
+async def _who_can(authed: Authed, missing: str) -> tuple[list[RefusalPerson] | None, bool]:
+    """Кого назвать и есть ли неназванный (WHO-CAN-TRUE-1); не прочиталось — `(None, False)`."""
     try:
-        people = who_can_of(await holder_rows(authed.call, missing, "full"))
+        found = await holder_rows(authed.call, missing, "full")
     except Exception:  # noqa: BLE001 — подсказка не должна ронять чек-лист
-        return None
-    return None if people is None else [RefusalPerson(**p) for p in people]
+        return None, False
+    if found is None:
+        return None, False
+    return [RefusalPerson(**p) for p in who_can_of(found.rows) or []], found.unnamed
 
 
 async def build_wizard(authed: Authed, facts: crm_setup.ChecklistFacts) -> SetupWizard:
@@ -123,7 +126,7 @@ async def build_wizard(authed: Authed, facts: crm_setup.ChecklistFacts) -> Setup
         order.append("signing")
 
     steps: list[SetupWizardStep] = []
-    people: dict[str, list[RefusalPerson] | None] = {}
+    people: dict[str, tuple[list[RefusalPerson] | None, bool]] = {}
     for key in order:
         state = states[key]
         allowed = key == "admin" or guard_passes(authed.access, _GUARDS[key][0])
@@ -132,12 +135,12 @@ async def build_wizard(authed: Authed, facts: crm_setup.ChecklistFacts) -> Setup
             can = can and company.can_setup  # право создать компанию — у ERP
         if key == "bank" and (company is None or company.required):
             can = False  # сначала компания
-        who = None
+        who, unnamed = None, False
         if not allowed:
             missing = _missing(authed, _GUARDS[key][1])
             if missing not in people:
                 people[missing] = await _who_can(authed, missing)
-            who = people[missing]
+            who, unnamed = people[missing]
         card = _CARDS.get(key)
         steps.append(
             SetupWizardStep(
@@ -146,6 +149,7 @@ async def build_wizard(authed: Authed, facts: crm_setup.ChecklistFacts) -> Setup
                 ready=state == "done" and (card is None or card in works),
                 can=can,
                 who_can=who,
+                unnamed_holders=unnamed,
             )
         )
 

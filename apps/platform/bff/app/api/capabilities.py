@@ -203,10 +203,14 @@ async def _grantors(authed: Authed) -> list[CapabilityPerson] | None:
     return people
 
 
-async def _holders(authed: Authed, resource: str, need: str) -> list[CapabilityPerson] | None:
-    """Кто может это сделать (шов ACCESS-HINT живёт в `app.refusal`); не прочиталось — `None`."""
-    rows = await holder_rows(authed.call, resource, need)
-    return None if rows is None else [_member(row) for row in _named(rows)]
+async def _holders(authed: Authed, resource: str, need: str) -> CapabilityHolders:
+    """Кто может это сделать (шов ACCESS-HINT живёт в `app.refusal`); не прочиталось —
+    `known=false`."""
+    found = await holder_rows(authed.call, resource, need)
+    if found is None:
+        return CapabilityHolders(known=False, items=[])
+    items = [_member(row) for row in _named(found.rows)]
+    return CapabilityHolders(known=True, items=items, unnamed_holders=found.unnamed or None)
 
 
 def _named(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -439,8 +443,7 @@ async def get_capability_holders(
     # `need` прошёл шаблон запроса `^(read|full)$` — значение одно из двух.
     if authed.data.is_owner or allows(authed.access, resource, cast(Need, need)):
         raise not_for_holder()
-    people = await _holders(authed, resource, need)
-    return CapabilityHolders(known=people is not None, items=people or [])
+    return await _holders(authed, resource, need)
 
 
 @router.get(

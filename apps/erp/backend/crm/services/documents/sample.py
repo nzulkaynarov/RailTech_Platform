@@ -529,6 +529,17 @@ def clean_draft(draft: Any) -> dict | None:
     return cleaned or None
 
 
+def stored_request(template, language: str | None) -> dict:
+    """The sample of a saved template: its kind and its text in the asked language (an empty one — Russian)."""
+    translated = {"uz": template.body_html_uz, "en": template.body_html_en}.get(language or "")
+    return {
+        "kind": TEMPLATE_KIND_SAMPLE.get(template.kind.code, "DOC"),
+        "body_html": translated or template.body_html,
+        "template_id": template.pk,
+        "language": language,
+    }
+
+
 def queue_sample(company, user, request: dict) -> str:
     """Put the sample in the render queue; returns its id. Nothing is rendered here."""
     from crm.tasks import render_document_sample

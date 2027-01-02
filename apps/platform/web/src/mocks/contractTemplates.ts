@@ -127,6 +127,13 @@ function mayApprove(): boolean {
   return me.resources["eds.visa.legal"] === "full";
 }
 
+/** TEMPLATE-SAMPLE-1, как BFF: образец — ведущему настройки компании и решающему по шаблону. */
+function maySample(): boolean {
+  const session = readSession();
+  const me = session ? buildMe(session) : undefined;
+  return me?.resources["company.settings"] === "full" || mayApprove();
+}
+
 /** TEMPLATE-DOOR-1, как `contract_template_rows` BFF: строка «Задач» тому, кто может утвердить. */
 export function contractTemplateQueueItems(view: readonly MockRole[]): QueueItem[] {
   if (computeAccess([...view]).resources["eds.visa.legal"] !== "full") return [];
@@ -167,7 +174,11 @@ export const contractTemplatesHandlers = [
   }),
   http.get("*/api/v1/document-templates/contracts", () => {
     if (!readSession()) return unauthorized();
-    return HttpResponse.json({ items: templates, can_approve: mayApprove() });
+    return HttpResponse.json({
+      items: templates,
+      can_approve: mayApprove(),
+      can_sample: maySample(),
+    });
   }),
   http.post("*/api/v1/document-templates/contracts", async ({ request }) => {
     if (!readSession()) return unauthorized();
