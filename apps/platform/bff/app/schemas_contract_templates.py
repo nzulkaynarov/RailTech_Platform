@@ -45,6 +45,8 @@ class ContractTemplateList(BaseModel):
     items: list[ContractTemplate]
     #: «Утвердить» и «Вернуть в черновик» доступны читающему; кнопки без этого не показываются
     can_approve: bool
+    #: Читающий открывает образец (PDF) шаблона: правит настройки или решает по шаблону
+    can_sample: bool
 
 
 class ContractTemplateIn(BaseModel):

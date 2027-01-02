@@ -4,7 +4,12 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useNotify } from "../notify/NotifyProvider";
-import { holdersSentence, whoSentence, holderNames } from "../../features/capabilities/holders";
+import {
+  holdersSentence,
+  whoSentence,
+  holderNames,
+  unnamedOrNobody,
+} from "../../features/capabilities/holders";
 import {
   getGetCapabilityHoldersQueryOptions,
   getGetMyCapabilitiesQueryOptions,
@@ -26,16 +31,20 @@ export interface ActionErrorOptions {
  * Единственное место, где отказ превращается в «кто может»: экраны и сообщения берут её отсюда.
  */
 export function whoCanSentence(t: TFunction, error: unknown): string | null {
-  return error instanceof ApiError ? whoCanOf(t, error.whoCan) : null;
+  return error instanceof ApiError ? whoCanOf(t, error.whoCan, error.unnamedHolders) : null;
 }
 
-/** «Это могут: …» из списка людей, который назвал сервер; пустой — «не может никто»; `null` — сервер не назвал. */
+/**
+ * «Это могут: …» из списка людей, который назвал сервер; пустой — администратор Платформы, если он есть (`unnamed`),
+ * иначе «не может никто»; `null` — сервер не назвал.
+ */
 export function whoCanOf(
   t: TFunction,
   people: readonly RefusalPerson[] | null | undefined,
+  unnamed?: boolean,
 ): string | null {
   if (people === null || people === undefined) return null;
-  if (people.length === 0) return t("capabilities:denied.nobodyHolds");
+  if (people.length === 0) return unnamedOrNobody(t, unnamed);
   return whoSentence(t, people);
 }
 

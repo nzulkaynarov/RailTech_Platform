@@ -39704,7 +39704,7 @@ export const getRequestDocumentSampleUrl = () => {
 };
 
 /**
- * ДОК-14. Образец КП, договора, счёта, акта или письма строит тот же генератор и та же нумерация, что и рабочий документ: бланк компании (или несохранённый `draft`), действующий шаблон (или несохранённый `body_html` из редактора; вид — `template_kind`), следующий номер схемы (счётчик не занимается), язык печати `language`. PDF рендерит воркер ERP: ответ — состояние, дальше `getDocumentSample` и `downloadDocumentSample`. Ничего не сохраняется. Раздел `company.settings` — чтение.
+ * ДОК-14. Образец КП, договора, счёта, акта или письма строит тот же генератор и та же нумерация, что и рабочий документ: бланк компании (или несохранённый `draft`), действующий шаблон (или несохранённый `body_html` из редактора; вид — `template_kind`), следующий номер схемы (счётчик не занимается), язык печати `language`. PDF рендерит воркер ERP: ответ — состояние, дальше `getDocumentSample` и `downloadDocumentSample`. Ничего не сохраняется. Раздел `company.settings` — чтение; «Шаблоны договоров: решать» — только сохранённый шаблон договора своей компании по `template_id` и `language` (решает ERP).
  * @summary Образец документа настоящим генератором (в очередь)
  */
 export const requestDocumentSample = async (
@@ -39816,7 +39816,7 @@ export const getGetDocumentSampleUrl = (id: string) => {
 };
 
 /**
- * Раздел `company.settings` — чтение. Образец живёт в ERP несколько минут; позже — 404.
+ * Раздел `company.settings` — чтение или «Шаблоны договоров: решать»; виден только тому, кто его запросил. Образец живёт в ERP несколько минут; позже — 404.
  * @summary Состояние образца документа
  */
 export const getDocumentSample = async (
@@ -39945,7 +39945,7 @@ export const getDownloadDocumentSampleUrl = (id: string) => {
 };
 
 /**
- * Готовый PDF (`application/pdf`, `inline`) для просмотра в окне. Не готов — 404. Раздел `company.settings` — чтение.
+ * Готовый PDF (`application/pdf`, `inline`) для просмотра в окне. Не готов — 404. Права — как у состояния образца.
  * @summary PDF образца документа
  */
 export const downloadDocumentSample = async (

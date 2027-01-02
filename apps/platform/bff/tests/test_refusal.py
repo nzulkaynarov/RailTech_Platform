@@ -1,9 +1,10 @@
 """WAY-OUT: отказ по разделу несёт `who_can` (имя и должность); контактов и ид нет."""
 
 import httpx
+import pytest
 
 from tests.backends import Backends
-from tests.conftest import Web
+from tests.conftest import ContractChecker, Web
 from tests.consts import CRM_URL
 
 ROUTE = "/api/v1/admin/capabilities"  # раздел «Администрирование»: менеджеру не положен
@@ -110,3 +111,63 @@ async def test_grant_holders_follow_the_access_hint_rule_for_a_holder(
     )
 
     assert response.status_code == 403
+
+
+# --- WHO-CAN-TRUE-1: an empty list is not «nobody» ----------------------------------------------
+
+HOLDERS = f"{CRM_URL}/api/v1/team/holders"
+
+
+def hidden(rows: list[dict[str, object]], flag: str | None) -> httpx.Response:
+    return httpx.Response(200, json=rows, headers={"X-Unnamed-Holders": flag} if flag else {})
+
+
+@pytest.mark.parametrize(
+    ("rows", "flag", "unnamed"),
+    [
+        ([], "true", True),  # only the platform administrator can
+        ([], "false", False),  # really nobody
+        ([{"id": 1, "full_name": "ivan@example.test"}], "false", False),  # shown by a label
+        ([{"id": 3, "full_name": "Олег Счётов"}], "true", False),  # named: the names are enough
+    ],
+)
+async def test_a_refusal_says_when_someone_unnamed_can_do_it(
+    web: Web,
+    be: Backends,
+    check: ContractChecker,
+    rows: list[dict[str, object]],
+    flag: str,
+    unnamed: bool,
+) -> None:
+    be.router.get(HOLDERS).mock(return_value=hidden(rows, flag))
+    await web.login(["MANAGER"])
+
+    refused = await web.client.get(ROUTE)
+    asked = await web.client.get(
+        "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "full"}
+    )
+
+    assert refused.status_code == 403, refused.text
+    assert refused.json().get("unnamed_holders", False) is unnamed
+    assert "who_can" in refused.json()
+    assert "ivan@example.test" not in refused.text + asked.text
+    check(asked, "/me/capability-holders", "get")
+    assert asked.json().get("unnamed_holders", False) is unnamed
+
+
+async def test_a_holder_without_a_name_is_named_by_a_label_not_as_the_settings_keeper(
+    web: Web, be: Backends, check: ContractChecker
+) -> None:
+    be.router.get(HOLDERS).mock(
+        return_value=hidden([{"id": 7, "full_name": "ivan@example.test"}], "true")
+    )
+    await web.login(["MANAGER"])
+
+    asked = await web.client.get(
+        "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "full"}
+    )
+
+    check(asked, "/me/capability-holders", "get")
+    assert [p["name"] for p in asked.json()["items"]] == ["Сотрудник без имени"]
+    assert asked.json().get("unnamed_holders", False) is False
+    assert "ivan@example.test" not in asked.text

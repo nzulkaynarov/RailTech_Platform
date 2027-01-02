@@ -10,6 +10,7 @@ import { accessOf } from "./support/rbac";
 const SETUP_KEY = "rt-pf-mock-setup";
 const FRESH = { needsAdmin: false, code: "", fresh: true, companyCreated: false, done: {} };
 const WIDTHS = [1920, 1512, 1280, 390] as const;
+const UNNAMED = /Это может тот, кто ведёт настройки Платформы, — напишите ему\./;
 
 async function freshSetup(page: Page): Promise<void> {
   const key = JSON.stringify(SETUP_KEY);
@@ -226,9 +227,11 @@ test.describe("Баннер настройки: одно место над со�
       await spaGoto(page, "/admin/setup?step=bot&panel=open");
       const list = page.getByRole("list", { name: "Шаги настройки" });
       const bot = list.locator('[data-step="bot"]');
-      // названы другие: спрашивающего среди тех, кто может, нет (как в CRM)
-      await expect(bot.getByTestId("who-can")).toContainText("Админов");
-      await expect(bot.getByTestId("who-can")).not.toContainText("Директоров");
+      // может только тот, кого не называют по имени (ACCESS-HINT), но и «никто» было бы неправдой
+      await expect(bot.getByTestId("who-can")).toContainText(UNNAMED);
+      await expect(
+        bot.getByTestId("who-can").getByRole("button", { name: "Написать" }),
+      ).toBeVisible();
       await expect(bot.getByRole("link")).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Подключить ERP" })).toHaveCount(0);
       await expect(page.getByText("Недоступно вашей роли")).toHaveCount(0);
@@ -238,6 +241,13 @@ test.describe("Баннер настройки: одно место над со�
       await bot.scrollIntoViewIfNeeded();
       await settledScreenshot(page, "partial-wizard-steps");
       await expectNoViolations(page, "Первый запуск, неполный доступ");
+
+      // тот же ответ на странице отказа
+      await spaGoto(page, "/admin/signing");
+      await expect(page.getByText(UNNAMED)).toBeVisible();
+      await expect(page.getByText(/не может никто/)).toHaveCount(0);
+      await settledScreenshot(page, "partial-refusal");
+      await expectNoViolations(page, "Нет доступа, назвать некого");
     });
   }
 

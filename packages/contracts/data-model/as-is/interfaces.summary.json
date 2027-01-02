@@ -622,7 +622,7 @@
         "at,reason",
         "available_at,detail,executor,missing,reason,retry_after_seconds,stage,who_can,zone",
         "code,details,message",
-        "code,details,message,next,reason,source,who_can",
+        "code,details,message,next,reason,source,unnamed_holders,who_can",
         "code,details,message,source",
         "code,fields,id,name",
         "code,sections,severity",

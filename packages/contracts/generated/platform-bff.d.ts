@@ -5673,7 +5673,7 @@ export interface paths {
     put?: never;
     /**
      * Образец документа настоящим генератором (в очередь)
-     * @description ДОК-14. Образец КП, договора, счёта, акта или письма строит тот же генератор и та же нумерация, что и рабочий документ: бланк компании (или несохранённый `draft`), действующий шаблон (или несохранённый `body_html` из редактора; вид — `template_kind`), следующий номер схемы (счётчик не занимается), язык печати `language`. PDF рендерит воркер ERP: ответ — состояние, дальше `getDocumentSample` и `downloadDocumentSample`. Ничего не сохраняется. Раздел `company.settings` — чтение.
+     * @description ДОК-14. Образец КП, договора, счёта, акта или письма строит тот же генератор и та же нумерация, что и рабочий документ: бланк компании (или несохранённый `draft`), действующий шаблон (или несохранённый `body_html` из редактора; вид — `template_kind`), следующий номер схемы (счётчик не занимается), язык печати `language`. PDF рендерит воркер ERP: ответ — состояние, дальше `getDocumentSample` и `downloadDocumentSample`. Ничего не сохраняется. Раздел `company.settings` — чтение; «Шаблоны договоров: решать» — только сохранённый шаблон договора своей компании по `template_id` и `language` (решает ERP).
      */
     post: operations["requestDocumentSample"];
     delete?: never;
@@ -5691,7 +5691,7 @@ export interface paths {
     };
     /**
      * Состояние образца документа
-     * @description Раздел `company.settings` — чтение. Образец живёт в ERP несколько минут; позже — 404.
+     * @description Раздел `company.settings` — чтение или «Шаблоны договоров: решать»; виден только тому, кто его запросил. Образец живёт в ERP несколько минут; позже — 404.
      */
     get: operations["getDocumentSample"];
     put?: never;
@@ -5711,7 +5711,7 @@ export interface paths {
     };
     /**
      * PDF образца документа
-     * @description Готовый PDF (`application/pdf`, `inline`) для просмотра в окне. Не готов — 404. Раздел `company.settings` — чтение.
+     * @description Готовый PDF (`application/pdf`, `inline`) для просмотра в окне. Не готов — 404. Права — как у состояния образца.
      */
     get: operations["downloadDocumentSample"];
     put?: never;
@@ -12020,6 +12020,8 @@ export interface components {
       reason?: string;
       /** @description Кто может это сделать (WAY-OUT): имя и должность, без почты, телефона и идентификаторов; служебных записей и самого спрашивающего в списке нет. Нет поля — сервер не знает или не может назвать */
       who_can?: components["schemas"]["RefusalPerson"][];
+      /** @description WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу ACCESS-HINT не назван (администратор Платформы). Нет поля — такого нет */
+      unnamed_holders?: boolean;
       next?: components["schemas"]["RefusalNext"];
     };
     RefusalPerson: {
@@ -12361,6 +12363,8 @@ export interface components {
       /** @description false — список не прочитался; это не «никого нет» */
       known: boolean;
       items: components["schemas"]["CapabilityPerson"][];
+      /** @description WHO-CAN-TRUE-1: `items` пуст, но такой человек есть и по правилу не назван (администратор Платформы); только у держателей (не при `grant`) */
+      unnamed_holders?: boolean;
     };
     CapabilityPerson: {
       id: string;
@@ -14267,6 +14271,8 @@ export interface components {
       can: boolean;
       /** @description Кто может сделать шаг, который сотруднику не сделать из-за права; `null` — не нужно или список не прочитался */
       who_can: components["schemas"]["RefusalPerson"][] | null;
+      /** @description WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван (администратор Платформы) */
+      unnamed_holders?: boolean;
     };
     SetupWizard: {
       steps: components["schemas"]["SetupWizardStep"][];
@@ -17885,6 +17891,8 @@ export interface components {
     ContractTemplateList: {
       /** @description Читающий может «Утвердить» и «Вернуть в черновик» (возможность «Шаблоны договоров: решать») */
       can_approve: boolean;
+      /** @description Читающий может открыть образец (PDF) шаблона: правит настройки компании или решает по шаблону */
+      can_sample: boolean;
       items: components["schemas"]["ContractTemplate"][];
     };
     ContractTemplateIn: {
@@ -21712,6 +21720,8 @@ export interface components {
       remindable: boolean;
       /** @description WAY-OUT: шаг `resolution` или `quote_approval` без человека в ERP называет тех, кто его решает (имя и должность); нет поля — не известно */
       who_can?: components["schemas"]["RefusalPerson"][];
+      /** @description WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван (администратор Платформы) */
+      unnamed_holders?: boolean;
     };
     /** @description «Закрыть заявку» (ЛХ-2) — что можно и чем заявка закрыта */
     CalcClose: {

@@ -64,6 +64,9 @@ async def list_contract_templates(authed: Reader) -> ContractTemplateList:
     return ContractTemplateList(
         items=[to_contract_template(r) for r in rows],
         can_approve=allows(authed.access, "eds.visa.legal", "full"),
+        # образец — тому, кто правит настройки (ERP `settings.edit`) или решает по шаблону
+        can_sample=allows(authed.access, "company.settings", "full")
+        or allows(authed.access, "eds.visa.legal", "full"),
     )
 
 

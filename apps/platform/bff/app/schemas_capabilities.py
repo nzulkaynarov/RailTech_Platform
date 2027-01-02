@@ -41,6 +41,8 @@ class CapabilityHolders(BaseModel):
 
     known: bool
     items: list[CapabilityPerson]
+    #: only when true (the route drops `None`)
+    unnamed_holders: bool | None = None
 
 
 class CapabilityAction(BaseModel):

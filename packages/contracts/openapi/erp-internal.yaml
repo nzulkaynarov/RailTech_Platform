@@ -15150,7 +15150,9 @@ paths:
       operationId: crm_document_samples_create
       description: 'Образец документа строит тот же генератор и та же нумерация, что и рабочий документ: бланк компании (или
         несохранённый черновик `draft`), действующий шаблон (или несохранённый текст `body_html`), номер — тот, что получил
-        бы следующий документ, счётчик не занимается. PDF рендерит воркер.'
+        бы следующий документ, счётчик не занимается. PDF рендерит воркер. Только `template_id` (без `kind`, `template_kind`
+        и `body_html`) — образец сохранённого шаблона: вид и текст берутся у него. Право — `settings.edit`; держателю `contract.approve_template`
+        — только такой образец шаблона договора своей компании.'
       summary: Queue a sample document made by the real generator
       tags:
       - CRM
@@ -15188,10 +15190,11 @@ paths:
     get:
       operationId: crm_document_samples_retrieve
       description: |-
-        Sample document of the settings screens: queue, state, PDF.
+        Sample document of the settings screens and of the contract template card: queue, state, PDF.
 
-        `settings.edit` is checked explicitly on every action: the role gate lets safe methods (GET) through. A sample is
-        visible only to the user who asked for it.
+        The right is checked explicitly on every action: the role gate lets safe methods (GET) through. Whoever edits the
+        settings asks for any sample; whoever only decides on contract templates asks for the sample of a stored contract
+        template of the own company, by its id and language alone. A sample is visible only to the user who asked for it.
       summary: State of a sample document
       parameters:
       - in: path
@@ -15225,10 +15228,11 @@ paths:
     get:
       operationId: crm_document_samples_pdf_retrieve
       description: |-
-        Sample document of the settings screens: queue, state, PDF.
+        Sample document of the settings screens and of the contract template card: queue, state, PDF.
 
-        `settings.edit` is checked explicitly on every action: the role gate lets safe methods (GET) through. A sample is
-        visible only to the user who asked for it.
+        The right is checked explicitly on every action: the role gate lets safe methods (GET) through. Whoever edits the
+        settings asks for any sample; whoever only decides on contract templates asks for the sample of a stored contract
+        template of the own company, by its id and language alone. A sample is visible only to the user who asked for it.
       summary: PDF of a ready sample document
       parameters:
       - in: path

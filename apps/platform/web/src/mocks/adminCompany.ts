@@ -87,6 +87,20 @@ interface Caller {
 }
 
 /** Раздел `company.settings` как у BFF: нет сессии — 401, нет раздела — 403, запись — только `full`. */
+/** Как ERP: только `template_id` (и язык) и возможность «Шаблоны договоров: решать». */
+function decidesOnStoredTemplate(body: DocumentSampleIn): boolean {
+  const session = readSession();
+  const me = session ? buildMe(session) : undefined;
+  return (
+    me?.resources["eds.visa.legal"] === "full" &&
+    body.template_id !== undefined &&
+    body.kind === undefined &&
+    body.template_kind === undefined &&
+    body.body_html === undefined &&
+    body.draft === undefined
+  );
+}
+
 function guard(need: "read" | "full"): Response | Caller {
   const session = readSession();
   const me = session ? buildMe(session) : undefined;
@@ -436,9 +450,12 @@ export const adminCompanyHandlers = [
   }),
   // --- образец документа настоящим генератором (ДОК-14): запрос -> «готов» -> PDF
   http.post("*/admin/company/document-samples", async ({ request }) => {
-    const caller = guard("read");
-    if (isResponse(caller)) return caller;
     const body = (await request.json()) as DocumentSampleIn;
+    // TEMPLATE-SAMPLE-1: решающий по шаблонам просит образец сохранённого шаблона по номеру, без раздела «Компания»
+    if (!decidesOnStoredTemplate(body)) {
+      const caller = guard("read");
+      if (isResponse(caller)) return caller;
+    }
     if (
       body.kind === undefined &&
       body.template_kind === undefined &&

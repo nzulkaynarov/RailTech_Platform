@@ -8,6 +8,7 @@ ERP и EDS — на respx (`eds_payments_support`), ответы BFF сверя�
 право на оплату и шаг маршрута решают ERP и EDS (их тесты — отдельно).
 """
 
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -905,3 +906,35 @@ async def test_not_your_step_says_so_when_crm_will_not_name_holders(
     assert refused.status_code == 403
     assert "who_can" not in refused.json()
     assert refused.json()["message"] == "Шаг назначен другому сотруднику."
+
+
+async def test_not_your_step_says_when_only_the_unnamed_can_pay(
+    web: Web, fake: PaymentsFake, be: Backends
+) -> None:
+    """WHO-CAN-TRUE-1: nobody to name, yet the platform administrator can."""
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+        return_value=httpx.Response(200, json=[], headers={"X-Unnamed-Holders": "true"})
+    )
+    fake.routes[PAY_ROUTE] = pay_route(steps=_pay_step())
+    _refuse_not_your_step(fake)
+    await web.login(["ACCOUNTANT"])
+
+    refused = (await _pay(web)).json()
+
+    assert (refused["who_can"], refused["unnamed_holders"]) == ([], True)
+    assert refused["message"] == "Шаг назначен другому сотруднику."
+
+
+async def test_issue_refusal_keeps_the_unnamed_flag() -> None:
+    """WHO-CAN-TRUE-1: «Выставить счёт» copies who can from the section refusal, with the flag."""
+    from app.eds_payments import Receivables
+
+    async def call(*_: Any, **__: Any) -> httpx.Response:
+        return httpx.Response(200, json=[], headers={"X-Unnamed-Holders": "true"})
+
+    receivables = Receivables(SimpleNamespace(call=call))  # type: ignore[arg-type]
+    refused = await receivables._refusal(
+        httpx.Response(400, json={"detail": "MEMBER_REQUIRED_FOR_ACTION"})
+    )
+
+    assert (refused.body.who_can, refused.body.unnamed_holders) == ([], True)
