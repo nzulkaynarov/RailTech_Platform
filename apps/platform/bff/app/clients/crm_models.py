@@ -2383,6 +2383,10 @@ class SmtpMissedItem(BaseModel):
     Where it goes now; empty - the contact has no e-mail
     """
     to_name: Annotated[str | None, Field(title="To Name")]
+    unreadable: Annotated[bool, Field(title="Unreadable")]
+    """
+    The kept text does not open: it can only be dropped
+    """
 
 
 class SmtpMissedKind(BaseModel):

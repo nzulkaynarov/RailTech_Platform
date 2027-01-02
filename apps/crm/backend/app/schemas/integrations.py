@@ -211,6 +211,7 @@ class SmtpMissedItem(BaseModel):
         description="The address of the old letter, when the contact's one changed"
     )
     link_expired: bool = Field(description="The link in the letter no longer works")
+    unreadable: bool = Field(description="The kept text does not open: it can only be dropped")
 
 
 class SmtpMissedKind(BaseModel):

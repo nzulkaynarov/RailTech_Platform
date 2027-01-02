@@ -417,6 +417,9 @@ class PortalInviteService:
             if monotonic() >= deadline:
                 failed.append(InviteFailure(pending.email_log_id, NOT_REACHED))
                 continue
+            # The list was read once: a repeat from the client card may have replaced this row since
+            if pending.email_log_id not in {p.email_log_id for p in await self.missed()}:
+                continue
             # Claimed before the call: a second press must not issue a second invitation.
             if not await self._claim(pending.email_log_id):
                 continue

@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Final
 
+from app.domain.start_link import LEAD_LINK_TTL
+
 
 @dataclass(frozen=True, slots=True)
 class Kind:
@@ -24,8 +26,8 @@ class Kind:
 PLAIN: Final = Kind()
 SECRET: Final = Kind(secret=True)
 INVITATION: Final = "portal_invitation"
-#: The bot link of a letter to a lead (`start_link.LEAD_LINK_TTL`).
-_BOT_LINK: Final = Kind(link_ttl=timedelta(days=14))
+#: The bot link of a letter to a lead.
+_BOT_LINK: Final = Kind(link_ttl=LEAD_LINK_TTL)
 
 _PLAIN_CODES: Final = (
     # CRM: notices to employees and clients, letters a person writes

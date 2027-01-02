@@ -268,6 +268,7 @@ class MailMissedItem(_Out):
     created_at: datetime
     previous_email: str | None
     link_expired: bool
+    unreadable: bool
 
 
 class MailMissedKind(_Out):

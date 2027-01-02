@@ -11525,6 +11525,10 @@ components:
           - type: string
           - type: 'null'
           title: To Name
+        unreadable:
+          description: 'The kept text does not open: it can only be dropped'
+          title: Unreadable
+          type: boolean
       required:
       - id
       - kind
@@ -11534,6 +11538,7 @@ components:
       - created_at
       - previous_email
       - link_expired
+      - unreadable
       title: SmtpMissedItem
       type: object
     SmtpMissedKind:

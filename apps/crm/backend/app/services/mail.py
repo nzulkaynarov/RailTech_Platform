@@ -55,7 +55,7 @@ from app.integrations.smtp import SmtpProbeError, SmtpResolution, SmtpTransport,
 from app.models.auth import User
 from app.models.email import EMAIL_STATUSES, EmailLog
 from app.models.leads import Lead
-from app.security.secrets_store import SecretCipher, SecretsStore
+from app.security.secrets_store import SecretCipher, SecretsKeyError, SecretsStore
 from app.services import bounces, mail_delivery, mail_outgoing, mail_templates, staff_notifications
 from app.services.settings import SettingsService
 
@@ -582,7 +582,20 @@ class MailService:
             return False
         if (now or datetime.now(UTC)) - row.created_at < ttl:
             return False
-        return _BOT_LINK_MARK in self._cipher.decrypt(row.body_ciphertext)
+        try:
+            return _BOT_LINK_MARK in self._cipher.decrypt(row.body_ciphertext)
+        except SecretsKeyError:
+            return False
+
+    def unreadable(self, row: EmailLog) -> bool:
+        """The kept text does not open (the encryption key was changed): it cannot be sent."""
+        if row.body_ciphertext is None or self._cipher is None:
+            return False
+        try:
+            self._cipher.decrypt(row.body_ciphertext)
+        except SecretsKeyError:
+            return True
+        return False
 
     async def missed_rows(self, session: AsyncSession) -> list[EmailLog]:
         """The letters «Отправить» would take, oldest first."""
@@ -613,7 +626,8 @@ class MailService:
         `resume_queued`, как у `resend`."""
         await self.ensure_configured()
         async with self._sessions() as session, session.begin():
-            rows = await self._missed(session, only=ids)
+            found = await self._missed(session, only=ids)
+            rows = [row for row in found if not self.unreadable(row)]
             for row in rows:
                 row.status, row.error, row.attempts = "queued", None, 0
                 row.requested_by = requested_by

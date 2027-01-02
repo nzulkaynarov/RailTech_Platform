@@ -557,6 +557,7 @@ class CrmIntegrationsFake:
                         "created_at": "2026-01-10T09:00:00Z",
                         "previous_email": None,
                         "link_expired": False,
+                        "unreadable": False,
                     }
                 ],
                 "kinds": [{"kind": "payment_reminder", "count": 1}],

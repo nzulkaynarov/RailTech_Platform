@@ -3816,6 +3816,7 @@ schemas:
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "previous_email": {"description": "Адрес старого письма, если почту контакта с тех пор изменили", "nullable": true, "required": true, "type": "string"}
       "link_expired": {"description": "Ссылка в письме уже не работает — строку не отмечают сами", "required": true, "type": "boolean"}
+      "unreadable": {"description": "Текст письма не читается — отправить нельзя, только «Не отправлять»", "required": true, "type": "boolean"}
   "MailMissedKind":
     used_by:
       request: []

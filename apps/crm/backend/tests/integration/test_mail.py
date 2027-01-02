@@ -563,6 +563,56 @@ async def test_a_send_waits_for_a_cancel_in_progress_and_does_not_take_its_lette
     assert harness.queued == []
 
 
+async def test_a_resend_waits_for_a_send_in_progress_and_writes_no_second_letter(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    """«Отправить ещё раз» locks the original: «Отправить» of the waiting letters holds it."""
+    auth = await headers(sessions, client, "admin")
+    row_id = await _accept(sessions, client, "payment_received", "erp-p-2")
+    client.put(URL, json=connector_body(), headers=auth)
+    mail: MailService = client.app.state.container.mail_service  # type: ignore[attr-defined]
+
+    async with sessions() as holder, holder.begin():
+        row = await holder.get(EmailLog, row_id, with_for_update=True)
+        assert row is not None
+        row.status = "queued"
+        await holder.flush()
+        resending = asyncio.create_task(mail.resend(row_id, None))
+        await asyncio.sleep(0.5)  # the repeat reaches the row while it is still held
+
+    with pytest.raises(ConflictError):
+        await asyncio.wait_for(resending, 10)
+    async with sessions() as session:
+        assert len((await session.scalars(select(EmailLog))).all()) == 1
+
+
+async def test_a_letter_whose_text_no_longer_opens_is_shown_and_never_goes(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient, harness: Harness
+) -> None:
+    """The encryption key was changed: the list still opens, the row can only be dropped."""
+    auth = await headers(sessions, client, "admin")
+    mail: MailService = client.app.state.container.mail_service  # type: ignore[attr-defined]
+    letter = RenderedEmail(subject="Запрос принят", body="https://t.me/d?start=a", lang="ru")
+    with pytest.raises(ConflictError):
+        await mail.send_rendered("web_confirmation", "lead@example.test", letter)
+    async with sessions() as session, session.begin():
+        row = (await session.scalars(select(EmailLog))).one()
+        row.created_at = datetime.now(UTC) - timedelta(days=15)
+        row.body_ciphertext = b"written with another key"
+        row_id = row.id
+    client.put(URL, json=connector_body(), headers=auth)
+
+    listed = client.get(f"{URL}/missed", headers=auth)
+    assert listed.status_code == 200, listed.text
+    (item,) = listed.json()["items"]
+    assert (item["id"], item["unreadable"], item["link_expired"]) == (row_id, True, False)
+    out = client.post(f"{URL}/missed", json={"ids": [row_id]}, headers=auth)
+    assert out.json() == {"queued": 0, "failed": []}
+    assert harness.queued == []
+    dropped = client.post(f"{URL}/missed/cancel", json={"ids": [row_id]}, headers=auth)
+    assert dropped.json() == {"cancelled": 1}
+
+
 async def test_the_batch_is_for_the_administrator_only(
     sessions: async_sessionmaker[AsyncSession], client: TestClient
 ) -> None:

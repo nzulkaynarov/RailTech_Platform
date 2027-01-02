@@ -23,12 +23,16 @@ import { useRefreshIntegrations } from "./refresh";
 
 const DAY_MS = 86_400_000;
 
+/** A row without an address or a readable text can only be dropped. */
+const sendable = (item: MailMissedItem) => item.to_email !== "" && !item.unreadable;
+
 /** A row that cannot or should not go unless the person says so. */
-const tickedByDefault = (item: MailMissedItem) => !item.link_expired && item.to_email !== "";
+const tickedByDefault = (item: MailMissedItem) => sendable(item) && !item.link_expired;
 
 /**
- * «Письма ждут отправки» (СЦ-3): что, кому и каким каналом уйдёт. Отмечены все строки, кроме писем с неработающей
- * ссылкой; «Отправить» и «Не отправлять» берут только отмеченные письма, которые человек видел. Список сам под рукой не
+ * «Письма ждут отправки» (СЦ-3): что, кому и каким каналом уйдёт. Отмечены все строки, кроме тех, что не должны или
+ * не могут уйти (ссылка не работает, нет адреса, текст не читается); «Отправить» и «Не отправлять» берут только
+ * отмеченные письма, которые человек видел, «Отправить» — из них те, что можно отправить. Список сам под рукой не
  * меняется и перечитывается только после отправки, в которой что-то не ушло.
  */
 export function MissedMail({ from, onClose }: { from: string; onClose: () => void }) {
@@ -70,9 +74,10 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
       },
     },
   });
-  const ticked = (item: MailMissedItem) =>
-    item.to_email !== "" && (choice.get(item.id) ?? tickedByDefault(item));
-  const ids = (list.data?.items ?? []).filter(ticked).map((item) => item.id);
+  const ticked = (item: MailMissedItem) => choice.get(item.id) ?? tickedByDefault(item);
+  const chosen = (list.data?.items ?? []).filter(ticked);
+  const ids = chosen.map((item) => item.id);
+  const sendIds = chosen.filter(sendable).map((item) => item.id);
   const tick = (keys: number[], on: boolean) => {
     const next = new Map(choice);
     for (const key of keys) next.set(key, on);
@@ -85,9 +90,9 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
         layer="drawer"
         wide
         title={t("mail.waiting.title")}
-        submitLabel={t("mail.waiting.send", { count: ids.length })}
+        submitLabel={t("mail.waiting.send", { count: sendIds.length })}
         saving={send.isPending}
-        submitDisabled={ids.length === 0 || busy}
+        submitDisabled={sendIds.length === 0 || busy}
         secondary={
           <Button
             disabled={ids.length === 0 || busy}
@@ -101,7 +106,7 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
         }
         onSubmit={() => {
           setResult(null);
-          send.mutate({ data: { ids } });
+          send.mutate({ data: { ids: sendIds } });
         }}
         onCancel={onClose}
         error={<ErrorNote error={send.error ?? cancel.error} />}
@@ -201,14 +206,19 @@ function Groups({
     <>
       {[...groups].map(([title, items]) => {
         const keys = items.map((item) => item.id);
+        // A group tick takes only the rows that go by default; unticking clears them all
+        const usual = items.filter(tickedByDefault);
         const ticked = items.filter(isTicked).length;
+        const full = ticked > 0 && usual.length > 0 && usual.every(isTicked);
         return (
           <section key={title} className="pf-int-block" aria-label={title}>
             <Checkbox
-              checked={ticked === keys.length}
-              indeterminate={ticked > 0 && ticked < keys.length}
+              checked={full}
+              indeterminate={ticked > 0 && !full}
+              disabled={usual.length === 0}
               onChange={(event) => {
-                tick(keys, event.target.checked);
+                const on = event.target.checked;
+                tick(on ? usual.map((item) => item.id) : keys, on);
               }}
             >
               <span className="pf-int-subhead">
@@ -252,7 +262,6 @@ function Row({
   return (
     <li>
       <Checkbox
-        disabled={item.to_email === ""}
         checked={checked}
         onChange={(event) => {
           onChange(event.target.checked);
@@ -267,6 +276,9 @@ function Row({
           <span className="pf-int-sub">
             {t("mail.waiting.wasAddress", { email: item.previous_email })}
           </span>
+        ) : null}
+        {item.unreadable ? (
+          <span className="pf-int-sub">{t("mail.waiting.unreadable")}</span>
         ) : null}
         {item.link_expired ? (
           <span className="pf-int-sub">{t("mail.waiting.linkExpired")}</span>

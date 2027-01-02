@@ -422,6 +422,7 @@ describe("карточка «Почта»", () => {
     created_at: "2026-01-01T09:00:00Z",
     previous_email: null,
     link_expired: false,
+    unreadable: false,
   };
 
   function waitingAre(items: (typeof LETTER | Record<string, unknown>)[]) {
@@ -458,7 +459,7 @@ describe("карточка «Почта»", () => {
     expect(within(drawer).getByRole("checkbox", { name: /Демо Трейд/ })).toBeChecked();
   });
 
-  it("неработающая ссылка не отмечена сама, без адреса отметить нельзя, смена адреса видна", async () => {
+  it("неработающая ссылка не отмечена сама, без адреса не отмечено, смена адреса видна", async () => {
     waitingAre([
       { ...LETTER, id: 901, to_name: "Старая ссылка", link_expired: true },
       { ...LETTER, id: 902, to_name: "Без почты", to_email: "" },
@@ -468,11 +469,53 @@ describe("карточка «Почта»", () => {
     const dead = await within(drawer).findByRole("checkbox", { name: /Старая ссылка/ });
     expect(dead).not.toBeChecked();
     expect(within(drawer).getByText("Ссылка в письме уже не работает")).toBeVisible();
-    expect(within(drawer).getByRole("checkbox", { name: /Без почты/ })).toBeDisabled();
+    expect(within(drawer).getByRole("checkbox", { name: /Без почты/ })).not.toBeChecked();
     expect(within(drawer).getByText(/old@demo-trade\.example/)).toBeVisible();
     expect(within(drawer).getByRole("button", { name: "Отправить: 1" })).toBeEnabled();
     fireEvent.click(dead);
     expect(within(drawer).getByRole("button", { name: "Отправить: 2" })).toBeEnabled();
+  });
+
+  it("отметка всего вида не берёт письмо с неработающей ссылкой, снятие — убирает и его", async () => {
+    waitingAre([LETTER, { ...LETTER, id: 901, to_name: "Старая ссылка", link_expired: true }]);
+    const drawer = await openList(2);
+    const dead = await within(drawer).findByRole("checkbox", { name: /Старая ссылка/ });
+    const group = within(drawer).getByRole("checkbox", { name: /· 2$/ });
+    expect(group).toBeChecked();
+    fireEvent.click(group);
+    expect(within(drawer).getByRole("button", { name: "Отправить: 0" })).toBeDisabled();
+    fireEvent.click(group);
+    expect(dead).not.toBeChecked();
+    expect(within(drawer).getByRole("button", { name: "Отправить: 1" })).toBeEnabled();
+    fireEvent.click(dead);
+    fireEvent.click(group);
+    expect(dead).not.toBeChecked();
+    expect(within(drawer).getByRole("button", { name: "Не отправлять: 0" })).toBeDisabled();
+  });
+
+  it("без адреса и с нечитаемым текстом — только «Не отправлять»", async () => {
+    let cancelled: unknown;
+    waitingAre([
+      { ...LETTER, id: 902, to_name: "Без почты", to_email: "" },
+      { ...LETTER, id: 904, to_name: "Не читается", unreadable: true },
+    ]);
+    server.use(
+      http.post("*/admin/integrations/smtp/missed/cancel", async ({ request }) => {
+        cancelled = await request.json();
+        return HttpResponse.json({ cancelled: 2 });
+      }),
+    );
+    const drawer = await openList(2);
+    fireEvent.click(await within(drawer).findByRole("checkbox", { name: /Без почты/ }));
+    fireEvent.click(within(drawer).getByRole("checkbox", { name: /Не читается/ }));
+    expect(within(drawer).getByRole("button", { name: "Отправить: 0" })).toBeDisabled();
+    press(drawer, "Не отправлять: 2");
+    const title = await screen.findByText("Не отправлять выбранные: 2?");
+    const confirm = title.closest(".ant-modal") as HTMLElement;
+    press(confirm, "Не отправлять");
+    await waitFor(() => {
+      expect(cancelled).toEqual({ ids: [902, 904] });
+    });
   });
 
   it("пустое окно говорит словами, а не ключом перевода", async () => {

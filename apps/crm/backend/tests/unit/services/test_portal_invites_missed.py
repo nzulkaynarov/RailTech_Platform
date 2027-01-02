@@ -55,3 +55,22 @@ async def test_send_missed_resends_by_email_and_counts_accepted() -> None:
         (103, "CONTACT_EMAIL_REQUIRED"),
     ]
     assert service.released == [102, 103], "not taken by ERP: the row waits as before"
+
+
+async def test_a_row_replaced_while_the_batch_goes_is_not_issued_again() -> None:
+    """A repeat from the client card during the batch: the list is re-read before each issue."""
+    pending = [MissedInvite(101, 1, 10), MissedInvite(102, 2, 20)]
+
+    class Repeated(Service):
+        async def resend(
+            self, who: Any, client_id: int, channel: str, contact_id: int | None
+        ) -> Any:
+            self.pending = [pending[0]]  # the card has just invited client 2 anew
+            return await super().resend(who, client_id, channel, contact_id)
+
+    service = Repeated(pending, broken=0)
+
+    accepted = await service.send_missed(object(), {101, 102})  # type: ignore[arg-type]
+
+    assert service.calls == [(1, "email", 10)]
+    assert (accepted.accepted, accepted.failed) == (1, [])

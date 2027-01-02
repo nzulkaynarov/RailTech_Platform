@@ -24288,7 +24288,8 @@ components:
         created_at: {type: string, format: date-time}
         previous_email: {type: [string, 'null'], description: 'Адрес старого письма, если почту контакта с тех пор изменили'}
         link_expired: {type: boolean, description: 'Ссылка в письме уже не работает — строку не отмечают сами'}
-      required: [id, kind, to_email, to_name, subject, created_at, previous_email, link_expired]
+        unreadable: {type: boolean, description: 'Текст письма не читается — отправить нельзя, только «Не отправлять»'}
+      required: [id, kind, to_email, to_name, subject, created_at, previous_email, link_expired, unreadable]
       type: object
       additionalProperties: false
     MailMissedKind:

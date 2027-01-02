@@ -33084,6 +33084,7 @@ export const getListMissedMailResponseMock = (
       null,
     ]),
     link_expired: faker.datatype.boolean(),
+    unreadable: faker.datatype.boolean(),
   })),
   kinds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     kind: faker.string.alpha({ length: { min: 10, max: 20 } }),

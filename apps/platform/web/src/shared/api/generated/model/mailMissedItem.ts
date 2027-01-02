@@ -26,4 +26,6 @@ export interface MailMissedItem {
   previous_email: string | null;
   /** Ссылка в письме уже не работает — строку не отмечают сами */
   link_expired: boolean;
+  /** Текст письма не читается — отправить нельзя, только «Не отправлять» */
+  unreadable: boolean;
 }

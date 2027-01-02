@@ -13325,6 +13325,8 @@ export interface components {
       previous_email: string | null;
       /** @description Ссылка в письме уже не работает — строку не отмечают сами */
       link_expired: boolean;
+      /** @description Текст письма не читается — отправить нельзя, только «Не отправлять» */
+      unreadable: boolean;
     };
     MailMissedKind: {
       kind: string;

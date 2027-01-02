@@ -34,6 +34,8 @@ class MissedItem:
     previous_email: str | None = None
     #: The link in the letter no longer works.
     link_expired: bool = False
+    #: The kept text does not open: the row can only be dropped.
+    unreadable: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +78,7 @@ async def batch(
                 created_at=row.created_at,
                 previous_email=row.to_email if address.lower() != row.to_email.lower() else None,
                 link_expired=row.id not in waiting and mail.link_expired(row),
+                unreadable=row.id not in waiting and mail.unreadable(row),
             )
         )
     return items

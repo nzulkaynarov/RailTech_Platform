@@ -5085,6 +5085,7 @@ schemas:
       "subject": {"required": true, "type": "string"}
       "to_email": {"description": "Where it goes now; empty - the contact has no e-mail", "required": true, "type": "string"}
       "to_name": {"nullable": true, "required": true, "type": "string"}
+      "unreadable": {"description": "The kept text does not open: it can only be dropped", "required": true, "type": "boolean"}
   "SmtpMissedKind":
     used_by:
       request: []
