@@ -91,6 +91,7 @@
     },
     "@redocly/openapi-core": {
       "js-yaml": "4.3.3"
-    }
+    },
+    "@isaacs/nonrecursive-glob-match": "1.1.13"
   }
 }
