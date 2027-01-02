@@ -492,6 +492,7 @@ async def test_repeat_web_request_is_an_incoming_message_and_lead_waits_for_repl
     assert lead.last_lead_msg_at > lead.last_human_msg_at
     feed = client.get(f"/api/v1/leads/{lead_id}/messages", headers=me).json()
     assert [(m["role"], m["channel"], m["text"]) for m in feed] == [
+        ("lead", "web", "Нужна интеграция POS с 1С"),
         ("lead", "web", "Нужна ещё партия"),
         ("lead", "web", "И третий вопрос"),
     ]
@@ -532,7 +533,8 @@ async def test_repeat_web_request_to_bot_lead_without_manager_goes_to_no_manager
     assert lead.last_human_msg_at is None
     feed = client.get(f"/api/v1/leads/{lead_id}/messages", headers=me).json()
     assert [(m["role"], m["channel"], m["text"]) for m in feed] == [
-        ("lead", "web", "Повтор для бота")
+        ("lead", "web", "Нужна интеграция POS с 1С"),
+        ("lead", "web", "Повтор для бота"),
     ]  # the bot did not answer the web channel
     notes = client.get(f"/api/v1/leads/{lead_id}/notes", headers=me).json()
     assert notes == []  # no second copy of the text

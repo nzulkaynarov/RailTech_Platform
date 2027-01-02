@@ -204,6 +204,8 @@ function withTake(row: LeadRow): LeadRow {
   const take = rowTake(row);
   return {
     ...row,
+    // Факт «клиент ждёт с …» — тем же правилом, что вид «Ждут ответа» (LEADS-WAIT-1)
+    waiting_since: inLeadView(row, "waiting", currentActor()?.id) ? row.last_message_at : null,
     take,
     hand_over: row.assigned === null || row.handoff_open,
     create_request: leadAccessFor(row.assigned).create_request === true,

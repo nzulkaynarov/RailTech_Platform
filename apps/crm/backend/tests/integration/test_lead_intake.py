@@ -94,7 +94,10 @@ async def test_web_form_creates_lead_in_inbox_without_auth(
     assert notes == []  # the text lives once, in the feed
     assert leads == [lead_id]
     feed = client.get(f"/api/v1/leads/{lead_id}/messages", headers=auth).json()
-    assert [(m["channel"], m["text"]) for m in feed] == [("web", "Ещё: сроки?")]
+    assert [(m["channel"], m["text"]) for m in feed] == [
+        ("web", "Нужна интеграция POS с 1С"),
+        ("web", "Ещё: сроки?"),
+    ]
 
     # Honeypot: принято, но лида нет.
     trap = client.post("/api/v1/leads/web", json=web_body(live_settings, website="http://spam"))
@@ -322,7 +325,7 @@ async def test_telegram_lead_merges_into_web_lead_by_phone(
     manager, password = await make_user(sessions, "merge@railtech.uz", ["manager"])
     auth = login(client, manager.email, password)
     history = client.get(f"/api/v1/leads/{web_id}/messages", headers=auth).json()
-    assert [m["text"] for m in history] == ["Сколько стоит?"]
+    assert [m["text"] for m in history] == ["Нужна интеграция POS с 1С", "Сколько стоит?"]
     detail = client.get(f"/api/v1/leads/{web_id}", headers=auth).json()
     assert (detail["source"], detail["tg_username"], detail["phone_e164"]) == (
         "web",

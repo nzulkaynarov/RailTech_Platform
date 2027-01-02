@@ -57,11 +57,9 @@ export function legacyLeadsSearch(query: URLSearchParams): string | undefined {
   return text ? `?${text}` : "";
 }
 
-/** Минут, сколько лид ждёт ответа: с последнего сообщения клиента. `null` — лид не ждёт или времени нет. */
-export function waitMinutes(row: LeadRow, view: LeadViewKey, now: number): number | null {
-  if (view === "closed" || !row.last_message_at) return null;
-  const waits = view === "waiting" || view === "overdue" || row.unread || row.handoff_open;
-  if (!waits) return null;
-  const at = Date.parse(row.last_message_at);
+/** Минут, сколько клиент ждёт ответа: факт строки `waiting_since` (правило CRM), одинаковый в любом виде. */
+export function waitMinutes(row: LeadRow, now: number): number | null {
+  if (!row.waiting_since) return null;
+  const at = Date.parse(row.waiting_since);
   return Number.isNaN(at) ? null : Math.max(0, Math.floor((now - at) / 60_000));
 }

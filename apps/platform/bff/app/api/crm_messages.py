@@ -17,7 +17,7 @@ BFF проксирует к CRM с токеном сотрудника и про
 """
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
@@ -148,6 +148,11 @@ async def get_conversation(lead: LeadParam, authed: Reader) -> ConversationCard:
     return card(detail, names, products)
 
 
+def _beside_the_page(meta: Mapping[str, Any]) -> bool:
+    """A letter or the site request (LEADS-WAIT-1): CRM adds it on top of the `limit` messages."""
+    return isinstance(meta.get("letter"), dict) or meta.get("web_request") is True
+
+
 @router.get(
     "/crm/messages/{lead}/thread", response_model=ConversationThread, operation_id="getCrmThread"
 )
@@ -177,8 +182,9 @@ async def get_thread(
     return ConversationThread(
         items=[thread_message(number, m, names, now) for m in rows],
         notes=[team_note(n, names) for n in notes],
-        # письма идут сверх `limit` сообщений своего окна дат: «раньше» считаем по сообщениям
-        has_more=sum(1 for m in rows if not isinstance(m.meta.get("letter"), dict)) >= limit,
+        # письма и запрос с сайта идут сверх `limit` сообщений своего окна дат: «раньше» считаем по
+        # сообщениям
+        has_more=sum(1 for m in rows if not _beside_the_page(m.meta)) >= limit,
     )
 
 

@@ -9,6 +9,7 @@ owned by a person of a zone the viewer holds; nobody else has the view). A clien
 (stage `customer`) stays open: its unanswered messages are real work.
 """
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Final, Literal, get_args
 
@@ -88,6 +89,17 @@ def predicate(view: str, me: int) -> ColumnElement[bool]:
         # deadline is the manager's first answer and the reminder is sent either way.
         return or_(and_(waiting, lead_status.overdue()), and_(is_open(), _web_deadline_passed()))
     raise ValueError(f"unknown lead view: {view}")
+
+
+async def waiting_since(session: AsyncSession, lead_ids: Sequence[int]) -> dict[int, datetime]:
+    """Since when each of these leads waits for our answer (LEADS-WAIT-1); a lead that does not
+    wait is absent. «Waits» is exactly the rule of the «Ждут ответа» and «Просроченные» views."""
+    if not lead_ids:
+        return {}
+    waits = or_(predicate("waiting", 0), predicate("overdue", 0))
+    since = func.coalesce(Lead.last_lead_msg_at, Lead.created_at)
+    stmt = select(Lead.id, since).where(Lead.id.in_(lead_ids), waits)
+    return {row[0]: row[1] for row in await session.execute(stmt)}
 
 
 async def counts(session: AsyncSession, me: int) -> dict[str, int | None]:

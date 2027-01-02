@@ -139,6 +139,7 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     assigned: spec.assigned ?? null,
     need: spec.need,
     last_message_at: lastAt,
+    waiting_since: null, // считается при отдаче, как в CRM (`crmLeads.served`)
     unread: spec.unread ?? false,
     handoff_open: info !== null && (info.state === "open" || info.state === "snoozed"),
     take: spec.assigned == null,

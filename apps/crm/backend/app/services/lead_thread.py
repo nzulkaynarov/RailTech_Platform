@@ -12,10 +12,12 @@ migration: the items come from `inbound_mail.lead_id` and from the thread roots.
 from collections.abc import Callable
 from typing import Any
 
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.inbound_mail import InboundMail
-from app.models.leads import Message
+from app.models.leads import Conversation, Lead, Message
+from app.models.qualification import QualifierRun
 from app.repositories import crm, lead_mail
 from app.schemas.leads import MessageOut
 
@@ -24,6 +26,9 @@ MAIL_ITEM_BASE = 2_000_000_000
 #: The collapsed quote of a letter in the item: the rest stays in the letter card.
 QUOTE_MAX = 6_000
 MAX_FILES = 20
+#: The item of the site request (LEADS-WAIT-1). One per lead: letter ids start at 1, so the number
+#: is free, and as a cursor (the oldest item of a page) it means «nothing is earlier».
+WEB_REQUEST_ITEM_ID = MAIL_ITEM_BASE
 
 
 def mail_id_of_item(message_id: int) -> int | None:
@@ -78,6 +83,39 @@ def item_of(row: InboundMail) -> MessageOut:
     )
 
 
+async def web_request_item(session: AsyncSession, lead_id: int) -> MessageOut | None:
+    """The request of the site form as the client's first message (LEADS-WAIT-1).
+
+    The first request of a web lead is stored only in `need_summary`, yet it raises «Новое
+    сообщение» and «Ждут ответа», so the conversation draws it from the lead's fields (old leads
+    need no data migration). Not drawn when the words are already a message (saved for the bot, a
+    repeat of the same text) or the qualifier has rewritten the summary in its own words."""
+    lead = await session.get(Lead, lead_id)
+    if lead is None or lead.source != "web" or not lead.need_summary:
+        return None
+    text = lead.need_summary
+    said = exists().where(
+        Message.conversation_id == Conversation.id,
+        Conversation.lead_id == lead_id,
+        Message.meta["channel"].as_string() == "web",
+        func.left(Message.text, len(text)) == text,
+    )
+    rewritten = exists().where(QualifierRun.lead_id == lead_id)
+    if await session.scalar(select(or_(said, rewritten))):
+        return None
+    return MessageOut(
+        id=WEB_REQUEST_ITEM_ID,
+        role="lead",
+        text=text,
+        channel="web",
+        author_name=lead.display_name or None,
+        attachments=[],
+        sent_by_user_id=None,
+        created_at=lead.created_at,
+        meta={"channel": "web", "web_request": True},
+    )
+
+
 async def page(
     session: AsyncSession,
     lead_id: int,
@@ -91,8 +129,9 @@ async def page(
     holds `limit` messages and the letters of its time window: from its oldest message (the
     last page - from the beginning) up to the message of the cursor (the first page - up to now),
     so «show earlier» never puts a letter above older messages. The subject-only message that
-    «Создать лид» wrote for a letter is dropped on every page: the letter item replaces it."""
-    if before_id is not None and before_id > MAIL_ITEM_BASE:
+    «Создать лид» wrote for a letter is dropped on every page: the letter item replaces it. The
+    site request is the oldest item: it comes with the page that reaches the beginning."""
+    if before_id is not None and before_id >= WEB_REQUEST_ITEM_ID:
         return []
     letter_ids = await lead_mail.letter_ids(session, lead_id)
     upper = None
@@ -104,4 +143,6 @@ async def page(
     lower = min(m.created_at for m in rows) if len(rows) >= limit else None
     letters = await lead_mail.letters(session, lead_id, since=lower, before=upper)
     items = [message_out(m) for m in rows] + [item_of(row) for row in letters]
+    if len(rows) < limit and (request := await web_request_item(session, lead_id)):
+        items.append(request)
     return sorted(items, key=lambda m: (m.created_at, m.id))

@@ -194,6 +194,7 @@ def lead_out(
     can_take: bool = False,
     can_hand_over: bool = False,
     can_create_request: bool = False,
+    waiting_since: datetime | None = None,
 ) -> LeadOut:
     owner = lead.assigned_user_id
     tg = identities or crm.IdentityFlags()
@@ -218,6 +219,7 @@ def lead_out(
         need_summary=lead.need_summary,
         product_interest=list(lead.product_interest or []),
         last_lead_msg_at=lead.last_lead_msg_at,
+        waiting_since=waiting_since,
         created_at=lead.created_at,
         escalation=escalation_out(escalation, names),
         source=lead.source,
@@ -364,6 +366,7 @@ async def list_leads(
         lost = await deals_service.lead_lost_reasons(session, rows)
         access = await lead_acting.row_access(session, rows, who, escalations)
         can_take = {i for i, a in access.items() if a.take}
+        waiting = await lead_views.waiting_since(session, [r.id for r in rows])
     reasons = await container.close_reasons.get() if lost else []
     return LeadPage(
         items=[
@@ -379,6 +382,7 @@ async def list_leads(
                 can_take=r.id in can_take,
                 can_hand_over=access[r.id].hand_over,
                 can_create_request=access[r.id].create_request,
+                waiting_since=waiting.get(r.id),
             )
             for r in rows
         ],
@@ -448,6 +452,7 @@ async def inbox(
             session, [*escalated, *mine, *unassigned], who, escalations
         )
         can_take = {i for i, a in access.items() if a.take}
+        waiting = await lead_views.waiting_since(session, ids)
 
     def out(rows: list[Lead]) -> list[LeadOut]:
         return [
@@ -463,6 +468,7 @@ async def inbox(
                 can_take=r.id in can_take,
                 can_hand_over=access[r.id].hand_over,
                 can_create_request=access[r.id].create_request,
+                waiting_since=waiting.get(r.id),
             ).model_copy(update={"handoff_note": notes.get(r.id)})
             for r in rows
         ]
@@ -552,6 +558,7 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         lost = (await deals_service.lead_lost_reasons(session, [lead])).get(lead_id)
         letter = await inbound_mail_repo.letter_of_lead(session, lead_id)
         phone_asked_at = await phone_request.requested_at(session, lead_id)
+        since = await lead_views.waiting_since(session, [lead_id])
     base = lead_out(
         lead,
         escalation,
@@ -563,6 +570,7 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         tests,
         lost,
         await container.close_reasons.get() if lost is not None else [],
+        waiting_since=since.get(lead_id),
     )
     mode = await container.backoffice_mode()
     now = datetime.now(UTC)

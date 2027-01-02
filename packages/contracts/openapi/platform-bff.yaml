@@ -38192,7 +38192,7 @@ components:
     LeadRow:
       type: object
       additionalProperties: false
-      required: [lead, name, status, channel, language, assigned, need, last_message_at, unread, handoff_open, overdue, client_id]
+      required: [lead, name, status, channel, language, assigned, need, last_message_at, waiting_since, unread, handoff_open, overdue, client_id]
       properties:
         is_test:
           type: boolean
@@ -38208,6 +38208,10 @@ components:
             - type: 'null'
         need: {type: [string, 'null'], description: 'Суть запроса от бота'}
         last_message_at: {type: [string, 'null'], format: date-time}
+        waiting_since:
+          type: [string, 'null']
+          format: date-time
+          description: 'LEADS-WAIT-1: с какого момента клиент ждёт нашего ответа (правило CRM видов «Ждут ответа» и «Просроченные», один факт во всех видах); null — не ждёт'
         unread: {type: boolean, description: 'Лид написал после последнего ответа менеджера'}
         handoff_open: {type: boolean, description: 'Открытая передача от бота ждёт «Забрать»'}
         take: {type: boolean, default: false, description: 'RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает'}

@@ -6858,6 +6858,12 @@ components:
           default: false
           title: Unread
           type: boolean
+        waiting_since:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Waiting Since
       required:
       - id
       - display_name
@@ -7167,6 +7173,12 @@ components:
           default: false
           title: Unread
           type: boolean
+        waiting_since:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Waiting Since
       required:
       - id
       - display_name

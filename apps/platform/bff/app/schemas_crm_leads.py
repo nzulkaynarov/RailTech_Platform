@@ -82,6 +82,8 @@ class LeadRow(TestTagged):
     assigned: PersonRef | None
     need: str | None
     last_message_at: datetime | None
+    # LEADS-WAIT-1: since when the client waits for our answer (CRM's rule); null - not waiting.
+    waiting_since: datetime | None
     unread: bool
     handoff_open: bool
     # RESP-1: «Взять» в строке — ответ CRM (одно правило `lead_acting`), экран сам не решает.

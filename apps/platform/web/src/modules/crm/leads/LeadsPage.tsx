@@ -249,9 +249,9 @@ function NeedText({ need }: { need: string | null }) {
 }
 
 /** «Ждёт»: сколько клиент ждёт ответа; красным — лид в «Просроченных»; не ждёт — прочерк. */
-function WaitCell({ row, view, now }: { row: LeadRow; view: LeadViewKey; now: number }) {
+function WaitCell({ row, now }: { row: LeadRow; now: number }) {
   const { t } = useTranslation("messages");
-  const minutes = waitMinutes(row, view, now);
+  const minutes = waitMinutes(row, now);
   if (minutes === null) return <span aria-hidden="true">—</span>;
   const { key, values } = durationParts(minutes);
   return (
@@ -265,13 +265,11 @@ function LeadsTable({
   items,
   selected,
   params,
-  view,
   onError,
 }: {
   items: readonly LeadRow[];
   selected: string | null;
   params: URLSearchParams;
-  view: LeadViewKey;
   onError: (text: string | null) => void;
 }) {
   const { t } = useTranslation(["leads", "messages"]);
@@ -323,7 +321,7 @@ function LeadsTable({
       sortKey: "last_message",
       width: COLS.wait,
       cellClassName: "pf-col-num",
-      cell: (row) => <WaitCell row={row} view={view} now={now} />,
+      cell: (row) => <WaitCell row={row} now={now} />,
     },
     {
       id: "action",
@@ -370,13 +368,11 @@ function LeadsList({
   items,
   selected,
   params,
-  view,
   onError,
 }: {
   items: readonly LeadRow[];
   selected: string | null;
   params: URLSearchParams;
-  view: LeadViewKey;
   onError: (text: string | null) => void;
 }) {
   const { t } = useTranslation(["leads", "messages"]);
@@ -398,7 +394,7 @@ function LeadsList({
           <div className="pf-crm-item-meta">
             <span>{channelLabel(t, row.channel)}</span>
             <span>{row.assigned?.name ?? t("leads:nobody")}</span>
-            <WaitCell row={row} view={view} now={now} />
+            <WaitCell row={row} now={now} />
           </div>
           <div>
             <RowAction row={row} onError={onError} />
@@ -507,7 +503,6 @@ export function LeadsPage() {
                 items={data.items}
                 selected={lead}
                 params={params}
-                view={view}
                 onError={setActionFailure}
               />
             ) : (
@@ -515,7 +510,6 @@ export function LeadsPage() {
                 items={data.items}
                 selected={lead}
                 params={params}
-                view={view}
                 onError={setActionFailure}
               />
             )}
