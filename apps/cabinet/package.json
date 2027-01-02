@@ -81,13 +81,17 @@
   },
   "overrides": {
     "eslint": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "@eslint/config-array": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.10"
-    }
+      "minimatch": "11.0.25"
+    },
+    "@redocly/openapi-core": {
+      "js-yaml": "4.3.3"
+    },
+    "@isaacs/nonrecursive-glob-match": "1.1.13"
   }
 }
