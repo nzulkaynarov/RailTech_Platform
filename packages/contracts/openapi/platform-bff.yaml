@@ -26258,6 +26258,12 @@ components:
         attention:
           type: boolean
           description: true — красный бейдж «требует действия», false — серый счётчик
+        view:
+          type: string
+          description: >-
+            Адрес Платформы того вида, строки которого считает число (`/eds/payments?show=proofs`): пункт меню с этим числом
+            открывает ровно его, `count` равен числу строк вида у этого сотрудника (правило одно с самим списком). Поля нет —
+            ни один экран не показывает именно эти строки, и пункт меню числа не показывает.
 
     MenuCounters:
       type: object
@@ -33660,7 +33666,7 @@ components:
       enum: [platform, cabinet, mail]
     ImportView:
       type: string
-      enum: [all, waiting, mine, partners, unread]
+      enum: [all, waiting, mine, mine_waiting, partners, unread]
     ImportRegisterIn:
       type: object
       properties:
@@ -33768,11 +33774,12 @@ components:
     ImportCounts:
       type: object
       additionalProperties: false
-      required: [all, waiting, mine, partners, unread]
+      required: [all, waiting, mine, mine_waiting, partners, unread]
       properties:
         all: {type: integer, minimum: 0}
         waiting: {type: integer, minimum: 0}
         mine: {type: integer, minimum: 0}
+        mine_waiting: {type: integer, minimum: 0, description: 'Свои импорты, которые ждут проверки'}
         partners: {type: integer, minimum: 0}
         unread: {type: integer, minimum: 0}
     ImportCardRef:

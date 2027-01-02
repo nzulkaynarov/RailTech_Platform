@@ -2543,6 +2543,10 @@ export const getGetMenuCountersResponseMock = (
     section: faker.string.alpha({ length: { min: 10, max: 20 } }),
     count: faker.number.int({ min: 0 }),
     attention: faker.datatype.boolean(),
+    view: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
   })),
   sources: {
     crm: faker.helpers.arrayElement(Object.values(SourceState)),
@@ -48106,6 +48110,7 @@ export const getGetEdsImportCountsResponseMock = (
   all: faker.number.int({ min: 0 }),
   waiting: faker.number.int({ min: 0 }),
   mine: faker.number.int({ min: 0 }),
+  mine_waiting: faker.number.int({ min: 0 }),
   partners: faker.number.int({ min: 0 }),
   unread: faker.number.int({ min: 0 }),
   ...overrideResponse,
