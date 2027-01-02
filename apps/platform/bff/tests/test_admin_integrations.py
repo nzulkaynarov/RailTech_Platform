@@ -7,6 +7,7 @@ CRM — на respx (`integrations_support`), ответы BFF проверяют
 (пароль, шифрование, состояние сервисов) — за CRM.
 """
 
+import json
 from typing import Any
 
 import httpx
@@ -104,7 +105,8 @@ WRITES: tuple[tuple[str, str, str, dict[str, Any] | None], ...] = (
     ),
     ("POST", f"{BASE}/offsite/check", "/admin/integrations/offsite/check", None),
     ("POST", f"{BASE}/smtp/test-send", "/admin/integrations/smtp/test-send", None),
-    ("POST", f"{BASE}/smtp/missed", "/admin/integrations/smtp/missed", None),
+    ("POST", f"{BASE}/smtp/missed", "/admin/integrations/smtp/missed", {"ids": [1]}),
+    ("POST", f"{BASE}/smtp/missed/cancel", "/admin/integrations/smtp/missed/cancel", {"ids": [1]}),
     ("POST", f"{BASE}/services/mail/check", "/admin/integrations/services/{key}/check", None),
     (
         "POST",
@@ -574,6 +576,8 @@ async def test_mail_log_filters_and_hides_internal_fields(
         "attempts",
         "bounce",
         "bounce_address",
+        "cancelled_at",
+        "cancelled_by_name",
         "created_at",
         "error",
         "id",
@@ -637,16 +641,42 @@ async def test_smtp_test_send_is_queued(web: Web, crm: CrmIntegrationsFake) -> N
 
 
 async def test_missed_mail_is_queued_and_counted_in_the_connector(
-    web: Web, crm: CrmIntegrationsFake
+    web: Web, crm: CrmIntegrationsFake, check: ContractChecker
 ) -> None:
     """СЦ-3: число пропущенных писем — в карточке почты, «Отправить» — прокси CRM."""
     await web.login(["ADMIN"])
 
-    sent = await web.send("POST", f"{BASE}/smtp/missed")
+    listed = await web.client.get(f"{BASE}/smtp/missed")
+    sent = await web.send("POST", f"{BASE}/smtp/missed", json={"ids": [7, 8]})
+    dropped = await web.send("POST", f"{BASE}/smtp/missed/cancel", json={"ids": [9]})
     status = await web.client.get(f"{BASE}/smtp")
 
-    assert sent.json() == {"queued": 4}
+    check(listed, "/admin/integrations/smtp/missed", "get")
+    assert [i["id"] for i in listed.json()["items"]] == [7]
+    assert listed.json()["kinds"] == [{"kind": "payment_reminder", "count": 1}]
+    assert sent.json() == {
+        "queued": 4,
+        "failed": [{"id": 8, "to_email": "buyer@demo.example", "reason": "not_reached"}],
+    }
+    assert dropped.json() == {"cancelled": 1}
+    asked = [
+        json.loads(request.content)
+        for request in crm.calls
+        if request.method == "POST"
+        and request.url.path.endswith(("/smtp/missed", "/smtp/missed/cancel"))
+    ]
+    assert asked == [{"ids": [7, 8]}, {"ids": [9]}], "only the named ids go to CRM"
     assert status.json()["missed"] == 0
+
+
+async def test_the_waiting_list_is_for_the_administrator_only(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    await web.login(["DIRECTOR"])
+
+    listed = await web.client.get(f"{BASE}/smtp/missed")
+
+    assert listed.status_code == 403
 
 
 # --- внешние сервисы ----------------------------------------------------------------------------

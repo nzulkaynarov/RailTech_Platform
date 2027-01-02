@@ -3656,13 +3656,37 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    /**
+     * Что ждёт «Отправить»: письма и приглашения, не ушедшие без почты
+     * @description CRM `GET /integrations/smtp/missed` (СЦ-3): кому, о чём и с какого дня; письма документов в список не входят. Только администратор.
+     */
+    get: operations["listMissedMail"];
+    put?: never;
+    /**
+     * Отправить названные письма, не ушедшие без почты
+     * @description CRM `POST /integrations/smtp/missed` (СЦ-3): свои письма и письма доменов — той же строкой журнала, приглашения в кабинет — перевыпуском; только названные в `ids` и ещё ждущие. Не выпущенные приглашения возвращаются в `failed` с причиной и остаются ждать. Без `ids` — 422. Только администратор.
+     */
+    post: operations["sendMissedMail"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/integrations/smtp/missed/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     get?: never;
     put?: never;
     /**
-     * Отправить письма, не ушедшие без почты
-     * @description CRM `POST /integrations/smtp/missed` (СЦ-3): свои письма и письма доменов — той же строкой журнала, приглашения в кабинет — перевыпуском. Только администратор.
+     * «Не отправлять»: убрать названные письма из ожидающих
+     * @description CRM `POST /integrations/smtp/missed/cancel`: письма и приглашения больше не ждут; в журнале — кто и когда отменил. Только администратор.
      */
-    post: operations["sendMissedMail"];
+    post: operations["cancelMissedMail"];
     delete?: never;
     options?: never;
     head?: never;
@@ -12240,6 +12264,13 @@ export interface components {
         | null;
       /** @description Ответ лиду уже отправлен ещё раз новым письмом */
       resent?: boolean;
+      /**
+       * Format: date-time
+       * @description Когда письмо, ждавшее настройки почты, отменили; `null` — не отменяли
+       */
+      cancelled_at?: string | null;
+      /** @description Кто отменил */
+      cancelled_by?: string | null;
       /** @description Кто отправил */
       requested_by: string | null;
       /** Format: date-time */
@@ -13278,9 +13309,52 @@ export interface components {
        */
       documents_missed: number;
     };
+    /** @description Письмо или приглашение в кабинет, ждущее «Отправить»; `id` — строка журнала. */
+    MailMissedItem: {
+      id: number;
+      /** @description Код назначения, как в журнале доставки */
+      kind: string;
+      /** @description Куда уйдёт сейчас; пусто — у контакта приглашения нет почты */
+      to_email: string;
+      /** @description Клиент, сотрудник или лид; `null` — неизвестно */
+      to_name: string | null;
+      subject: string;
+      /** Format: date-time */
+      created_at: string;
+      /** @description Адрес старого письма, если почту контакта с тех пор изменили */
+      previous_email: string | null;
+      /** @description Ссылка в письме уже не работает — строку не отмечают сами */
+      link_expired: boolean;
+      /** @description Текст письма не читается — отправить нельзя, только «Не отправлять» */
+      unreadable: boolean;
+    };
+    MailMissedKind: {
+      kind: string;
+      count: number;
+    };
+    /** @description Ожидающие письма (СЦ-3) и их число по видам. */
+    MailMissedList: {
+      items: components["schemas"]["MailMissedItem"][];
+      kinds: components["schemas"]["MailMissedKind"][];
+    };
+    /** @description Письма, которые человек видел и выбрал. */
+    MailMissedIds: {
+      ids: number[];
+    };
+    MailMissedCancelled: {
+      cancelled: number;
+    };
     /** @description Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято. */
     MailMissedQueued: {
       queued: number;
+      /** @description Приглашения, которые выпустить не удалось: они остаются ждать */
+      failed: components["schemas"]["MailMissedFailure"][];
+    };
+    MailMissedFailure: {
+      id: number;
+      to_email: string;
+      /** @description Код причины (`erp_unavailable`, `CONTACT_EMAIL_REQUIRED`, `not_reached` …) */
+      reason: string;
     };
     /** @description Итог проверки связи с почтовым релеем: приветствие сервера, выполнен ли вход, время ответа. */
     SmtpCheck: {
@@ -13295,6 +13369,13 @@ export interface components {
       attempts: number;
       /** @description Отчёт о недоставке этого письма — сервер принял его, затем вернул; `null` или нет поля — не возвращали */
       bounce?: components["schemas"]["EmailProblem"] | null;
+      /**
+       * Format: date-time
+       * @description Когда письмо, ждавшее настройки почты, отменили; `null` — не отменяли
+       */
+      cancelled_at?: string | null;
+      /** @description Кто отменил */
+      cancelled_by_name?: string | null;
       /** @description Адрес, о котором этот отчёт (получатель или копия) */
       bounce_address?: string | null;
       /**
@@ -25807,7 +25888,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `contact_channel_required` (на создании заявки с `invite_channel` — `details.current_channel`: канал контакта сейчас; поля нет, если адреса нет), `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
+    /** @description 409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`, `contact_channel_required` (на создании заявки с `invite_channel` — `details.current_channel`: канал контакта сейчас; поля нет, если адреса нет), `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `invite_in_progress`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`) */
     RequestConflict: {
       headers: {
         [name: string]: unknown;
@@ -32286,6 +32367,31 @@ export interface operations {
       503: components["responses"]["BackendUnavailable"];
     };
   };
+  listMissedMail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Готово */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailMissedList"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      429: components["responses"]["TooManyRequests"];
+      502: components["responses"]["IntegrationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
   sendMissedMail: {
     parameters: {
       query?: never;
@@ -32296,7 +32402,11 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["MailMissedIds"];
+      };
+    };
     responses: {
       /** @description Готово */
       200: {
@@ -32310,6 +32420,40 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       409: components["responses"]["IntegrationConflict"];
+      422: components["responses"]["ValidationFailed"];
+      429: components["responses"]["TooManyRequests"];
+      502: components["responses"]["IntegrationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  cancelMissedMail: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MailMissedIds"];
+      };
+    };
+    responses: {
+      /** @description Готово */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailMissedCancelled"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
       429: components["responses"]["TooManyRequests"];
       502: components["responses"]["IntegrationFailed"];
       503: components["responses"]["BackendUnavailable"];

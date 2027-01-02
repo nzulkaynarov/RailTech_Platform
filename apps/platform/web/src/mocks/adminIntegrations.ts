@@ -1,6 +1,8 @@
 import { HttpResponse, http } from "msw";
 
 import type {
+  MailMissedIds,
+  MailMissedItem,
   AiModel,
   AiModelChange,
   AiModelChangeIn,
@@ -481,6 +483,51 @@ function detail(service: ExternalService) {
   };
 }
 
+/** «Письма ждут отправки»: ровно `smtp.missed` вымышленных писем, по кругу трёх видов. */
+function waitingLetters(count: number): MailMissedItem[] {
+  const samples = [
+    {
+      kind: "payment_reminder",
+      to_name: null,
+      to_email: "buh@demo-buyer.example",
+      subject: "Напоминание об оплате по счёту",
+    },
+    {
+      kind: "portal_invitation",
+      to_name: "Демо Трейд",
+      to_email: "office@demo-trade.example",
+      subject: "Приглашение в кабинет клиента",
+    },
+    {
+      kind: "web_confirmation",
+      to_name: "Алишер Демо",
+      to_email: "alisher@demo-lead.example",
+      subject: "Мы получили ваш запрос",
+    },
+  ];
+  return Array.from({ length: count }, (_, index) => ({
+    id: 900 + index,
+    ...(samples[index % samples.length] as (typeof samples)[number]),
+    created_at: new Date(Date.parse(MOCK_NOW) - (count - index) * 3 * 86_400_000).toISOString(),
+    previous_email: null,
+    // The third kind is the one with a bot link: older than two weeks it no longer works
+    link_expired: index % samples.length === 2 && (count - index) * 3 > 14,
+    unreadable: false,
+    // Since seven letters: one text that no longer opens and one contact without an e-mail
+    ...(count >= 7 && index === 0 ? { unreadable: true } : {}),
+    ...(count >= 7 && index === 1 ? { to_email: "" } : {}),
+  }));
+}
+
+function takeWaiting(ids: number[]): number {
+  const missed = readIntegrations().smtp.missed ?? 0;
+  const taken = waitingLetters(missed).filter((item) => ids.includes(item.id)).length;
+  update((s) => {
+    s.smtp = { ...s.smtp, missed: missed - taken };
+  });
+  return taken;
+}
+
 export const adminIntegrationsHandlers = [
   // Служебная консоль через Платформу (OPS-CONSOLE): список — только администратору; сами консоли MSW не открывает.
   http.get(
@@ -834,14 +881,27 @@ export const adminIntegrationsHandlers = [
       latency_ms: 85,
     });
   }),
-  http.post("*/admin/integrations/smtp/missed", () => {
+  http.get("*/admin/integrations/smtp/missed", () => {
     const denied = guard("full");
     if (denied) return denied;
-    const queued = readIntegrations().smtp.missed ?? 0;
-    update((s) => {
-      s.smtp = { ...s.smtp, missed: 0 };
-    });
-    return HttpResponse.json({ queued });
+    const items = waitingLetters(readIntegrations().smtp.missed ?? 0);
+    const kinds = [...new Set(items.map((i) => i.kind))].sort().map((kind) => ({
+      kind,
+      count: items.filter((i) => i.kind === kind).length,
+    }));
+    return HttpResponse.json({ items, kinds });
+  }),
+  http.post("*/admin/integrations/smtp/missed", async ({ request }) => {
+    const denied = guard("full");
+    if (denied) return denied;
+    const { ids } = (await request.json()) as MailMissedIds;
+    return HttpResponse.json({ queued: takeWaiting(ids), failed: [] });
+  }),
+  http.post("*/admin/integrations/smtp/missed/cancel", async ({ request }) => {
+    const denied = guard("full");
+    if (denied) return denied;
+    const { ids } = (await request.json()) as MailMissedIds;
+    return HttpResponse.json({ cancelled: takeWaiting(ids) });
   }),
   http.post("*/admin/integrations/smtp/test-send", () => {
     const denied = guard("full");

@@ -109,6 +109,12 @@ class EmailLog(TimestampMixin, Base):
     refusal_reason: Mapped[str | None] = mapped_column(String(32))
     #: The letter this one repeats («Send again»).
     resent_from: Mapped[int | None] = mapped_column(BigInteger, index=True)
+    #: A letter that waited for mail settings and an employee dropped («Не отправлять»,
+    #: MAIL-MISSED-LIST-1): the status stays `skipped_no_smtp`, the journal shows who and when.
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_by: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="SET NULL")
+    )
     #: The address the latest delivery report is about (`bounce_*`): the main recipient or a copy.
     bounce_address: Mapped[str | None] = mapped_column(String(320))
 

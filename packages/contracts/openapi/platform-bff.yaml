@@ -1,12 +1,16 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.171.0
+  version: 0.172.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.172.0 (MAIL-MISSED-LIST-1) — письма, ждавшие настройки почты:** список (`listMissedMail`), отправка только названных
+    (`sendMissedMail` принимает `ids`, без них — 422) и «Не отправлять» (`cancelMissedMail`); в журналах — кто и когда
+    отменил письмо.
 
     **0.171.0 (LEADS-WAIT-1) — добавление: `LeadRow.waiting_since`** — с какого момента клиент ждёт нашего ответа (первое
     входящее без ответа), null — не ждёт; `GET /crm/leads?sort=` принимает `waiting` — порядок по этому значению.
@@ -14,6 +18,9 @@ info:
     **0.170.0 (IMPORT-TRUE-1) — добавление: `ImportTypes.formats`** (расширения файлов, которые принимает импорт) и
     `ImportReviewTypeInfo.who_can`. `types` — только то, что обрабатывает общее окно «Импорт» (прайс и заявка);
     справочник грузят со страницы справочников.
+
+    **0.169.0 (OWN-COUNTERS-1) — добавление: `MenuCounter.view`** (вид, строки которого считает число в меню) и вид
+    импортов `mine_waiting`.
 
     **0.168.0 (TEMPLATE-DOOR-1) — добавление: отзыв шаблона договора с утверждения** (`recallContractTemplate`) и строка
     «Задач» `approve_contract_template` у того, кто может утвердить.
@@ -6936,15 +6943,45 @@ paths:
           $ref: '#/components/responses/BackendUnavailable'
 
   /admin/integrations/smtp/missed:
+    get:
+      tags: [integrations]
+      operationId: listMissedMail
+      summary: 'Что ждёт «Отправить»: письма и приглашения, не ушедшие без почты'
+      description: >-
+        CRM `GET /integrations/smtp/missed` (СЦ-3): кому, о чём и с какого дня; письма документов в список не входят.
+        Только администратор.
+      responses:
+        '200':
+          description: Готово
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailMissedList'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          $ref: '#/components/responses/IntegrationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
     post:
       tags: [integrations]
       operationId: sendMissedMail
-      summary: 'Отправить письма, не ушедшие без почты'
+      summary: 'Отправить названные письма, не ушедшие без почты'
       description: >-
         CRM `POST /integrations/smtp/missed` (СЦ-3): свои письма и письма доменов — той же строкой журнала, приглашения
-        в кабинет — перевыпуском. Только администратор.
+        в кабинет — перевыпуском; только названные в `ids` и ещё ждущие. Не выпущенные приглашения возвращаются в
+        `failed` с причиной и остаются ждать. Без `ids` — 422. Только администратор.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailMissedIds'
       responses:
         '200':
           description: Готово
@@ -6958,6 +6995,43 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/IntegrationConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          $ref: '#/components/responses/IntegrationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /admin/integrations/smtp/missed/cancel:
+    post:
+      tags: [integrations]
+      operationId: cancelMissedMail
+      summary: '«Не отправлять»: убрать названные письма из ожидающих'
+      description: >-
+        CRM `POST /integrations/smtp/missed/cancel`: письма и приглашения больше не ждут; в журнале — кто и когда отменил.
+        Только администратор.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailMissedIds'
+      responses:
+        '200':
+          description: Готово
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailMissedCancelled'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '502':
@@ -22174,7 +22248,7 @@ components:
       description: >-
         409 `CONFLICT` — CRM отказала по состоянию; код — в `details.reason` (`request_not_allowed`, `request_key_reused`,
         `contact_channel_required` (на создании заявки с `invite_channel` — `details.current_channel`: канал контакта сейчас; поля нет, если адреса нет),
-        `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`)
+        `consent_via_bot`, `erp_not_configured`, `telegram_linked_elsewhere`, `invite_used`, `invite_not_active`, `invite_in_progress`, `request_not_failed`, `request_not_retryable`; записка о звонке — `call_note_no_consent`, `letterhead_missing`)
       content:
         application/json:
           schema:
@@ -22601,6 +22675,8 @@ components:
         resendable: {type: boolean, description: 'Можно «Отправить ещё раз»: текст хранится и письмо без секрета (MAIL-2)'}
         refusal_reason: {type: [string, 'null'], enum: [domain_not_found, mailbox_not_found, mailbox_full, rejected, other, null], description: 'Отчёт о доставке окончательно вернул письмо адресату; `null` — нет'}
         resent: {type: boolean, description: 'Ответ лиду уже отправлен ещё раз новым письмом'}
+        cancelled_at: {type: [string, 'null'], format: date-time, description: 'Когда письмо, ждавшее настройки почты, отменили; `null` — не отменяли'}
+        cancelled_by: {type: [string, 'null'], description: Кто отменил}
         requested_by: {type: [string, 'null'], description: Кто отправил}
         created_at: {type: string, format: date-time}
         sent_at: {type: [string, 'null'], format: date-time}
@@ -24212,10 +24288,73 @@ components:
         security, username]
       type: object
       additionalProperties: false
+    MailMissedItem:
+      description: 'Письмо или приглашение в кабинет, ждущее «Отправить»; `id` — строка журнала.'
+      properties:
+        id: {type: integer}
+        kind: {type: string, description: 'Код назначения, как в журнале доставки'}
+        to_email: {type: string, description: 'Куда уйдёт сейчас; пусто — у контакта приглашения нет почты'}
+        to_name: {type: [string, 'null'], description: 'Клиент, сотрудник или лид; `null` — неизвестно'}
+        subject: {type: string}
+        created_at: {type: string, format: date-time}
+        previous_email: {type: [string, 'null'], description: 'Адрес старого письма, если почту контакта с тех пор изменили'}
+        link_expired: {type: boolean, description: 'Ссылка в письме уже не работает — строку не отмечают сами'}
+        unreadable: {type: boolean, description: 'Текст письма не читается — отправить нельзя, только «Не отправлять»'}
+      required: [id, kind, to_email, to_name, subject, created_at, previous_email, link_expired, unreadable]
+      type: object
+      additionalProperties: false
+    MailMissedKind:
+      properties:
+        kind: {type: string}
+        count: {type: integer, minimum: 1}
+      required: [kind, count]
+      type: object
+      additionalProperties: false
+    MailMissedList:
+      description: 'Ожидающие письма (СЦ-3) и их число по видам.'
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/MailMissedItem'}
+        kinds:
+          type: array
+          items: {$ref: '#/components/schemas/MailMissedKind'}
+      required: [items, kinds]
+      type: object
+      additionalProperties: false
+    MailMissedIds:
+      description: 'Письма, которые человек видел и выбрал.'
+      properties:
+        ids:
+          type: array
+          items: {type: integer}
+          minItems: 1
+          maxItems: 5000
+      required: [ids]
+      type: object
+      additionalProperties: false
+    MailMissedCancelled:
+      properties: {cancelled: {type: integer}}
+      required: [cancelled]
+      type: object
+      additionalProperties: false
     MailMissedQueued:
       description: 'Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято.'
-      properties: {queued: {type: integer}}
-      required: [queued]
+      properties:
+        queued: {type: integer}
+        failed:
+          type: array
+          description: 'Приглашения, которые выпустить не удалось: они остаются ждать'
+          items: {$ref: '#/components/schemas/MailMissedFailure'}
+      required: [queued, failed]
+      type: object
+      additionalProperties: false
+    MailMissedFailure:
+      properties:
+        id: {type: integer}
+        to_email: {type: string}
+        reason: {type: string, description: 'Код причины (`erp_unavailable`, `CONTACT_EMAIL_REQUIRED`, `not_reached` …)'}
+      required: [id, to_email, reason]
       type: object
       additionalProperties: false
     SmtpCheck:
@@ -24237,6 +24376,8 @@ components:
           oneOf:
             - $ref: '#/components/schemas/EmailProblem'
             - type: 'null'
+        cancelled_at: {type: [string, 'null'], format: date-time, description: 'Когда письмо, ждавшее настройки почты, отменили; `null` — не отменяли'}
+        cancelled_by_name: {type: [string, 'null'], description: Кто отменил}
         bounce_address:
           description: Адрес, о котором этот отчёт (получатель или копия)
           type: [string, 'null']

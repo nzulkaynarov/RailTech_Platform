@@ -259,8 +259,45 @@ class SmtpConnector(_Out):
     documents_missed: int = 0
 
 
+class MailMissedItem(_Out):
+    id: int
+    kind: str
+    to_email: str
+    to_name: str | None
+    subject: str
+    created_at: datetime
+    previous_email: str | None
+    link_expired: bool
+    unreadable: bool
+
+
+class MailMissedKind(_Out):
+    kind: str
+    count: int
+
+
+class MailMissedList(_Out):
+    items: list[MailMissedItem]
+    kinds: list[MailMissedKind]
+
+
+class MailMissedIds(_In):
+    ids: list[int] = Field(min_length=1, max_length=5000)
+
+
+class MailMissedCancelled(_Out):
+    cancelled: int
+
+
+class MailMissedFailure(_Out):
+    id: int
+    to_email: str
+    reason: str
+
+
 class MailMissedQueued(_Out):
     queued: int
+    failed: list[MailMissedFailure]
 
 
 OffsiteReason = Literal[
@@ -315,6 +352,8 @@ class MailLogItem(_Out):
     bounce: EmailProblem | None = None
     bounce_address: str | None = None
     refusal_reason: BounceReason | None = None
+    cancelled_at: datetime | None = None
+    cancelled_by_name: str | None = None
     created_at: datetime
     error: str | None
     id: int

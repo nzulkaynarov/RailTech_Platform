@@ -371,6 +371,8 @@ import type {
   LetterResolutionDraft,
   LostReasonNames,
   MailLog,
+  MailMissedCancelled,
+  MailMissedList,
   MailMissedQueued,
   MailQueued,
   MailSenderRuleList,
@@ -3523,6 +3525,14 @@ export const getListSentMailResponseMock = (
       null,
     ]),
     resent: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    cancelled_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    cancelled_by: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     requested_by: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -3571,6 +3581,14 @@ export const getResendSentMailResponseMock = (
     null,
   ]),
   resent: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  cancelled_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  cancelled_by: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   requested_by: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -33448,9 +33466,50 @@ export const getCheckSmtpResponseMock = (
   ...overrideResponse,
 });
 
+export const getListMissedMailResponseMock = (
+  overrideResponse: Partial<Extract<MailMissedList, object>> = {},
+): MailMissedList => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    id: faker.number.int(),
+    kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    to_email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    to_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    subject: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    previous_email: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    link_expired: faker.datatype.boolean(),
+    unreadable: faker.datatype.boolean(),
+  })),
+  kinds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    count: faker.number.int({ min: 1 }),
+  })),
+  ...overrideResponse,
+});
+
 export const getSendMissedMailResponseMock = (
   overrideResponse: Partial<Extract<MailMissedQueued, object>> = {},
-): MailMissedQueued => ({ queued: faker.number.int(), ...overrideResponse });
+): MailMissedQueued => ({
+  queued: faker.number.int(),
+  failed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.number.int(),
+      to_email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getCancelMissedMailResponseMock = (
+  overrideResponse: Partial<Extract<MailMissedCancelled, object>> = {},
+): MailMissedCancelled => ({ cancelled: faker.number.int(), ...overrideResponse });
 
 export const getSendSmtpTestResponseMock = (
   overrideResponse: Partial<Extract<MailQueued, object>> = {},
@@ -33484,6 +33543,14 @@ export const getListMailLogResponseMock = (
     attachments: faker.number.int(),
     attempts: faker.number.int(),
     bounce: faker.helpers.arrayElement([{ ...getListMailLogResponseEmailProblemMock() }, null]),
+    cancelled_at: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    cancelled_by_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     bounce_address: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -82852,6 +82919,30 @@ export const getCheckSmtpMockHandler = (
   );
 };
 
+export const getListMissedMailMockHandler = (
+  overrideResponse?:
+    | MailMissedList
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<MailMissedList> | MailMissedList),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/admin/integrations/smtp/missed",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListMissedMailResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getSendMissedMailMockHandler = (
   overrideResponse?:
     | MailMissedQueued
@@ -82869,6 +82960,30 @@ export const getSendMissedMailMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getSendMissedMailResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getCancelMissedMailMockHandler = (
+  overrideResponse?:
+    | MailMissedCancelled
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<MailMissedCancelled> | MailMissedCancelled),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/admin/integrations/smtp/missed/cancel",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCancelMissedMailResponseMock(),
         { status: 200 },
       );
     },
@@ -94114,7 +94229,9 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetSmtpConnectorMockHandler(),
   getSaveSmtpConnectorMockHandler(),
   getCheckSmtpMockHandler(),
+  getListMissedMailMockHandler(),
   getSendMissedMailMockHandler(),
+  getCancelMissedMailMockHandler(),
   getSendSmtpTestMockHandler(),
   getListMailLogMockHandler(),
   getGetImapConnectorMockHandler(),

@@ -72,6 +72,7 @@ schemas:
       - "cancelEdsImport"
       - "cancelEdsProjectInvoice"
       - "cancelImportCreated"
+      - "cancelMissedMail"
       - "cancelSupplierOrder"
       - "changeAiModel"
       - "changeEdsDocumentSigner"
@@ -428,6 +429,7 @@ schemas:
       - "listMailSenderRules"
       - "listManufacturers"
       - "listMemoApprovals"
+      - "listMissedMail"
       - "listMyTickets"
       - "listNotifications"
       - "listOfferedContractTemplates"
@@ -764,6 +766,7 @@ schemas:
       - "cancelEdsImport"
       - "cancelEdsProjectInvoice"
       - "cancelImportCreated"
+      - "cancelMissedMail"
       - "cancelSupplierOrder"
       - "changeAiModel"
       - "changeEdsDocumentSigner"
@@ -1120,6 +1123,7 @@ schemas:
       - "listMailSenderRules"
       - "listManufacturers"
       - "listMemoApprovals"
+      - "listMissedMail"
       - "listMyTickets"
       - "listNotifications"
       - "listOfferedContractTemplates"
@@ -1452,6 +1456,7 @@ schemas:
       - "cancelEdsImport"
       - "cancelEdsProjectInvoice"
       - "cancelImportCreated"
+      - "cancelMissedMail"
       - "cancelSupplierOrder"
       - "changeAiModel"
       - "changeEdsDocumentSigner"
@@ -1808,6 +1813,7 @@ schemas:
       - "listMailSenderRules"
       - "listManufacturers"
       - "listMemoApprovals"
+      - "listMissedMail"
       - "listMyTickets"
       - "listNotifications"
       - "listOfferedContractTemplates"
@@ -2374,6 +2380,8 @@ schemas:
       "resendable": {"description": "Можно «Отправить ещё раз»: текст хранится и письмо без секрета (MAIL-2)", "required": true, "type": "boolean"}
       "refusal_reason": {"description": "Отчёт о доставке окончательно вернул письмо адресату; `null` — нет", "enum": ["domain_not_found", "mailbox_not_found", "mailbox_full", "rejected", "other", null], "nullable": true, "required": false, "type": "string"}
       "resent": {"description": "Ответ лиду уже отправлен ещё раз новым письмом", "required": false, "type": "boolean"}
+      "cancelled_at": {"description": "Когда письмо, ждавшее настройки почты, отменили; `null` — не отменяли", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "cancelled_by": {"description": "Кто отменил", "nullable": true, "required": false, "type": "string"}
       "requested_by": {"description": "Кто отправил", "nullable": true, "required": true, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "sent_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
@@ -3793,6 +3801,57 @@ schemas:
       "username": {"required": true, "type": "string"}
       "missed": {"default": 0, "description": "Письма и приглашения в кабинет, не ушедшие, пока почта не была настроена, — их можно отправить сейчас (`POST /admin/integrations/smtp/missed`, СЦ-3). Без почты — 0. Письма документов (КП, с вложением) сюда не входят", "required": false, "type": "integer"}
       "documents_missed": {"default": 0, "description": "Письма документов (КП и любые с вложением документа ERP), не ушедшие, пока почта не была настроена. Пачкой «Отправить» они не уходят — документ отправляют из его карточки через окно подтверждения; панель показывает число строкой", "required": false, "type": "integer"}
+  "MailMissedItem":
+    used_by:
+      request: []
+      response:
+      - "listMissedMail"
+    meta: {"additionalProperties": false, "description": "Письмо или приглашение в кабинет, ждущее «Отправить»; `id` — строка журнала.", "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "kind": {"description": "Код назначения, как в журнале доставки", "required": true, "type": "string"}
+      "to_email": {"description": "Куда уйдёт сейчас; пусто — у контакта приглашения нет почты", "required": true, "type": "string"}
+      "to_name": {"description": "Клиент, сотрудник или лид; `null` — неизвестно", "nullable": true, "required": true, "type": "string"}
+      "subject": {"required": true, "type": "string"}
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "previous_email": {"description": "Адрес старого письма, если почту контакта с тех пор изменили", "nullable": true, "required": true, "type": "string"}
+      "link_expired": {"description": "Ссылка в письме уже не работает — строку не отмечают сами", "required": true, "type": "boolean"}
+      "unreadable": {"description": "Текст письма не читается — отправить нельзя, только «Не отправлять»", "required": true, "type": "boolean"}
+  "MailMissedKind":
+    used_by:
+      request: []
+      response:
+      - "listMissedMail"
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "kind": {"required": true, "type": "string"}
+      "count": {"minimum": 1, "required": true, "type": "integer"}
+  "MailMissedList":
+    used_by:
+      request: []
+      response:
+      - "listMissedMail"
+    meta: {"additionalProperties": false, "description": "Ожидающие письма (СЦ-3) и их число по видам.", "type": "object"}
+    properties:
+      "items": {"items": {"ref": "MailMissedItem"}, "required": true, "type": "array"}
+      "kinds": {"items": {"ref": "MailMissedKind"}, "required": true, "type": "array"}
+  "MailMissedIds":
+    used_by:
+      request:
+      - "cancelMissedMail"
+      - "sendMissedMail"
+      response: []
+    meta: {"additionalProperties": false, "description": "Письма, которые человек видел и выбрал.", "type": "object"}
+    properties:
+      "ids": {"items": {"type": "integer"}, "required": true, "type": "array"}
+  "MailMissedCancelled":
+    used_by:
+      request: []
+      response:
+      - "cancelMissedMail"
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "cancelled": {"required": true, "type": "integer"}
   "MailMissedQueued":
     used_by:
       request: []
@@ -3801,6 +3860,17 @@ schemas:
     meta: {"additionalProperties": false, "description": "Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято.", "type": "object"}
     properties:
       "queued": {"required": true, "type": "integer"}
+      "failed": {"description": "Приглашения, которые выпустить не удалось: они остаются ждать", "items": {"ref": "MailMissedFailure"}, "required": true, "type": "array"}
+  "MailMissedFailure":
+    used_by:
+      request: []
+      response:
+      - "sendMissedMail"
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "to_email": {"required": true, "type": "string"}
+      "reason": {"description": "Код причины (`erp_unavailable`, `CONTACT_EMAIL_REQUIRED`, `not_reached` …)", "required": true, "type": "string"}
   "SmtpCheck":
     used_by:
       request: []
@@ -3821,6 +3891,8 @@ schemas:
       "attachments": {"description": "Число вложений (по ссылке на объект хранилища системы-источника)", "required": true, "type": "integer"}
       "attempts": {"required": true, "type": "integer"}
       "bounce": {"description": "Отчёт о недоставке этого письма — сервер принял его, затем вернул; `null` или нет поля — не возвращали", "nullable": true, "ref": "EmailProblem", "required": false}
+      "cancelled_at": {"description": "Когда письмо, ждавшее настройки почты, отменили; `null` — не отменяли", "format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "cancelled_by_name": {"description": "Кто отменил", "nullable": true, "required": false, "type": "string"}
       "bounce_address": {"description": "Адрес, о котором этот отчёт (получатель или копия)", "nullable": true, "required": false, "type": "string"}
       "refusal_reason": {"description": "Отчёт окончателен для получателя — письмо не дошло; `null` — нет", "enum": ["domain_not_found", "mailbox_not_found", "mailbox_full", "rejected", "other", null], "nullable": true, "required": false, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}

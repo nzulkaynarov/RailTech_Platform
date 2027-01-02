@@ -17,6 +17,16 @@ export interface MailLogItem {
   /** Отчёт о недоставке этого письма — сервер принял его, затем вернул; `null` или нет поля — не возвращали */
   bounce?: EmailProblem | null;
   /**
+   * Когда письмо, ждавшее настройки почты, отменили; `null` — не отменяли
+   * @nullable
+   */
+  cancelled_at?: string | null;
+  /**
+   * Кто отменил
+   * @nullable
+   */
+  cancelled_by_name?: string | null;
+  /**
    * Адрес, о котором этот отчёт (получатель или копия)
    * @nullable
    */
