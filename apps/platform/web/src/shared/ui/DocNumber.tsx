@@ -1,10 +1,12 @@
 import { CopyIcon } from "./lucide";
 import { App } from "antd";
+import { useRef } from "react";
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { docNumberToPath } from "../lib/docNumber";
+import { useCopyText } from "../lib/useCopyText";
 import "./ui.css";
 
 export interface DocNumberProps {
@@ -27,21 +29,18 @@ function canCopy(): boolean {
 export function DocNumber({ number, base, copyable = true }: DocNumberProps) {
   const { t } = useTranslation("ui");
   const { message } = App.useApp();
+  const copyText = useCopyText();
+  const shown = useRef<HTMLSpanElement>(null);
   const handleCopy = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    navigator.clipboard.writeText(number).then(
-      () => {
-        void message.success(t("docNumber.copied"));
-      },
-      () => {
-        void message.error(t("docNumber.copyFailed"));
-      },
-    );
+    void copyText(number, shown.current).then((ok) => {
+      if (ok) void message.success(t("docNumber.copied"));
+    });
   };
 
   const numberNode = (
-    <span className="pf-docnum pf-code" translate="no">
+    <span ref={shown} className="pf-docnum pf-code" translate="no">
       {number}
     </span>
   );
