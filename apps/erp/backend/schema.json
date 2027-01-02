@@ -47026,7 +47026,7 @@
                     },
                     "signing_refusal": {
                         "type": "string",
-                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
+                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`, `SIGNED_BY_US`); пусто — не откажет"
                     },
                     "total": {
                         "allOf": [
@@ -53328,7 +53328,7 @@
                     },
                     "signing_refusal": {
                         "type": "string",
-                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
+                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`, `SIGNED_BY_US`); пусто — не откажет"
                     },
                     "template": {
                         "allOf": [
@@ -64008,7 +64008,7 @@
                     },
                     "signing_refusal": {
                         "type": "string",
-                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет"
+                        "description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`, `SIGNED_BY_US`); пусто — не откажет"
                     }
                 },
                 "required": [

@@ -23,8 +23,8 @@ afterEach(() => {
   endSession();
 });
 
-/** Кнопка «Нет доступа»: общая («Написать администратору») или с названием возможности («Попросить возможность», ДОСТ-1). */
-const ASK = /^(Написать администратору|Попросить возможность)$/;
+/** Кнопка «Нет доступа»: общая («Написать») или с названием возможности («Попросить возможность», ДОСТ-1). */
+const ASK = /^(Написать|Попросить возможность)$/;
 
 /** Пункт открытого выпадающего списка antd по подписи. */
 async function option(label: string): Promise<Element> {
@@ -39,7 +39,7 @@ async function writeFromForbidden(text: string) {
   signInAs("manager@demo.example");
   renderApp("/admin/org");
   fireEvent.click(await screen.findByRole("button", { name: ASK }));
-  const dialog = await screen.findByRole("dialog", { name: "Написать администратору" });
+  const dialog = await screen.findByRole("dialog", { name: "Написать" });
   fireEvent.change(within(dialog).getByRole("textbox", { name: "Что случилось" }), {
     target: { value: text },
   });
@@ -51,7 +51,7 @@ describe("Обращения к администратору", () => {
     signInAs("manager@demo.example");
     renderApp("/admin/org");
     fireEvent.click(await screen.findByRole("button", { name: ASK }));
-    const dialog = await screen.findByRole("dialog", { name: "Написать администратору" });
+    const dialog = await screen.findByRole("dialog", { name: "Написать" });
     expect(within(dialog).getByText("Нужен доступ к разделу")).toBeInTheDocument();
     expect(within(dialog).getByText(/страница \/admin\/org, роль Менеджер/)).toBeInTheDocument();
 
@@ -71,7 +71,7 @@ describe("Обращения к администратору", () => {
     signInAs("manager@demo.example");
     renderApp("/admin/org?q=secret-client&employee=u-1");
     fireEvent.click(await screen.findByRole("button", { name: ASK }));
-    const dialog = await screen.findByRole("dialog", { name: "Написать администратору" });
+    const dialog = await screen.findByRole("dialog", { name: "Написать" });
     expect(within(dialog).getByText(/страница \/admin\/org,/)).toBeInTheDocument();
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Что случилось" }), {
       target: { value: "Нужен доступ" },
@@ -85,7 +85,7 @@ describe("Обращения к администратору", () => {
     const dialog = await writeFromForbidden("Нужен доступ");
     fireEvent.keyDown(dialog, { key: "Escape", keyCode: 27 });
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Написать администратору" })).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Написать" })).toBeNull();
     });
     expect(window.localStorage.getItem("rt-pf-mock-tickets")).toBeNull();
   });
@@ -220,7 +220,7 @@ describe("Обращения к администратору", () => {
     renderApp("/help/requests");
     for (let i = 1; i <= 6; i += 1) {
       fireEvent.click((await screen.findAllByRole("button", { name: ASK }))[0] as HTMLElement);
-      const dialog = await screen.findByRole("dialog", { name: "Написать администратору" });
+      const dialog = await screen.findByRole("dialog", { name: "Написать" });
       fireEvent.mouseDown(within(dialog).getByRole("combobox"));
       fireEvent.click(await option("Другое"));
       fireEvent.change(within(dialog).getByRole("textbox", { name: "Что случилось" }), {

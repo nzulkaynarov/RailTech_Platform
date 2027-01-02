@@ -86,6 +86,7 @@ _ERP_REASONS: dict[str, str] = {
     "NO_NUMBER": "У документа нет номера.",
     "ALREADY_REQUESTED": "Документ уже на подписи.",
     "ALREADY_SIGNED": "Документ уже подписан. Исправление — новый документ.",
+    "SIGNED_BY_US": "Наша подпись уже стоит: ждём подпись клиента.",
     "DOCUMENT_CLOSED": "Документ отменён — подписывать нечего.",
     "CONTRACT_REMARK_OPEN": "Клиент прислал замечания: сначала решите по ним.",
     "AGREED_EDITION_OUTSIDE": (

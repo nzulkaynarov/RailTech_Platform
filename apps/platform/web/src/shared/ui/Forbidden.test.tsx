@@ -7,14 +7,16 @@ import { server } from "../../test/server";
 import { Forbidden } from "./Forbidden";
 
 describe("Forbidden", () => {
-  it("заголовок страницы, пояснение и рабочая кнопка «Написать администратору» (W15-H7)", () => {
+  it("заголовок страницы, пояснение и рабочая кнопка «Написать» без должностей (W15-H7, WHO-CAN-TRUE-2)", () => {
     renderUi(<Forbidden />);
     expect(screen.getByRole("heading", { level: 1, name: "Нет доступа" })).toBeVisible();
     expect(
       screen.getByRole("heading", { level: 2, name: "Этот раздел вам не открыт" }),
     ).toBeVisible();
-    const button = screen.getByRole("button", { name: /Написать администратору/ });
+    const button = screen.getByRole("button", { name: "Написать" });
     expect(button).toBeEnabled();
+    expect(screen.getByText(/напишите тому, кто ведёт настройки Платформы\./)).toBeVisible();
+    expect(document.body).not.toHaveTextContent(/администратор/i);
     expect(document.title).toBe("Нет доступа — Платформа"); // название не задано — нейтральное (задача «Н3»)
   });
 

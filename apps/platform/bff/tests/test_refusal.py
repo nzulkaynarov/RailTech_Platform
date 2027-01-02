@@ -155,7 +155,7 @@ async def test_a_refusal_says_when_someone_unnamed_can_do_it(
     assert asked.json().get("unnamed_holders", False) is unnamed
 
 
-async def test_a_holder_without_a_name_is_named_by_a_label_not_as_the_settings_keeper(
+async def test_a_holder_without_a_name_is_flagged_not_called_the_settings_keeper(
     web: Web, be: Backends, check: ContractChecker
 ) -> None:
     be.router.get(HOLDERS).mock(
@@ -163,11 +163,15 @@ async def test_a_holder_without_a_name_is_named_by_a_label_not_as_the_settings_k
     )
     await web.login(["MANAGER"])
 
+    refused = await web.client.get(ROUTE)
     asked = await web.client.get(
         "/api/v1/me/capability-holders", params={"resource": "eds.payments", "need": "full"}
     )
 
+    assert [(p["name"], p.get("nameless")) for p in refused.json()["who_can"]] == [("", True)]
+    assert "ivan@example.test" not in refused.text
     check(asked, "/me/capability-holders", "get")
-    assert [p["name"] for p in asked.json()["items"]] == ["Сотрудник без имени"]
+    # слова — на экране, на языке читающего (WHO-CAN-TRUE-2): сервер шлёт признак
+    assert [(p["name"], p.get("nameless")) for p in asked.json()["items"]] == [("", True)]
     assert asked.json().get("unnamed_holders", False) is False
     assert "ivan@example.test" not in asked.text
