@@ -20,7 +20,7 @@ description: Подготовить и открыть PR задачи RailTech P
    | `apps/crm/**` | `crm` (интеграционные — `crm-integration`, если трогал БД или внешние вызовы) |
    | `apps/erp/**` | `erp` |
    | `apps/cabinet/**` | `cabinet` |
-   | `apps/platform/**` | `platform`; затронутый e2e — один спек: `cd apps/platform/web && pnpm exec playwright test e2e/<спек>.spec.ts`; маршруты или реестр настроек (`modules/*/module.ts`, `settingsRegistry.ts`) — ещё `crm` (их читает тест CRM `test_platform_links`) |
+   | `apps/platform/**` | `platform`; затронутый e2e — по одному спеку через общую очередь (`CLAUDE.md`, «Предел тяжёлых проверок»); маршруты или реестр настроек (`modules/*/module.ts`, `settingsRegistry.ts`) — ещё `crm` (их читает тест CRM `test_platform_links`) |
    | `apps/eds/**` | `eds` |
    | `packages/contracts/**` | `contracts` + **потребители файла** (абзац ниже) |
    | `packages/rt-bus/**` | `rt-bus`, `contracts`, `crm`, `erp`, `eds`, `platform` |
@@ -41,14 +41,15 @@ description: Подготовить и открыть PR задачи RailTech P
    - менялся OpenAPI или описание поля в нём → клиенты **всех** потребителей перегенерированы (`contract-change` п. 4), после
      генерации `git status --porcelain` чист; `cabinet` падал, потому что тронут был только `crm.yaml` (#389);
    - новое поле или значение в контракте → моки MSW и фикстуры тестов обновлены; vitest типов не проверяет, `tsc -b`
-     (`make -C apps/platform typecheck`) — да (#382, #389);
+     (`cd apps/platform/web && heavy --mem 4 -- npx tsc -b --noEmit`) — да (#382, #389);
    - новое действие аудита или ключ настроек CRM → подпись в Платформе
      (`entities/audit/labels.ts`, `shared/i18n/{ru,uz,en}/audit.json`) (#378, #385, #388);
    - линт и формат: `make -C apps/<приложение> lint`; в EDS строка ≤ 120 знаков (#376, #388);
    - после **каждого** `git merge origin/main`: одна голова миграций (`db-migration`), версия контракта (`contract-change` п. 2),
      `generated/` без диффа, повтор затронутых тестов (#382, #389);
    - сменил текст или структуру экрана → `grep -rn "<старый текст>" apps/platform/web/e2e apps/platform/web/src`, поправь спеки
-     соседей (#386); сменил моки MSW — прогони e2e всех спеков с этой сущностью (#389);
+     соседей (#386); сменил моки MSW — прогони спеки e2e этой сущности, по одному через общую очередь (`CLAUDE.md`, «Рабочий цикл» п. 2;
+     весь набор — в CI) (#389);
    - тестовые данные вымышленные: домены только `*.example` (B-MAIL-1);
 4. **UI** менялся → скиллы `screen-assembly` (экран целиком ровный, п. 9 пройден по каждому снимку) и `ui-evidence` (1512, 1280 и
    390 px, axe → `docs/screens/<задача>/`). **Экран или поведение для
