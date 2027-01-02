@@ -462,7 +462,8 @@ menu:
     # в неё из Настроек · Telegram-бот, адрес /crm/kb для него открыт (`access` раздела в apps/platform/web/src/modules/crm/module.ts).
     kb: [crm.leads]
   eds:
-    documents: [eds.inbox, eds.inbox.register, eds.drafts, eds.projects, eds.payments, eds.memo.create, eds.memo.approve]
+    # GATES-KNOWN-1: «Регистрация писем» (`eds.inbox.register`) сама по себе список реестра не открывает — сервер отказывает.
+    documents: [eds.inbox, eds.drafts, eds.projects, eds.payments, eds.memo.create, eds.memo.approve]
     inbox: [eds.inbox, eds.inbox.register]
     # W18A-P2: «Входящая почта» — письма общего ящика до регистрации (первая линия, `crm.leads.triage`). 0.3 (FR-10): ещё и
     # держатели `crm.leads` (менеджер — свои письма) и `crm.mail` (директор — вся очередь без действий).
@@ -470,7 +471,9 @@ menu:
     # ИМП-1г (ADR-0034): «Документы → Импорт» — архив импортов; читают входящие (`eds.inbox`), загружает и отменяет свой импорт
     # держатель возможности «Импорт» (`eds.inbox.register`, полный уровень). IMP-OWN: автор видит свои импорты и без неё —
     # пункт открыт и тем, кто загружает прайс (`erp.stock`), заявку (`erp.calc`) или справочник файлом (`company.settings`, IMPORT-DICT-1): EDS отдаёт им только их импорты.
-    imports: [eds.inbox, eds.inbox.register, erp.stock, erp.calc, company.settings]
+    # Уровень здесь не выражается: по типу (прайс, заявка, справочник) список сервер отдаёт только с полным доступом —
+    # веб берёт это из правила маршрута (`listEdsImports`, GATES-KNOWN-1).
+    imports: [eds.inbox, eds.inbox.register, erp.stock, erp.calc, company.settings, admin]
     projects: [eds.projects]
     drafts: [eds.drafts]
     approvals: [eds.memo.approve, eds.memo.create]

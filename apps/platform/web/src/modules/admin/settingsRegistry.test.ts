@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ruleResources } from "../../app/gateRules";
 import { MENU, SYSTEM_ROLES } from "../../app/rbac.generated";
 import { resources } from "../../shared/i18n";
 import { admin } from "./module";
@@ -68,9 +69,10 @@ describe("реестр настроек (SET-IA)", () => {
   });
 
   it("директор не видит страницы фундамента: каналы, ИИ, выгрузки — раздел `admin.system`, коммерческие правила — `company.settings`", () => {
+    // своё право страницы — первое названное правилом (у «Форм сайта» вдобавок право на их данные)
     const resourceOf = (key: string) => {
       const access = SETTINGS.find((s) => s.key === key)?.access;
-      return access && "resource" in access ? access.resource : null;
+      return access ? ruleResources(access)[0] : null;
     };
     for (const key of ["telegram", "mail", "forms", "integrations", "spend", "exports"]) {
       expect(resourceOf(key), key).toBe("admin.system");
@@ -96,8 +98,7 @@ describe("реестр настроек (SET-IA)", () => {
   });
 
   it("разделы пунктов: `admin`, `company.settings` и (SIGN-2) `eds.signing.manage` для «Прав подписи»", () => {
-    const resourcesOf = (entry: SettingEntry) =>
-      "resource" in entry.access ? [entry.access.resource] : [...entry.access.anyOf];
+    const resourcesOf = (entry: SettingEntry) => ruleResources(entry.access);
     const used = new Set(SETTINGS.flatMap(resourcesOf));
     expect([...used].sort()).toEqual([
       "admin",

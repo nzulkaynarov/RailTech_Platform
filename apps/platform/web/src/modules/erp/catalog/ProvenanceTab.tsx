@@ -6,6 +6,8 @@ import type {
   ProvenanceEntry,
   ProvenanceField,
 } from "../../../shared/api/generated/model";
+import { canSee } from "../../../app/access";
+import { useAuth } from "../../../app/auth/useAuth";
 import {
   useGetCatalogItemProvenance,
   useGetEdsImport,
@@ -14,6 +16,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { FieldTable, type FieldColumn } from "../../../shared/ui/FieldTable";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { QueryState } from "../../../shared/ui/FormParts";
+import { IMPORTS_ACCESS } from "../../eds/imports/useImportCounter";
 import { queryLabels } from "./labels";
 import { valueText } from "./provenanceValue";
 
@@ -26,13 +29,17 @@ const importIdOf = (origin: Ref): string | null => {
   return typeof id === "string" ? id : null;
 };
 
-/** Ссылка на начало: импорт с номером из реестра (если он читается) и переходом в окно «только просмотр» */
+/** Начало записи: импорт с номером из реестра (если он читается); кому открыт «Импорт» — ссылка в окно «только просмотр» */
 function ImportRef({ id }: { id: string }) {
   const { t } = useTranslation("catalog");
+  const { me } = useAuth();
   const query = useGetEdsImport(id, { query: { retry: false, staleTime: 60_000 } });
+  const text = t("provenance.import", { number: query.data?.number ?? "" }).trim();
+  // Кому раздел «Импорт» закрыт, тому начало названо без ссылки в отказ (GATES-KNOWN-1)
+  if (!canSee(me, IMPORTS_ACCESS)) return text;
   return (
     <Link className="pf-focusable" to={`/eds/imports?review=${encodeURIComponent(id)}`}>
-      {t("provenance.import", { number: query.data?.number ?? "" }).trim()}
+      {text}
     </Link>
   );
 }

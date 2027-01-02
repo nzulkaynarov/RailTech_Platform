@@ -2,14 +2,13 @@ import { useMemo } from "react";
 
 import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
+import { readBy } from "../../../app/gateRules";
 import type { MenuCounter } from "../../../shared/api/generated/model";
 import { useGetEdsImportCounts } from "../../../shared/api/generated/platform-bff";
 import { usePollQuery } from "../../../shared/api/polling";
 
-/** Кому открыт архив импортов (раздел `eds.imports`): тот же доступ, что у пункта меню; автор без прав на архив видит свои. */
-export const IMPORTS_ACCESS = {
-  anyOf: ["eds.inbox", "eds.inbox.register", "erp.stock", "erp.calc"],
-} as const;
+/** Кому открыт архив импортов (раздел `eds.imports`): правило маршрута списка, то же, что у пункта меню. */
+export const IMPORTS_ACCESS = readBy("listEdsImports");
 
 /** Чужие черновики проверяют снабжение и расчёт; остальные — только загруженные ими самими. */
 export function checksOthersImports(me: Parameters<typeof canEdit>[0]): boolean {

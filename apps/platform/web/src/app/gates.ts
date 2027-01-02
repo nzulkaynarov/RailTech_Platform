@@ -1,5 +1,4 @@
 import type { Me } from "../shared/api/generated/model";
-import { canSee, levelOf } from "./access";
 import { ROUTE_GATES, type Gate, type ReadOperation } from "./routeGates.generated";
 
 /**
@@ -9,8 +8,10 @@ import { ROUTE_GATES, type Gate, type ReadOperation } from "./routeGates.generat
 export function passesGate(me: Me, gate: Gate): boolean {
   return gate.every(([mode, rules]) => {
     if (mode === "any_section") return Object.keys(me.resources).length > 0;
-    const allowed = ([resource, need]: readonly [string, string]) =>
-      need === "full" ? levelOf(me, resource) === "full" : canSee(me, { resource });
+    const allowed = ([resource, need]: readonly [string, string]) => {
+      const level = me.resources[resource];
+      return need === "full" ? level === "full" : level !== undefined;
+    };
     return mode === "any" ? rules.some(allowed) : rules.every(allowed);
   });
 }

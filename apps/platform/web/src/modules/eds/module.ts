@@ -1,23 +1,14 @@
 import { readBy } from "../../app/gateRules";
 import { RECORD_TAB_SET, type ModuleConfig } from "../types";
 
-const EDS_ANY = [
-  "eds.inbox",
-  "eds.inbox.register",
-  "eds.drafts",
-  "eds.projects",
-  "eds.payments",
-  "eds.memo.create",
-  "eds.memo.approve",
-] as const;
-
 export const eds: ModuleConfig = {
   code: "eds",
   sections: [
     {
       key: "documents",
       path: "/eds/documents",
-      access: { anyOf: EDS_ANY },
+      // Ворота списка реестра (GATES-KNOWN-1): «Регистрация писем» сама по себе список не открывает.
+      access: readBy("listEdsDocuments"),
       defaults: { panelOpen: false },
     },
     {
@@ -39,13 +30,12 @@ export const eds: ModuleConfig = {
       defaults: { panelOpen: false },
     },
     {
-      // ИМП-1г (ADR-0034): архив импортов «Документы → Импорт» — читают входящие (`eds.inbox`), загружает держатель
-      // возможности «Импорт» (`eds.inbox.register`); справочник файлом — `company.settings` (IMPORT-DICT-1); счётчик — в пункте меню.
+      // ИМП-1г (ADR-0034): архив импортов «Документы → Импорт». Кому сервер отдаёт список (читающие входящие; «Импорт»;
+      // полный доступ к разделу типа: прайс, заявка, справочник), тому открыт и раздел — правило берётся у маршрута
+      // (GATES-KNOWN-1). Счётчик — в пункте меню.
       key: "imports",
       path: "/eds/imports",
-      access: {
-        anyOf: ["eds.inbox", "eds.inbox.register", "erp.stock", "erp.calc", "company.settings"],
-      },
+      access: readBy("listEdsImports"),
       defaults: { panelOpen: false },
     },
     {

@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import type { Me } from "../shared/api/generated/model";
-import { canEdit, canEditSystem, canSee, homePath, landingPath, levelForRule } from "./access";
+import {
+  canEdit,
+  canEditSystem,
+  canSee,
+  homePath,
+  landingPath,
+  levelForRule,
+  unmetOf,
+} from "./access";
+import { alsoNeeds, readBy } from "./gateRules";
 
 const me = {
   resources: { "crm.clients": "read", "crm.leads": "full", admin: "read" },
@@ -90,5 +99,36 @@ describe("адрес после входа (landingPath)", () => {
   it("адрес не из разделов (профиль) и чужой адрес — как раньше", () => {
     expect(landingPath(leadsOnly, "/me")).toBe("/me");
     expect(landingPath(leadsOnly, "//evil.example")).toBe("/crm/leads");
+  });
+});
+
+describe("составное правило раздела (GATES-KNOWN-1)", () => {
+  const person = (resources: Record<string, "read" | "full">) => ({ resources }) as unknown as Me;
+
+  it("уровни у «любого из» разные: архив импортов открывает чтение входящих или полный доступ к типу", () => {
+    const imports = readBy("listEdsImports");
+    expect(canSee(person({ "erp.stock": "read" }), imports)).toBe(false);
+    expect(canSee(person({ "erp.stock": "full" }), imports)).toBe(true);
+    expect(canSee(person({ "eds.inbox": "read" }), imports)).toBe(true);
+    // в отказе называется самый низкий уровень: с ним уже открыто
+    expect(unmetOf(person({ "erp.stock": "read" }), imports)).toEqual({
+      resources: ["eds.inbox"],
+      level: "read",
+    });
+  });
+
+  it("нужны оба условия — называется невыполненное", () => {
+    const forms = alsoNeeds("admin.system", readBy("getBotSettings"));
+    expect(canSee(person({ "admin.system": "full" }), forms)).toBe(false);
+    expect(canSee(person({ admin: "read" }), forms)).toBe(false);
+    expect(canSee(person({ admin: "read", "admin.system": "full" }), forms)).toBe(true);
+    expect(unmetOf(person({ "admin.system": "full" }), forms)).toEqual({
+      resources: ["admin"],
+      level: "read",
+    });
+    expect(unmetOf(person({ admin: "full" }), forms)).toEqual({
+      resources: ["admin.system"],
+      level: "read",
+    });
   });
 });
