@@ -855,3 +855,17 @@ async def test_erp_link_probe_failure_still_breaks_the_link_word(
 
     assert erp["fact"]["state"] == "broken"
     assert erp["scope_label"] is None
+
+
+async def test_a_role_with_an_old_check_does_not_turn_the_models_card_into_no_answer(
+    web: Web, crm: CrmIntegrationsFake
+) -> None:
+    """Проверка роли по кнопке стареет за час: карточку держат свежие пробы шлюза и провайдеров."""
+    crm.answer("GET", "admin/external-services", 200, healthy_services())
+    stale = model_row("qualifier-model", "unknown", check_stale=True)
+    crm.answer("GET", "models", 200, [model_row("dialog-model"), stale])
+    await web.login(["ADMIN"])
+
+    body = (await web.client.get(URL)).json()
+
+    assert cards(body)["models"]["status"] == "ok"

@@ -10,20 +10,22 @@ import { type Provider, providerGroups, providerState } from "./providers";
 /** Откуда ключ: маска, «из настроек сервера», «не менялся»; у ролей по-разному — так и сказано. */
 function KeySource({ roles }: { roles: readonly AiModel[] }) {
   const { t } = useTranslation("integrations");
-  const [first, ...rest] = roles;
+  const [first] = roles;
   if (!first) return null;
-  const same = rest.every(
-    (role) => role.key_source === first.key_source && role.key_last4 === first.key_last4,
-  );
-  if (!same) return <>{t("models.providers.mixed")}</>;
-  if (first.key_source === "crm") {
-    return (
-      <>
-        <Masked configured last4={first.key_last4} /> {t("models.key.crm")}
-      </>
-    );
+  // «Не менялся из Платформы» и «из настроек сервера» — один и тот же ключ сервера, а не разные.
+  const typed = roles.filter((role) => role.key_source === "crm");
+  if (typed.length === 0) {
+    const known = roles.some((role) => role.key_source === "env");
+    return <>{t(known ? "models.key.env" : "models.key.unknown")}</>;
   }
-  return <>{t(first.key_source === "env" ? "models.key.env" : "models.key.unknown")}</>;
+  if (typed.length < roles.length || typed.some((role) => role.key_last4 !== first.key_last4)) {
+    return <>{t("models.providers.mixed")}</>;
+  }
+  return (
+    <>
+      <Masked configured last4={first.key_last4} /> {t("models.key.crm")}
+    </>
+  );
 }
 
 const TAG_STATUS = { key_rejected: "problem", problem: "problem", ok: "ok", unknown: "unknown" };

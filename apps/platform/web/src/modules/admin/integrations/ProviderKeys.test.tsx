@@ -33,7 +33,7 @@ const ROLES = [
   role("qualifier-model", "anthropic", { health: "problem", provider_problem: "key_rejected" }),
   role("judge-model", "anthropic", { health: "problem", provider_problem: "key_rejected" }),
   role("fallback-model", "gemini", { health: "unknown", check_stale: true }),
-  role("embed-model", "gemini"),
+  role("embed-model", "gemini", { key_source: null }),
 ];
 
 /** Два провайдера, пять ролей; смены ключа записываются, ответ задаёт тест. */
@@ -81,6 +81,8 @@ describe("«Модели ИИ»: один ключ — одно место", () 
     expect(within(anthropic).getByText("Ключ отклонён")).toBeVisible();
     expect(within(gemini).getByText("Работает")).toBeVisible();
     expect(within(anthropic).getByText(/из настроек сервера/)).toBeVisible();
+    // «не менялся из Платформы» — тот же ключ сервера, а не «разные ключи»
+    expect(within(gemini).getByText(/из настроек сервера/)).toBeVisible();
     // кнопка есть и у исправного провайдера — плановая смена ключа
     for (const row of rows) {
       expect(within(row).getAllByRole("button")).toHaveLength(1);
