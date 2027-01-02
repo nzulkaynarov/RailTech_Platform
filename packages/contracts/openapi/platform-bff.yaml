@@ -8040,8 +8040,9 @@ paths:
       operationId: changeAiModel
       summary: 'Сменить провайдера, модель или ключ алиаса'
       description: >-
-        CRM `PUT /models/{alias}`: LiteLLM без перезапуска. `api_key = null` — ключ провайдера из настроек сервера. Ключ и
-        пароль уходят только в CRM, в ответ не попадают.
+        CRM `PUT /models/{alias}`: LiteLLM без перезапуска. `api_key = null` — меняется только имя модели у того же
+        провайдера и по тому же адресу API, ключ роли остаётся; иначе 422 по полю `api_key`. Ключ и пароль уходят только в
+        CRM, в ответ не попадают.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
         - name: alias
@@ -23943,7 +23944,7 @@ components:
           writeOnly: true
           minLength: 8
           maxLength: 512
-          description: Ключ провайдера; `null` — ключ из настроек сервера
+          description: Ключ провайдера; `null` — ключ роли не меняется (смена провайдера или `api_base` без ключа — 422)
         api_base: {type: [string, 'null'], maxLength: 256}
         password: {type: string, format: password, writeOnly: true, minLength: 1, maxLength: 256}
 
@@ -24400,8 +24401,18 @@ components:
           description: Откуда ключ роли — `crm` (введён в Платформе), `env` (из настроек сервера); `null` — роль не менялась из Платформы
         model: {type: [string, 'null']}
         provider: {type: [string, 'null']}
+        api_base:
+          type: [string, 'null']
+          description: Свой адрес API роли; `null` — стандартный адрес провайдера
+        provider_problem:
+          type: [string, 'null']
+          enum: [key_rejected, quota, unavailable, null]
+          description: Провайдер роли сейчас не работает (то же состояние, что в «Требует внимания»); при нём `health` — `problem`
+        check_stale:
+          type: boolean
+          description: Последняя проверка роли старше периода пробы — `health` не `ok`, дата `checked_at` остаётся
         today_usd: {type: number}
-      required: [alias, checked_at, health, health_detail, key_last4, key_source, model, provider, today_usd]
+      required: [alias, api_base, check_stale, checked_at, health, health_detail, key_last4, key_source, model, provider, provider_problem, today_usd]
       type: object
       additionalProperties: false
     ProviderKeyIn:

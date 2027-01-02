@@ -18,6 +18,7 @@ import { useCopyText } from "../../../shared/lib/useCopyText";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { mailtoLink, telegramShareLink } from "./copy";
 import { ActionForm, Field, PanelState } from "./parts";
+import type { Provider } from "./providers";
 import { useRefreshIntegrations } from "./refresh";
 import { SwitchForm } from "./SwitchForm";
 
@@ -166,16 +167,17 @@ export function WriteBox({
 }
 
 /**
- * «Ввести новый ключ» прямо в строке: один ключ ложится на все роли провайдера (сохраняется зашифрованным и не
- * показывается), затем сразу проверяем провайдера. Пароль администратора — как везде, где меняются секреты.
+ * «Сменить ключ» — одна форма для строки «Требует внимания» и для «Ключей провайдеров»: один ключ ложится на все роли
+ * провайдера (сохраняется зашифрованным и не показывается), затем сразу проверяем провайдера. Пароль — как везде, где
+ * меняются секреты.
  */
-export function KeyForm({ group, onDone }: { group: ServiceGroup; onDone: () => void }) {
+export function KeyForm({ provider, onDone }: { provider: Provider; onDone: () => void }) {
   const { t } = useTranslation("integrations");
   const refresh = useRefreshIntegrations();
-  const vendorKey = group.service_keys.find((key) => key.startsWith("vendor."));
-  const provider = (vendorKey?.slice("vendor.".length) ?? "") as "anthropic" | "gemini" | "openai";
+  const id = `key-${provider}`;
   const models = useListAiModels();
-  const change = useChangeProviderKey();
+  // Ключ и пароль не остаются в памяти запросов после применения.
+  const change = useChangeProviderKey({ mutation: { gcTime: 0 } });
   const [key, setKey] = useState("");
   const [done, setDone] = useState<string[] | null>(null);
   const roles = (models.data?.items ?? []).filter((model) => model.provider === provider);
@@ -196,7 +198,7 @@ export function KeyForm({ group, onDone }: { group: ServiceGroup; onDone: () => 
           />
         ) : (
           <ActionForm
-            id={`key-${group.id}`}
+            id={id}
             title={t("health.key.title", {
               vendor: t(`models.provider.${provider}`, { defaultValue: provider }),
             })}
@@ -225,12 +227,12 @@ export function KeyForm({ group, onDone }: { group: ServiceGroup; onDone: () => 
             }}
           >
             <Field
-              id={`key-${group.id}-value`}
+              id={`${id}-value`}
               label={t("health.key.label")}
               hint={t("health.key.hint", { roles: roleNames.join(", ") })}
             >
               <Input
-                id={`key-${group.id}-value`}
+                id={`${id}-value`}
                 type="password"
                 autoComplete="off"
                 value={key}
