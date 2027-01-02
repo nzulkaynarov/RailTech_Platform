@@ -101,7 +101,7 @@ for (const width of WIDTHS) {
     await loginAndWait(page, "admin@demo.example");
     await page.goto("/admin/mail");
     const log = page.getByRole("list", { name: "Журнал доставки" });
-    const report = log.getByText(/Отчёт о доставке по адресу copy@demo-trade\.example/);
+    const report = log.getByText(/Отчёт почтового сервера по адресу copy@demo-trade\.example/);
     await expect(report).toBeVisible();
     // обе строки рядом: не дошедшее письмо и письмо, чей отчёт пришёл про копию
     await report.evaluate((node) => {

@@ -317,8 +317,8 @@
       "attachments_one": "{{count}} attachment",
       "attachments_other": "{{count}} attachments",
       "notReached": "Not delivered",
-      "reportFor": "Delivery report for {{address}}: {{reason}}",
-      "report": "Delivery report: {{reason}}",
+      "reportFor": "Mail server report for {{address}}: {{reason}}",
+      "report": "Mail server report: {{reason}}",
       "bounce": "Not delivered: {{reason}}"
     },
     "reason": {

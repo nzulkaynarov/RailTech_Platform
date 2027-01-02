@@ -275,7 +275,7 @@ describe("карточка «Почта»", () => {
     const copy = item("Коммерческое предложение КП-2026/121");
     expect(copy.getByText("Отправлено")).toBeVisible();
     expect(
-      copy.getByText(/^Отчёт о доставке по адресу copy@demo-trade\.example: такого ящика нет ·/),
+      copy.getByText(/^Отчёт почтового сервера по адресу copy@demo-trade\.example: такого ящика нет ·/),
     ).toBeVisible();
     expect(copy.queryByText(/Не дошло/)).toBeNull();
     const main = item("Мы получили ваш запрос");
