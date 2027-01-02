@@ -192,7 +192,6 @@ export function ReviewBlock({ card }: { card: CatalogItemDetail }) {
           ...sent,
         ]}
       />
-      {/* без `what`: строка «Письмо партнёру» прямо над состоянием уже называет, о каком письме речь */}
       {review?.kind === "changes" ? <p className="pf-cat-note">{t("review.changesNote")}</p> : null}
     </section>
   );

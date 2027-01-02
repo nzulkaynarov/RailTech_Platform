@@ -157,9 +157,9 @@
       "notDelivered": "Not everyone received it.",
       "openDraft": "Open the draft",
       "invoiceLetter": "Letter with the invoice",
-      "invoiceLetterOn": "Letter with the invoice of {{date}}",
+      "invoiceLetterOn": "Letter with the invoice, {{date}}",
       "actLetter": "Letter with the act",
-      "actLetterOn": "Letter with the act of {{date}}"
+      "actLetterOn": "Letter with the act, {{date}}"
     },
     "execution": {
       "title": "Fulfilment",
@@ -509,7 +509,7 @@
       "decide_deviation": "Decision recorded.",
       "decline_renewal": "Renewal declined.",
       "renew": "Contract renewed.",
-      "send_new_edition": "New edition queued for sending for signature.",
+      "send_new_edition": "The contract on the new edition is prepared. Send it to the client through the «Send» window.",
       "restore_renewal": "Renewal restored.",
       "mark_signed": "Marked: the contract is signed.",
       "remark_vote": "Answer saved.",
@@ -612,7 +612,7 @@
       "action": {
         "decline_renewal": "Decline renewal",
         "renew": "Renew",
-        "send_new_edition": "Send new edition for signature",
+        "send_new_edition": "Prepare a contract on the new edition",
         "restore_renewal": "Restore renewal"
       }
     },

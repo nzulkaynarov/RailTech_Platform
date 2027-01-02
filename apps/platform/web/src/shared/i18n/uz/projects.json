@@ -509,7 +509,7 @@
       "decide_deviation": "Qaror yozildi.",
       "decline_renewal": "Uzaytirişdan boş tortiş yozildi.",
       "renew": "Şartnoma uzaytirildi.",
-      "send_new_edition": "Yangi tahrir imzoga yuborişga qöyildi.",
+      "send_new_edition": "Yangi tahrir böyiça şartnoma tayyorlandi. Uni mijozga «Yuboriş» oynasi orqali yuboring.",
       "restore_renewal": "Uzaytirişdan boş tortiş bekor qilindi.",
       "mark_signed": "Belgilandi: şartnoma imzolandi.",
       "remark_vote": "Javob saqlandi.",
@@ -612,7 +612,7 @@
       "action": {
         "decline_renewal": "Uzaytirişdan boş tortiş",
         "renew": "Uzaytiriş",
-        "send_new_edition": "Yangi tahrirni imzoga yuboriş",
+        "send_new_edition": "Yangi tahrir böyiça şartnoma tayyorlaş",
         "restore_renewal": "Uzaytirişni qaytariş"
       }
     },

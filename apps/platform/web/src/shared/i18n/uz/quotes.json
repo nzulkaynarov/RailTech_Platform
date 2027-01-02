@@ -132,7 +132,7 @@
     "mismatch": "Hisobdagi jami ({{erp}}) TT snimkasi jamidan ({{snapshot}}) farq qiladi: TT tasdiqqa topşirilgandan söng özgargan. Kartani yangilang yoki hisob-kitob muallifidan sörang.",
     "clientComments": "Mijoz izohlari",
     "clientCommentsList": "Taklif böyiça mijoz izohlari",
-    "clientCommentsHint": "Mijoz ularni kabinetda, taklif qaror kutayotganda yozadi. «Çatlar»da yoki taklifning yangi versiyasi bilan javob bering.",
+    "clientCommentsHint": "Mijoz ularni kabinetda, taklif qaror kutayotganda yozadi. TT kartoçkasidan javob berib bölmaydi: mijoz bilan özingiz boğlaning; şartlar özgarsa, TTning yangi versiyasi kerak.",
     "clientCommentAuthor": "Mijoz",
     "delivery": {
       "title": "Mijozga yuboriş",

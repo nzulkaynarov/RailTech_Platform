@@ -87,7 +87,7 @@ describe("project card: what a refusal does not call for", () => {
     expect(
       (
         await within(panel).findAllByText(
-          "Письмо со счётом от 22.12.2026 · Принято почтовым сервером",
+          "Письмо со счётом, 22.12.2026 · Принято почтовым сервером",
         )
       ).length,
     ).toBeGreaterThan(0);
@@ -131,6 +131,53 @@ describe("invoice sheet: the letter with an invoice", () => {
     fireEvent.click(screen.getByRole("button", { name: "Отправить ещё раз" }));
     expect(
       await screen.findByRole("dialog", { name: /Отправить счёт .* клиенту\?/ }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("договор по новой редакции шаблона", () => {
+  it("нажатие ничего не отправляет: кнопка и сообщение говорят «подготовить» и «отправьте через окно»", async () => {
+    const source = readProjects().find((p) => p.id === 111);
+    if (!source) throw new Error("no project 111");
+    const card = toCard(source, true);
+    if (!card.contract) throw new Error("no contract");
+    const signed = {
+      ...card,
+      contract: {
+        ...card.contract,
+        term: {
+          state: "renews",
+          rule: "Продлится сам",
+          renewal: "auto",
+          valid_from: "2026-01-10",
+          valid_until: "2026-12-31",
+          last_notice_date: "2026-12-01",
+          notice_days: 30,
+          renewals_count: 0,
+          foreign: false,
+          declined_by: "",
+          declined_at: null,
+          template_edition: 1,
+          newer_edition: 2,
+          confidentiality_years: null,
+          trade_secret_indefinite: false,
+          actions: ["send_new_edition"],
+        },
+      },
+    };
+    server.use(
+      http.get("*/eds/projects/:ref", () => HttpResponse.json(signed)),
+      http.post("*/eds/projects/:ref/contract", () => HttpResponse.json(signed)),
+    );
+    signIn("accountant@demo.example");
+    renderAt(`/eds/projects/${encodeURIComponent(card.number)}`);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Подготовить договор по новой редакции" }),
+    );
+    expect(
+      await screen.findByText(
+        "Договор по новой редакции подготовлен. Отправьте его клиенту через окно «Отправка».",
+      ),
     ).toBeInTheDocument();
   });
 });

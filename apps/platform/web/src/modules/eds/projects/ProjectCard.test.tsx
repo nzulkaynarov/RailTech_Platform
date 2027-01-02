@@ -765,6 +765,10 @@ describe("Проект: договор (строка документа)", () =>
     expect(within(dialog).getByText("Русский")).toBeInTheDocument();
     expect(within(panel).queryByText(/Договор у контрагента\./)).toBeNull();
     await confirmSend();
+    // SEND-TRUE-2: письмо в этот момент только поставлено в отправку
+    expect(
+      await screen.findByText("Договор поставлен в отправку клиенту на согласование."),
+    ).toBeInTheDocument();
 
     expect(await within(panel).findByText(/Договор у контрагента\./)).toBeVisible();
     signedByUs(111); // подписал уполномоченный: теперь договор ждёт подписи клиента

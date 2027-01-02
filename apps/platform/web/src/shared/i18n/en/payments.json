@@ -263,7 +263,7 @@
     "label": "Message text",
     "template": "Hello! Please send the payment order for invoice {{number}} for {{amount}}. Due date: {{due}}. Thank you!",
     "templateNoDue": "Hello! Please send the payment order for invoice {{number}} for {{amount}}. Thank you!",
-    "note": "Copy the text, send it to the customer in “Chats”, then mark the request.",
+    "note": "Copy the text, send it to the customer, then mark the request.",
     "copy": "Copy text",
     "copied": "Text copied",
     "copyFailed": "Could not copy — select the text by hand.",
@@ -546,6 +546,6 @@
     "answerLost": "No answer received, the invoice may have gone. Refresh the card: it shows whether it was sent.",
     "by": "Invoices are sent to the client by: {{names}}.",
     "letter": "Letter with the invoice",
-    "letterOn": "Letter with the invoice of {{date}}"
+    "letterOn": "Letter with the invoice, {{date}}"
   }
 }

@@ -269,7 +269,16 @@ def _partner_card(ref_id: str) -> Found:
         return None
     sender = _first_active(CustomUser.objects.filter(pk=int(actor_part)).first() if actor_part.isdigit() else None)
     if sender is None and product.source_supplier_id:
+        from parties.models import CompanyRelationship, RelationshipRole
+
         from crm.models import Deal
+
+        # кто ведёт партнёра; у поставщика без сделок это единственный названный ответственный
+        relationship = (
+            CompanyRelationship.objects.filter(company_id=product.source_supplier_id, role=RelationshipRole.PARTNER)
+            .select_related("responsible")
+            .first()
+        )
 
         deal = (
             Deal.objects.filter(company_id=product.source_supplier_id)
@@ -277,7 +286,10 @@ def _partner_card(ref_id: str) -> Found:
             .order_by("-created_at", "-id")
             .first()
         )
-        sender = _first_active(deal.manager, deal.assigned_to) if deal is not None else None
+        sender = _first_active(
+            relationship.responsible if relationship else None,
+            *((deal.manager, deal.assigned_to) if deal is not None else ()),
+        )
     link = f"/erp/catalog?part=items&item={product.pk}"
     return sender, " ".join(product.name.split())[:80], link, None
 

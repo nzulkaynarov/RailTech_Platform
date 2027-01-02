@@ -7,4 +7,9 @@ export interface ImportTypes {
   any: boolean;
   /** @items.pattern ^[a-z][a-z0-9_]{0,63}$ */
   types: string[];
+  /**
+   * Расширения файлов, которые импорт принимает и читает (строчными, без точки)
+   * @items.pattern ^[a-z]{2,8}$
+   */
+  formats: string[];
 }

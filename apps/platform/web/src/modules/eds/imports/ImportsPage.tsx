@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { useUnreadReason } from "./useUnreadReason";
 import { Link, useSearchParams } from "react-router";
 
-import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { useViewport } from "../../../app/shell/useViewport";
 import type {
@@ -32,6 +31,7 @@ import { ImportSheet } from "./ImportSheet";
 import { ImportReviewPage } from "./review/ImportReviewPage";
 import { ImportStateTag } from "./ImportStateTag";
 import { ImportWindow } from "./ImportWindow";
+import { useImportDoor } from "./useImportDoor";
 import { sourceRefText } from "../../../shared/ui/LegacyImportLink";
 import { VIEWS, importIdOf, reviewIdOf, typeLabel, viewOf } from "./params";
 import { checksOthersImports } from "./useImportCounter";
@@ -39,7 +39,7 @@ import { checksOthersImports } from "./useImportCounter";
 import "./imports.css";
 
 const PAGE_SIZE = 25;
-const SOURCES: readonly ImportSource[] = ["platform", "cabinet", "mail"];
+const SOURCES: readonly ImportSource[] = ["platform", "mail"];
 const ANY = "";
 
 function useDebounced(value: string, ms: number): string {
@@ -122,8 +122,8 @@ function StateCell({ row }: { row: ImportRow }) {
  */
 function ImportsArchive() {
   const { t } = useTranslation("imports");
-  const { me } = useAuth();
   const { mobile } = useViewport();
+  const { me } = useAuth();
   const [params, setParams] = useSearchParams();
   useDocumentTitle(t("title"));
 
@@ -136,7 +136,7 @@ function ImportsArchive() {
   const windowOpen = params.get("import") === "new";
   const [typed, setTyped] = useState(params.get("q") ?? "");
   const q = useDebounced(typed.trim(), 300);
-  const canImport = canEdit(me, "eds.inbox.register");
+  const canImport = useImportDoor().may();
 
   // Страницы идут курсором: стек пройденных; смена условий возвращает на первую страницу.
   const filterKey = `${view}|${type}|${source}|${since}|${until}|${q}`;

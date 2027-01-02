@@ -3,7 +3,7 @@
 
 import pytest
 from integration.tests.test_bus_wiring import crm_event, inline_queue, signed_post  # noqa: F401
-from portal.tests.test_part3_review_queue import ITEMS, desk  # noqa: F401
+from portal.tests.test_part3_review_queue import ITEMS, desk, make_staff  # noqa: F401
 
 from core.models import EmailLog
 from notifications.models import Notification
@@ -84,3 +84,46 @@ def test_a_letter_the_bus_gave_up_on_is_a_refusal_and_a_notice(desk, django_capt
     assert _mail(desk, card) == {"state": "failed", "reason": "other", "queued_on": None}
     (bell,) = Notification.objects.filter(event_code="partner_card.email_failed")
     assert bell.user_id == desk["supply"].pk
+
+
+@pytest.mark.parametrize(
+    ("responsible_active", "told"),
+    [(True, "pq-responsible"), (False, "pq-manager-of-deal")],
+    ids=["responsible", "deal-manager"],
+)
+def test_a_disabled_decider_is_replaced_by_the_one_who_answers_for_the_partner(
+    desk, inline_queue, django_capture_on_commit_callbacks, settings, responsible_active, told
+):
+    from parties.models import CompanyRelationship, RelationshipRole
+
+    from crm.models import Deal
+
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    card = _return(desk, django_capture_on_commit_callbacks)
+    own = desk["own"]
+    responsible = make_staff(own, "manager", label="pq-responsible")
+    responsible.is_active = responsible_active
+    responsible.save(update_fields=["is_active"])
+    CompanyRelationship.objects.update_or_create(
+        company=card.source_supplier, role=RelationshipRole.PARTNER, defaults={"responsible": responsible}
+    )
+    manager = make_staff(own, "manager", label="pq-manager-of-deal")
+    Deal.objects.create(company=card.source_supplier, title="Supply", manager=manager)
+    _disable(desk["supply"])
+
+    _report(
+        inline_queue,
+        "mail.failed",
+        EmailLog.objects.get(template="partner_card_returned"),
+        card,
+        desk["supply"],
+        reason="mailbox_full",
+    )
+
+    (bell,) = Notification.objects.filter(event_code="partner_card.email_failed")
+    assert bell.user.email == {"pq-responsible": responsible.email, "pq-manager-of-deal": manager.email}[told]
+
+
+def _disable(user):
+    user.is_active = False
+    user.save(update_fields=["is_active"])

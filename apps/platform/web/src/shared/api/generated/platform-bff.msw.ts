@@ -48499,6 +48499,9 @@ export const getListEdsImportTypesResponseMock = (
   types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
   ),
+  formats: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[a-z]{2,8}$"),
+  ),
   ...overrideResponse,
 });
 
@@ -76012,6 +76015,18 @@ export const getGetImportReviewResponseMock = (
     options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
     ),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+        nameless: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
   },
   header: {
     supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
@@ -76449,6 +76464,18 @@ export const getConfirmImportTypeResponseMock = (
     options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
     ),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+        nameless: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
   },
   header: {
     supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
@@ -76740,6 +76767,18 @@ export const getStartManualImportResponseMock = (
     options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
     ),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+        nameless: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
   },
   header: {
     supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
@@ -77028,6 +77067,18 @@ export const getSetImportHeaderResponseMock = (
     options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
     ),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+        nameless: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
   },
   header: {
     supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),
@@ -77375,6 +77426,18 @@ export const getCancelImportCreatedResponseMock = (
     options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
     ),
+    who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+        nameless: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
   },
   header: {
     supplier_company_id: faker.helpers.arrayElement([faker.number.int(), null]),

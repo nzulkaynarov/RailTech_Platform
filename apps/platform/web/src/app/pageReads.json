@@ -22,7 +22,6 @@
   "erp.catalog": ["listCatalogItems"],
   "erp.docs": ["listTechDocs"],
   "chats.calendar": ["getQueue"],
-  "chats.all": ["listExternalChats"],
   "chats.contacts": ["listCounterpartyPeople"],
   "admin.org": ["listEmployees"],
   "admin.roles": ["listRoles"],

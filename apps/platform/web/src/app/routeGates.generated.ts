@@ -32,7 +32,6 @@ export const ROUTE_GATES = {
   listEdsTemplates: [["any", [["eds.memo.create", "read"], ["eds.inbox.register", "full"], ["admin", "read"]]]],
   listEmailTemplates: [["all", [["company.settings", "read"]]]],
   listEmployees: [["all", [["admin", "read"]]]],
-  listExternalChats: [["any", [["chats.external", "read"], ["crm.leads", "read"]]]],
   listExternalServices: [["all", [["admin.system", "read"]]]],
   listInboundMail: [["any_section", []]],
   listKbDocuments: [["any", [["crm.leads", "read"], ["admin", "read"]]]],

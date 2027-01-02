@@ -36,10 +36,10 @@
       "value": 92
     },
     "copy-ceiling-platform": {
-      "value": 765
+      "value": 714
     },
     "css-lines-outside-shared": {
-      "value": 8599
+      "value": 8555
     },
     "deal-team-broadcasts": {
       "value": 0,
@@ -428,7 +428,7 @@
       "raised_because": "DECISIONS 2026-12-24: решение владельца, разовый подъём; WAY-3 — порядок шагов поставки, начало отгрузки и получатели черновика описаны дополнением way-3, настройкой станут по ADR-0031"
     },
     "px-literals": {
-      "value": 2580
+      "value": 2569
     },
     "refusal-codes-without-text": {
       "value": 0,

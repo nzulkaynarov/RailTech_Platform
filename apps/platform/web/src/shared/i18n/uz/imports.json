@@ -8,7 +8,6 @@
     "waiting": "Tekşiruv kütmoqda",
     "mine_waiting": "Mening tekşiruvdagilarim",
     "mine": "Meniki",
-    "partners": "Hamkorlardan",
     "unread": "Öqilmaganlar"
   },
   "search": {
@@ -93,10 +92,6 @@
         "title": "Sizning importlaringiz hali yöq",
         "text": "Bu yerda siz yuklagan narsalar böladi."
       },
-      "partners": {
-        "title": "Hamkorlardan hozirça heç narsa kelmagan",
-        "text": "Kabinetdan yuborilgan fayllar şu yerda paydo böladi."
-      },
       "unread": {
         "title": "Öqilmagan fayllar yöq",
         "text": "Bu yerda öqib bölmagan fayllar böladi."
@@ -179,12 +174,12 @@
   },
   "window": {
     "title": "Import",
-    "dropTitle": "Faylni yoki xatni şu yerga tortib keltiring",
-    "dropText": "TT, narxnoma, katalog, mijoz sörovi, xat, mahsulot pasporti, maʼlumotnoma — Excel, Word, PDF, skan yoki surat.",
+    "dropTitle": "Faylni şu yerga tortib keltiring",
+    "dropText": "Nimani yüklaş mümkin: {{types}}. Fayllar: {{formats}}.",
     "choose": "Fayl tanlaş",
     "pasteLink": "yoki matn qöyiş",
     "pasteLabel": "Matn",
-    "pastePlaceholder": "Xat, ariza yoki jadval matnini qöying",
+    "pastePlaceholder": "Ariza yoki jadval matnini qöying",
     "send": "Import qiliş",
     "back": "Faylga qaytiş",
     "uploading": "Yüklanmoqda…",
@@ -201,7 +196,8 @@
     "waiting": "Tekşiruv kütmoqda: {{count}}",
     "openReview": "Tekşiruvni oçiş",
     "template": "Xlsx andozasini yüklab olış",
-    "templateError": "Andozani yüklab bölmadi."
+    "templateError": "Andozani yüklab bölmadi.",
+    "typeLabel": "Nima yüklayapsiz"
   },
   "errors": {
     "not_author": "Importni faqat yüklägan kişi bekor qila oladi.",
@@ -211,7 +207,7 @@
     "file_or_text": "Fayl yoki matn kerak — ikkitasidan biri.",
     "multipart_required": "Fayl biriktiring yoki matn qöying.",
     "text_too_long": "Matn juda uzun.",
-    "payload": "Fayl 25\u00a0MB dan katta.",
+    "payload": "Fayl 25 MB dan katta.",
     "unsupported": "Bunday fayl qabul qilinmaydi.",
     "forbidden": "Huquq yetarli emas.",
     "conflict": "Import özgargan. Sahifani yangilang.",
@@ -230,10 +226,11 @@
     "counterparty_required": "Ariza kompaniyasını tanlang.",
     "unit_required": "Har bir satrda luğatdan ölçov birligi bölişi kerak.",
     "proposals_unaccepted": "Taklif qilingan satrlarni qabul qiling.",
-    "apply_not_supported": "Bu hujjat turi uçun yaratiş hozirça mavjud emas.",
+    "apply_not_supported": "Bu turdagi hujjatdan yozuvlar yaratilmaydi. «Turni özgartiriş»ni bosing va «Narxnoma», «Mijoz arizasi» yoki «Maʼlumotnoma»ni tanlang.",
     "IMPORT_FAILED": "Bajarib bölmadi. Qaytadan işga tuşiring.",
     "JOB_LOST": "Bajarib bölmadi. Qaytadan işga tuşiring.",
-    "import_applying": "Yozilmoqda: yozuv tugagaç tahrirlaş mümkin."
+    "import_applying": "Yozilmoqda: yozuv tugagaç tahrirlaş mümkin.",
+    "unsupportedFormats": "Bunday fayl qabul qilinmaydi. Mos keladi: {{formats}}."
   },
   "types": {
     "supplier_quote": "Yetkazib beruvçi TT",
@@ -529,7 +526,15 @@
     "applyJoined": "Yozuv allaqaçon ketmoqda — uning borişi körsatilmoqda.",
     "runAgain": "Yana işga tuşiriş",
     "matching": "Oxşaş kartoçkalar tanlanmoqda: {{done}} / {{total}}",
-    "priceValue": "Narx: {{value}}"
+    "priceValue": "Narx: {{value}}",
+    "unknownType": {
+      "title": "Fayl turi aniqlanmadi",
+      "text": "Bu qanday fayl ekanini tanlang: u qayta öqiladi va satrlar paydo böladi.",
+      "register": "Xat yoki boşqa hujjat «Kiruvçi»da röyxatga olinadi, faylni özida biriktiring.",
+      "registerAction": "Kiruvçi sifatida röyxatga oliş",
+      "notProcessed": "Import boşqa hujjatlarni qayta işlamaydi.",
+      "choosers": "Bu fayl turini tanlaydiganlar: {{names}}."
+    }
   },
   "dictionary": {
     "kind": "Maʼlumotnoma",

@@ -201,6 +201,9 @@ def test_menu_sections_exist_and_cover_every_section() -> None:
         "erp.calc.services",
         "eds.visa.finance",
         "crm.leads.override",  # RESP-1: возможность, не экран
+        # PROMISES-1: пункта «Чаты» в меню нет; переписку в карточке лида видят с доступом
+        # к лидам.
+        "chats.external",
     }
     for module, items in MENU.items():
         for sections in items.values():
@@ -255,7 +258,7 @@ def test_menu_examples() -> None:
     assert "kb" not in rbac.menu_for(rbac.merge(roles("SUPPLY")))["crm"]
     assert "summary" in rbac.menu_for(rbac.merge(roles("ACCOUNTANT")))["dashboard"]
     assert "summary" not in rbac.menu_for(rbac.merge(roles("MANAGER", "SUPPLY")))["dashboard"]
-    assert rbac.menu_for(rbac.merge(roles("SUPPLY")))["chats"] == ["all", "contacts"]
+    assert rbac.menu_for(rbac.merge(roles("SUPPLY")))["chats"] == ["contacts"]
     mixed = rbac.menu_for(rbac.merge(roles(MIXED)))
     assert mixed["crm"] == ["leads", "kb"]
     assert mixed["eds"] == ["documents", "mail", "payments"]  # 0.3 (FR-10): почта держателю лидов
