@@ -338,6 +338,22 @@ async def test_holders_do_not_count_an_owner_without_the_section(
     assert response.headers[UNNAMED] == "false"
 
 
+async def test_holders_do_not_count_an_owner_who_holds_the_section_below_the_asked_level(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
+) -> None:
+    """WHO-CAN-TRUE-2: the owner only reads payments (the director set), full is asked."""
+    for who in ("accountant", "both"):
+        await UserService(sessions).update(Actor.system(), team[who], UserPatch(is_active=False))
+    await set_owner(sessions, team["director"])
+
+    full = holders(client, "eng@railtech.uz", "?section=eds.payments&level=full")
+    read = holders(client, "eng@railtech.uz", "?section=eds.payments&level=read")
+
+    assert names(full) == []
+    assert full.headers[UNNAMED] == "false"
+    assert read.headers[UNNAMED] == "true"
+
+
 async def test_holders_still_name_the_holders_and_never_the_owner(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], team: dict[str, int]
 ) -> None:

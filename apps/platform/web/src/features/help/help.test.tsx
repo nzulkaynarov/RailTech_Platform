@@ -40,10 +40,10 @@ describe("Окно помощи", () => {
       "href",
       "/help/articles",
     );
-    expect(within(help).getByRole("button", { name: "Написать администратору" })).toBeEnabled();
+    expect(within(help).getByRole("button", { name: "Написать" })).toBeEnabled();
   });
 
-  it("поиск находит статью по слову; нет совпадений — подсказка и «Написать администратору»", async () => {
+  it("поиск находит статью по слову; нет совпадений — подсказка и «Написать»", async () => {
     signInAs("manager@demo.example");
     renderApp("/dashboard/queue");
     const help = await openHelp();
