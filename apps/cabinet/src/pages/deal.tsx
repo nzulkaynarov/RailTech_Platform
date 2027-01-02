@@ -312,7 +312,7 @@ function DealStages({ progress }: { progress: DealProgress }) {
           )
         ) : null}
       </div>
-      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {progress.stages.map((stage, index) => {
           const label = stage.current ? 'current' : stage.state;
           return (
@@ -320,7 +320,7 @@ function DealStages({ progress }: { progress: DealProgress }) {
               key={stage.id}
               aria-current={stage.current ? 'step' : undefined}
               className={cn(
-                'flex items-center gap-2 rounded-lg border p-2.5 text-xs',
+                'flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border p-2.5 text-xs',
                 stage.state === 'done'
                   ? 'border-success/30 bg-success/10 font-medium text-success'
                   : stage.current

@@ -210,7 +210,9 @@
   font-weight: 600;
   color: var(--rt-color-primary-text);
   text-decoration: none;
-  overflow-wrap: anywhere;
+  /* a word longer than the column ends with an ellipsis (the whole name is in the title): it is never broken */
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
 }
 .pf-cap-person:hover {
   text-decoration: underline;
