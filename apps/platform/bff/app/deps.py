@@ -137,6 +137,7 @@ class Authed:
         stream: bool = False,
         headers: dict[str, str] | None = None,
         wait_seconds: float | None = None,
+        preparatory: bool = False,
     ) -> httpx.Response:
         return await self.service.call(
             self.sid,
@@ -151,6 +152,7 @@ class Authed:
             stream=stream,
             headers=headers,
             wait_seconds=wait_seconds,
+            preparatory=preparatory,
         )
 
 

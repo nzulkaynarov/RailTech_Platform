@@ -1128,6 +1128,7 @@ async def stage_mail_documents(
         "POST",
         f"/api/v1/crm/quotes/{quote_id}/mail-documents/",
         json={"document_ids": document_ids},
+        preparatory=True,
     )
     if response.status_code == 400:
         raise _send_conflict(response)

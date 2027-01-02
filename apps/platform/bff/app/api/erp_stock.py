@@ -213,10 +213,21 @@ class ErpStock(ErpCalc):
     """Вызовы `/api/v1/stock/*` от имени сотрудника; заявка и заказ ищутся по бизнес-номеру."""
 
     async def stock(
-        self, method: str, path: str, *, json: Any = None, params: dict[str, Any] | None = None
+        self,
+        method: str,
+        path: str,
+        *,
+        json: Any = None,
+        params: dict[str, Any] | None = None,
+        preparatory: bool = False,
     ) -> Any:
         response = await self._call(
-            "erp", method, f"/api/v1/stock/{path}", json=json, params=params
+            "erp",
+            method,
+            f"/api/v1/stock/{path}",
+            json=json,
+            params=params,
+            preparatory=preparatory,
         )
         if response.status_code >= 400:
             raise stock_error(response)
@@ -453,7 +464,10 @@ async def preview_price_request(
     deal_id = await erp.deal_id(number)
     return to_price_request_preview(
         await erp.stock(
-            "POST", "price-requests/preview/", json=_price_request_payload(deal_id, body)
+            "POST",
+            "price-requests/preview/",
+            json=_price_request_payload(deal_id, body),
+            preparatory=True,
         )
     )
 

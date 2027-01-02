@@ -245,7 +245,7 @@ async def mail_registration(
     """CRM: ВХ из письма создаётся (`start` — 409, если ведёт другой или уже разобрано) или EDS
     отказал (`cancel`, без ошибок)."""
     response = await authed.call(
-        "crm", "POST", f"{CRM}/{mail_id}/registration", json={"state": state}
+        "crm", "POST", f"{CRM}/{mail_id}/registration", json={"state": state}, preparatory=True
     )
     if response.status_code >= 300 and not quiet:
         raise error_of(response)
@@ -318,6 +318,7 @@ async def copy_files_to_eds(authed: Clerk, id: MailId) -> list[EdsFile]:
                 expected=201,
                 content=body,
                 content_type=content_type,
+                preparatory=True,
             )
         )
     return out
@@ -330,7 +331,7 @@ async def copy_files_to_eds(authed: Clerk, id: MailId) -> list[EdsFile]:
 )
 async def assist(authed: Clerk, id: MailId) -> InboundMailAssist:
     """«Подсказать» — только по кнопке (решение юриста 2026-11-02); маскирование и журнал — CRM."""
-    raw = await _json(authed, "POST", f"{CRM}/{id}/assist")
+    raw = await _json(authed, "POST", f"{CRM}/{id}/assist", preparatory=True)
     return InboundMailAssist.model_validate(crm.InboundMailAssist.model_validate(raw).model_dump())
 
 
@@ -415,13 +416,17 @@ async def save_imap(body: ImapSettingsIn, authed: AdminWrite) -> ImapConnector:
 
 @admin_router.post("/imap/check", response_model=ImapCheck, operation_id="checkImap")
 async def check_imap(authed: AdminWrite) -> ImapCheck:
-    raw = await _json(authed, "POST", "/api/v1/integrations/imap/check", probe=True)
+    raw = await _json(
+        authed, "POST", "/api/v1/integrations/imap/check", probe=True, preparatory=True
+    )
     return ImapCheck.model_validate(crm.ImapCheckOut.model_validate(raw).model_dump())
 
 
 @admin_router.post("/imap/folders", response_model=ImapFolders, operation_id="findImapFolders")
 async def find_folders(authed: AdminWrite) -> ImapFolders:
-    raw = await _json(authed, "POST", "/api/v1/integrations/imap/folders", probe=True)
+    raw = await _json(
+        authed, "POST", "/api/v1/integrations/imap/folders", probe=True, preparatory=True
+    )
     return to_folders(crm.ImapFoldersOut.model_validate(raw))
 
 

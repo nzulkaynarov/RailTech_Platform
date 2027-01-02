@@ -51,7 +51,7 @@ from app.session import (
     now,
     redis_text,
 )
-from app.write_state import note_read_put_off, note_write, write_done
+from app.write_state import note_read_put_off, note_write, note_write_started, write_done
 
 log = structlog.get_logger()
 
@@ -543,20 +543,20 @@ class AuthService:
         return tokens.access_exp - now() <= ACCESS_SKEW_SECONDS
 
     async def _prepare(
-        self, sid: str, backend: Backend, rejected: str | None = None
+        self, sid: str, backend: Backend, rejected: str | None = None, *, reading: bool = False
     ) -> SessionData:
         """Сессия с живым access нужного бэкенда: под блокировкой обновить его, если пора.
 
         `rejected` — access, который бэкенд только что отверг: если за время ожидания блокировки его
-        уже обновил другой запрос, повторно не обновляем.
+        уже обновил другой запрос, повторно не обновляем. `reading` — готовится чтение, а не запись.
         """
         if backend == "eds":
-            return await self._prepare_eds(sid, rejected)
+            return await self._prepare_eds(sid, rejected, reading=reading)
         async with self.store.lock(sid):
             data = await self._load(sid)
             if backend == "crm":
                 if self._stale(data.crm, rejected):
-                    await self._refresh(sid, data, "crm")
+                    await self._refresh(sid, data, "crm", reading=reading)
                 return data
             if data.erp_state == "not_applicable":
                 raise PlatformError(
@@ -567,16 +567,16 @@ class AuthService:
                     details={"reason": "erp_not_granted"},
                 )
             if data.erp is None:
-                await self._reconnect_erp(sid, data)
+                await self._reconnect_erp(sid, data, reading=reading)
             elif self._stale(data.erp, rejected):
-                await self._refresh(sid, data, "erp")
+                await self._refresh(sid, data, "erp", reading=reading)
             return data
 
-    async def _reconnect_erp(self, sid: str, data: SessionData) -> None:
+    async def _reconnect_erp(self, sid: str, data: SessionData, *, reading: bool) -> None:
         if now() < data.erp_next_try:
             raise backend_unavailable("erp", "reconnect_cooldown")
         if self._stale(data.crm, None):
-            await self._refresh(sid, data, "crm")
+            await self._refresh(sid, data, "crm", reading=reading)
         tokens = await self._try_connect_erp(data.crm.access)
         if tokens is None:
             data.erp_next_try = now() + ERP_RETRY_SECONDS
@@ -585,7 +585,7 @@ class AuthService:
         data.erp, data.erp_state = tokens, "ok"
         await self.store.save(sid, data)
 
-    async def _prepare_eds(self, sid: str, rejected: str | None) -> SessionData:
+    async def _prepare_eds(self, sid: str, rejected: str | None, *, reading: bool) -> SessionData:
         """Сессия с живым токеном доступа EDS. Обмен — под своей блокировкой `eds` (один на сессию
         при параллельном первом обращении), а не под общей: CRM и ERP той же сессии не ждут его."""
         data = await self._load(sid)
@@ -601,7 +601,8 @@ class AuthService:
                 if data.eds_denied:
                     raise _eds_not_granted()
                 raise backend_unavailable("eds", "reconnect_cooldown")
-            crm = await self._prepare(sid, "crm")  # живой access CRM (общая блокировка — коротко)
+            # живой access CRM (общая блокировка — коротко)
+            crm = await self._prepare(sid, "crm", reading=reading)
             try:
                 access = await self._exchange_eds(crm.crm.access)
             except EdsNotGrantedError as exc:
@@ -655,7 +656,9 @@ class AuthService:
         except (ValueError, KeyError, TypeError) as exc:
             raise EdsConnectError("eds sso/exchange: unexpected body") from exc
 
-    async def _refresh(self, sid: str, data: SessionData, backend: Backend) -> None:
+    async def _refresh(
+        self, sid: str, data: SessionData, backend: Backend, *, reading: bool = False
+    ) -> None:
         """Одна попытка обновить access refresh-токеном (под блокировкой сессии)."""
         tokens = data.crm if backend == "crm" else data.erp
         assert tokens is not None  # noqa: S101 — вызывается только при наличии токенов
@@ -672,7 +675,9 @@ class AuthService:
             await self.store.delete(sid)
             raise session_expired()
         if resp.status_code == 429:
-            if write_done():  # never «wait and repeat» over an action that went through
+            # never «wait and repeat» over an action that went through; a refresh made for a write
+            # is that write not happening, so it keeps the wait
+            if reading and write_done():
                 note_read_put_off()
                 raise backend_unavailable(backend, "refresh_put_off")
             raise throttled(backend, resp)
@@ -748,6 +753,7 @@ class AuthService:
         stream: bool = False,
         headers: dict[str, str] | None = None,
         wait_seconds: float | None = None,
+        preparatory: bool = False,
     ) -> httpx.Response:
         """Вызов CRM или ERP с токеном сотрудника. 2xx и 4xx бэкенда возвращаются как есть
         (`probe` — ещё и 502, см. `BackendClient.send`). `wait_seconds` — своё время ожидания ответа
@@ -756,8 +762,13 @@ class AuthService:
         Просроченный access обновляется заранее; если бэкенд всё же ответил 401 — одно обновление и
         повтор. Не помогло — сессия удаляется, 401 `SESSION_EXPIRED`. `stream` — ответ отдаётся
         открытым (тело не прочитано), закрывает его вызывающий; отвергнутый 401 закрывается здесь.
+        `preparatory` — запись, которая не действие сотрудника (проверка, предпросмотр, подготовка,
+        уборка): после неё «выполнено» не говорится.
         """
-        data = await self._prepare(sid, backend)
+        reading = method == "GET"
+        if not reading:
+            note_write_started()
+        data = await self._prepare(sid, backend, reading=reading)
         params = test_scope(method, params, data.show_test)
         tokens = _tokens(data, backend)
         assert tokens is not None  # noqa: S101 — _prepare гарантирует токены
@@ -776,11 +787,11 @@ class AuthService:
             wait_seconds,
         )
         if resp.status_code != 401:
-            await self._after_call(sid, method, path, resp, backend, stream)
+            await self._after_call(sid, method, resp, backend, stream, preparatory)
             return resp
         if stream:
             await resp.aclose()
-        data = await self._prepare(sid, backend, rejected=tokens.access)
+        data = await self._prepare(sid, backend, rejected=tokens.access, reading=reading)
         tokens = _tokens(data, backend)
         assert tokens is not None  # noqa: S101
         resp = await self._send(
@@ -807,30 +818,30 @@ class AuthService:
                 raise backend_unavailable("eds", "access_rejected")
             await self.store.delete(sid)
             raise session_expired()
-        await self._after_call(sid, method, path, resp, backend, stream)
+        await self._after_call(sid, method, resp, backend, stream, preparatory)
         return resp
 
     async def _after_call(
         self,
         sid: str,
         method: str,
-        path: str,
         resp: httpx.Response,
         backend: Backend,
         stream: bool,
+        preparatory: bool,
     ) -> None:
         """A read the backend put off is an error with the wait (a write keeps its own 429: those
         are limits of the action itself). After a write of this request it is handed back as it is:
         the action is done. A write makes the kept project documents stale."""
         if method != "GET":
-            note_write(resp.status_code, path)
+            note_write(resp.status_code, preparatory=preparatory)
             await drop_kept_documents(self.redis, sid)
         elif resp.status_code == 429:
             if write_done():
                 note_read_put_off()
                 return
             if stream:
-                await resp.aclose()
+                await resp.aread()  # the reason is in the body; reading it also closes the stream
             raise throttled(backend, resp)
 
     # --- профиль и пароль -------------------------------------------------------------------------

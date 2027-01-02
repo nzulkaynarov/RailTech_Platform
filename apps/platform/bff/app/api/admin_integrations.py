@@ -239,7 +239,7 @@ async def get_erp(authed: SystemReader) -> ErpConnector:
 @router.post("/erp/check", response_model=ErpCheck, operation_id="checkErpConnector")
 async def check_erp(authed: Admin) -> ErpCheck:
     out = await _crm(authed).get_model(
-        crm.ErpCheckOut, "POST", f"{API}/integrations/erp/check", probe=True
+        crm.ErpCheckOut, "POST", f"{API}/integrations/erp/check", probe=True, preparatory=True
     )
     return _to(ErpCheck, out)
 
@@ -256,7 +256,7 @@ async def _erp_pairing_code(authed: Authed) -> str | None:
     платформы, а если он уже использован, скажет об этом сама.
     """
     try:
-        resp = await authed.call("erp", "POST", ERP_PAIRING_CODE_PATH)
+        resp = await authed.call("erp", "POST", ERP_PAIRING_CODE_PATH, preparatory=True)
     except PlatformError as exc:
         if exc.body.code == "SESSION_EXPIRED":
             raise
@@ -409,7 +409,11 @@ async def save_offsite(body: OffsiteBackupIn, authed: Admin) -> OffsiteBackup:
 @router.post("/offsite/check", response_model=OffsiteCheck, operation_id="checkOffsiteBackup")
 async def check_offsite(authed: Admin) -> OffsiteCheck:
     out = await _crm(authed).get_model(
-        crm.OffsiteCheckOut, "POST", f"{API}/integrations/offsite/check", probe=True
+        crm.OffsiteCheckOut,
+        "POST",
+        f"{API}/integrations/offsite/check",
+        probe=True,
+        preparatory=True,
     )
     return _to(OffsiteCheck, out)
 
@@ -446,7 +450,7 @@ async def save_smtp(body: SmtpSettingsIn, authed: Admin) -> SmtpConnector:
 @router.post("/smtp/check", response_model=SmtpCheck, operation_id="checkSmtp")
 async def check_smtp(authed: Admin) -> SmtpCheck:
     out = await _crm(authed).get_model(
-        crm.SmtpCheckOut, "POST", f"{API}/integrations/smtp/check", probe=True
+        crm.SmtpCheckOut, "POST", f"{API}/integrations/smtp/check", probe=True, preparatory=True
     )
     return _to(SmtpCheck, out)
 
@@ -513,6 +517,7 @@ async def check_service(key: ServiceKey, authed: Admin) -> ExternalServiceDetail
         "POST",
         f"{API}/admin/external-services/{key}/check",
         probe=True,
+        preparatory=True,
     )
     return _service_detail(out)
 

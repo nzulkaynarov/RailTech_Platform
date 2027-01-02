@@ -101,7 +101,7 @@ async def _audit_once(authed: Authed, redis: RedisDep, key: str) -> None:
     user = authed.data.user_id
     try:
         response = await authed.call(
-            "crm", "POST", "/api/v1/audit/console-open", json={"console": key}
+            "crm", "POST", "/api/v1/audit/console-open", json={"console": key}, preparatory=True
         )
         ok = response.status_code == 204
     except PlatformError:

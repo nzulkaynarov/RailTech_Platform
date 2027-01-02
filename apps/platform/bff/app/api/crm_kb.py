@@ -180,7 +180,12 @@ async def reingest_document(id: DocumentId, authed: Admin) -> ActionOk:
 @router.post("/crm/kb/search", response_model=KbSearchResult, operation_id="searchKb")
 async def search(body: KbSearchIn, authed: Reader) -> KbSearchResult:
     out = await _crm(authed).get_model(
-        crm.SearchResponse, "POST", f"{API}/kb/search", json=body.model_dump(), probe=True
+        crm.SearchResponse,
+        "POST",
+        f"{API}/kb/search",
+        json=body.model_dump(),
+        probe=True,
+        preparatory=True,
     )
     return KbSearchResult.model_validate(out.model_dump(mode="json"))
 

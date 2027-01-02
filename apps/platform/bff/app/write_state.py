@@ -21,12 +21,18 @@ class Writes:
 _writes: ContextVar[Writes | None] = ContextVar("request_writes", default=None)
 
 
-def note_write(status_code: int, path: str) -> None:
+def note_write_started() -> None:
+    """Every write starts clean: whatever stops it is its own, not an earlier read's."""
     state = _writes.get()
-    if state is None:
-        return
-    state.read_put_off = False  # a later refusal is the write's own
-    if status_code < 400 and not path.rstrip("/").endswith("/preview"):
+    if state is not None:
+        state.read_put_off = False
+
+
+def note_write(status_code: int, *, preparatory: bool) -> None:
+    """`preparatory` — the call is not the user's action (a check, a preview, a preparation or a
+    clean-up step): its success does not mean anything was done."""
+    state = _writes.get()
+    if state is not None and status_code < 400 and not preparatory:
         state.done = True
 
 

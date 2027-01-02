@@ -86,7 +86,7 @@ async def register_legacy(
             {"source_kind": "platform", "source_ref": source_ref_for(entry, request_number)},
         )
         response = await EdsProxy(authed.call).raw(
-            "POST", BASE, content=payload, content_type=outgoing_type
+            "POST", BASE, content=payload, content_type=outgoing_type, preparatory=True
         )
         if response.status_code not in (200, 201):
             log.warning("legacy_import_refused", entry=entry, status=response.status_code)
@@ -156,7 +156,7 @@ async def discard_legacy(authed: Authed, registered: LegacyImportRef | None) -> 
         return
     try:
         await EdsProxy(authed.call).raw(
-            "PATCH", f"{BASE}/{registered.import_id}", json={"state": "cancelled"}
+            "PATCH", f"{BASE}/{registered.import_id}", json={"state": "cancelled"}, preparatory=True
         )
     except Exception as exc:  # noqa: BLE001 — уборка вторична: исходная ошибка ERP важнее
         log.warning("legacy_import_discard_failed", error=type(exc).__name__)

@@ -95,6 +95,7 @@ class CrmProxy:
         content: bytes | None = None,
         content_type: str | None = None,
         stream: bool = False,
+        preparatory: bool = False,
     ) -> httpx.Response:
         backend: Backend = "crm"
         return await self._call(
@@ -107,6 +108,7 @@ class CrmProxy:
             content=content,
             content_type=content_type,
             stream=stream,
+            preparatory=preparatory,
         )
 
     async def request(
@@ -120,6 +122,7 @@ class CrmProxy:
         probe: bool = False,
         content: bytes | None = None,
         content_type: str | None = None,
+        preparatory: bool = False,
     ) -> Any:
         response = await self.raw(
             method,
@@ -129,6 +132,7 @@ class CrmProxy:
             probe=probe,
             content=content,
             content_type=content_type,
+            preparatory=preparatory,
         )
         if response.status_code != expected:
             raise crm_error(response)
@@ -149,6 +153,7 @@ class CrmProxy:
         probe: bool = False,
         content: bytes | None = None,
         content_type: str | None = None,
+        preparatory: bool = False,
     ) -> T:
         """Ответ CRM, разобранный сгенерированной моделью; не та форма — `BACKEND_UNAVAILABLE`."""
         body = await self.request(
@@ -160,6 +165,7 @@ class CrmProxy:
             probe=probe,
             content=content,
             content_type=content_type,
+            preparatory=preparatory,
         )
         try:
             return model.model_validate(body)

@@ -6,9 +6,9 @@
   "throttled": {
     "title": "Bir daqiqada sörovlar juda köp",
     "wait": "{{seconds}} soniya kuting.",
-    "rest": "{{seconds}} soniya kutib, «Takrorlaş» tugmasini bosing.",
-    "ready": "«Takrorlaş» tugmasini bosing.",
-    "retry": "Takrorlaş"
+    "rest": "{{seconds}} soniya kutib, «Qayta uriniş» tugmasini bosing.",
+    "ready": "«Qayta uriniş» tugmasini bosing.",
+    "retry": "Qayta uriniş"
   },
   "actionError": {
     "user_throttled": "Bir daqiqada sörovlar juda köp. {{seconds}} soniya kutib, qayta urinib köring.",

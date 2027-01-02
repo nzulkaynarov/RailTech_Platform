@@ -125,6 +125,7 @@ async def reveal_lead_contacts(lead: LeadParam, authed: Reader) -> PeopleLeadCon
                 "name": detail.display_name or lead_number(lead_id),
                 "kind": "lead",
             },
+            preparatory=True,
         )
         recorded = response.status_code == status.HTTP_204_NO_CONTENT
     except PlatformError:

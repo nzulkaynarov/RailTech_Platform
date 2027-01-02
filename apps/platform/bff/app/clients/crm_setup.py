@@ -440,7 +440,9 @@ async def save_cabinet(call: Call, url: str) -> SetupCabinet:
 
 
 async def check_cabinet(call: Call, url: str | None) -> SetupCabinetCheck:
-    response = await call("crm", "POST", f"{CABINET}/check", json={"url": url}, probe=True)
+    response = await call(
+        "crm", "POST", f"{CABINET}/check", json={"url": url}, probe=True, preparatory=True
+    )
     found = _cabinet_body(crm.CabinetCheckOut, response)
     return SetupCabinetCheck(
         result=found.result.value, url=found.url, status_code=found.status_code

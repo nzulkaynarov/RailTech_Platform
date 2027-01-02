@@ -487,6 +487,7 @@ class ErpCompany:
         content: bytes | None = None,
         content_type: str | None = None,
         wait_seconds: float | None = None,
+        preparatory: bool = False,
     ) -> httpx.Response:
         response = await self._call(
             "erp",
@@ -497,6 +498,7 @@ class ErpCompany:
             content=content,
             content_type=content_type,
             wait_seconds=wait_seconds,
+            preparatory=preparatory,
         )
         if response.status_code >= 400:
             raise erp_error(response)
@@ -510,9 +512,15 @@ class ErpCompany:
         json: Any = None,
         params: dict[str, Any] | None = None,
         wait_seconds: float | None = None,
+        preparatory: bool = False,
     ) -> Any:
         response = await self.request(
-            method, path, json=json, params=params, wait_seconds=wait_seconds
+            method,
+            path,
+            json=json,
+            params=params,
+            wait_seconds=wait_seconds,
+            preparatory=preparatory,
         )
         return response.json()
 

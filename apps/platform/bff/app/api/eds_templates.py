@@ -148,7 +148,7 @@ async def delete_template(id: TemplateId, authed: Editor) -> Response:
 )
 async def preview_template(body: EdsTemplatePreviewIn, authed: Reader) -> EdsTemplatePreview:
     raw = await _proxy(authed).request(
-        "POST", f"{API}/template-previews", json=_in(body), expected=202
+        "POST", f"{API}/template-previews", json=_in(body), expected=202, preparatory=True
     )
     return EdsTemplatePreview.model_validate(raw)
 

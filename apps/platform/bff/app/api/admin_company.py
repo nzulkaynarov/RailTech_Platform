@@ -284,7 +284,7 @@ async def preview_brand_document(body: BrandPreviewIn, authed: Reader) -> Docume
     if body.draft is not None:
         payload["draft"] = body.draft.sent()
     response = await erp.request(
-        "POST", await erp.company_path("document-profile/preview/"), json=payload
+        "POST", await erp.company_path("document-profile/preview/"), json=payload, preparatory=True
     )
     return DocumentPreview(html=await erp.inline_logos(response.text))
 
@@ -497,7 +497,9 @@ async def preview_numbering(body: NumberingPreviewIn, authed: Reader) -> Numberi
     payload = body.model_dump(exclude_none=True)
     if "type_labels" in payload:
         payload["type_labels"] = labels_to_erp(payload["type_labels"])
-    data = await _erp(authed).data("POST", "crm/numbering-scheme/preview/", json=payload)
+    data = await _erp(authed).data(
+        "POST", "crm/numbering-scheme/preview/", json=payload, preparatory=True
+    )
     preview = to_numbering_preview(data)
     registry = await _erp(authed).data("GET", "crm/numbering-scheme/")
     rows = with_registry(await _eds_labels(authed), registry)
@@ -738,6 +740,7 @@ async def preview_document_template(
             "body_html": body.body_html,
             **({"kind": TEMPLATE_KIND_TO_ERP[body.kind]} if body.kind else {}),
         },
+        preparatory=True,
     )
     warnings = [text(w) for w in raw.get("warnings") or []]
     erp = _erp(authed)
@@ -838,7 +841,9 @@ async def delete_email_template(id: ItemId, authed: Writer) -> Response:
     operation_id="previewEmailTemplate",
 )
 async def preview_email_template(id: ItemId, authed: Reader) -> EmailTemplatePreview:
-    raw = await _erp(authed).data("POST", f"settings/email-templates/{id}/preview/", json={})
+    raw = await _erp(authed).data(
+        "POST", f"settings/email-templates/{id}/preview/", json={}, preparatory=True
+    )
     return EmailTemplatePreview(
         subject=text(raw.get("subject")),
         text_body=text(raw.get("text_body")),

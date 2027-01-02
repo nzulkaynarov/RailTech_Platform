@@ -118,7 +118,7 @@ async def request_invite_target(body: InviteTargetIn, authed: Writer) -> InviteT
     if body.lead is not None:
         payload["lead_id"] = _lead_id(body.lead)
     upstream = await CrmProxy(authed.call).raw(
-        "POST", f"{API}/requests/invite-target", json=payload
+        "POST", f"{API}/requests/invite-target", json=payload, preparatory=True
     )
     if upstream.status_code != 200:
         raise crm_error(upstream)

@@ -599,24 +599,31 @@ class ErpProjects:
         return raw.results[0].deal_id
 
     async def card(self, ref: str) -> ProjectCard:
+        key = await self._documents_key(ref)
         data = await self._card_json(ref)
         card = _raw_card(data)
-        await self._keep_documents(ref, data)
+        await self._keep_documents(key, data)
         return await self._with_logo(present(card))
 
-    async def _keep_documents(self, ref: str, card: Any) -> dict[str, Any]:
+    async def _documents_key(self, ref: str) -> str | None:
+        """Taken before the card is read: a write that lands meanwhile moves the session on, so
+        what is kept here is never served after it."""
+        if self._authed is None:
+            return None
+        return await documents_key(self._authed.service.redis, self._authed.sid, ref)
+
+    async def _keep_documents(self, key: str | None, card: Any) -> dict[str, Any]:
         """The card's documents (ids and recipient links only, no money), kept for its links."""
         documents = _documents_of(card)
-        if self._authed is not None:
-            redis = self._authed.service.redis
-            key = await documents_key(redis, self._authed.sid, ref)
-            await redis.set(key, json.dumps(documents), ex=KEPT_SECONDS)
+        if self._authed is not None and key is not None:
+            await self._authed.service.redis.set(key, json.dumps(documents), ex=KEPT_SECONDS)
         return documents
 
     async def _fresh_documents(self, ref: str) -> dict[str, Any]:
+        key = await self._documents_key(ref)
         data = await self._card_json(ref)
         _raw_card(data)
-        return await self._keep_documents(ref, data)
+        return await self._keep_documents(key, data)
 
     async def _kept_documents(self, ref: str) -> dict[str, Any]:
         """As the card read a moment ago; requests for the same card share one read."""

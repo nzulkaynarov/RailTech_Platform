@@ -101,6 +101,7 @@ async def dry_run_escalation(body: EscalationSettingsIn, authed: Admin) -> Escal
         f"{API}/settings/escalation/dry-run",
         json=body.model_dump(exclude_none=True),
         probe=True,
+        preparatory=True,
     )
     return EscalationDryRun.model_validate(out.model_dump(mode="json"))
 

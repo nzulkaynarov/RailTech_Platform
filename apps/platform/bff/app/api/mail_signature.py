@@ -83,7 +83,7 @@ async def reveal_signature(body: SignatureRevealIn, authed: Staff) -> SignatureP
     """Открытый выбор: строки с телефоном и почтой другого сотрудника; журнал пишет CRM."""
     return _preview(
         await CrmProxy(authed.call).request(
-            "POST", f"{API}/mail-signature/reveal", json=body.model_dump()
+            "POST", f"{API}/mail-signature/reveal", json=body.model_dump(), preparatory=True
         )
     )
 
