@@ -36,10 +36,7 @@ interface ListItem {
   children: ListBlock[];
 }
 
-type Block =
-  | { kind: "h"; level: 2 | 3; text: string }
-  | { kind: "p"; text: string }
-  | ListBlock;
+type Block = { kind: "h"; level: 2 | 3; text: string } | { kind: "p"; text: string } | ListBlock;
 
 function blocks(source: string): Block[] {
   const out: Block[] = [];
