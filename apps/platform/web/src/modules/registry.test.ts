@@ -170,7 +170,6 @@ describe("карта маршрутов SPEC-v3 §6.3", () => {
     "/erp/stock",
     "/erp/catalog",
     "/erp/docs",
-    "/chats",
     "/chats/contacts",
     "/admin/roles",
     "/admin/org",
@@ -209,7 +208,6 @@ describe("карта маршрутов SPEC-v3 §6.3", () => {
     "/eds/payments/1",
     "/erp/requests/1",
     "/erp/calc/1",
-    "/chats/1",
     "/admin/org/7",
   ];
   it.each(detailPaths)("%s — карточка объекта", (path) => {
@@ -237,10 +235,9 @@ describe("карта маршрутов SPEC-v3 §6.3", () => {
     expect(hit?.objectId).toBeUndefined();
   });
 
-  it("/chats — «Все чаты» с любым фильтром: старые ?scope= уводит legacyRedirects", () => {
-    expect(matchSection("/chats", "?scope=internal")?.section.key).toBe("all");
-    expect(matchSection("/chats", "")?.section.key).toBe("all");
-    expect(matchSection("/chats", "?panel=open")?.section.key).toBe("all");
+  it("/chats — экрана нет: прежние адреса уводит legacyRedirects", () => {
+    expect(matchSection("/chats")).toBeUndefined();
+    expect(matchSection("/chats/1")).toBeUndefined();
   });
 
   it("неизвестный адрес — нет раздела", () => {
@@ -279,11 +276,5 @@ describe("карта маршрутов SPEC-v3 §6.3", () => {
         }
       }
     }
-  });
-});
-
-describe("Chats: ?tab= — вкладка бокового окна", () => {
-  it("?tab= не меняет выбранный раздел Chats", () => {
-    expect(matchSection("/chats", "?tab=files")?.section.key).toBe("all");
   });
 });

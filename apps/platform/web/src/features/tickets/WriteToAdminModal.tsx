@@ -2,11 +2,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Input, Modal, Select } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { useAuth } from "../../app/auth/useAuth";
 import type { TicketSubject } from "../../shared/api/generated/model";
-import { getListMyTicketsQueryKey, useCreateTicket } from "../../shared/api/generated/platform-bff";
+import {
+  getListMyTicketsQueryKey,
+  useCreateTicket,
+  useGetNotificationSettings,
+} from "../../shared/api/generated/platform-bff";
 import { rolesText } from "../help/startKinds";
 import { TICKET_SUBJECTS, TICKET_TEXT_MAX, ticketErrorText } from "./ticketMeta";
 import { useViewport } from "../../app/shell/useViewport";
@@ -47,6 +51,10 @@ export function WriteToAdminModal({
   // Только путь без query: в query бывают номера, поиск и другие данные, которым в обращении не место.
   const [page] = useState(location.pathname);
   const [sent, setSent] = useState<string | null>(null);
+
+  // Копию ответа в Telegram получает только тот, у кого он привязан и сообщения доходят; пока это неизвестно — не обещаем
+  const settings = useGetNotificationSettings({ query: { staleTime: 60_000 } }).data;
+  const telegram = Boolean(settings?.telegram_linked && !settings.delivery_failed_at);
 
   const create = useCreateTicket({
     mutation: {
@@ -108,7 +116,7 @@ export function WriteToAdminModal({
         destroyOnHidden
       >
         <p role="status" style={{ margin: 0 }}>
-          {t("help:write.doneText")}
+          {t(telegram ? "help:write.doneText" : "help:write.donePlatform")}
         </p>
       </Modal>
     );
@@ -129,7 +137,17 @@ export function WriteToAdminModal({
       destroyOnHidden
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <p style={{ margin: 0 }}>{t("help:write.lead")}</p>
+        <p style={{ margin: 0 }}>
+          {t(telegram ? "help:write.lead" : "help:write.leadPlatform")}
+          {settings && !telegram ? (
+            <>
+              {" "}
+              <Link className="pf-focusable" to="/me?part=notifications" onClick={onClose}>
+                {t("help:telegramNudge.link")}
+              </Link>
+            </>
+          ) : null}
+        </p>
         {create.isError ? (
           <Alert
             type="error"

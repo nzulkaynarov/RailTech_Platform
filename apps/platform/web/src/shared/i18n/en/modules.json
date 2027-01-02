@@ -368,7 +368,6 @@
     "name": "Organizer",
     "title": "Organizer",
     "sections": {
-      "all": "Chats",
       "contacts": "People",
       "calendar": "Calendar"
     },
@@ -390,15 +389,6 @@
       "retry": "Retry",
       "prev": "Back",
       "next": "Next"
-    },
-    "inbox": {
-      "search": "Find a conversation",
-      "message": "Write a message",
-      "noData": "Data will appear here",
-      "groups": {
-        "objects": "Object discussions",
-        "direct": "Direct"
-      }
     },
     "people": {
       "filter": "Show",

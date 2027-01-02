@@ -76,7 +76,7 @@
     "close": "Close",
     "errors": {
       "NOT_CONFIGURED": "The bot is not connected. Ask an administrator to connect the bot in Settings · Telegram.",
-      "CONFLICT": "The bot is not running right now. Try again in a minute or write to an administrator.",
+      "CONFLICT": "The bot is not running right now. Try again in a minute; if that does not help, send a request from “Help”.",
       "BACKEND_UNAVAILABLE": "The server is not responding. Try again later.",
       "default": "Could not complete the action. Try again."
     }

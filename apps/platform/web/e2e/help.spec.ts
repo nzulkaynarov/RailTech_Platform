@@ -151,7 +151,7 @@ test.describe("Помощь", () => {
       .getByRole("navigation", { name: "Разделы помощи" })
       .getByRole("link", { name: "Статьи" })
       .click();
-    await page.getByRole("link", { name: "Как написать администратору" }).click();
+    await page.getByRole("link", { name: "Обращения — кнопка «Написать администратору»" }).click();
     await expect(page).toHaveURL(/\/help\/articles\/requests-to-admin$/);
     await expectNoViolations(page, "статья");
     await noHorizontalScroll(page);

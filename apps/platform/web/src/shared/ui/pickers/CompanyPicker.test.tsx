@@ -294,6 +294,26 @@ describe("CompanyPicker (ЕД-6)", () => {
     },
   );
 
+  it("отказ по праву называет тех, кого назвал сервер (PROMISES-1)", async () => {
+    server.use(
+      http.post("*/people/counterparties/:id/roles", () =>
+        HttpResponse.json(
+          {
+            code: "FORBIDDEN",
+            message: "Сбой.",
+            source: "erp",
+            who_can: [{ name: "Каримов А.", position: "снабжение" }],
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    renderUi(<Harness onChange={() => undefined} role="supplier" assignRole />);
+    await pickCompany(screen.getByLabelText("Организация"), "Путь", "АО «Демо-Путь»");
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/нет права.*Это могут: Каримов А/);
+  });
+
   it("короткий ИНН не отправляется: «Завести» недоступна", async () => {
     renderUi(<Harness onChange={() => undefined} />);
     searchCompany(screen.getByLabelText("Организация"), "Новая");

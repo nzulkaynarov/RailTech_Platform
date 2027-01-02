@@ -117,7 +117,7 @@
         "steps": [
           "“Tasks”: contracts waiting for your visa — the signing route brings them.",
           "Open the contract, check its terms and give the visa or refuse with a reason: a refusal stops the signing.",
-          "Without your visa the contract route does not start — if you are away, an administrator assigns someone else."
+          "Without your visa the contract route does not start: if you are away, the visa is given to another employee."
         ]
       },
       "signer": {
@@ -315,7 +315,7 @@
     "yes": "Yes",
     "no": "No",
     "thanks": "Thank you! Glad it helped.",
-    "sorry": "Sorry about that. Tell us what was missing and the administrator will fix the article.",
+    "sorry": "Sorry about that. Tell us what was missing and the article will be fixed.",
     "write": "Write to the administrator",
     "outdated": "This is out of date",
     "outdatedBody": "Help article “{{title}}” is out of date: {{link}}\nWhat changed: ",
@@ -342,7 +342,8 @@
   },
   "write": {
     "title": "Write to the administrator",
-    "lead": "Describe what happened. The administrator will reply in the Platform and in Telegram.",
+    "lead": "Describe what happened. The reply arrives in the Platform and in Telegram.",
+    "leadPlatform": "Describe what happened. The reply arrives in the Platform.",
     "subject": "Subject",
     "subjectPlaceholder": "Choose a subject",
     "body": "What happened",
@@ -354,7 +355,8 @@
     "cancel": "Cancel",
     "sending": "Sending…",
     "doneTitle": "Request {{number}} sent",
-    "doneText": "The administrator will reply in the bell and in Telegram. The status is in “My requests”.",
+    "doneText": "The reply arrives in the bell and in Telegram. The status is in “My requests”.",
+    "donePlatform": "The reply arrives in the bell. The status is in “My requests”.",
     "open": "Open the request",
     "close": "Close",
     "subjectRequired": "Choose a subject",
@@ -387,7 +389,7 @@
     "page": "Page",
     "yourText": "Your text",
     "answers": "Administrator's replies",
-    "noAnswers": "No reply yet. It will arrive in the bell and in Telegram.",
+    "noAnswers": "No reply yet. It arrives in the bell, and in Telegram if it is linked.",
     "answerFrom": "{{name}}, {{when}}",
     "notFound": "No such request",
     "notFoundText": "The number is wrong, or the request belongs to another employee.",

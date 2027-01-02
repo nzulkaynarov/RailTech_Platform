@@ -80,7 +80,6 @@ const ROUTES = [
   "/erp/stock?view=shipments",
   "/erp/catalog",
   "/erp/docs",
-  "/chats",
   // Настройки (SET-IA): индекс и страницы всех пяти групп
   "/admin",
   "/admin/org?view=list",

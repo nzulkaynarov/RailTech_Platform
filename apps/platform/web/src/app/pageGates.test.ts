@@ -58,10 +58,6 @@ const KNOWN: Readonly<Record<string, { side: readonly ("wider" | "narrower")[]; 
       side: ["wider"],
       reason: "страница открыта на чтение `admin`, список шагов сервер отдаёт только с полным",
     },
-    "chats.all": {
-      side: ["narrower", "wider"],
-      reason: "макет без сообщений: внутренних чатов сервер не отдаёт",
-    },
     "dashboard.summary": {
       side: ["narrower", "wider"],
       reason: "у «Сводки» своё право, а карточки BFF отдаёт по праву «Задач»",
@@ -85,7 +81,6 @@ const MENU_REFUSED: Readonly<Record<string, string>> = {
   "eds.imports":
     "menu item leads to a refusal with a personal grant of `erp.stock: read`; task GATES-KNOWN-1",
   "admin.forms": "personal grant of `admin.system` without `admin`: bot settings answer 403",
-  "chats.all": "mockup: personal grant of `chats.internal` only, the server list answers 403",
   "dashboard.summary": "personal grant of `dashboard.summary` without `dashboard.queue`",
 };
 

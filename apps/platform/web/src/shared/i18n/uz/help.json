@@ -117,7 +117,7 @@
         "steps": [
           "«Vazifalar»: şartnomalar vizangizni kutmoqda — ularni imzo marşruti keltiradi.",
           "Şartnomani oçing, şartlarni tekşiring va viza qöying yoki sabab bilan rad eting: rad etiş imzolaşni töxtatadi.",
-          "Vizangizsiz şartnoma marşruti işga tuşmaydi — siz bölmasangiz, administrator boşqa xodimni tayinlaydi."
+          "Vizangizsiz şartnoma marşruti işga tuşmaydi: siz bölmasangiz, viza boşqa xodimga topşiriladi."
         ]
       },
       "signer": {
@@ -315,7 +315,7 @@
     "yes": "Ha",
     "no": "Yöq",
     "thanks": "Rahmat! Yordam berganidan xursandmiz.",
-    "sorry": "Afsus. Nima yetişmaganini yozing — administrator maqolani tuzatadi.",
+    "sorry": "Afsus. Nima yetişmaganini yozing — maqola tuzatiladi.",
     "write": "Administratorga yoziş",
     "outdated": "Bu yer eskirgan",
     "outdatedBody": "Yordam maqolasi «{{title}}» eskirgan: {{link}}\nNima özgardi: ",
@@ -342,7 +342,8 @@
   },
   "write": {
     "title": "Administratorga yoziş",
-    "lead": "Nima bölganini yozing. Administrator Platformada va Telegramda javob beradi.",
+    "lead": "Nima bölganini yozing. Javob Platformada va Telegramda keladi.",
+    "leadPlatform": "Nima bölganini yozing. Javob Platformada keladi.",
     "subject": "Mavzu",
     "subjectPlaceholder": "Mavzuni tanlang",
     "body": "Nima böldi",
@@ -354,7 +355,8 @@
     "cancel": "Bekor qiliş",
     "sending": "Yuborilmoqda…",
     "doneTitle": "{{number}}-murojaat yuborildi",
-    "doneText": "Administrator qönğiroqçada va Telegramda javob beradi. Holat — «Mening murojaatlarim»da.",
+    "doneText": "Javob qönğiroqçaga va Telegramga keladi. Holat — «Mening murojaatlarim»da.",
+    "donePlatform": "Javob qönğiroqçaga keladi. Holat — «Mening murojaatlarim»da.",
     "open": "Murojaatni oçiş",
     "close": "Yopiş",
     "subjectRequired": "Mavzuni tanlang",
@@ -387,7 +389,7 @@
     "page": "Sahifa",
     "yourText": "Sizning matningiz",
     "answers": "Administrator javoblari",
-    "noAnswers": "Javob hali yöq. U qönğiroqçaga va Telegramga keladi.",
+    "noAnswers": "Javob hali yöq. U qönğiroqçaga keladi; Telegramni bağlagan bölsangiz, u yerga ham.",
     "answerFrom": "{{name}}, {{when}}",
     "notFound": "Bunday murojaat yöq",
     "notFoundText": "Raqam notöğri yoki bu boşqa xodimning murojaati.",

@@ -307,7 +307,7 @@ test.describe("узкие экраны", () => {
       for (const route of [
         "/dashboard/queue",
         "/eds/inbox",
-        "/chats?scope=internal",
+        "/chats/contacts",
         "/erp/calc",
       ]) {
         await spaGoto(page, route);

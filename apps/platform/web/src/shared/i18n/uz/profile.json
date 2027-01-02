@@ -76,7 +76,7 @@
     "close": "Yopiş",
     "errors": {
       "NOT_CONFIGURED": "Bot ulanmagan. Administratordan Sozlamalar · Telegram bölimida botni ulaşni sörang.",
-      "CONFLICT": "Bot hozir işlamayapti. Bir daqiqadan keyin takrorlang yoki administratorga yozing.",
+      "CONFLICT": "Bot hozir işlamayapti. Bir daqiqadan keyin takrorlang; yordam bermasa, «Yordam»dan murojaat yuboring.",
       "BACKEND_UNAVAILABLE": "Server javob bermayapti. Keyinroq takrorlang.",
       "default": "Amalni bajarib bölmadi. Qayta urinib köring."
     }

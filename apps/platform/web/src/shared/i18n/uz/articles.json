@@ -27,7 +27,7 @@
     "noMatch": "Bunday maqolalar yöq",
     "noMatchText": "Barça maqolalarni köriş uçun filtrni bekor qiling.",
     "loadError": "Maqolalarni yuklab bölmadi",
-    "loadErrorText": "Ulanişni tekşirib, qayta urinib köring. Yordam bermasa, administratorga yozing.",
+    "loadErrorText": "Ulanişni tekşirib, qayta urinib köring. Yordam bermasa, «Yordam»dan murojaat yuboring.",
     "retry": "Qayta uriniş",
     "readOnly": "Siz maqolalarni, şu jumladan qoralamalarni ham öqiy olasiz. Yoziş va eʼlon qiliş administratorning işi.",
     "counts": "Jami maqolalar: {{total}}, şundan qoralamalar: {{drafts}}",

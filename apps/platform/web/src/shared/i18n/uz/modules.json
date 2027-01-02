@@ -368,7 +368,6 @@
     "name": "Organayzer",
     "title": "Organayzer",
     "sections": {
-      "all": "Çatlar",
       "contacts": "Odamlar",
       "calendar": "Taqvim"
     },
@@ -390,15 +389,6 @@
       "retry": "Qayta uriniş",
       "prev": "Orqaga",
       "next": "Oldinga"
-    },
-    "inbox": {
-      "search": "Muhokamani topiş",
-      "message": "Xabar yoziş",
-      "noData": "Maʼlumotlar şu yerda paydo böladi",
-      "groups": {
-        "objects": "Obyektlar böyiça muhokamalar",
-        "direct": "Şaxsiy"
-      }
     },
     "people": {
       "filter": "Kimni körsatiş",

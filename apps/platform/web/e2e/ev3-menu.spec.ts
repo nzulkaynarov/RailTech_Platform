@@ -108,6 +108,8 @@ test.describe("ЕВ-3: меню модулей", () => {
       ["/crm/messages?lead=L-2041", /\/crm\/leads\?lead=L-2041&panel=open&tab=dialog$/],
       ["/eds/outbox", /\/eds\/documents\?box=outgoing$/],
       ["/chats?scope=external", /\/crm\/leads\?view=waiting$/],
+      ["/chats", /\/crm\/leads\?view=waiting$/],
+      ["/chats?scope=internal", /\/crm\/leads\?view=waiting$/],
     ] as const) {
       await page.goto(from);
       await expect(page, from).toHaveURL(to);

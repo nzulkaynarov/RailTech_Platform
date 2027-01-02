@@ -168,17 +168,14 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
     },
     removeAfter: REMOVE_AFTER,
   },
-  // Чаты: внутренние — сам список, переписка с клиентами — «Лиды · Ждут ответа»
+  // «Чаты» были макетом без сообщений: переписка с клиентами идёт в лидах (PROMISES-1). «Люди» и «Календарь» под тем же
+  // началом адреса — действующие.
   {
     path: "/chats",
-    listOnly: true,
-    retired: ["/chats?scope=internal", "/chats?scope=external"],
-    to: (query) => {
-      const scope = query.get("scope");
-      if (scope === "internal") return "/chats";
-      if (scope === "external") return "/crm/leads?view=waiting";
-      return undefined;
-    },
+    withId: true,
+    retired: ["/chats", "/chats/:id", "/chats?scope=internal", "/chats?scope=external"],
+    to: (_query, id) =>
+      id === "contacts" || id === "calendar" ? undefined : "/crm/leads?view=waiting",
     removeAfter: REMOVE_AFTER,
   },
 ];
@@ -212,7 +209,7 @@ export function legacyPath(pathname: string, search = ""): string | undefined {
       id = safeDecode(path.slice(entry.path.length + 1));
     }
     const target = entry.to(query, id);
-    // «/chats?scope=internal» → «/chats»: адрес без фильтра уже действующий, цикла быть не должно
+    // Адрес без фильтра уже действующий — не перенаправлять на самого себя
     if (target !== undefined && target !== `${path}${search}`) return target;
   }
   return legacySettingsPath(pathname, search) ?? undefined;
