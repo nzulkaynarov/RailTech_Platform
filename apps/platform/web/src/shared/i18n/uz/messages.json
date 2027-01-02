@@ -147,6 +147,22 @@
       "sending": "Yuborilmoqda…",
       "unconfirmedFinal": "Yetkazilgani tasdiqlanmadi — mijoz javobni olganini tekşiring"
     },
+    "mail": {
+      "queued": "Yuboriş navbatiga qöyildi",
+      "sent": "Poçta serveri qabul qildi",
+      "failed": "Yetib bormadi. {{reason}}",
+      "resend": "Qayta yuboriş",
+      "reason": {
+        "refused": "Poçta serveri uni qabul qilmadi",
+        "mailbox_not_found": "Bunday poçta qutisi yöq",
+        "domain_not_found": "Bunday poçta domeni yöq",
+        "mailbox_full": "Poçta qutisi tölib qolgan",
+        "unreachable": "Poçta serveri javob bermayapti",
+        "not_configured": "Poçta ulanmagan",
+        "other": "Yuborib bölmadi"
+      },
+      "expired": "Havola muddati tugadi"
+    },
     "toRequest": "Arizaga",
     "toRequestLabel": "Arizaga: {{name}} — kelişuv uçun xat sifatida",
     "channelCabinet": "Kabinet",
@@ -182,6 +198,7 @@
     "selfHint": "Mijozga Telegramda yuboriladi",
     "noteHint": "Faqat jamoa köradi",
     "send": "Yuboriş",
+    "sentEmail": "Xat yuboriş navbatiga qöyildi",
     "sending": "Yuborilmoqda…",
     "save": "Eslatmani saqlaş",
     "templates": "Javob şabloni",
@@ -281,7 +298,10 @@
     "field_duplicate_of": "Boşqa lidni tanlang: bu mos emas",
     "field_name": "Ismni kiriting",
     "request_not_allowed": "Lid allaqaçon yopilgan yoki mijoz sifatida yuritiladi. Sahifani yangilang",
-    "reply_channel_changed": "Mijoz boşqaça yozdi, javob boşqa yerga ketadi. Yozişmani yangilang"
+    "reply_channel_changed": "Mijoz boşqaça yozdi, javob boşqa yerga ketadi. Yozişmani yangilang",
+    "mail_not_resendable": "Bu xatni qayta yuborib bölmaydi",
+    "address_changed": "Lidning manzili özgargan — yangi xabar yozing",
+    "rate_limited": "Bu manzilga juda köp qayta yuborildi — bir soatdan keyin urinib köring"
   },
   "triageOnly": "Saralaş va topşiriş",
   "requestTypes": {

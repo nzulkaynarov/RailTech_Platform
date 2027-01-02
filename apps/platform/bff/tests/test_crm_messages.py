@@ -11,6 +11,7 @@ CRM — на respx (`messages_support`), ответы BFF сверяются с�
 import json
 from datetime import UTC, datetime
 
+import httpx
 import pytest
 from fastapi import FastAPI
 
@@ -621,3 +622,26 @@ async def test_a_deputy_reply_carries_the_owner_name(
         None,
         None,
     ]
+
+
+async def test_thread_carries_the_state_of_a_reply_letter(
+    web: Web, crm: CrmMessagesFake, check: ContractChecker
+) -> None:
+    """SEND-TRUE-1: письмо ответа несёт состояние и причину; у прочих сообщений поля нет."""
+    mail = {"email_log_id": 7, "state": "failed", "reason": "refused", "can_resend": True}
+    crm.overrides[("GET", "/api/v1/leads/2041/messages")] = httpx.Response(
+        200,
+        json=[message(95, "manager", channel="email", mail=mail), message(96, "lead", mail=None)],
+    )
+    await web.login(["MANAGER"])
+    response = check(
+        await web.client.get(f"{BASE}/L-2041/thread"), "/crm/messages/{lead}/thread", "get"
+    )
+    items = response.json()["items"]
+    assert items[0]["mail"] == {
+        "id": "7",
+        "state": "failed",
+        "reason": "refused",
+        "can_resend": True,
+    }
+    assert items[1].get("mail") is None

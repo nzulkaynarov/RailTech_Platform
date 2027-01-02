@@ -269,6 +269,9 @@ describe("Поле ответа лиду: один редактор для пи�
       expect(sent.cc).toEqual(["buh@client.example"]);
     });
     expect(sent.via).toBe("email");
+    // Письмо только в очереди: «отправлено клиенту» при клике не говорим (SEND-TRUE-1)
+    expect(await screen.findByText("Письмо поставлено в отправку")).toBeVisible();
+    expect(screen.queryByText("Отправлено клиенту")).toBeNull();
   });
 
   it("канал сменился, пока набирали (409): письмо не ушло, сотруднику сказано обновить переписку", async () => {

@@ -6,6 +6,7 @@ import type { MessageChannel } from "./messageChannel";
 import type { MessageContext } from "./messageContext";
 import type { ThreadAttachment } from "./threadAttachment";
 import type { ThreadLetter } from "./threadLetter";
+import type { ThreadMail } from "./threadMail";
 import type { ThreadMessageAuthor } from "./threadMessageAuthor";
 import type { ThreadMessageDelivery } from "./threadMessageDelivery";
 
@@ -36,4 +37,6 @@ export interface ThreadMessage {
    * @nullable
    */
   delivery: ThreadMessageDelivery;
+  /** SEND-TRUE-1: ответ менеджера письмом — состояние письма; у прочих сообщений нет поля или `null` */
+  mail?: ThreadMail | null;
 }

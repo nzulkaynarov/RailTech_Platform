@@ -25,6 +25,7 @@ from app.domain.errors import (
     ValidationFailedError,
 )
 from app.domain.lead_access import loses_work_role
+from app.domain.mail_delivery import employee_notice_prefix
 from app.domain.platform_roles import RoleGrant, derive_access, merge_access
 from app.domain.platform_roles_generated import ROLE_ACCESS, ROLE_RESTRICTED_FIELDS
 from app.domain.staff_positions import StaffPosition, norm_text
@@ -42,6 +43,7 @@ from app.security.passwords import (
     validate_new_password,
     verify_password,
 )
+from app.services import staff_notifications
 from app.services.erp_enqueue import ErpSyncEnqueue, enqueue_sync
 from app.services.staff_positions import StaffPositionSource, copy_in, with_position_names
 from app.services.user_handover import hand_over_work
@@ -425,6 +427,10 @@ class UserService:
             user.locked_until = None
             await close_sessions(session, user_id)
             await burn_link_tokens(session, user_id)
+            # SEND-TRUE-1: the password is handed over on screen, the refused letter is moot
+            await staff_notifications.resolve_in(
+                session, notice_keys=[employee_notice_prefix(user_id)]
+            )
             await audit.record(session, actor, "user.reset_password", "user", user_id)
         return password
 

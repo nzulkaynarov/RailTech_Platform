@@ -573,10 +573,12 @@ async def test_mail_log_filters_and_hides_internal_fields(
         "attachments",
         "attempts",
         "bounce",
+        "bounce_address",
         "created_at",
         "error",
         "id",
         "purpose",
+        "refusal_reason",
         "sent_at",
         "source",
         "status",
@@ -603,6 +605,8 @@ async def test_mail_log_shows_the_delivery_report_of_a_letter(
                     "status": "5.4.4",
                     "at": "2026-11-24T10:15:00Z",
                 },
+                bounce_address="client@demo.example",
+                refusal_reason="domain_not_found",
             ),
             mail_row(2),
         ],
@@ -613,6 +617,11 @@ async def test_mail_log_shows_the_delivery_report_of_a_letter(
     first, second = response.json()["items"]
     assert first["bounce"] == {"reason": "domain_not_found", "at": "2026-11-24T10:15:00Z"}
     assert second["bounce"] is None
+    assert (first["bounce_address"], first["refusal_reason"]) == (
+        "client@demo.example",
+        "domain_not_found",
+    )
+    assert (second["bounce_address"], second["refusal_reason"]) == (None, None)
 
 
 async def test_smtp_test_send_is_queued(web: Web, crm: CrmIntegrationsFake) -> None:

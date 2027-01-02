@@ -25,6 +25,7 @@ from app.domain.bounce import Bounce
 from app.models.email import EmailLog, EmailUndeliverable
 from app.schemas.notices import EmailUndeliverableOut
 from app.security import audit
+from app.services import mail_delivery
 from app.services.mail_outgoing import CC_KEY, parse_cc
 
 logger = structlog.get_logger(__name__)
@@ -127,6 +128,17 @@ def _letter_addresses(row: EmailLog) -> set[str]:
     return {row.to_email, *(a.lower() for a in cc)}
 
 
+def _reported_address(row: EmailLog, bounce: Bounce) -> str:
+    """The address the journal names for a report: the main recipient when the report is about it
+    or names nobody, otherwise the first address of this letter it names."""
+    main = row.to_email.lower()
+    if not bounce.recipients or main in bounce.recipients:
+        return main
+    ours = _letter_addresses(row)
+    named = next((a for a in bounce.recipients if a in ours), bounce.recipients[0])
+    return named[:320]
+
+
 async def apply(
     session: AsyncSession, bounce: Bounce, report_id: str, now: datetime | None = None
 ) -> Applied:
@@ -142,6 +154,7 @@ async def apply(
     row.bounced_at, row.bounce_message_id = moment, report_id[:255]
     row.bounce_status = bounce.status
     row.bounce_reason = bounce.reason
+    row.bounce_address = _reported_address(row, bounce)
     marked: list[str] = []
     if proven:
         # A report that names recipients marks those of this letter (the Cc address itself, not
@@ -151,10 +164,13 @@ async def apply(
             [a for a in bounce.recipients if a in allowed] if bounce.recipients else [row.to_email]
         )
         marked = [await _mark(session, a, bounce, row.id, report_id, moment) for a in addresses]
-    if await _is_final(session, bounce, marked):
+    if proven and await _refuses(session, row, bounce):
+        row.refusal_reason = bounce.reason
         # Письмо другой системы (ERP, EDS) с просьбой об итоге: адресат не получит его — отправитель
-        # узнаёт событием `crm.mail.failed` с причиной отчёта (УВ-2). Отсрочка (4.x.x) — не итог.
+        # узнаёт событием `crm.mail.failed` с причиной отчёта (УВ-2).
         await bus_events.mail_result(session, row, bounce_reason=bounce.reason)
+        # SEND-TRUE-1: the person who sent the letter learns it came back
+        await mail_delivery.refused(session, row)
     await audit.record(
         session,
         audit.Actor.system(),
@@ -167,18 +183,17 @@ async def apply(
     return Applied(True, tuple(marked))
 
 
-async def _is_final(session: AsyncSession, bounce: Bounce, marked: list[str]) -> bool:
-    """Окончательный отказ: постоянный (5.x.x) или мягкий, набравший `SOFT_LIMIT` отчётов."""
-    if bounce.severity == "permanent":
-        return True
-    if not marked:
+async def _refuses(session: AsyncSession, row: EmailLog, bounce: Bounce) -> bool:
+    """The one finality rule for the bus event, the state on the item and the bell: a report about
+    the main recipient (or naming nobody) that is permanent, or soft for an address that has
+    collected `SOFT_LIMIT` reports. A letter is refused once and no later report lifts it; a report
+    about a copy address does not change the letter."""
+    main = row.to_email.lower()
+    if row.refusal_reason is not None:
         return False
-    reached = await session.scalar(
-        select(EmailUndeliverable.id)
-        .where(EmailUndeliverable.email.in_(marked), EmailUndeliverable.reports == SOFT_LIMIT)
-        .limit(1)
-    )
-    return reached is not None
+    if bounce.recipients and main not in bounce.recipients:
+        return False
+    return bounce.severity == "permanent" or main in await states(session, [main])
 
 
 async def _mark(

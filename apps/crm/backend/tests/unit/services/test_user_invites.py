@@ -108,6 +108,11 @@ def user(monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr("app.services.user_invites.repo.get", get_user)
     monkeypatch.setattr("app.services.user_invites.audit.record", record)
     monkeypatch.setattr("app.services.user_invites.close_sessions", revoke)
+
+    async def read_notices(session: Any, **_: Any) -> int:
+        return 0
+
+    monkeypatch.setattr("app.services.user_invites.staff_notifications.resolve_in", read_notices)
     account.audits, account.revoked = audits, revoked
     return account
 

@@ -237,6 +237,8 @@ class Notification(TestTagged):
     title: str
     subtitle: str | None = None
     object: ObjectRef | None = None
+    # SEND-TRUE-1: переход без объекта своего вида (карточка сотрудника)
+    link: str | None = None
     created_at: datetime
     read: bool
     # УВЕД-1: требует действия (решение, ответ) — всплывающее уведомление не закрывается само

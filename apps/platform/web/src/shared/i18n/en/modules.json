@@ -787,7 +787,11 @@
         "emailRequired": "Enter the employee's email",
         "emailInvalid": "Enter an email like name@company.uz",
         "needRole": "Pick at least one role.",
-        "sent": "Invitation sent: {{email}}",
+        "sent": "The invitation is queued for sending: {{email}}",
+        "letter": {
+          "invite": "Invitation",
+          "password_reset": "Password reset"
+        },
         "notSent": "The employee was added with the status “Invited”, but the email was not sent: mail is not connected or unavailable. Connect it in Settings · Connections and send the invitation again from the employee card.",
         "openCard": "Open card",
         "notSentUnavailable": "The employee was added with the status “Invited”, but the server did not respond and the email was not sent. Try again later with “Send the invitation again” in the card.",
