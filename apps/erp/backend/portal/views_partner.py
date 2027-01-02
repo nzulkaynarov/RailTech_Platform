@@ -68,7 +68,7 @@ class PartnerProductListView(BasePortalView):
         counts = products.status_counts(company, queryset)
         wanted = request.query_params.get("status", "")
         if wanted:
-            if wanted not in products.CARD_STATUSES:
+            if wanted not in (*products.CARD_STATUSES, products.SET_ASIDE):
                 raise PortalValidationError("VALIDATION_ERROR")
             queryset = queryset.filter(products.status_filter(company, wanted))
         page, page_size = _page_params(request)
@@ -82,6 +82,7 @@ class PartnerProductListView(BasePortalView):
             "total": total,
             "counts": counts,
             "attention": products.offers_attention(company),
+            "confirm": products.confirm_scope(company),
         }
         return Response(PartnerProductPageSerializer(body).data)
 
@@ -112,9 +113,10 @@ class PartnerSubmitView(BasePortalView):
         serializer = PartnerSubmitRequestSerializer(data=request.data)
         if not serializer.is_valid():
             raise PortalValidationError("VALIDATION_ERROR")
+        data = serializer.validated_data
         company = request.portal_company
         submitted, errors = products.submit_for_review(
-            company=company, contact=request.portal_contact, ids=serializer.validated_data["ids"]
+            company=company, contact=request.portal_contact, ids=None if data.get("all") else data["ids"]
         )
         products.notify_submitted(company, len(submitted))
         return Response(PartnerSubmitResultSerializer({"submitted": submitted, "errors": errors}).data)

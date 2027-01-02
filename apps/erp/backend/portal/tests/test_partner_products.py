@@ -7,12 +7,18 @@
 from datetime import timedelta
 
 import pytest
+from django.core.cache import cache
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from parties.models import CompanyRelationship
+from portal.services import partner_products
+from portal.services.partner_products import MAX_BATCH, submit_for_review
 from portal.tests.conftest import forbidden_json
 from portal.tests.partner_world import PREFIX, client_for, make_card, make_offer
 
-from catalog.models import Product, ProductReview, SupplierOffer
+from catalog.models import Product, ProductReview, ProductStatus, SupplierOffer
+from core.models import FieldOrigin
 from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
@@ -290,10 +296,199 @@ class TestSubmit:
         assert response.json()["errors"] == [{"id": w["cards"]["draft"].pk, "code": "NOT_FOUND"}]
         assert Product.objects.get(pk=w["cards"]["draft"].pk).status.code == "DRAFT"
 
-    @pytest.mark.parametrize("body", [{}, {"ids": []}, {"ids": ["x"]}, {"ids": [0]}, {"ids": [1] * 501}, {"ids": 5}])
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {},
+            {"ids": []},
+            {"ids": ["x"]},
+            {"ids": [0]},
+            {"ids": [1] * 501},
+            {"ids": 5},
+            {"all": False},
+            {"ids": [1], "all": True},
+        ],
+    )
     def test_bad_body_is_422(self, partner_world, body):
         response = partner_world["client_a"].post(f"{PREFIX}/products/submit", body, format="json")
         assert response.status_code == 422 and response.json() == {"detail": "VALIDATION_ERROR"}
+
+    def test_all_submits_every_draft_of_own_company_only(self, partner_world):
+        w = partner_world
+        c = w["cards"]
+        # Больше, чем принимает список `ids`: «все» не ограничено этим числом
+        extra = [make_card(f"Черновик {n}", "DRAFT", source=w["a"], owner=w["own"]) for n in range(MAX_BATCH + 1)]
+        foreign = make_card("Черновик Б", "DRAFT", source=w["b"], owner=w["own"])
+        archived = make_card("Черновик в архиве", "DRAFT", source=w["a"], owner=w["own"])
+        archived.status = ProductStatus.objects.get_or_create(code="ARCHIVED", defaults={"name": "Архив"})[0]
+        archived.save()
+        CompanyRelationship.objects.filter(company=w["a"]).update(responsible=w["staff"])
+
+        response = w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json")
+
+        assert response.status_code == 200
+        assert response.json()["errors"] == []
+        expected = {c["draft"].pk, *(card.pk for card in extra)}
+        assert sorted(response.json()["submitted"]) == sorted(expected)
+        assert set(Product.objects.filter(pk__in=expected).values_list("status__code", flat=True)) == {"REVIEW"}
+        assert ProductReview.objects.filter(product_id__in=expected, decision="pending").count() == len(expected)
+        untouched = {foreign.pk: "DRAFT", archived.pk: "ARCHIVED", c["returned"].pk: "RETURNED"}
+        assert dict(Product.objects.filter(pk__in=untouched).values_list("pk", "status__code")) == untouched
+        assert not ProductReview.objects.filter(product_id__in=[foreign.pk, archived.pk]).exists()
+        note = Notification.objects.get(user=w["staff"], event_code="portal.partner_products_submitted")
+        assert note.event_params["count"] == len(expected)
+
+    def test_all_sends_everything_the_drafts_tab_counts(self, partner_world):
+        """Черновик — статус «черновик» или пустой; ровно это считает вкладка и отправляет «все»."""
+        w = partner_world
+        blank = make_card("Без статуса", "DRAFT", source=w["a"], owner=w["own"])
+        Product.objects.filter(pk=blank.pk).update(status=None)
+        listed = w["client_a"].get(f"{PREFIX}/products", {"status": "draft"}).json()
+
+        body = w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json").json()
+
+        assert body["errors"] == []
+        assert sorted(body["submitted"]) == sorted([w["cards"]["draft"].pk, blank.pk])
+        assert listed["counts"]["draft"] == len(body["submitted"])
+
+    @pytest.mark.parametrize("mode", ["all", "ids"])
+    def test_card_set_aside_by_an_employee_is_not_sent(self, partner_world, mode):
+        """Статус, заведённый в справочнике руками, ставит только сотрудник: в очередь проверки такая не возвращается."""
+        w = partner_world
+        aside = make_card("Отложенная карточка", "DRAFT", source=w["a"], owner=w["own"])
+        aside.status = ProductStatus.objects.create(code="ON_HOLD", name="Отложена до осени")
+        aside.save()
+        good = w["cards"]["draft"]
+        body = {"all": True} if mode == "all" else {"ids": [aside.pk, good.pk]}
+
+        result = w["client_a"].post(f"{PREFIX}/products/submit", body, format="json").json()
+
+        assert result["submitted"] == [good.pk]
+        assert result["errors"] == ([] if mode == "all" else [{"id": aside.pk, "code": "PRODUCT_SET_ASIDE"}])
+        aside.refresh_from_db()
+        assert aside.status.code == "ON_HOLD"
+        assert not ProductReview.objects.filter(product=aside).exists()
+
+    @pytest.mark.parametrize("code", ["RETURNED", "ON_HOLD"])
+    def test_all_skips_a_card_that_stopped_being_a_draft_before_the_lock(self, partner_world, monkeypatch, code):
+        """Сотрудник вернул или отложил карточку, пока «все» собирало список: она не уходит и не названа отказом."""
+        w = partner_world
+        card = w["cards"]["draft"]
+        status, _ = ProductStatus.objects.get_or_create(code=code, defaults={"name": code})
+        unique = partner_products._unique
+
+        def change_status_meanwhile(ids):
+            Product.objects.filter(pk=card.pk).update(status=status)
+            return unique(ids)
+
+        monkeypatch.setattr(partner_products, "_unique", change_status_meanwhile)
+
+        body = w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json").json()
+
+        assert (body["submitted"], body["errors"]) == ([], [])
+        card.refresh_from_db()
+        assert card.status.code == code
+
+    def test_card_set_aside_is_shown_by_its_status_name_not_as_a_draft(self, partner_world):
+        w = partner_world
+        aside = make_card("Отложенная карточка", "DRAFT", source=w["a"], owner=w["own"])
+        aside.status = ProductStatus.objects.create(code="ON_HOLD", name="Отложена до осени")
+        aside.save()
+        url = f"{PREFIX}/products"
+
+        listed = w["client_a"].get(url).json()
+        drafts = w["client_a"].get(url, {"status": "draft"}).json()
+        filtered = w["client_a"].get(url, {"status": "set_aside"}).json()
+
+        [item] = [item for item in listed["items"] if item["id"] == aside.pk]
+        assert (item["status"], item["status_name"], item["can_submit"]) == ("set_aside", "Отложена до осени", False)
+        assert aside.pk not in [item["id"] for item in drafts["items"]]
+        assert listed["counts"]["draft"] == drafts["total"] == 1
+        assert [item["id"] for item in filtered["items"]] == [aside.pk]
+
+    @pytest.mark.parametrize("mode", ["all", "ids"])
+    def test_card_that_fails_validation_stays_a_draft_and_names_the_field(self, partner_world, mode):
+        """Иначе она уехала бы на проверку, а сотрудник получал бы 500 на «вернуть» и «опубликовать»."""
+        w = partner_world
+        nameless = make_card("Временное имя", "DRAFT", source=w["a"], owner=w["own"])
+        priced = make_card("Цена без валюты", "DRAFT", source=w["a"], owner=w["own"])
+        unknown = make_card("Неизвестная видимость", "DRAFT", source=w["a"], owner=w["own"])
+        Product.objects.filter(pk=nameless.pk).update(name="")
+        Product.objects.filter(pk=priced.pk).update(list_price=10)
+        Product.objects.filter(pk=unknown.pk).update(price_visibility="everyone")
+        good = w["cards"]["draft"]
+        body = {"all": True} if mode == "all" else {"ids": [nameless.pk, priced.pk, unknown.pk, good.pk]}
+
+        response = w["client_a"].post(f"{PREFIX}/products/submit", body, format="json")
+
+        assert response.status_code == 200
+        assert response.json()["submitted"] == [good.pk]
+        # поля нашего внутреннего слоя партнёру не называются
+        assert sorted(response.json()["errors"], key=lambda e: e["id"]) == [
+            {"id": nameless.pk, "code": "PRODUCT_CARD_INVALID", "fields": ["name"], "name": ""},
+            {"id": priced.pk, "code": "PRODUCT_CARD_INVALID", "fields": [], "name": "Цена без валюты"},
+            {"id": unknown.pk, "code": "PRODUCT_CARD_INVALID", "fields": [], "name": "Неизвестная видимость"},
+        ]
+        broken = [nameless.pk, priced.pk, unknown.pk]
+        assert set(Product.objects.filter(pk__in=broken).values_list("status__code", flat=True)) == {"DRAFT"}
+        assert not ProductReview.objects.filter(product_id__in=broken).exists()
+
+    def test_queries_do_not_grow_with_the_number_of_drafts(self, partner_world):
+        w = partner_world
+
+        def submit_queries(count):
+            for n in range(count):
+                make_card(f"Пачка {count}-{n}", "DRAFT", source=w["a"], owner=w["own"])
+            with CaptureQueriesContext(connection) as context:
+                submitted, errors = submit_for_review(company=w["a"], contact=w["a_contact"], ids=None)
+            assert len(submitted) >= count and errors == []
+            return len(context.captured_queries)
+
+        assert submit_queries(5) == submit_queries(300)
+
+    def test_catalog_cache_is_dropped_for_submitted_cards(self, partner_world):
+        w = partner_world
+        draft = w["cards"]["draft"]
+        keys = ["catalog_product_list", f"catalog_product_{draft.pk}"]
+        for key in keys:
+            cache.set(key, "stale")
+
+        w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json")
+
+        assert [cache.get(key) for key in keys] == [None, None]
+
+    def test_all_is_one_transaction(self, partner_world, monkeypatch):
+        """Сбой на середине не оставляет половину отправленной: партнёр не знал бы, какую."""
+        w = partner_world
+        make_card("Второй черновик", "DRAFT", source=w["a"], owner=w["own"])
+
+        def failing_bulk_create(*args, **kwargs):
+            raise RuntimeError("boom")  # статусы уже изменены, проверки ещё не созданы
+
+        monkeypatch.setattr(ProductReview.objects, "bulk_create", failing_bulk_create)
+        with pytest.raises(RuntimeError):
+            submit_for_review(company=w["a"], contact=w["a_contact"], ids=None)
+        assert Product.objects.filter(source_supplier=w["a"], status__code="DRAFT").count() == 2
+        assert not ProductReview.objects.filter(
+            submitted_by_contact=w["a_contact"], product__status__code="DRAFT"
+        ).exists()
+
+    def test_submitted_card_keeps_its_history(self, partner_world):
+        """Отправка пачкой оставляет тот же след, что и правка по одной: кто, откуда, что было."""
+        w = partner_world
+        draft = w["cards"]["draft"]
+        previous = draft.status_id
+        before = Product.objects.get(pk=draft.pk).updated_at
+
+        w["client_a"].post(f"{PREFIX}/products/submit", {"all": True}, format="json")
+
+        row = FieldOrigin.objects.filter(record_type="catalog.product", record_id=str(draft.pk), field="status").latest(
+            "pk"
+        )
+        assert (row.previous_value, row.value) == (previous, ProductStatus.objects.get(code="REVIEW").pk)
+        assert row.origin_kind == "cabinet" and row.origin_ref["submission_id"] == f"review:{draft.pk}"
+        assert row.author_kind and str(w["a_contact"].pk) in row.author_ref
+        assert Product.objects.get(pk=draft.pk).updated_at > before
 
     def test_responsible_employee_is_notified(self, partner_world):
         w = partner_world
@@ -345,6 +540,32 @@ class TestNoPublishing:
         w["client_a"].post(f"{PREFIX}/products/submit", {"ids": [c.pk for c in w["cards"].values()]}, format="json")
         w["client_a"].post(f"{PREFIX}/offers/confirm", {"all": True}, format="json")
         assert set(Product.objects.filter(status__code="PUBLISHED").values_list("pk", flat=True)) == before
+
+
+class TestConfirmScope:
+    def test_button_number_is_what_confirm_all_confirms(self, partner_world):
+        w = partner_world
+        old = timezone.now() - timedelta(days=400)
+        SupplierOffer.objects.filter(pk=w["offers"]["draft"].pk).update(confirmed_at=old, updated_at=old)
+        # истёкшую «все» не берёт: в число на кнопке она не входит
+        make_offer(w["cards"]["returned"], w["a"], "3.00", valid_until=timezone.localdate() - timedelta(days=1))
+        scope = w["client_a"].get(f"{PREFIX}/products").json()["confirm"]
+        # ждут подтверждения: устаревшая на черновике и истекающая на опубликованной — каждая на своей вкладке
+        assert scope["waiting"] == {"all": 2, "draft": 1, "review": 0, "returned": 0, "published": 1, "matched": 0}
+
+        result = w["client_a"].post(f"{PREFIX}/offers/confirm", {"all": True}, format="json").json()
+
+        assert scope["total"] == result["confirmed"] == 4
+        after = w["client_a"].get(f"{PREFIX}/products").json()["confirm"]
+        assert after["waiting"]["draft"] == 0 and after["total"] == 4
+
+    def test_scope_is_own_company_only_and_ignores_search(self, partner_world):
+        w = partner_world
+        full = w["client_a"].get(f"{PREFIX}/products").json()["confirm"]
+        found = w["client_a"].get(f"{PREFIX}/products", {"q": "нет такого"}).json()["confirm"]
+        assert found == full
+        other = w["client_b"].get(f"{PREFIX}/products").json()["confirm"]
+        assert other["total"] == 2 and other["waiting"]["all"] == 0
 
 
 class TestConfirm:
