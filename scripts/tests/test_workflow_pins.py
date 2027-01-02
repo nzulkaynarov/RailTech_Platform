@@ -1,8 +1,9 @@
 """DEPS-PIN-1: every third-party action in `.github/workflows` is referenced by a full commit sha, and the model
-gateway image is built from a base pinned by digest. A tag (`@v4`) can be moved by the action's owner, and the build and deploy
-jobs hold registry and server credentials — so what runs there changes only through our own PR.
+gateway image is built from a base pinned by digest. A tag (`@v4`) can be moved by the action's owner, and the build
+and deploy jobs hold registry and server credentials — so what runs there changes only through our own PR.
 
-Reads the files as text, no dependencies; a missing file fails the test. Run: python3 -m unittest discover -s scripts/tests"""
+Reads the files as text, no dependencies; a missing file fails the test.
+Run: python3 -m unittest discover -s scripts/tests"""
 
 import re
 import unittest
