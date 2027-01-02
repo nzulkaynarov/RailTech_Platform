@@ -46,7 +46,9 @@ for (const width of [1920, 1512, 1280, 390]) {
       const nested = page.locator(".pf-md li li").first();
       await expect(nested).toBeVisible();
       // страница прокручивается внутри рамки: без этого на телефоне список остаётся ниже снимка
-      await nested.evaluate((item) => item.scrollIntoView({ block: "center" }));
+      await nested.evaluate((item) => {
+        item.scrollIntoView({ block: "center" });
+      });
       await check(page, "article-nested", width);
     });
 
