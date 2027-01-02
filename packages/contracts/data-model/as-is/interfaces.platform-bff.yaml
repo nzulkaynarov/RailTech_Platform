@@ -5671,6 +5671,7 @@ schemas:
       "section": {"description": "Ключ раздела подменю (`queue`, `inbox`, `drafts`, `approvals`, `payments`, `calc`, `leads`, `messages`…)", "required": true, "type": "string"}
       "count": {"minimum": 0, "required": true, "type": "integer"}
       "attention": {"description": "true — красный бейдж «требует действия», false — серый счётчик", "required": true, "type": "boolean"}
+      "view": {"description": "Адрес Платформы того вида, строки которого считает число (`/eds/payments?show=proofs`): пункт меню с этим числом открывает ровно его, `count` равен числу строк вида у этого сотрудника (правило одно с самим списком). Поля нет — ни один экран не показывает именно эти строки, и пункт меню числа не показывает.", "required": false, "type": "string"}
   "MenuCounters":
     used_by:
       request: []
@@ -12616,7 +12617,7 @@ schemas:
       request:
       - "listEdsImports"
       response: []
-    meta: {"enum": ["all", "waiting", "mine", "partners", "unread"], "type": "string"}
+    meta: {"enum": ["all", "waiting", "mine", "mine_waiting", "partners", "unread"], "type": "string"}
   "ImportRegisterIn":
     used_by:
       request:
@@ -12745,6 +12746,7 @@ schemas:
       "all": {"minimum": 0, "required": true, "type": "integer"}
       "waiting": {"minimum": 0, "required": true, "type": "integer"}
       "mine": {"minimum": 0, "required": true, "type": "integer"}
+      "mine_waiting": {"description": "Свои импорты, которые ждут проверки", "minimum": 0, "required": true, "type": "integer"}
       "partners": {"minimum": 0, "required": true, "type": "integer"}
       "unread": {"minimum": 0, "required": true, "type": "integer"}
   "ImportCardRef":

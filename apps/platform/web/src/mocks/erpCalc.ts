@@ -989,6 +989,16 @@ function waitingRow(): CalcRequestRow {
   };
 }
 
+/** Число «В работе · Мои» реестра заявок — то, что считает пункт меню «Заявки» (`my_requests` BFF). */
+export function myRequestsCount(): number {
+  const user = me();
+  if (!user) return 0;
+  return read()
+    .filter((calc) => calc.stage === "CALCULATION")
+    .filter((calc) => !calc.testCompany || readProfile(user.id).showTest === true)
+    .filter((calc) => mine(calc, user)).length;
+}
+
 export const erpCalcHandlers = [
   http.get("*/api/v1/erp/calc/requests", ({ request }) => {
     const held = guard("erp.calc", "read");

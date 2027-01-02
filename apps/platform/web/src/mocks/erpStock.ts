@@ -1057,6 +1057,11 @@ export function seedCabinetPartnerOrder(): string {
   return number;
 }
 
+/** Строки вида «Закупки · Только просроченные» — то, что считает пункт меню «Заявки». */
+export function overdueOrdersCount(): number {
+  return read().orders.filter((order) => overdueDays(order) !== null).length;
+}
+
 export const erpStockHandlers = [
   http.get("*/api/v1/erp/stock/balances", ({ request }) => {
     const held = guard("erp.stock", "read");

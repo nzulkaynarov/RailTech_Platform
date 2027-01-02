@@ -385,6 +385,7 @@ async def test_list_filters_search_and_cursor_pagination(client: httpx.AsyncClie
     headers = staff["manager"].headers
 
     first = await client.get("/api/v1/letters", params={"limit": 2}, headers=headers)
+    assert first.json()["total"] > len(first.json()["items"]), "the total counts every page"
     page = first.json()
     validate("LetterPage", page)
     assert [i["subject"] for i in page["items"]] == ["Письмо 5", "Письмо 4"]  # от новых к старым

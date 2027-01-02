@@ -10,6 +10,7 @@ import pytest
 from django.utils import timezone
 from integration.tests import world as w
 from integration.tests.world import add_invoice
+from parties.models import Contact
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from accounts.services.bank_accounts import set_uzs_account
@@ -346,7 +347,8 @@ def test_fulfillment_accepted_auto_closes_deal(master_data, deal, manager, buyer
         assert err is None
     _, err = crm_services.update_fulfillment_status(deal.id, manager, "DELIVERED")
     assert err is None
-    _, err = crm_services.update_fulfillment_status(deal.id, manager, "ACCEPTED")
+    client_contact = Contact.objects.create(company=deal.company, name="Demo Buyer", can_act=True)
+    _, err = crm_services.update_fulfillment_status(deal.id, None, "ACCEPTED", client_contact=client_contact)
     assert err is None
     deal.refresh_from_db()
     assert deal.stage.code == "CLOSED_WON"

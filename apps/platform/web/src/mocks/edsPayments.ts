@@ -313,6 +313,11 @@ async function uploadedFile(
 
 const EXT_BAD = /\.(exe|bat|cmd|js|sh)$/i;
 
+/** Числа вкладок доски счетов — из них же число пункта меню «Финансы». */
+export function invoiceTabCounts() {
+  return counts();
+}
+
 export const edsPaymentsHandlers = [
   // Файлы вложений служебок к оплате (счёт партнёра, платёжка): демонстрационное содержимое
   http.get("*/eds/document-files/:id", ({ params }) => {

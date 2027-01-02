@@ -14,6 +14,7 @@ from decimal import Decimal
 
 import pytest
 from django.utils import timezone
+from parties.models import Contact
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from accounts.testing import as_platform_employee
@@ -111,7 +112,7 @@ def chain(lookups):
         status=InvoiceStatus.objects.get(code="ISSUED"),
         total_incl_vat=Decimal("112"),
     )
-    # Оплату и приёмку поставки изнутри ERP делает только администратор: клиентских аккаунтов нет (FIX-13).
+    # Оплату изнутри ERP фиксирует сотрудник: клиентских аккаунтов нет (FIX-13).
     admin = grant_all_rights(
         CustomUser.objects.create_superuser(email="admin@notify.test", username="admin@notify", password="x")
     )
@@ -153,7 +154,6 @@ def test_seller_is_notified_when_a_payment_is_recorded(chain, django_capture_on_
 
 
 def test_buyer_is_notified_when_an_act_is_issued(chain, django_capture_on_commit_callbacks):
-    from parties.models import Contact
 
     from crm.tests.delivery_support import issue_and_send
 
@@ -201,7 +201,8 @@ def test_acceptance_notifies_the_seller_not_the_accepting_buyer(chain, django_ca
         assert update_fulfillment_status(chain["deal"].id, chain["admin"], "DELIVERED")[1] is None
     Notification.objects.all().delete()  # остаются уведомления самой приёмки
     with django_capture_on_commit_callbacks(execute=True):
-        _, error = update_fulfillment_status(chain["deal"].id, chain["admin"], "ACCEPTED")
+        contact = Contact.objects.create(company=chain["deal"].company, name="Demo Buyer", can_act=True)
+        _, error = update_fulfillment_status(chain["deal"].id, None, "ACCEPTED", client_contact=contact)
     assert error is None, error
 
     assert [n.title for n in _notifications_for(chain["seller_user"])] == ["Поставка принята"]

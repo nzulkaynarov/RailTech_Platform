@@ -30,7 +30,6 @@ import {
   useReadNotifications,
 } from "../../features/notifications/useNotifications";
 import { useGetMenuCounters } from "../../shared/api/generated/platform-bff";
-import type { MenuCounter } from "../../shared/api/generated/model";
 import { usePollQuery } from "../../shared/api/polling";
 import { useEventStream } from "../../shared/api/useEventStream";
 import {
@@ -319,22 +318,24 @@ export function AppShell() {
 
   if (!activeModule) return null;
 
-  const badgeFor = (item: MenuCounter | undefined) => {
-    if (!item || item.count <= 0) return undefined;
-    return { count: item.count, attention: item.attention };
-  };
-
-  const badgeOfItem = (targets: readonly string[]) => {
-    const badges = targets.flatMap((ref) => {
+  // Число пункта меню — строки вида, который пункт открывает (OWN-COUNTERS-1): один счётчик — первый из пункта, у которого
+  // есть что показать, а не сумма; счётчик без вида (`view`) числом в меню не становится.
+  const badgeOfItem = (refs: readonly string[]) => {
+    for (const ref of refs) {
       const [module = "", key = ""] = ref.split(".");
       const counter = counterItems.find((c) => c.module === module && c.section === key);
-      return badgeFor(counter) ?? [];
-    });
-    if (badges.length === 0) return undefined;
-    return {
-      count: badges.reduce((sum, b) => sum + b.count, 0),
-      attention: badges.some((b) => b.attention),
-    };
+      if (counter?.view && counter.count > 0) {
+        return { count: counter.count, attention: counter.attention, view: counter.view };
+      }
+    }
+    return undefined;
+  };
+  /** Пункт с числом ведёт в вид этого числа, без числа — по своему адресу. */
+  const linkOf = (item: NavItem, to: string) => {
+    const badge = badgeOfItem([...new Set(refsOf(item))]);
+    if (!badge) return { to, badge: undefined };
+    const { view, ...shown } = badge;
+    return { to: view, badge: shown };
   };
   const refsOf = (item: NavItem) => [
     ...item.targets.map((x) => x.section),
@@ -354,10 +355,9 @@ export function AppShell() {
       ? [
           {
             key: `${SETTINGS_MODULE}.state`,
-            to: stateItem.to,
+            ...linkOf(stateItem.item, stateItem.to),
             label: itemLabel(SETTINGS_MODULE, stateItem.item),
             active: isActiveItem(SETTINGS_MODULE, stateItem.item),
-            badge: badgeOfItem([...new Set(refsOf(stateItem.item))]),
           },
         ]
       : []),
@@ -370,15 +370,13 @@ export function AppShell() {
     })),
   ];
 
-  // Одно правило для всех модулей (УВЕД-1): число на значке — сумма счётчиков «требует действия» из пунктов модуля (тех же,
-  // что бейджи подменю и очередь), каждый счётчик считается один раз; нет таких — значка нет.
+  // Одно правило для всех модулей (УВЕД-1): число на значке — сумма чисел «требует действия» тех же пунктов подменю;
+  // нет таких — значка нет.
   const needsBadge = (code: (typeof MODULES)[number]["code"]) => {
-    const refs = new Set(itemsOf(code).flatMap(({ item }) => refsOf(item)));
     let count = 0;
-    for (const ref of refs) {
-      const [module = "", key = ""] = ref.split(".");
-      const counter = counterItems.find((c) => c.module === module && c.section === key);
-      if (counter?.attention && counter.count > 0) count += counter.count;
+    for (const { item } of itemsOf(code)) {
+      const badge = badgeOfItem([...new Set(refsOf(item))]);
+      if (badge?.attention) count += badge.count;
     }
     if (count <= 0) return {};
     return {
@@ -400,13 +398,16 @@ export function AppShell() {
             badge,
             group,
           }))
-        : itemsOf(module.code).map(({ item, to }) => ({
-            key: `${module.code}.${item.key}`,
-            path: to,
-            label: itemLabel(module.code, item),
-            active: isActiveItem(module.code, item),
-            badge: badgeOfItem([...new Set(refsOf(item))]),
-          }));
+        : itemsOf(module.code).map(({ item, to }) => {
+            const link = linkOf(item, to);
+            return {
+              key: `${module.code}.${item.key}`,
+              path: link.to,
+              label: itemLabel(module.code, item),
+              active: isActiveItem(module.code, item),
+              badge: link.badge,
+            };
+          });
     return {
       code: module.code,
       name: t(`modules:${module.code}.name`),
@@ -421,10 +422,9 @@ export function AppShell() {
   const activeItems = itemsOf(activeModule.code);
   const moduleItems: MenuItem[] = activeItems.map(({ item, to }) => ({
     key: `${activeModule.code}.${item.key}`,
-    to,
+    ...linkOf(item, to),
     label: itemLabel(activeModule.code, item),
     active: isActiveItem(activeModule.code, item),
-    badge: badgeOfItem([...new Set(refsOf(item))]),
   }));
   const menuItems: MenuItem[] = activeModule.code === SETTINGS_MODULE ? settingsLinks : moduleItems;
   const activeResolved = nav
