@@ -630,7 +630,7 @@ async def _while_erp_is_silent(
     client.put(URL, json=connector_body(), headers=auth)
     async with sessions() as session:
         admin = (await session.scalars(select(User))).one()
-    who = Principal(admin.id, admin.email, frozenset({"admin"}), "test")
+    who = Principal(admin.id, admin.email, ("admin",))
     portal = PortalInviteService(sessions, erp)  # type: ignore[arg-type]
     erp.calls.clear()
     erp.called.clear()

@@ -453,7 +453,7 @@ describe("карточка «Почта»", () => {
     await within(drawer).findByRole("checkbox", { name: /Демо Трейд/ });
     press(drawer, "Отправить: 1");
     const said = await within(drawer).findByRole("alert");
-    expect(said).toHaveTextContent("Отправлено: 0, не подтверждено: 1");
+    expect(said).toHaveTextContent("Отправлено: 0, остаются в списке: 1");
     expect(said).toHaveTextContent(
       "office@demo-trade.example — ERP не ответила — письмо могло уйти",
     );

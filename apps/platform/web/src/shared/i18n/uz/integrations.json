@@ -479,7 +479,7 @@
       "unreadable": "Xat matni öqilmaydi — yuborib bölmaydi, faqat «Yubormaslik» mumkin",
       "wasAddress": "Xat {{email}} manziliga yozilgan; yangi manzilga ketadi",
       "gone": "Bu xatlar endi yuboriliş kutmayapti.",
-      "failedTitle": "Yuborildi: {{sent}}, tasdiqlanmadi: {{failed}}",
+      "failedTitle": "Yuborildi: {{sent}}, röyxatda qoldi: {{failed}}",
       "reason": {
         "erp_unavailable": "ERP javob bermadi — xat ketgan bölişi mumkin. Qayta yuboriştan oldin «Poçta» sahifasidagi xatlar jurnalini tekşiring",
         "invite_in_progress": "bu mijozga taklif allaqaçon yuborilmoqda — mijoz kartoçkasini tekşiring",

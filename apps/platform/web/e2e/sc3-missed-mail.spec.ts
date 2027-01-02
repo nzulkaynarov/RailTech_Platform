@@ -86,7 +86,7 @@ for (const width of [1512, 390] as const) {
       };
     })()`);
     await drawer.getByRole("button", { name: /^Отправить: \d+$/ }).click();
-    await expect(drawer.getByRole("alert")).toContainText("не подтверждено: 1");
+    await expect(drawer.getByRole("alert")).toContainText("остаются в списке: 1");
     await expectNoViolations(page, "не всё ушло");
     await settledScreenshot(page, "waiting-letters-failed");
 

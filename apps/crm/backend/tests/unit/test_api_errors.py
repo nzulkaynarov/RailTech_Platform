@@ -160,6 +160,7 @@ def test_reason_values_are_a_stable_contract() -> None:
         "inactive_colleague",
         "lead_taken",
         "take_first",
+        "invite_in_progress",
         "deal_not_closed",
         "not_lead_owner",
         "already_with_bot",
