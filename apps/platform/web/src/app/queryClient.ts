@@ -1,11 +1,22 @@
 import { type DefaultOptions, type Query, QueryClient, type QueryKey } from "@tanstack/react-query";
 
 import { ApiError } from "../shared/api/errors";
+import { isThrottled, THROTTLE_RETRIES, throttleSeconds } from "../shared/api/throttle";
 
-/** Повтор — один раз и не для ответов 4xx (401 `SESSION_EXPIRED`, 403, 404, 422 повтор не лечит). */
+/**
+ * Повтор — один раз и не для ответов 4xx (401 `SESSION_EXPIRED`, 403, 404, 422 повтор не лечит). «Слишком много
+ * запросов» (`user_throttled`) — повтор после названного ожидания (`retryDelay`).
+ */
 export function shouldRetry(failureCount: number, error: unknown): boolean {
+  if (isThrottled(error)) return failureCount < THROTTLE_RETRIES;
   if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
   return failureCount < 1;
+}
+
+/** Ждёт столько, сколько сказал сервер; прочие сбои — обычная растущая пауза. */
+export function retryDelay(failureCount: number, error: unknown): number {
+  if (isThrottled(error)) return throttleSeconds(error) * 1000;
+  return Math.min(1000 * 2 ** failureCount, 30_000);
 }
 
 /**
@@ -28,15 +39,29 @@ export function createQueryClient(
 ): QueryClient {
   const client = new QueryClient({
     defaultOptions: {
-      queries: { retry: shouldRetry, refetchOnWindowFocus: true, staleTime: 5_000, ...queries },
+      queries: {
+        retry: shouldRetry,
+        retryDelay,
+        refetchOnWindowFocus: true,
+        staleTime: 5_000,
+        ...queries,
+      },
     },
   });
   const defaults = client.defaultQueryOptions.bind(client) as (options: unknown) => {
     placeholderData?: unknown;
     queryKey: QueryKey;
+    queryHash?: string;
+    refetchInterval?: unknown;
   };
   const withPlaceholder = (options: unknown) => {
     const defaulted = defaults(options);
+    // a polled page with nothing to show, put off past its repeats, rests until the person presses
+    // «retry»; these options are read again on every render, so the poll returns with the data
+    const state = client.getQueryCache().get(defaulted.queryHash ?? "")?.state;
+    if (state && state.data === undefined && isThrottled(state.error)) {
+      defaulted.refetchInterval = false;
+    }
     if (defaulted.placeholderData === undefined) {
       defaulted.placeholderData = keepSamePathData(defaulted.queryKey);
     }

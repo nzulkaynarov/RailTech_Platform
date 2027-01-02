@@ -32,6 +32,8 @@ import "../eds/decision/decision.css";
 import { bannerKind } from "../../shared/ui/bannerKind";
 import { ShellNotice, useReportNotices } from "../../app/shell/noticeSlot";
 import { SourceBanner } from "../../shared/ui/SourceBanner";
+import { isThrottled } from "../../shared/api/throttle";
+import { ThrottledState } from "../../shared/ui/ThrottleState";
 import { matchSection } from "../registry";
 import { isUrgent, pluralForm, queueEmptyKinds } from "./queue";
 import { categoryOf, chipsOf, groupsOf } from "./queueModel";
@@ -207,7 +209,13 @@ export function QueuePage() {
         <Skeleton active paragraph={{ rows: 3 }} />
       </Card>
     );
-  } else if (queue.isError) {
+  } else if (isThrottled(queue.error) && !queue.data) {
+    list = (
+      <Card>
+        <ThrottledState error={queue.error} retry={retry} />
+      </Card>
+    );
+  } else if (!queue.data || (queue.isError && !isThrottled(queue.error))) {
     list = (
       <Card>
         <EmptyState

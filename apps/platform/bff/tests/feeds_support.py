@@ -174,7 +174,7 @@ class FeedBackends:
             "receivables": router.get(f"{base}/finance/receivables/").mock(
                 side_effect=self._receivables
             ),
-            "projects": router.get(f"{base}/crm/projects/").mock(side_effect=self._projects),
+            "projects": router.get(f"{base}/crm/projects/work/").mock(side_effect=self._projects),
         }
         self.deal_by_id = router.get(
             url__regex=re.compile(rf"^{ERP_URL}/api/v1/crm/deals/\d+/$")
@@ -287,13 +287,19 @@ class FeedBackends:
         return httpx.Response(200, json=body)
 
     def _projects(self, request: httpx.Request) -> httpx.Response:
-        """Проекты ERP по шагу `step`."""
+        """Работа по проектам (`/crm/projects/work/`): шаги и открытые претензии одним ответом."""
         if self.erp_down is not None:
             return self._respond("projects", self.erp_down)
-        params = request.url.params
-        key = "open_claim" if params.get("open_claim") else params.get("step", "")
-        items = self.state["projects"].get(key, [])
-        return httpx.Response(200, json={"count": len(items), "results": items})
+        found = self.state["projects"]
+        return httpx.Response(
+            200,
+            json={
+                "contract": found.get("CONTRACT", []),
+                "payment": found.get("PAYMENT", []),
+                "claim": found.get("open_claim", []),
+                "mine_total": found.get("mine_total", 0),
+            },
+        )
 
     def _deal(self, request: httpx.Request) -> httpx.Response:
         """Сделка по id (`/crm/deals/{id}/`)."""

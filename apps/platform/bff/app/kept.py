@@ -7,8 +7,10 @@
 from collections.abc import Awaitable, Callable
 from itertools import count
 from time import monotonic
+from typing import Any
 
 import httpx
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.clients import crm_models as crm
 from app.single_flight import single_flight
@@ -20,6 +22,8 @@ NO_LOGO_SECONDS = 60.0
 STATE_SECONDS = 60.0
 FIRST_RUN_SECONDS = 5.0
 HEALTH_SECONDS = 5.0
+# ERP's setup status behind the banner of every page of an administrator (SRV-LIMITS-2).
+SETUP_STATUS_SECONDS = 30.0
 
 _serial = count()
 
@@ -72,3 +76,41 @@ class PublicAnswers:
         )
         # (CRM жива, ERP жива)
         self.health: Kept[tuple[bool, bool]] = Kept(lambda _: HEALTH_SECONDS)
+        # ERP `setup/status/`, only a finished setup: `None` (not read) and «setup required» are
+        # asked again at once. A setup action of this process drops it (`DropSetupStatus`).
+        self.erp_setup_status: Kept[Any] = Kept(
+            lambda status: SETUP_STATUS_SECONDS if _set_up(status) else 0.0
+        )
+
+
+def _set_up(status: Any) -> bool:
+    """Only a fully ready company is kept: the drop below reaches this process alone, so a «not yet»
+    kept in the other worker would be shown to the very person who has just added it."""
+    return (
+        isinstance(status, dict)
+        and status.get("setup_required") is False
+        and status.get("bank_details_ready") is not False
+    )
+
+
+#: Writes under these paths change what ERP's setup status says
+_SETUP_PATHS = ("/api/v1/setup", "/api/v1/admin/company")
+
+
+class DropSetupStatus:
+    """A setup action makes the kept setup status stale, whatever it answered."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        writes = (
+            scope["type"] == "http"
+            and scope["method"] not in ("GET", "HEAD", "OPTIONS")
+            and scope["path"].startswith(_SETUP_PATHS)
+        )
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            if writes:
+                scope["app"].state.public.erp_setup_status.drop()

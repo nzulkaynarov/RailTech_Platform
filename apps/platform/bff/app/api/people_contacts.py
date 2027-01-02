@@ -143,7 +143,11 @@ async def reveal_contacts(id: ContactId, authed: Reader) -> CounterpartyContacts
     # Сначала журнал: показ без записи «кто, когда, чьи» не допускается.
     try:
         response = await authed.call(
-            "crm", "POST", "/api/v1/audit/contact-reveal", json={"contact": id, "name": name}
+            "crm",
+            "POST",
+            "/api/v1/audit/contact-reveal",
+            json={"contact": id, "name": name},
+            preparatory=True,
         )
         recorded = response.status_code == status.HTTP_204_NO_CONTENT
     except PlatformError:
@@ -170,7 +174,7 @@ StaffId = Annotated[str, Path(pattern=r"^[1-9][0-9]*$")]
 async def reveal_staff_contacts(id: StaffId, authed: Reader) -> CounterpartyContacts:
     """Телефон и почта коллеги из профиля CRM. Запись журнала `contact.reveal` и ответ — одна
     транзакция CRM: нет записи — нет и контактов (решение 10.11)."""
-    response = await authed.call("crm", "POST", f"/api/v1/staff/{id}/contacts")
+    response = await authed.call("crm", "POST", f"/api/v1/staff/{id}/contacts", preparatory=True)
     if response.status_code != status.HTTP_200_OK:
         raise from_backend("crm", response)
     body = response.json()

@@ -136,3 +136,16 @@ def test_the_daily_beat_task_is_seeded_and_reversible():
     task = PeriodicTask.objects.get(name="supply.notify_overdue_orders (daily)")
     assert task.task == "supply.notify_overdue_orders" and task.enabled
     assert str(task.crontab.timezone) == "Asia/Tashkent" and (task.crontab.hour, task.crontab.minute) == ("6", "0")
+
+
+def test_supply_tasks_can_carry_the_overdue_orders(world):
+    """SRV-LIMITS-2: one request for both; who may not read the overdue orders gets `null`, not a refusal."""
+    _order(world, days_ago=3)
+    for user in (world["supply"], world["engineer"], world["reader"]):
+        separate = api(user).get("/api/v1/stock/overdue/")
+        both = api(user).get("/api/v1/stock/tasks/", {"with": "overdue"})
+        plain = api(user).get("/api/v1/stock/tasks/")
+        assert both.status_code == plain.status_code
+        if both.status_code == 200:
+            expected = separate.json()["results"] if separate.status_code == 200 else None
+            assert both.json()["overdue"] == expected and "overdue" not in plain.json()

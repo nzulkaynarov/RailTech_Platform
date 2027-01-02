@@ -8,6 +8,8 @@ import { actNotSent, clientStatusKey } from "./model";
 
 import { useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
+import { isThrottled } from "../../../shared/api/throttle";
+import { ThrottledState } from "../../../shared/ui/ThrottleState";
 import type { ProjectRow, ProjectStage } from "../../../shared/api/generated/model";
 import { useListEdsProjects } from "../../../shared/api/generated/platform-bff";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
@@ -337,7 +339,9 @@ export function ProjectList() {
   let body;
   if (query.isPending) {
     body = <ListSkeleton rows={PAGE_SIZE} />;
-  } else if (query.isError) {
+  } else if (isThrottled(query.error) && !query.data) {
+    body = <ThrottledState error={query.error} retry={query.refetch} />;
+  } else if (!query.data || (query.isError && !isThrottled(query.error))) {
     const error = query.error;
     const text =
       error instanceof ApiError && error.status === 403

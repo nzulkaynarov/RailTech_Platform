@@ -14,6 +14,7 @@ import type { SectionConfig } from "../../modules/types";
 import { useImportCounter } from "../../modules/eds/imports/useImportCounter";
 import { SetupBanner } from "../../features/first-run/SetupBanner";
 import { MaintenanceBanner } from "../../features/maintenance/MaintenanceBanner";
+import { ThrottleNotice } from "../../features/maintenance/ThrottleNotice";
 import { WIZARD_PATH } from "../../entities/setup/steps";
 import { useSetupBanner } from "../../features/first-run/useSetupBanner";
 import { NoticeReportContext, NoticeSlotContext, useNoticeGate } from "./noticeSlot";
@@ -621,6 +622,7 @@ export function AppShell() {
       )}
       <Layout style={{ minWidth: 0 }}>
         <MaintenanceBanner />
+        <ThrottleNotice />
         <TopBar
           crumbs={crumbs}
           labels={{

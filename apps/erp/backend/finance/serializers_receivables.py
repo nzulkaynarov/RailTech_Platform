@@ -60,12 +60,19 @@ class ReceivableCountsSerializer(serializers.Serializer):
     overdue = serializers.IntegerField()
 
 
+class ReceivableExtraTabSerializer(serializers.Serializer):
+    tab = serializers.ChoiceField(choices=receivables.TABS)
+    count = serializers.IntegerField()
+    results = ReceivableRowSerializer(many=True)
+
+
 class ReceivableBoardSerializer(serializers.Serializer):
     can_confirm = serializers.BooleanField(help_text="Сотрудник вправе подтверждать оплаты (`finance.payment`).")
     tab = serializers.ChoiceField(choices=receivables.TABS)
     count = serializers.IntegerField(help_text="Всего счетов на вкладке.")
     counts = ReceivableCountsSerializer(help_text="Счета на каждой вкладке (вкладки не пересекаются).")
     results = ReceivableRowSerializer(many=True)
+    also = ReceivableExtraTabSerializer(required=False, help_text="Только при `also=`: вторая вкладка")
     seller_bank_details_ready = serializers.BooleanField(
         help_text="У своей компании есть реквизиты для счетов — ИНН, юридический адрес и расчётный счёт: без них "
         "«Выставить счёт» откажет `SELLER_BANK_DETAILS_REQUIRED` (D26G-6, СЦ-3; подсказка до клика)."

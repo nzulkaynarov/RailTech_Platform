@@ -7,6 +7,7 @@
 import { ApiError, toApiError } from "./errors";
 import i18n from "../i18n";
 import { freshStepUp } from "./stepUp";
+import { isThrottled, noteThrottled, throttleSeconds } from "./throttle";
 
 const CSRF_COOKIE = "rt_pf_csrf";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -69,6 +70,7 @@ export const http = async <T>(url: string, options: RequestInit): Promise<T> => 
     if (response.status === 401 && error.code === "SESSION_EXPIRED") {
       for (const listener of sessionExpiredListeners) listener();
     }
+    if (isThrottled(error)) noteThrottled(throttleSeconds(error));
     throw error;
   }
   return data as T;

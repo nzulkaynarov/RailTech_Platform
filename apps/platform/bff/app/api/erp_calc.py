@@ -18,7 +18,7 @@ from fastapi import APIRouter, Body, Path, Query, Request, status
 from fastapi.responses import StreamingResponse
 
 from app.calc_guards import Builder, Reader, ZoneHolder
-from app.clients.erp_company import ErpCompany, erp_error
+from app.clients.erp_company import Call, ErpCompany, erp_error
 from app.deps import Authed
 from app.eds_legacy_import import (
     discard_legacy,
@@ -30,6 +30,7 @@ from app.erp_request_files import stream_request_file
 from app.errors import PlatformError
 from app.feeds.models import Reminded
 from app.feeds.numbers import deal_number
+from app.kept_documents import KEPT_SECONDS
 from app.refusal import forbidden_for, name_step_deciders, who_can_of
 from app.schemas_eds_imports import LegacyImportRef
 from app.schemas_erp_calc import (
@@ -68,6 +69,7 @@ from app.schemas_erp_calc import (
     to_sheet,
     zones_of,
 )
+from app.single_flight import single_flight
 
 router = APIRouter(prefix="/erp", tags=["calc"])
 
@@ -156,12 +158,36 @@ _MESSAGES = {
 class ErpCalc(ErpCompany):
     """Вызовы `/api/v1/calc/*` от имени сотрудника и поиск заявки по номеру ЗВ."""
 
+    def __init__(self, call: Call, authed: Authed | None = None) -> None:
+        super().__init__(call)
+        self._authed = authed
+
     async def deal_id(self, number: str, *, any_request: bool = False) -> int:
+        """One lookup for the requests a screen sends together (SRV-LIMITS-2): the id of a number
+        is kept for a few seconds of the session; «not found» is asked again."""
+        wanted = number.strip()
+        if self._authed is None or not wanted:
+            return await self._look_up(wanted, any_request)
+        redis, sid = self._authed.service.redis, self._authed.sid
+        key = f"feed:{sid}:data:deal:{int(any_request)}:{wanted}"
+        kept = await redis.get(key)
+        if kept is not None:
+            return int(kept)
+
+        async def load() -> int:
+            found = await self._look_up(wanted, any_request)
+            await redis.set(key, str(found), ex=KEPT_SECONDS)
+            if not any_request:  # a deal with a task is found by the wider lookup too
+                await redis.set(f"feed:{sid}:data:deal:1:{wanted}", str(found), ex=KEPT_SECONDS)
+            return found
+
+        return await single_flight(key, load)
+
+    async def _look_up(self, wanted: str, any_request: bool) -> int:
         """Заявка по номеру: лёгкий справочник ERP `GET /calc/deals/?number=` (id, номер, создана,
         стадия — без строк и виз). Номер уходит как набран, ERP сам находит сделку (год и порядковый
         номер, обозначение не важно): после принятия КП заявка — проект, и старая ссылка на номер
         заявки, и новая на номер проекта открывают одну сделку. BFF обозначение не разбирает."""
-        wanted = number.strip()
         data = (
             await self.data(
                 "GET",
@@ -274,7 +300,7 @@ def calc_error(response: Any) -> PlatformError:
 
 
 def _erp(authed: Authed) -> ErpCalc:
-    return ErpCalc(authed.call)
+    return ErpCalc(authed.call, authed)
 
 
 async def _sheet(

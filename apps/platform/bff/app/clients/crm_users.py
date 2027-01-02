@@ -184,10 +184,13 @@ class CrmUsers:
         *,
         json: Any = None,
         step_up: str | None = None,
+        preparatory: bool = False,
     ) -> Any:
         backend: Backend = "crm"
         headers = {STEP_UP_HEADER: step_up} if step_up else None
-        response = await self._call(backend, method, path, json=json, headers=headers)
+        response = await self._call(
+            backend, method, path, json=json, headers=headers, preparatory=preparatory
+        )
         if response.status_code != expected:
             raise crm_error(response)
         return response.json() if response.content else None
@@ -320,6 +323,6 @@ class CrmRoles:
 
     async def preview(self, payload: dict[str, Any]) -> dict[str, Any]:
         preview: dict[str, Any] = await self._users._json(
-            "POST", f"{ROLES}/preview", 200, json=payload
+            "POST", f"{ROLES}/preview", 200, json=payload, preparatory=True
         )
         return preview

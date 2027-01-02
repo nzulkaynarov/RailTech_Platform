@@ -140,9 +140,22 @@ class CalcTaskRowSerializer(serializers.Serializer):
     )
 
 
+class CalcOrphanSerializer(serializers.Serializer):
+    id = serializers.IntegerField(help_text="Идентификатор заявки (`/calc/<id>/executor/`)")
+    number = serializers.CharField(help_text="Номер заявки (ЗВ-…)")
+    title = serializers.CharField()
+    former = serializers.CharField(allow_null=True, help_text="Прежний исполнитель: отключён или служебная запись")
+    former_crm_user_id = serializers.IntegerField(
+        allow_null=True, help_text="Он же в CRM: по нему строки собираются в группу человека"
+    )
+
+
 class CalcTaskListSerializer(serializers.Serializer):
     results = CalcTaskRowSerializer(many=True)
     count = serializers.IntegerField(required=False, help_text="ЗАЯВ-1: всего подходящих заявок; только при `state`")
+    orphans = CalcOrphanSerializer(
+        many=True, required=False, help_text="Только при `with=orphans`: то же, что `/calc/orphans/`"
+    )
 
 
 class CalcDealRefSerializer(serializers.Serializer):
@@ -497,16 +510,6 @@ class CalcExecutorOptionSerializer(CalcExecutorSerializer):
 
 class CalcExecutorOptionListSerializer(serializers.Serializer):
     results = CalcExecutorOptionSerializer(many=True)
-
-
-class CalcOrphanSerializer(serializers.Serializer):
-    id = serializers.IntegerField(help_text="Идентификатор заявки (`/calc/<id>/executor/`)")
-    number = serializers.CharField(help_text="Номер заявки (ЗВ-…)")
-    title = serializers.CharField()
-    former = serializers.CharField(allow_null=True, help_text="Прежний исполнитель: отключён или служебная запись")
-    former_crm_user_id = serializers.IntegerField(
-        allow_null=True, help_text="Он же в CRM: по нему строки собираются в группу человека"
-    )
 
 
 class CalcOrphanListSerializer(serializers.Serializer):

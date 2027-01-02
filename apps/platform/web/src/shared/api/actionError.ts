@@ -56,6 +56,7 @@ export function whoCanOf(
 function values(details: Record<string, unknown>): {
   free: number;
   max: number;
+  seconds: number;
   name: string;
   by?: string;
   context?: string;
@@ -63,6 +64,7 @@ function values(details: Record<string, unknown>): {
 } {
   const free = details["free"];
   const max = details["max"];
+  const seconds = details["retry_after"];
   const name = details["executor"];
   const by = details["by"];
   const side = details["side"];
@@ -70,6 +72,7 @@ function values(details: Record<string, unknown>): {
   return {
     free: typeof free === "number" ? free : 0,
     max: typeof max === "number" ? max : 0,
+    seconds: typeof seconds === "number" ? seconds : 60,
     name: typeof name === "string" ? name : "",
     ...(typeof by === "string" && typeof side === "string" && typeof at === "string"
       ? { by, context: side, at: formatDate(at, { style: "datetime" }) }
@@ -292,6 +295,11 @@ export function useActionError(
   const describe = useDescribeAction(ns, options);
   return useCallback(
     (error: unknown) => {
+      // the action went through: «did not work: …» would invite repeating it
+      if (error instanceof ApiError && error.details["reason"] === "done_not_reread") {
+        notify.error(t("common:actionError.done_not_reread"));
+        return;
+      }
       void describe(error, true).then((reason) => {
         notify.error(failed ? `${failed}: ${reason}` : t("common:actionError.failed", { reason }));
       });

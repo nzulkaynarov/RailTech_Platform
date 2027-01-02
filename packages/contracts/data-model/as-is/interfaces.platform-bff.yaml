@@ -716,7 +716,7 @@ schemas:
       "message": {"description": "Текст для сотрудника на его языке", "required": true, "type": "string"}
       "source": {"enum": ["bff", "crm", "erp", "eds"], "required": true, "type": "string"}
       "details": {"additionalProperties": true, "description": "Код и тело ошибки бэкенда, поля валидации — для разбора, не для показа", "required": false, "type": "object"}
-      "reason": {"description": "Подкод отказа (WAY-OUT; как `details.reason`, когда сервер его знает): по нему экран берёт текст причины. Каждый отказ сервера несёт причину, кто может и что сделать — переводчик отказов Платформы собирает это в одну фразу", "required": false, "type": "string"}
+      "reason": {"description": "Подкод отказа (WAY-OUT; как `details.reason`, когда сервер его знает): по нему экран берёт текст причины. Каждый отказ сервера несёт причину, кто может и что сделать — переводчик отказов Платформы собирает это в одну фразу. SRV-LIMITS-2: бэкенд отложил человека на чтении или на обновлении сессии — 429 `TOO_MANY_REQUESTS`, `details.reason = user_throttled`, ожидание в секундах — `Retry-After`; так отвечает любой адрес, экран повторяет сам", "required": false, "type": "string"}
       "who_can": {"description": "Кто может это сделать (WAY-OUT): имя и должность, без почты, телефона и идентификаторов; служебных записей и самого спрашивающего в списке нет. Нет поля — сервер не знает или не может назвать", "items": {"ref": "RefusalPerson"}, "required": false, "type": "array"}
       "unnamed_holders": {"description": "WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу ACCESS-HINT не назван (администратор Платформы). Нет поля — такого нет", "required": false, "type": "boolean"}
       "next": {"ref": "RefusalNext", "required": false}

@@ -59,6 +59,7 @@ async def approve_bank_change_request(
         "POST",
         "/api/v1/me/second-factor/step-up/check",
         headers={STEP_UP_HEADER: step_up} if step_up else None,
+        preparatory=True,
     )
     if checked.status_code != 204:
         raise from_backend("crm", checked)

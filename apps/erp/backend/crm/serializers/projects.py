@@ -12,6 +12,7 @@ from rest_framework import serializers
 from core.quantity import QuantityField
 from crm.serializers.billing import ActSerializer, ContractSerializer
 from crm.serializers.client_receives import ProjectClientReceivesSerializer
+from crm.serializers.document_links import DocumentClientLinksSerializer
 from crm.serializers.letter_mail import LetterMailSerializer
 
 CAN_REQUEST_SIGNING_HELP = "Состояние документа позволяет «На подпись» (права — отдельно)"
@@ -178,6 +179,15 @@ class ProjectRowSerializer(serializers.Serializer):
             "Выпуск раньше — 409 `ACT_NOT_DELIVERED`"
         ),
     )
+
+
+class ProjectWorkSerializer(serializers.Serializer):
+    """SRV-LIMITS-2: the project rows «Задачи» of the Platform needs, in one answer."""
+
+    contract = ProjectRowSerializer(many=True, help_text="Проекты на шаге «Договор»")
+    payment = ProjectRowSerializer(many=True, help_text="Проекты на шаге «Оплата»")
+    claim = ProjectRowSerializer(many=True, help_text="Открытые претензии, которые разбирает смотрящий")
+    mine_total = serializers.IntegerField(help_text="Сколько проектов, где смотрящий — менеджер или взявший в работу")
 
 
 class ProjectPageSerializer(serializers.Serializer):
@@ -506,6 +516,11 @@ class ContractCardSerializer(ContractRefSerializer):
         ),
     )
     history = ProjectJournalEntrySerializer(many=True)
+    client_links = DocumentClientLinksSerializer(
+        allow_null=True,
+        required=False,
+        help_text="Получатели ссылок на документ (как `…/client-links/`); `null` — этому сотруднику отправлять его нельзя",
+    )
 
 
 LETTER_MAIL_HELP = "SEND-TRUE-2: письмо с документом — поставлено, принято или не дошло; null — итог неизвестен"
@@ -539,6 +554,11 @@ class InvoiceCardSerializer(serializers.Serializer):
     )
     can_request_signing = serializers.BooleanField(required=False, help_text=CAN_REQUEST_SIGNING_HELP)
     signing_refusal = serializers.CharField(required=False, allow_blank=True, help_text=SIGNING_REFUSAL_HELP)
+    client_links = DocumentClientLinksSerializer(
+        allow_null=True,
+        required=False,
+        help_text="Получатели ссылок на документ (как `…/client-links/`); `null` — этому сотруднику отправлять его нельзя",
+    )
 
 
 class ActCardSerializer(ActRefSerializer):
@@ -563,6 +583,11 @@ class ActCardSerializer(ActRefSerializer):
         help_text="DOC-CANCEL: `cancel` — «Аннулировать акт» (проект или выпущен; причина обязательна)",
     )
     history = ProjectJournalEntrySerializer(many=True)
+    client_links = DocumentClientLinksSerializer(
+        allow_null=True,
+        required=False,
+        help_text="Получатели ссылок на документ (как `…/client-links/`); `null` — этому сотруднику отправлять его нельзя",
+    )
 
 
 class FulfillmentCardSerializer(serializers.Serializer):

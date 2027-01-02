@@ -462,6 +462,12 @@ class SupplyTaskSerializer(serializers.Serializer):
 
 class SupplyTaskListSerializer(serializers.Serializer):
     results = SupplyTaskSerializer(many=True)
+    overdue = OverdueOrderSerializer(
+        many=True,
+        required=False,
+        allow_null=True,
+        help_text="Только при `with=overdue`: то же, что `/stock/overdue/`; `null` — этому сотруднику он не положен",
+    )
 
 
 # ── запросы ────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import type { WaitingRow } from "../../shared/api/generated/model";
 import { useGetQueueWaiting, useRemindQueueWaiting } from "../../shared/api/generated/platform-bff";
 import { ApiError } from "../../shared/api/errors";
+import { lostWhatItShowed } from "../../shared/api/throttle";
 import { usePollQuery } from "../../shared/api/polling";
 import { useFormat } from "../../shared/lib/useFormat";
 import { objectLink } from "../objectLinks";
@@ -70,7 +71,7 @@ export function WaitingBlock() {
     },
   });
   const items = waiting.data?.items ?? [];
-  if (waiting.isError) {
+  if (lostWhatItShowed(waiting)) {
     return (
       <section className="pf-card pf-waiting" aria-label={t("dashboard.queue.waiting.title")}>
         <p className="pf-hint pf-waiting-note">{t("dashboard.queue.waiting.loadError")}</p>

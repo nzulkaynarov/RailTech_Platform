@@ -7,6 +7,7 @@ import { canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { memoPath } from "../approvals/api";
 import { ApiError } from "../../../shared/api/errors";
+import { lostWhatItShowed } from "../../../shared/api/throttle";
 import { downloadFile } from "../../../shared/api/download";
 import type { EdsDocument } from "../../../shared/api/generated/model";
 import {
@@ -317,7 +318,7 @@ export function DocumentCard({
     query: { refetchInterval: (q) => (letterInProgress(q.state.data) ? LETTER_POLL_MS : false) },
   });
   if (query.isPending) return <Skeleton active paragraph={{ rows: 6 }} title={false} />;
-  if (query.isError) {
+  if (lostWhatItShowed(query) || query.data === undefined) {
     const error = query.error;
     const status = error instanceof ApiError ? error.status : 0;
     const key = status === 404 ? "notFound" : status === 403 ? "forbidden" : "loadError";

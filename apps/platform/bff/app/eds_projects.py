@@ -9,6 +9,7 @@ BFF не решает: проект, его шаг, статус для клие
 ошибок ERP в формат `Error` и потоковая выдача файлов.
 """
 
+import json
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal, cast
 from urllib.parse import quote
@@ -24,6 +25,7 @@ from app.errors import (
     backend_unavailable,
     backend_who_can,
 )
+from app.kept_documents import KEPT_SECONDS, documents_key
 from app.rbac import allows
 from app.refusal import who_can_of
 from app.row_logos import attach_client_logos
@@ -48,6 +50,7 @@ from app.schemas_eds_projects import (
     parse,
 )
 from app.schemas_signing_block import to_bar, to_block
+from app.single_flight import single_flight
 
 log = structlog.get_logger()
 
@@ -306,6 +309,35 @@ def _decided_by(response: httpx.Response) -> dict[str, str]:
     return {"by": name, "side": side, "at": at}
 
 
+def _raw_card(data: Any) -> RawCard:
+    try:
+        return parse(RawCard, data, "project")
+    except ValueError as exc:
+        raise backend_unavailable("erp", "bad_response") from exc
+
+
+def _documents_of(card: Any) -> dict[str, Any]:
+    """`{kind: {id: {client_links?}}}` of a project card as ERP answers it."""
+
+    def keep(rows: list[Any]) -> dict[str, Any]:
+        return {
+            str(row["id"]): {k: row[k] for k in ("client_links",) if k in row}
+            for row in rows
+            if isinstance(row, dict) and isinstance(row.get("id"), int)
+        }
+
+    return {
+        "contract": keep([card.get("contract")]),
+        "act": keep([card.get("act")]),
+        "invoice": keep(card.get("invoices") or []),
+    }
+
+
+def _document_path(kind: str, document_id: int) -> str:
+    slug = {"contract": "contracts", "invoice": "invoices", "act": "acts"}[kind]
+    return f"{API}/{slug}/{document_id}"
+
+
 def project_error(response: httpx.Response) -> PlatformError:
     """Ответ ERP 4xx -> ошибка контракта (`source = erp`): 400 -> 422 с полем, 409 -> `CONFLICT`."""
     code = backend_code(response)
@@ -535,6 +567,9 @@ class ErpProjects:
         return next((r.client_status for r in raw.results if r.number == number), None)
 
     async def raw_card(self, ref: str) -> RawCard:
+        return _raw_card(await self._card_json(ref))
+
+    async def _card_json(self, ref: str) -> Any:
         deal_id = deal_id_of_ref(ref)
         if deal_id is None:
             deal_id = await self._deal_id_by_number(ref)
@@ -544,7 +579,7 @@ class ErpProjects:
         if response.status_code != 200:
             raise project_error(response)
         try:
-            return parse(RawCard, response.json(), "project")
+            return response.json()
         except ValueError as exc:
             raise backend_unavailable("erp", "bad_response") from exc
 
@@ -564,7 +599,42 @@ class ErpProjects:
         return raw.results[0].deal_id
 
     async def card(self, ref: str) -> ProjectCard:
-        return await self._with_logo(present(await self.raw_card(ref)))
+        key = await self._documents_key(ref)
+        data = await self._card_json(ref)
+        card = _raw_card(data)
+        await self._keep_documents(key, data)
+        return await self._with_logo(present(card))
+
+    async def _documents_key(self, ref: str) -> str | None:
+        """Taken before the card is read: a write that lands meanwhile moves the session on, so
+        what is kept here is never served after it."""
+        if self._authed is None:
+            return None
+        return await documents_key(self._authed.service.redis, self._authed.sid, ref)
+
+    async def _keep_documents(self, key: str | None, card: Any) -> dict[str, Any]:
+        """The card's documents (ids and recipient links only, no money), kept for its links."""
+        documents = _documents_of(card)
+        if self._authed is not None and key is not None:
+            await self._authed.service.redis.set(key, json.dumps(documents), ex=KEPT_SECONDS)
+        return documents
+
+    async def _fresh_documents(self, ref: str) -> dict[str, Any]:
+        key = await self._documents_key(ref)
+        data = await self._card_json(ref)
+        _raw_card(data)
+        return await self._keep_documents(key, data)
+
+    async def _kept_documents(self, ref: str) -> dict[str, Any]:
+        """As the card read a moment ago; requests for the same card share one read."""
+        if self._authed is None:
+            return await self._fresh_documents(ref)
+        key = await documents_key(self._authed.service.redis, self._authed.sid, ref)
+        kept = await self._authed.service.redis.get(key)
+        if kept is not None:
+            found: dict[str, Any] = json.loads(kept)
+            return found
+        return await single_flight(key, lambda: self._fresh_documents(ref))
 
     # --- действия: id документа — только из карточки проекта -------------------------------
 
@@ -722,20 +792,25 @@ class ErpProjects:
 
     async def _own_document(self, ref: str, kind: str, document_id: int) -> str:
         """Путь документа в ERP; документ обязан быть в карточке этого проекта."""
-        card = await self.raw_card(ref)
-        allowed = {
-            "contract": {card.contract.id} if card.contract else set(),
-            "act": {card.act.id} if card.act else set(),
-            "invoice": {item.id for item in card.invoices},
-        }
-        if document_id not in allowed[kind]:
+        if str(document_id) not in _documents_of(await self._card_json(ref))[kind]:
             raise not_found()
-        slug = {"contract": "contracts", "invoice": "invoices", "act": "acts"}[kind]
-        return f"{API}/{slug}/{document_id}"
+        return _document_path(kind, document_id)
 
     async def document_links(self, ref: str, kind: str, document_id: int) -> DocumentClientLinks:
-        """Ссылки клиента на документ проекта (ДК-3б); 403 ERP (нет права) — пустой список."""
-        path = await self._own_document(ref, kind, document_id)
+        """Ссылки клиента на документ проекта (ДК-3б); 403 ERP (нет права) — пустой список.
+        ERP кладёт их в саму карточку (`client_links`, `null` — нет права), отдельный запрос — лишь
+        когда поля там нет."""
+        documents = (await self._kept_documents(ref))[kind]
+        if str(document_id) not in documents:  # issued after the card was read
+            documents = (await self._fresh_documents(ref))[kind]
+        if str(document_id) not in documents:
+            raise not_found()
+        document = documents[str(document_id)]
+        if "client_links" in document:
+            if document["client_links"] is None:
+                return DocumentClientLinks(links=[], can_revoke=False, new_link_possible=False)
+            return self._parsed_links(document["client_links"])
+        path = _document_path(kind, document_id)
         response = await self._call("erp", "GET", f"{path}/client-links/")
         if response.status_code == 403:
             return DocumentClientLinks(links=[], can_revoke=False, new_link_possible=False)
@@ -748,12 +823,18 @@ class ErpProjects:
         path = await self._own_document(ref, kind, document_id)
         return self._links(await self._call("erp", "POST", f"{path}/revoke-client-links/"))
 
-    @staticmethod
-    def _links(response: httpx.Response) -> DocumentClientLinks:
+    def _links(self, response: httpx.Response) -> DocumentClientLinks:
         if response.status_code != 200:
             raise project_error(response)
         try:
-            raw = parse(RawDocumentClientLinks, response.json(), "client_links")
+            return self._parsed_links(response.json())
+        except ValueError as exc:
+            raise backend_unavailable("erp", "bad_response") from exc
+
+    @staticmethod
+    def _parsed_links(body: Any) -> DocumentClientLinks:
+        try:
+            raw = parse(RawDocumentClientLinks, body, "client_links")
         except ValueError as exc:
             raise backend_unavailable("erp", "bad_response") from exc
         return DocumentClientLinks(

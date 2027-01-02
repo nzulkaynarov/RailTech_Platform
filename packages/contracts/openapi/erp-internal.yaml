@@ -4555,6 +4555,13 @@ paths:
           - closed
           - open
         description: 'ЗАЯВ-1: реестр заявок — в работе, закрытые (КП ушло, проект, отказ), все; с ним приходит `count`'
+      - in: query
+        name: with
+        schema:
+          type: string
+          enum:
+          - orphans
+        description: Добавить заявки без действующего ответственного (`/calc/orphans/`) тем же запросом
       tags:
       - Calc
       security:
@@ -17643,6 +17650,37 @@ paths:
                 $ref: '#/components/schemas/ErrorDetail'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/crm/projects/work/:
+    get:
+      operationId: crm_projects_work
+      description: 'Те же строки, что у списка проектов: шаги «Договор» и «Оплата», открытые претензии, которые разбирает
+        этот сотрудник, и число его проектов. Читает сотрудник компании-владельца.'
+      summary: 'Проекты: что ждёт действия'
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        description: Строк в каждой части, 1–100 (по умолчанию 100)
+      tags:
+      - CRM
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectWork'
+          description: ''
+        '403':
+          description: PROJECT_STAFF_ONLY
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/crm/projects/{deal_id}/:
     get:
       operationId: crm_projects_retrieve
@@ -20882,6 +20920,17 @@ paths:
       description: GET — счета вкладки «Счетов и оплат» и число счетов на каждой вкладке.
       summary: 'Счета и оплаты: таблица вкладки'
       parameters:
+      - in: query
+        name: also
+        schema:
+          type: string
+          enum:
+          - all
+          - awaiting
+          - overdue
+          - proofs
+          - to_issue
+        description: 'Ещё одна вкладка тем же запросом: её строки и число — в `also`, с тем же поиском и пределом.'
       - in: query
         name: limit
         schema:
@@ -27114,6 +27163,13 @@ paths:
           items:
             type: integer
         description: CRM-id сотрудников, которых смотрящий сегодня замещает (BFF берёт их из CRM)
+      - in: query
+        name: with
+        schema:
+          type: string
+          enum:
+          - overdue
+        description: Добавить просроченные заказы (`/stock/overdue/`) тем же запросом
       tags:
       - Stock
       security:
@@ -27539,6 +27595,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectJournalEntry'
+        client_links:
+          allOf:
+          - $ref: '#/components/schemas/DocumentClientLinks'
+          nullable: true
+          description: Получатели ссылок на документ (как `…/client-links/`); `null` — этому сотруднику отправлять его нельзя
       required:
       - actions
       - can_send
@@ -29903,6 +29964,11 @@ components:
         count:
           type: integer
           description: 'ЗАЯВ-1: всего подходящих заявок; только при `state`'
+        orphans:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalcOrphan'
+          description: 'Только при `with=orphans`: то же, что `/calc/orphans/`'
       required:
       - results
     CalcTaskRow:
@@ -32477,6 +32543,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectJournalEntry'
+        client_links:
+          allOf:
+          - $ref: '#/components/schemas/DocumentClientLinks'
+          nullable: true
+          description: Получатели ссылок на документ (как `…/client-links/`); `null` — этому сотруднику отправлять его нельзя
       required:
       - actions
       - client_agreed_at
@@ -40698,6 +40769,11 @@ components:
           description: Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`,
             `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`, `SIGNED_BY_US`); пусто — не
             откажет
+        client_links:
+          allOf:
+          - $ref: '#/components/schemas/DocumentClientLinks'
+          nullable: true
+          description: Получатели ссылок на документ (как `…/client-links/`); `null` — этому сотруднику отправлять его нельзя
       required:
       - balance_due
       - can_send
@@ -48057,6 +48133,33 @@ components:
       - mark_signed
       - request_signing
       - supply
+    ProjectWork:
+      type: object
+      description: 'SRV-LIMITS-2: the project rows «Задачи» of the Platform needs, in one answer.'
+      properties:
+        contract:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectRow'
+          description: Проекты на шаге «Договор»
+        payment:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectRow'
+          description: Проекты на шаге «Оплата»
+        claim:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectRow'
+          description: Открытые претензии, которые разбирает смотрящий
+        mine_total:
+          type: integer
+          description: Сколько проектов, где смотрящий — менеджер или взявший в работу
+      required:
+      - claim
+      - contract
+      - mine_total
+      - payment
     PublicCodeSent:
       type: object
       properties:
@@ -49898,6 +50001,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReceivableRow'
+        also:
+          allOf:
+          - $ref: '#/components/schemas/ReceivableExtraTab'
+          description: 'Только при `also=`: вторая вкладка'
         seller_bank_details_ready:
           type: boolean
           description: 'У своей компании есть реквизиты для счетов — ИНН, юридический адрес и расчётный счёт: без них «Выставить
@@ -50156,6 +50263,21 @@ components:
       - overdue
       - proofs
       - to_issue
+    ReceivableExtraTab:
+      type: object
+      properties:
+        tab:
+          $ref: '#/components/schemas/TabEnum'
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceivableRow'
+      required:
+      - count
+      - results
+      - tab
     ReceivableHistory:
       type: object
       properties:
@@ -52577,6 +52699,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SupplyTask'
+        overdue:
+          type: array
+          items:
+            $ref: '#/components/schemas/OverdueOrder'
+          nullable: true
+          description: 'Только при `with=overdue`: то же, что `/stock/overdue/`; `null` — этому сотруднику он не положен'
       required:
       - results
     SystemRoleLookup:

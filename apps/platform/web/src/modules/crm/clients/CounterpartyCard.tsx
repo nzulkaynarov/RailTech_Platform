@@ -55,6 +55,8 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { ChevronDownIcon } from "../../../shared/ui/lucide";
 import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { FormSheet } from "../../../shared/ui/FormSheet";
+import { isThrottled, retryThrottled } from "../../../shared/api/throttle";
+import { ThrottledState } from "../../../shared/ui/ThrottleState";
 import { PartnerCard } from "../../erp/catalog/PartnerCard";
 import { ClientPanel } from "./ClientPanel";
 import { ContactEditor, type EditedContact } from "./ContactEditor";
@@ -84,10 +86,10 @@ export function CounterpartyCard({
   onClose: () => void;
 }) {
   const byCompany = useGetCounterparty(companyId ?? "", {
-    query: { enabled: Boolean(companyId), retry: false },
+    query: { enabled: Boolean(companyId), retry: retryThrottled },
   });
   const byClient = useGetCounterpartyByClient(String(clientId ?? ""), {
-    query: { enabled: !companyId && clientId != null, retry: false },
+    query: { enabled: !companyId && clientId != null, retry: retryThrottled },
   });
   const query = companyId ? byCompany : byClient;
   // `?part=client` (подсказка «Пригласить в Кабинет» в КП) — открыть вкладку «Клиент», где приглашение
@@ -95,7 +97,10 @@ export function CounterpartyCard({
   const wantsClient = params.get("part") === "client";
 
   if (query.isPending) return <Skeleton active paragraph={{ rows: 6 }} title={false} />;
-  if (query.isError) {
+  if (isThrottled(query.error) && !query.data) {
+    return <ThrottledState error={query.error} retry={query.refetch} />;
+  }
+  if (!query.data || (query.isError && !isThrottled(query.error))) {
     // Клиент CRM ещё не передан в ERP (или сотруднику компании ERP не видны): карточка клиента как есть
     if (clientId != null) return <ClientPanel key={clientId} id={clientId} onClose={onClose} />;
     if (companyId) return <PartnerCard key={companyId} id={companyId} />;

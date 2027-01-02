@@ -348,33 +348,57 @@ def sort_rows(rows: list, ordering: str) -> list:
     return sorted(filled, key=key, reverse=desc) + empty
 
 
+def _list_item(deal, filters: Filters, may_close, answerers: list) -> Optional[dict]:
+    """The list row of one deal, or `None` when the derived filters drop it. `answerers` is a one-slot cache."""
+    item = project_row(deal)
+    if filters.step and item["step"] != filters.step:
+        return None
+    if filters.problems and not item["problems"]:
+        return None
+    # CLAIM-LATE-2: an open claim is a task only of a person who can close it
+    if filters.open_claim and not may_close(deal):
+        return None
+    contract = item["documents"]["contract"]
+    if contract and contract["our_turn"] == "answer_remarks":
+        # the same people the project header names for this step
+        if not answerers:
+            answerers.append({p["id"] for p in _people(_STEP_PERMISSION["answer_remarks"])})
+        contract["our_turn_mine"] = may_close.user.pk in answerers[0]
+    return item
+
+
 def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: str = "") -> tuple:
     """Страница проектов `(строки, всего)`: SQL-фильтры, затем шаг и «с проблемами» по выведенным значениям; порядок —
     `ordering` из белого списка, иначе от новых."""
     from .deal_recipients import ClaimClosers
 
     qs = _apply_sql_filters(project_queryset(), filters, user)[:SCAN_LIMIT]
-    rows = []
     may_close = ClaimClosers(user)
-    answerers = None
-    for deal in qs:
-        item = project_row(deal)
-        if filters.step and item["step"] != filters.step:
-            continue
-        if filters.problems and not item["problems"]:
-            continue
-        # CLAIM-LATE-2: an open claim is a task only of a person who can close it
-        if filters.open_claim and not may_close(deal):
-            continue
-        contract = item["documents"]["contract"]
-        if contract and contract["our_turn"] == "answer_remarks":
-            # the same people the project header names for this step
-            if answerers is None:
-                answerers = {p["id"] for p in _people(_STEP_PERMISSION["answer_remarks"])}
-            contract["our_turn_mine"] = user.pk in answerers
-        rows.append(item)
+    answerers: list = []
+    rows = [item for deal in qs if (item := _list_item(deal, filters, may_close, answerers)) is not None]
     rows = sort_rows(rows, ordering)
     return rows[offset : offset + limit], len(rows)
+
+
+def work_projects(user, *, limit: int) -> dict:
+    """SRV-LIMITS-2: what «Задачи» of the Platform asks about projects, in one answer: the first `limit` rows on the
+    «contract» and «payment» steps, the open claims this person can close, and the number of their own projects."""
+    from .deal_recipients import ClaimClosers
+
+    may_close = ClaimClosers(user)
+    answerers: list = []
+    out: dict = {}
+    base = list(_apply_sql_filters(project_queryset(), Filters(), user)[:SCAN_LIMIT])
+    for key, step in (("contract", "CONTRACT"), ("payment", "PAYMENT")):
+        filters = Filters(step=step)
+        found = (_list_item(deal, filters, may_close, answerers) for deal in base if project_step(deal) == step)
+        out[key] = [item for item in found if item is not None][:limit]
+    claim = Filters(open_claim=True)
+    claimed = _apply_sql_filters(project_queryset(), claim, user)[:SCAN_LIMIT]
+    found = (_list_item(deal, claim, may_close, answerers) for deal in claimed)
+    out["claim"] = [item for item in found if item is not None][:limit]
+    out["mine_total"] = min(_apply_sql_filters(project_queryset(), Filters(mine=True), user).count(), SCAN_LIMIT)
+    return out
 
 
 def _money(amount, currency: Optional[str]) -> Optional[dict]:
@@ -589,6 +613,18 @@ def _awaits_send(contract) -> bool:
     return not contract_flow.contract_sent_to_client(contract)
 
 
+def _client_links(kind: str, doc, user) -> Optional[dict]:
+    """SRV-LIMITS-2: the recipient links of a card document, so the screen does not ask for each one separately.
+    `None` — the reader may not send this document."""
+    from portal.services import doc_links
+
+    from accounts.services.permissions import is_seller, staff_has_permission
+
+    if user is None or not (is_seller(user) and staff_has_permission(user, doc_links.SEND_RIGHT[kind])):
+        return None
+    return doc_links.client_links_block(kind, doc)
+
+
 def _contract_card(contract, user, journal: list) -> Optional[dict]:
     if contract is None:
         return None
@@ -625,6 +661,7 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         "can_resend": contract_flow.can_resend(contract, user),
         "not_delivered": _not_delivered("contract", contract),
         "history": _history_for(journal, "contract", contract.number),
+        "client_links": _client_links("contract", contract, user),
     }
 
 
@@ -859,6 +896,7 @@ def _invoice_card(invoice, user=None) -> dict:
         "not_delivered": _not_delivered("invoice", invoice),
         "mail": _mail("invoice", invoice),
         **_signing_state_of("invoice", invoice),
+        "client_links": _client_links("invoice", invoice, user),
     }
 
 
@@ -920,6 +958,7 @@ def _act_card(act, user, journal: list, deal_currency: str) -> Optional[dict]:
         "actions": act_flow.allowed_actions(act, user),
         "cancel_actions": act_flow.cancel_actions(act, user),
         "history": _history_for(journal, "act", act.number),
+        "client_links": _client_links("act", act, user),
     }
 
 

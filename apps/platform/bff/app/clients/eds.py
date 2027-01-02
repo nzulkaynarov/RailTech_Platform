@@ -182,7 +182,7 @@ class EdsLetters:
     async def check_duplicates(self, body: dict[str, Any]) -> dict[str, Any]:
         """EDS-DUP: точное совпадение и похожие до регистрации (`/letters/duplicates-check`)."""
         found: dict[str, Any] = await self._json(
-            "POST", "/api/v1/letters/duplicates-check", json=body
+            "POST", "/api/v1/letters/duplicates-check", json=body, preparatory=True
         )
         return found
 

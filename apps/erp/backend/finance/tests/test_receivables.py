@@ -517,3 +517,16 @@ def test_backfill_migration_fills_the_missing_currency(world):
 
     importlib.import_module("finance.migrations.0008_invoice_currency_backfill").forwards(apps, None)
     assert Invoice.objects.get(pk=world["invoice"].pk).currency.code == "UZS"
+
+
+def test_a_second_tab_comes_with_the_first(world):
+    """SRV-LIMITS-2: `also=` returns what the tab itself would."""
+    _invoice(world, "INV-ALSO-1", "DRAFT")
+    viewer = _client(world["viewer"])
+    alone = viewer.get(BASE, {"tab": "to_issue", "limit": 50}).json()
+    both = viewer.get(BASE, {"tab": "proofs", "also": "to_issue", "limit": 50})
+    conforms(both, BASE, "get", status=200)
+    assert both.json()["also"] == {"tab": "to_issue", "count": alone["count"], "results": alone["results"]}
+    assert both.json()["tab"] == "proofs" and alone["count"] >= 1
+    assert viewer.get(BASE, {"tab": "proofs", "also": "nope"}).status_code == 400
+    assert _client(world["supply"]).get(BASE, {"tab": "proofs", "also": "to_issue"}).status_code == 403

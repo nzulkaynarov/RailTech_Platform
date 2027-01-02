@@ -103,8 +103,11 @@ class _Crm:
         body: Any = None,
         params: dict[str, Any] | None = None,
         probe: bool = False,
+        preparatory: bool = False,
     ) -> Any:
-        response = await self.proxy.raw(method, path, json=body, params=params, probe=probe)
+        response = await self.proxy.raw(
+            method, path, json=body, params=params, probe=probe, preparatory=preparatory
+        )
         if response.status_code != 200:
             raise _error(response)
         return response.json() if response.content else None
@@ -275,7 +278,11 @@ async def note(lead: LeadParam, body: TeamNoteIn, authed: Worker) -> CreatedId:
 )
 async def assist(lead: LeadParam, body: AssistIn, authed: Worker) -> AssistSuggestion:
     out = await _Crm(authed).json(
-        "POST", f"{API}/leads/{_lead_id(lead)}/assist", body=body.model_dump(), probe=True
+        "POST",
+        f"{API}/leads/{_lead_id(lead)}/assist",
+        body=body.model_dump(),
+        probe=True,
+        preparatory=True,
     )
     suggestion = crm.AssistOut.model_validate(out)
     notice = suggestion.notice.value if suggestion.notice is not None else None

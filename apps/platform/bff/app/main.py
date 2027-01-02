@@ -85,9 +85,10 @@ from app.config import Settings, get_settings
 from app.errors import install_error_handlers
 from app.feeds.lang import LanguageMiddleware
 from app.hub import EventHub
-from app.kept import PublicAnswers
+from app.kept import DropSetupStatus, PublicAnswers
 from app.logging import configure_logging
 from app.request_id import RequestIdMiddleware
+from app.write_state import TrackWrites
 
 API_PREFIX = "/api/v1"
 
@@ -133,6 +134,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None,
     )
     app.add_middleware(consoles.NoStoreConsoleAuth)
+    app.add_middleware(DropSetupStatus)
+    app.add_middleware(TrackWrites)
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(LanguageMiddleware)
     app.add_middleware(ClientIpMiddleware, networks=cfg.trusted_proxy_networks)

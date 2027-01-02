@@ -18,6 +18,7 @@ from app.errors import PlatformError
 from app.feeds.models import Sources, SourceState
 from app.rbac import gives_backend, strip_restricted
 from app.single_flight import single_flight
+from app.write_state import write_done
 
 log = structlog.get_logger()
 
@@ -150,8 +151,9 @@ class Feed:
             if cached is not None:
                 self.states[backend] = "ok"
                 return json.loads(cached)
+            # a read after a write must not share its fate with a pure read (429 against None)
             payload, state = await single_flight(
-                data_key,
+                f"{data_key}|after-write" if write_done() else data_key,
                 lambda: self._load(backend, path, params, ttl, remember_refusal, data_key),
             )
         else:
@@ -208,6 +210,14 @@ class Feed:
     async def peek(self, backend: Backend, path: str, *, ttl: int = 0) -> Any | None:
         """GET дополнительной подробности (подпись к строке): как `get`, но состояние источника не
         меняет — сбой такой подробности не делает ответ неполным. Нет ответа — None."""
+        try:
+            return await self._peek(backend, path, ttl)
+        except PlatformError as exc:
+            if exc.status_code == 429:  # a caption is not worth the whole answer
+                return None
+            raise
+
+    async def _peek(self, backend: Backend, path: str, ttl: int) -> Any | None:
         if not self.usable(backend):
             return None
         data_key = self._key("data", backend, path, None)

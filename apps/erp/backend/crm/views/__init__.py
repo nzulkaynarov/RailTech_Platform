@@ -30,6 +30,7 @@ from crm.views.projects import (  # noqa: F401
     ProjectDeliveryView,
     ProjectDetailView,
     ProjectListView,
+    ProjectWorkView,
 )
 from crm.views.quotes import (  # noqa: F401
     ChargeTemplateViewSet,
@@ -81,6 +82,7 @@ __all__ = [
     "ProjectDeliveryView",
     "ProjectDetailView",
     "ProjectListView",
+    "ProjectWorkView",
     "ActViewSet",
     "FulfillmentViewSet",
     # ai

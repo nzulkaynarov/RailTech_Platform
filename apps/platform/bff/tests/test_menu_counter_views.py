@@ -49,17 +49,18 @@ def _page(count: int) -> httpx.Response:
 
 def _calc(request: httpx.Request) -> httpx.Response:
     params = request.url.params
-    if "state" in params:  # the register: «Мои» 5 of 9 open requests
-        return _page(5 if params.get("mine") else 9)
+    if not params.get("mine"):  # the register: «Мои» 5 of 9 open requests
+        return _page(9)
     rows = [task(), task(105, number="ЗВ-2027-105")]
-    return httpx.Response(200, json={"results": rows})
+    return httpx.Response(200, json={"count": 5, "results": rows, "orphans": []})
 
 
 def _projects(request: httpx.Request) -> httpx.Response:
-    params = request.url.params
-    if params.get("step") or params.get("open_claim"):
-        return _page(0)
-    return _page(3 if params.get("mine") == "true" else 7)
+    return _page(3 if request.url.params.get("mine") == "true" else 7)
+
+
+def _work(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(200, json={"contract": [], "payment": [], "claim": [], "mine_total": 3})
 
 
 def _orders(request: httpx.Request) -> httpx.Response:
@@ -106,7 +107,8 @@ def company(web: Web, fb: FeedBackends) -> None:
     }
     fb.state["receivable_counts"] = {"to_issue": 2, "awaiting": 4, "proofs": 1, "overdue": 0}
     fb.erp["calc_tasks"].mock(side_effect=_calc)
-    fb.erp["projects"].mock(side_effect=_projects)
+    fb.erp["projects"].mock(side_effect=_work)
+    web.be.router.get(f"{ERP_URL}/api/v1/crm/projects/").mock(side_effect=_projects)
     fb.crm["mail"].mock(side_effect=_mail)
     fb.eds["letters"].mock(side_effect=_letters)
     web.be.router.get(f"{ERP_URL}/api/v1/stock/orders/").mock(side_effect=_orders)

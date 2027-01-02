@@ -128,6 +128,7 @@ class EdsProxy:
         content_type: str | None = None,
         stream: bool = False,
         headers: dict[str, str] | None = None,
+        preparatory: bool = False,
     ) -> httpx.Response:
         backend: Backend = "eds"
         return await self._call(
@@ -140,6 +141,7 @@ class EdsProxy:
             content_type=content_type,
             stream=stream,
             headers=headers,
+            preparatory=preparatory,
         )
 
     async def request(
@@ -153,6 +155,7 @@ class EdsProxy:
         content: bytes | None = None,
         content_type: str | None = None,
         headers: dict[str, str] | None = None,
+        preparatory: bool = False,
     ) -> Any:
         response = await self.raw(
             method,
@@ -162,6 +165,7 @@ class EdsProxy:
             content=content,
             content_type=content_type,
             headers=headers,
+            preparatory=preparatory,
         )
         if response.status_code != expected:
             raise eds_error(response)
@@ -181,6 +185,7 @@ class EdsProxy:
         json: Any = None,
         content: bytes | None = None,
         content_type: str | None = None,
+        preparatory: bool = False,
     ) -> T:
         """Ответ EDS, разобранный моделью; не та форма — `BACKEND_UNAVAILABLE`."""
         body = await self.request(
@@ -191,6 +196,7 @@ class EdsProxy:
             json=json,
             content=content,
             content_type=content_type,
+            preparatory=preparatory,
         )
         try:
             return model.model_validate(body)

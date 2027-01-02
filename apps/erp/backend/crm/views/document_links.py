@@ -29,14 +29,9 @@ class DocumentLinksMixin:
         raise PermissionDenied(detail=ROLE_NOT_PERMITTED, code=ROLE_NOT_PERMITTED)
 
     def _client_links(self, doc) -> dict:
-        from portal.services.doc_links import document_link_rows, new_link_possible
+        from portal.services.doc_links import client_links_block
 
-        links = document_link_rows(self.document_link_kind, doc)
-        return {
-            "links": links,
-            "can_revoke": any(row["state"] == "active" for row in links),
-            "new_link_possible": new_link_possible(self.document_link_kind, doc),
-        }
+        return client_links_block(self.document_link_kind, doc)
 
     @extend_schema(
         summary="Recipient links of the document in the Cabinet",

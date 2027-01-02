@@ -162,11 +162,20 @@ export function TaskBody({ sheet, brief = false }: { sheet: CalcSheet; brief?: b
   );
 }
 
-function TaskPanel({ number, brief }: { number: string; brief: boolean }) {
-  const query = useGetCalcSheet(calcRef(number));
+function TaskPanel({
+  number,
+  brief,
+  waiting,
+}: {
+  number: string;
+  brief: boolean;
+  waiting: boolean;
+}) {
+  // SRV-LIMITS-2: a request without a calculation has no sheet — it is not asked for
+  const query = useGetCalcSheet(calcRef(number), { query: { enabled: !waiting } });
   const labels = useStateLabels();
   // Номер ЗВ ведёт сюда отовсюду (B-UIA-1): у заявки без резолюции задания ещё нет — говорим это, а не «не загрузился»
-  if (query.error instanceof ApiError && query.error.status === 404) {
+  if (waiting || (query.error instanceof ApiError && query.error.status === 404)) {
     // Задания расчёта нет (черновик из передачи лида): карточка заявки с «Закрыть заявку» или «заявки нет вовсе»
     return <RequestCard key={number} number={number} compact />;
   }
@@ -181,10 +190,19 @@ function TaskPanel({ number, brief }: { number: string; brief: boolean }) {
  * Где живёт «Задание»: вкладка `task` бокового окна каркаса; на телефоне каркас показывает окно листом на весь экран
  * (раздел с `sheetOnMobile`, B-020).
  */
-export function TaskSlot({ number, brief = false }: { number: string; brief?: boolean }) {
+export function TaskSlot({
+  number,
+  brief = false,
+  waiting = false,
+}: {
+  number: string;
+  brief?: boolean;
+  /** The list already says the request has no calculation yet */
+  waiting?: boolean;
+}) {
   return (
     <PanelPortal tab="task">
-      <TaskPanel key={number} number={number} brief={brief} />
+      <TaskPanel key={number} number={number} brief={brief} waiting={waiting} />
     </PanelPortal>
   );
 }

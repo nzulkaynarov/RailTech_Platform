@@ -15,6 +15,7 @@ from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.cookies import clear_session_cookies
+from app.write_state import read_put_off
 
 log = structlog.get_logger()
 
@@ -107,6 +108,18 @@ def error_response(
 
 async def _platform_error(request: Request, exc: Exception) -> JSONResponse:
     err = cast(PlatformError, exc)
+    if read_put_off() and err.status_code in (429, 503):
+        log.warning("reread_put_off", backend=err.body.source)
+        err = done_not_reread(err.body.source)
+    if (err.body.details or {}).get("reason") == USER_THROTTLED:
+        # the screen's route template: no ids and nothing about the person
+        route = request.scope.get("route")
+        log.warning(
+            "backend_throttled",
+            reason=USER_THROTTLED,
+            backend=err.body.source,
+            endpoint=getattr(route, "path", None),
+        )
     response = error_response(err.status_code, err.body, err.headers)
     if err.clear_session:
         settings = getattr(request.app.state, "settings", None)
@@ -267,6 +280,33 @@ def backend_body_reason(response: httpx.Response) -> str | None:
         return None
     reason = body.get("reason") if isinstance(body, dict) else None
     return reason if isinstance(reason, str) and reason.isidentifier() else None
+
+
+#: `details.reason`: the action went through, only the read after it did not
+DONE_NOT_REREAD = "done_not_reread"
+
+
+def done_not_reread(source: Source | None) -> PlatformError:
+    return PlatformError(
+        "BACKEND_UNAVAILABLE",
+        "Действие выполнено, но обновить данные не получилось. Не повторяйте его — обновите экран.",
+        status_code=503,
+        source=source or "bff",
+        details={"reason": DONE_NOT_REREAD},
+    )
+
+
+#: `details.reason` of a backend's own «too many requests» on a read or on the session refresh
+USER_THROTTLED = "user_throttled"
+
+
+def throttled(source: Source, response: httpx.Response) -> PlatformError:
+    """A backend put the person off: 429 with the reason and the wait, never «unavailable»."""
+    error = from_backend(source, response)
+    seconds = retry_after_seconds(response)
+    error.body.message = f"Слишком много запросов за минуту. Подождите {seconds} с."
+    error.body.details = {**(error.body.details or {}), "reason": USER_THROTTLED}
+    return error
 
 
 def from_backend(source: Source, response: httpx.Response) -> PlatformError:

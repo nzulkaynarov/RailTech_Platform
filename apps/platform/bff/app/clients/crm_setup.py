@@ -27,6 +27,7 @@ from app.errors import (
     backend_unavailable,
     from_backend,
 )
+from app.kept import Kept
 from app.schemas_setup import (
     STEP_KEYS,
     CompanyBlocker,
@@ -239,7 +240,27 @@ class ChecklistFacts:
     company_blocker: CompanyBlocker | None
 
 
-async def build_checklist(call: Call) -> ChecklistFacts:
+async def _erp_setup_status(call: Call, kept: Kept[Any]) -> Any | None:
+    """ERP `setup/status/`, shared for a moment. Another person's failed read is not ours."""
+    ran = False
+
+    async def load() -> Any | None:
+        nonlocal ran
+        ran = True
+        return await _get(call, "erp", "/api/v1/setup/status/")
+
+    try:
+        value = await kept.get(load)
+    except PlatformError:
+        if ran:
+            raise
+        return await load()
+    if value is None and not ran:
+        return await load()
+    return value
+
+
+async def build_checklist(call: Call, erp_status: Kept[Any]) -> ChecklistFacts:
     """Свод состояния пяти шагов и шага «своя компания». BFF не оценивает: все пять шагов приносит
     CRM `/setup/checklist` (W13C-F1, Q-W13-A4-2: ключи `bot`, `erp`, `mail`, `models`,
     `first_employee`). Что CRM не отдала — `unknown`; CRM не ответила совсем — 503.
@@ -259,7 +280,7 @@ async def build_checklist(call: Call) -> ChecklistFacts:
     if facts["erp"] is False:
         blocker = "erp_not_connected"
     else:
-        status = _parse(ErpSetupStatus, await _get(call, "erp", "/api/v1/setup/status/"))
+        status = _parse(ErpSetupStatus, await _erp_setup_status(call, erp_status))
         if status is None:
             blocker = "erp_unavailable"
         else:
@@ -419,7 +440,9 @@ async def save_cabinet(call: Call, url: str) -> SetupCabinet:
 
 
 async def check_cabinet(call: Call, url: str | None) -> SetupCabinetCheck:
-    response = await call("crm", "POST", f"{CABINET}/check", json={"url": url}, probe=True)
+    response = await call(
+        "crm", "POST", f"{CABINET}/check", json={"url": url}, probe=True, preparatory=True
+    )
     found = _cabinet_body(crm.CabinetCheckOut, response)
     return SetupCabinetCheck(
         result=found.result.value, url=found.url, status_code=found.status_code

@@ -1,3 +1,4 @@
+import { http, HttpResponse } from "msw";
 import { setupWorker } from "msw/browser";
 
 import type { InvalidationHint } from "../shared/api/generated/model";
@@ -31,10 +32,30 @@ declare global {
     __rtMockRestartImportJobs?: (on: boolean) => void;
     /** Только моки: «Разбирающиеся» файлы прочитаны — импорт ждёт проверки (e2e IMPORT-PRICE-PARITY). */
     __rtMockSettleImports?: () => void;
+    /** Только моки: бэкенд отложил чтение адреса на `seconds` — один раз, `held` — всегда (e2e SRV-LIMITS-2). */
+    __rtMockThrottle?: (path: string, seconds: number, held?: boolean) => void;
     /** Только моки: сколько потоков подсказок сейчас открыто. */
     __rtMockStreamCount?: () => number;
   }
 }
+window.__rtMockThrottle = (path, seconds, held = false) => {
+  const until = Date.now() + seconds * 1000;
+  worker.use(
+    http.get(`*${path}`, () => {
+      const left = held ? seconds : Math.ceil((until - Date.now()) / 1000);
+      if (left <= 0) return undefined; // the wait is over: the ordinary mock answers
+      return HttpResponse.json(
+        {
+          code: "TOO_MANY_REQUESTS",
+          message: "Too many requests",
+          source: "erp",
+          details: { reason: "user_throttled" },
+        },
+        { status: 429, headers: { "Retry-After": String(left) } },
+      );
+    }),
+  );
+};
 window.__rtMockEmitHint = emitMockHint;
 window.__rtMockPushNotification = (note) => {
   pushMockNotification(note);

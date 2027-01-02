@@ -77,6 +77,7 @@ async def suggest_letter_from_file(
             **({"rules_only": True} if body.rules_only else {}),
         },
         wait_seconds=INTAKE_WAIT_SECONDS,
+        preparatory=True,
     )
     return _parse(LetterIntakeSuggestion, raw)
 
@@ -96,6 +97,7 @@ async def assist_letter_text(authed: Author, body: LetterAssistIn) -> LetterAssi
         200,
         json=body.model_dump(mode="json", exclude_none=True),
         wait_seconds=INTAKE_WAIT_SECONDS,
+        preparatory=True,
     )
     return _parse(LetterAssistSuggestion, raw)
 
