@@ -122,6 +122,8 @@ export interface VisibleStep {
   /** Этот сотрудник может сделать шаг; нет — кнопки и ссылки на него нет */
   can: boolean;
   whoCan: SetupWizardStep["who_can"];
+  /** `whoCan` пуст, но такой человек есть и не назван (администратор Платформы) */
+  unnamedHolders: boolean;
 }
 
 export const SIGNING_PATH = "/admin/signing";
@@ -147,7 +149,7 @@ export function visibleSteps(
   /** Проверки служб из обзора «Сервисов» по карточкам: без них шаг службы не «Работает», а «Не удалось проверить» */
   facts: Partial<Record<IntegrationCardKey, StatusFact>> = {},
 ): VisibleStep[] {
-  return c.wizard.steps.map(({ key, state, can, who_can }) => {
+  return c.wizard.steps.map(({ key, state, can, who_can, unnamed_holders }) => {
     const card = (STEP_CARD as Partial<Record<VisibleKey, IntegrationCardKey>>)[key];
     const fact = card ? (facts[card] ?? UNKNOWN_FACT) : undefined;
     return {
@@ -156,6 +158,7 @@ export function visibleSteps(
       to: stepPath(key),
       can,
       whoCan: who_can,
+      unnamedHolders: unnamed_holders === true,
       verdict: stepVerdict(state, fact, card !== undefined),
       ...(fact ? { fact } : {}),
     };

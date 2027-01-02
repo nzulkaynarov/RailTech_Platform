@@ -18,6 +18,7 @@ describe("мастер первого запуска: шаги чек-листа
               verdict: "done",
               can: true,
               whoCan: null,
+              unnamedHolders: false,
               to: "/admin/setup?step=bot&panel=open",
             },
             {
@@ -26,6 +27,7 @@ describe("мастер первого запуска: шаги чек-листа
               verdict: "unknown",
               can: true,
               whoCan: null,
+              unnamedHolders: false,
               to: "/admin/setup?step=models&panel=open",
             },
             {
@@ -34,6 +36,7 @@ describe("мастер первого запуска: шаги чек-листа
               verdict: "todo",
               can: false,
               whoCan: [{ name: "Анна Демова" }],
+              unnamedHolders: false,
               to: "/admin/setup?step=mail&panel=open",
             },
             {
@@ -42,6 +45,7 @@ describe("мастер первого запуска: шаги чек-листа
               verdict: "todo",
               can: true,
               whoCan: null,
+              unnamedHolders: false,
               to: "/admin/signing",
             },
           ]}

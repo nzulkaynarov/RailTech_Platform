@@ -157,6 +157,14 @@ export function toEmployee(employee: MockEmployee): Employee {
   };
 }
 
+/** Администратор Платформы мока — та же пометка, что в карточке сотрудника: держит набор «Администратор». */
+export function isPlatformOwner(employee: {
+  is_owner?: boolean | undefined;
+  role_ids: readonly string[];
+}): boolean {
+  return employee.is_owner === true || employee.role_ids.includes(ROLE_ID.ADMIN);
+}
+
 /** Id ролей сотрудника с учётом выданного в Оргструктуре; нет записи — роли из `DEMO_USERS`. */
 export function effectiveRoleIds(userId: string, fallback: readonly string[]): string[] {
   const employee = readEmployees().find((e) => e.id === userId);

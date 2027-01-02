@@ -23,6 +23,8 @@ export class ApiError extends Error {
   readonly details: Record<string, unknown>;
   /** Кто может это сделать (`who_can` ответа): пустой список — не может никто; `null` — сервер не назвал */
   whoCan: RefusalPerson[] | null = null;
+  /** `whoCan` пуст, но такой человек есть и по правилу не назван (администратор Платформы) */
+  unnamedHolders = false;
   next: RefusalNext | null = null;
 
   constructor(
@@ -66,6 +68,7 @@ function fromBody(status: number, body: unknown): ApiError {
       details?: Record<string, unknown>;
       reason?: string;
       who_can?: RefusalPerson[];
+      unnamed_holders?: boolean;
       next?: RefusalNext;
     };
     const error = new ApiError(status, b.code, b.message, b.source ?? "bff", {
@@ -73,6 +76,7 @@ function fromBody(status: number, body: unknown): ApiError {
       ...b.details,
     });
     error.whoCan = Array.isArray(b.who_can) ? b.who_can : null;
+    error.unnamedHolders = b.unnamed_holders === true;
     error.next = b.next ?? null;
     return error;
   }

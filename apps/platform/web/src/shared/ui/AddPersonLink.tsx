@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { canEdit } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
-import { holderNames, useHolders } from "../../features/capabilities/holders";
+import { holderNames, unnamedOrNobody, useHolders } from "../../features/capabilities/holders";
 import { partnerClientPath } from "../../modules/crm/common/params";
 
 /**
@@ -48,7 +48,7 @@ export function AddPersonLink({
   return (
     <span>
       {holders.data.items.length === 0
-        ? tc("denied.nobodyHolds")
+        ? unnamedOrNobody(tc, holders.data.unnamed_holders)
         : t("addPerson.by", { names: holderNames(tc, holders.data.items) })}
     </span>
   );

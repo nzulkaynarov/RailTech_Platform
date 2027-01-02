@@ -27,7 +27,7 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { StatusStrip } from "../../../shared/ui/StatusStrip";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { useGetSetupCabinet, useListEmployees } from "../../../shared/api/generated/platform-bff";
+import { useGetSetupCabinet } from "../../../shared/api/generated/platform-bff";
 import { CabinetAddress } from "../integrations/CabinetAddress";
 import { CompanyStep } from "./CompanyStep";
 import { ConnectionsStep } from "./ConnectionsStep";
@@ -89,7 +89,7 @@ function BankStep({ data, step }: { data: SetupChecklist; step: VisibleStep | un
     <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12 }}>
       <p style={{ margin: 0 }}>{t("admin.setup.bankTodo")}</p>
       {step?.can === false ? (
-        <StepRefusal whoCan={step.whoCan} />
+        <StepRefusal step={step} />
       ) : (
         <LinkButton type="primary" to={BANK_DETAILS_PATH}>
           {t("admin.setup.bankOpen")}
@@ -146,18 +146,6 @@ function SetupWizard() {
   const editable = canEdit(me, "admin");
   const title = t("admin.setup.title");
   useDocumentTitle(title);
-  // «Администратор создан: …» называет настоящего администратора: служебная учётная запись (ДОСТ-1п) им не считается.
-  const staff = useListEmployees(undefined, { query: { staleTime: 60_000 } });
-  const adminName = (() => {
-    const items = staff.data?.items ?? [];
-    const self = items.find((employee) => employee.id === me.id);
-    if (!self || !self.is_service) return me.name;
-    const real = items.find(
-      (employee) =>
-        !employee.is_service && employee.status !== "disabled" && employee.is_owner === true,
-    );
-    return real?.name ?? me.name;
-  })();
   const setup = useSetupProgress({ fresh: true });
   const checklist = setup.checklist;
   const bannerHidden = useBannerHidden(me.id);
@@ -277,7 +265,7 @@ function SetupWizard() {
             </StatusTag>
           }
         >
-          <p style={{ margin: 0 }}>{t("admin.setup.adminDone", { name: adminName })}</p>
+          <p style={{ margin: 0 }}>{t("admin.setup.adminDone")}</p>
         </StepCard>
         <StepCard
           title={t("admin.setup.erpTitle")}

@@ -120,7 +120,7 @@ export function CompanyStep({
 
   if (company === null && blocker === "erp_not_connected") {
     // Чужой шаг ERP: «сначала подключите» — не ему, остаётся строка о тех, кто может
-    if (erp?.can === false) return <StepRefusal whoCan={erp.whoCan} />;
+    if (erp?.can === false) return <StepRefusal step={erp} />;
     return (
       <div className="pf-panel-stack">
         <Alert
