@@ -58,8 +58,16 @@ describe("useCopyText", () => {
     refused();
     renderUi(<OffScreen />);
     fireEvent.click(screen.getByRole("button", { name: "copy" }));
-    const field = await screen.findByRole("textbox", { name: "Текст для копирования" });
+    const field = await screen.findByRole<HTMLTextAreaElement>("textbox", {
+      name: "Текст для копирования",
+    });
     expect(field).toHaveValue("https://example.org/bot-link");
+    // Ctrl+C right after the window opened must copy the whole text
+    await waitFor(() => {
+      expect(field).toHaveFocus();
+    });
+    expect(field.selectionStart).toBe(0);
+    expect(field.selectionEnd).toBe(field.value.length);
     expect(screen.getAllByText(/Не удалось скопировать/)[0]).toBeInTheDocument();
   });
 

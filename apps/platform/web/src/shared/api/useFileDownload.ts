@@ -16,11 +16,12 @@ export function useFileDownload(): (url: string, fallbackName: string) => void {
     (url: string, fallbackName: string) => {
       void downloadFile(url, fallbackName).catch((error: unknown) => {
         const reason = actionReason(t, error, "ui");
-        notify.error(
-          reason === t("common:actionError.unknown")
-            ? t("ui:download.retry")
-            : t("ui:download.failed", { reason }),
-        );
+        // the generic reasons say nothing a download message does not: one sentence with the way out instead of two
+        if (error instanceof TypeError) notify.error(t("ui:download.offline"));
+        else if (reason === t("common:actionError.unavailable"))
+          notify.error(t("ui:download.later"));
+        else if (reason === t("common:actionError.unknown")) notify.error(t("ui:download.retry"));
+        else notify.error(t("ui:download.failed", { reason }));
       });
     },
     [t, notify],

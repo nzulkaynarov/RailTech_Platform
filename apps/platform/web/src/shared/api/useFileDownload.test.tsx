@@ -36,6 +36,20 @@ describe("useFileDownload: отказ не молчит", () => {
     ).toBeInTheDocument();
   });
 
+  it("нет связи — одно предложение с выходом", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    press();
+    expect(
+      await screen.findByText("Файл не скачался — проверьте связь и повторите."),
+    ).toBeInTheDocument();
+  });
+
+  it("сервер недоступен — повторить позже", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 502 })));
+    press();
+    expect(await screen.findByText("Файл не скачался — повторите позже.")).toBeInTheDocument();
+  });
+
   it("причина неизвестна — что сделать", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 404 })));
     press();

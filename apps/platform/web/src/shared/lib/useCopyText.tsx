@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useNotify } from "../notify/NotifyProvider";
+import { SelectedText } from "../ui/SelectedText";
 import { copyText, type CopySource } from "./clipboard";
 
 /**
@@ -23,21 +24,9 @@ export function useCopyText(): (text: string, source?: CopySource) => Promise<bo
         modal.info({
           title: t("copy.failed"),
           okText: t("copy.close"),
-          content: (
-            <textarea
-              className="ant-input"
-              aria-label={t("copy.text")}
-              readOnly
-              rows={6}
-              value={text}
-              ref={(field) => {
-                field?.select();
-              }}
-              onFocus={(event) => {
-                event.currentTarget.select();
-              }}
-            />
-          ),
+          // the text takes the focus instead of the button, so Ctrl+C works as soon as the window is there
+          autoFocusButton: null,
+          content: <SelectedText label={t("copy.text")} text={text} />,
         });
       }
       return false;

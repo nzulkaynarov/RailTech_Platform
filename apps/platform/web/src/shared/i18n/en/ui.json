@@ -68,7 +68,9 @@
   },
   "download": {
     "failed": "The file was not downloaded. {{reason}}",
-    "retry": "The file was not downloaded. Try again."
+    "retry": "The file was not downloaded. Try again.",
+    "offline": "The file was not downloaded — check your connection and try again.",
+    "later": "The file was not downloaded — try again later."
   },
   "docNumber": {
     "copy": "Copy number",

@@ -68,7 +68,9 @@
   },
   "download": {
     "failed": "Fayl yuklab olinmadi. {{reason}}",
-    "retry": "Fayl yuklab olinmadi. Yana urinib köring."
+    "retry": "Fayl yuklab olinmadi. Yana urinib köring.",
+    "offline": "Fayl yuklab olinmadi — aloqani tekşirib, yana urinib köring.",
+    "later": "Fayl yuklab olinmadi — keyinroq urinib köring."
   },
   "docNumber": {
     "copy": "Raqamni nusxalaş",
