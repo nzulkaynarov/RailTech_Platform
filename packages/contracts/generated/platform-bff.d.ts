@@ -22952,6 +22952,11 @@ export interface components {
       need: string | null;
       /** Format: date-time */
       last_message_at: string | null;
+      /**
+       * Format: date-time
+       * @description LEADS-WAIT-1: с какого момента клиент ждёт нашего ответа (правило CRM видов «Ждут ответа» и «Просроченные», один факт во всех видах); null — не ждёт
+       */
+      waiting_since: string | null;
       /** @description Лид написал после последнего ответа менеджера */
       unread: boolean;
       /** @description Открытая передача от бота ждёт «Забрать» */
