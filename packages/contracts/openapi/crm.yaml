@@ -6913,6 +6913,12 @@ components:
           default: false
           title: Unread
           type: boolean
+        waiting_since:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Waiting Since
       required:
       - id
       - display_name
@@ -7222,6 +7228,12 @@ components:
           default: false
           title: Unread
           type: boolean
+        waiting_since:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Waiting Since
       required:
       - id
       - display_name
@@ -18369,7 +18381,7 @@ paths:
         required: false
         schema:
           default: last_message
-          pattern: ^(last_message|score|created)$
+          pattern: ^(last_message|score|created|waiting)$
           title: Sort
           type: string
       - description: 'Направление `sort`: по умолчанию `desc` (новые и сильные сверху)'

@@ -1632,6 +1632,7 @@ class LeadDetail(BaseModel):
         None
     )
     unread: Annotated[bool | None, Field(title="Unread")] = False
+    waiting_since: Annotated[AwareDatetime | None, Field(title="Waiting Since")] = None
 
 
 class LeadLetterOut(BaseModel):
@@ -1724,6 +1725,7 @@ class LeadOut(BaseModel):
         None
     )
     unread: Annotated[bool | None, Field(title="Unread")] = False
+    waiting_since: Annotated[AwareDatetime | None, Field(title="Waiting Since")] = None
 
 
 class LeadSpend(BaseModel):

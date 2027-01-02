@@ -64859,6 +64859,10 @@ export const getListCrmLeadsResponseMock = (
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
     ]),
+    waiting_since: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
     unread: faker.datatype.boolean(),
     handoff_open: faker.datatype.boolean(),
     take: faker.datatype.boolean(),

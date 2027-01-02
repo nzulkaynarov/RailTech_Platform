@@ -119,6 +119,7 @@ def lead_row(
         assigned=person(lead.assigned_user_id, names, lead.assigned_user_name),
         need=lead.need_summary,
         last_message_at=lead.last_lead_msg_at,
+        waiting_since=lead.waiting_since,
         unread=bool(lead.unread),
         handoff_open=_handoff_open(lead.escalation),
         take=bool(lead.can_take),

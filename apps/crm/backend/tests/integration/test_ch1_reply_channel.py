@@ -116,7 +116,7 @@ async def test_web_lead_with_phone_only_gets_a_refusal_not_a_telegram_error(
     assert card["can_return_to_bot"] is False
     assert sent.status_code == 409
     assert sent.json()["details"] == {"reason": "no_reply_channel", "blocked": "phone_only"}
-    assert await count(sessions, Message) == 0
+    assert await count(sessions, Message) == 1  # the site request only: no reply left
 
 
 async def test_web_lead_with_email_is_answered_by_one_letter_and_a_repeat_sends_no_second(
@@ -248,7 +248,7 @@ async def test_without_the_mail_connector_the_reply_is_refused_and_leaves_no_tra
         assert sent.status_code == 409
         assert sent.json()["details"]["reason"] == "smtp_not_configured"
 
-    assert await count(sessions, Message) == 0
+    assert await count(sessions, Message) == 1  # the site request only: no reply left
     async with sessions() as session:
         rows = (await session.scalars(select(EmailLog).where(EmailLog.ref_kind == "lead"))).all()
         audited = await session.scalar(
@@ -357,7 +357,7 @@ async def test_undeliverable_address_blocks_the_reply_and_is_rechecked_under_the
         )
     assert raised.value.details["reason"] == "email_undeliverable"
     assert await count(sessions, EmailLog) == 0
-    assert await count(sessions, Message) == 0
+    assert await count(sessions, Message) == 1  # the site request only: no reply left
 
 
 async def test_return_to_bot_is_refused_for_a_lead_without_telegram(
