@@ -537,7 +537,7 @@ def apply_transition(
     if action == "send_to_client" and not was_sent:
         from . import outbox
 
-        with outbox.permit("contract", contract.pk):
+        with outbox.permit("contract", contract.pk, sender=actor):
             _notify_sent(contract)
     if action in SIGNING_ACTIONS:
         from .contract_term import apply_at_signing
@@ -558,7 +558,7 @@ def _resend(contract, actor, send_token: Optional[str]):
     if refusal := outbox.confirmed("contract", contract, send_token if actor is not None else None):
         return None, refusal
     contract.save(update_fields=["updated_at"])  # та же подпись окна второй раз не пройдёт (двойное нажатие)
-    with outbox.permit("contract", contract.pk):
+    with outbox.permit("contract", contract.pk, sender=actor):
         email_document("contract", contract)
     return contract, None
 

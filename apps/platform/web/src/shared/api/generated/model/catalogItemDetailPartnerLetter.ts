@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { CatalogItemDetailPartnerLetterDecision } from "./catalogItemDetailPartnerLetterDecision";
+import type { LetterMail } from "./letterMail";
 
 /**
  * OUT-A2: последнее письмо партнёру о карточке; виден тому, кто публикует
@@ -11,4 +12,6 @@ export type CatalogItemDetailPartnerLetter = {
   sent_at: string;
   decision: CatalogItemDetailPartnerLetterDecision;
   recipients: string[];
+  /** SEND-TRUE-2: итог письма; null — прежняя запись без журнала писем */
+  mail?: LetterMail | null;
 } | null;

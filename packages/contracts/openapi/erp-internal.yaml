@@ -27574,6 +27574,11 @@ components:
         not_delivered:
           type: boolean
           description: Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/LetterMail'
+          nullable: true
+          description: 'SEND-TRUE-2: письмо с документом — поставлено, принято или не дошло; null — итог неизвестен'
         can_send:
           type: boolean
           description: Выпущенный акт можно отправить клиенту этому сотруднику
@@ -37387,6 +37392,11 @@ components:
           type: array
           items:
             type: string
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/LetterMail'
+          nullable: true
+          description: 'SEND-TRUE-2: итог писем; null — прежняя запись без журнала писем'
       required:
       - decision
       - recipients
@@ -40738,6 +40748,11 @@ components:
           format: date
           nullable: true
           description: Когда; `null` — не передан или точная дата не записана
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/LetterMail'
+          nullable: true
+          description: 'SEND-TRUE-2: письмо с документом — поставлено, принято или не дошло; null — итог неизвестен'
         actions:
           type: array
           items:
@@ -40992,6 +41007,60 @@ components:
       description: |-
         * `privacy` - privacy
         * `terms` - terms
+    LetterMail:
+      type: object
+      properties:
+        state:
+          allOf:
+          - $ref: '#/components/schemas/InviteDeliveryEnum'
+          description: |-
+            queued — поставлено в отправку; sent — почтовый сервер принял (не «доставлено»); failed — не дошло
+
+            * `queued` - queued
+            * `sent` - sent
+            * `failed` - failed
+        reason:
+          nullable: true
+          description: |-
+            Только при failed
+
+            * `refused` - refused
+            * `mailbox_not_found` - mailbox_not_found
+            * `domain_not_found` - domain_not_found
+            * `mailbox_full` - mailbox_full
+            * `unreachable` - unreachable
+            * `not_configured` - not_configured
+            * `other` - other
+          oneOf:
+          - $ref: '#/components/schemas/LetterMailReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        queued_on:
+          type: string
+          format: date
+          nullable: true
+          description: День последней отправки этого письма
+      required:
+      - queued_on
+      - reason
+      - state
+    LetterMailReasonEnum:
+      enum:
+      - refused
+      - mailbox_not_found
+      - domain_not_found
+      - mailbox_full
+      - unreachable
+      - not_configured
+      - other
+      type: string
+      description: |-
+        * `refused` - refused
+        * `mailbox_not_found` - mailbox_not_found
+        * `domain_not_found` - domain_not_found
+        * `mailbox_full` - mailbox_full
+        * `unreachable` - unreachable
+        * `not_configured` - not_configured
+        * `other` - other
     LevelEnum:
       enum:
       - INFO
@@ -50027,6 +50096,11 @@ components:
         sent_to_client:
           type: boolean
           description: Счёт передан клиенту через окно «Отправка»
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/LetterMail'
+          nullable: true
+          description: 'SEND-TRUE-2: письмо со счётом — поставлено, принято или не дошло; null — итог неизвестен'
         sent_to_client_on:
           type: string
           format: date

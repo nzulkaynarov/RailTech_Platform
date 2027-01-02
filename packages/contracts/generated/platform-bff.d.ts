@@ -14216,6 +14216,16 @@ export interface components {
       | "unreachable"
       | "not_configured"
       | "other";
+    /** @description SEND-TRUE-2. Письмо на самом объекте (счёт, акт, решение по карточке партнёра): состояние тем же словарём `MailState`; `reason` — только при `failed` */
+    LetterMail: {
+      state: components["schemas"]["MailState"];
+      reason: components["schemas"]["MailRefusalReason"] | null;
+      /**
+       * Format: date
+       * @description День последней отправки этого письма; в строке решения по карточке партнёра — null (дата рядом)
+       */
+      queued_on: string | null;
+    };
     AccessMail: {
       /** @enum {string} */
       kind: "invite" | "password_reset";
@@ -15426,6 +15436,8 @@ export interface components {
       sent_to_client_on: string | null;
       /** @description Последнее сообщение о документе кому-то из получателей не дошло (OUT-D) */
       not_delivered?: boolean;
+      /** @description SEND-TRUE-2: письмо клиенту со счётом; null — итог неизвестен (письма не было или запись прежняя) */
+      mail?: components["schemas"]["LetterMail"] | null;
       has_pdf: boolean;
       /** @description DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
       actions?: "cancel"[];
@@ -15486,6 +15498,8 @@ export interface components {
       sent_to_client_on: string | null;
       /** @description Последнее сообщение о документе кому-то из получателей не дошло (OUT-D) */
       not_delivered?: boolean;
+      /** @description SEND-TRUE-2: письмо клиенту с актом; null — итог неизвестен (письма не было или запись прежняя) */
+      mail?: components["schemas"]["LetterMail"] | null;
       /** @description Выпущенный акт этот сотрудник может отправить (или отправить повторно) */
       can_send: boolean;
       /** @description Что можно сделать СЕЙЧАС с актом: прикрепить скан или записать возврат (выпущен), выпустить заново (возвращён) */
@@ -16929,6 +16943,8 @@ export interface components {
        * @description Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)
        */
       sent_to_client_on: string | null;
+      /** @description SEND-TRUE-2: письмо клиенту со счётом; null — итог неизвестен (письма не было или запись прежняя) */
+      mail?: components["schemas"]["LetterMail"] | null;
       /** @description Без НДС */
       subtotal: string;
       vat: string;
@@ -24184,6 +24200,8 @@ export interface components {
         /** @enum {string} */
         decision: "published" | "returned";
         recipients: string[];
+        /** @description SEND-TRUE-2: итог письма; null — прежняя запись без журнала писем */
+        mail?: components["schemas"]["LetterMail"] | null;
       } | null;
       /** @description OUT-A2: письмо партнёру после «Опубликовать»; null — карточка не ждёт решения по заявке партнёра */
       client_receives?: components["schemas"]["ClientReceives"] | null;

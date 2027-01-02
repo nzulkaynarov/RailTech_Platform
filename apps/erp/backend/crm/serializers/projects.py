@@ -13,6 +13,7 @@ from core.quantity import QuantityField
 from crm.serializers.billing import ActSerializer, ContractSerializer
 from crm.serializers.client_receives import ProjectClientReceivesSerializer
 from crm.serializers.document_links import DocumentClientLinksSerializer
+from crm.serializers.letter_mail import LetterMailSerializer
 
 CAN_REQUEST_SIGNING_HELP = "Состояние документа позволяет «На подпись» (права — отдельно)"
 SIGNING_REFUSAL_HELP = (
@@ -522,6 +523,9 @@ class ContractCardSerializer(ContractRefSerializer):
     )
 
 
+LETTER_MAIL_HELP = "SEND-TRUE-2: письмо с документом — поставлено, принято или не дошло; null — итог неизвестен"
+
+
 class InvoiceCardSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     number = serializers.CharField()
@@ -539,6 +543,7 @@ class InvoiceCardSerializer(serializers.Serializer):
     sent_to_client_on = serializers.DateField(
         allow_null=True, help_text="Когда; `null` — не передан или точная дата не записана"
     )
+    mail = LetterMailSerializer(allow_null=True, required=False, help_text=LETTER_MAIL_HELP)
     actions = serializers.ListField(
         child=serializers.ChoiceField(choices=["cancel"]),
         required=False,
@@ -569,6 +574,7 @@ class ActCardSerializer(ActRefSerializer):
     not_delivered = serializers.BooleanField(
         required=False, help_text="Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)"
     )
+    mail = LetterMailSerializer(allow_null=True, required=False, help_text=LETTER_MAIL_HELP)
     can_send = serializers.BooleanField(help_text="Выпущенный акт можно отправить клиенту этому сотруднику")
     actions = serializers.ListField(child=serializers.ChoiceField(choices=ACT_ACTIONS))
     cancel_actions = serializers.ListField(

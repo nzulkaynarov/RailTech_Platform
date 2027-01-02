@@ -22,6 +22,7 @@ from app.errors import backend_unavailable
 from app.refusal import RefusalPerson, who_can_of
 from app.schemas_client_receives import ProjectClientReceives
 from app.schemas_do_not_work import DoNotWork
+from app.schemas_mail_delivery import LetterMail
 from app.schemas_signing_block import SignatureBar, SigningBlock
 from app.test_tag import TestTagged
 
@@ -493,6 +494,7 @@ class ProjectInvoice(BaseModel):
     sent_to_client: bool
     sent_to_client_on: dt.date | None
     not_delivered: bool = False
+    mail: LetterMail | None = None  # SEND-TRUE-2
     actions: list[Literal["cancel"]] = Field(default_factory=list)  # DOC-CANCEL; старый ERP — пусто
     can_send: bool = False  # WAY-TAILS-1: the ERP answer; an older ERP — no button
     can_request_signing: bool = True  # старый ERP — как раньше: кнопка есть
@@ -528,6 +530,7 @@ class ProjectAct(ProjectActRef):
     sent_to_client: bool
     sent_to_client_on: dt.date | None
     not_delivered: bool = False
+    mail: LetterMail | None = None  # SEND-TRUE-2
     can_send: bool
     can_request_signing: bool = True  # старый ERP — как раньше: кнопка есть
     signing_refusal: str = ""

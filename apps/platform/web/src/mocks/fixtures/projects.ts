@@ -25,6 +25,7 @@ import type {
   ProjectRow,
   ProjectWhoCan,
 } from "../../shared/api/generated/model";
+import { letterMail } from "../mailDelivery";
 import { buildMe, readSession } from "../mockSession";
 import { clientRefOf } from "../pictures";
 
@@ -1866,6 +1867,10 @@ export function toCard(
         i.status !== "cancelled" && window.localStorage.getItem("rt-pf-mock-link-failed") === "on",
       actions: writer && ["to_issue", "issued", "overdue"].includes(i.status) ? ["cancel"] : [],
       can_send: mayBill() && !["to_issue", "cancelled"].includes(i.status),
+      mail:
+        i.status !== "cancelled" && i.sent_to_client
+          ? letterMail(i.sent_to_client_on ?? null)
+          : null,
       // ERP: «На подпись» принимает только выставленный счёт
       ...signing(i.status === "to_issue" ? "NOT_ISSUED" : ""),
     })),
@@ -1887,6 +1892,10 @@ export function toCard(
           sent_to_client: a.sent_to_client_on !== null,
           sent_to_client_on: a.sent_to_client_on === undefined ? a.issued_at : a.sent_to_client_on,
           can_send: writer && a.status === "issued",
+          mail:
+            a.sent_to_client_on !== null
+              ? letterMail((a.sent_to_client_on ?? a.issued_at)?.slice(0, 10) ?? null)
+              : null,
           ...signing(
             a.status === "issued" ? "" : a.status === "signed" ? "ALREADY_SIGNED" : "NOT_ISSUED",
           ),

@@ -3,9 +3,10 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { AuthContext } from "../../../app/auth/useAuth";
+import { readProjects, toCard } from "../../../mocks/fixtures/projects";
 import { renderUi } from "../../../test/renderUi";
 import { server } from "../../../test/server";
-import type { Me, OutboxWindow } from "../../../shared/api/generated/model";
+import type { Me, OutboxWindow, ProjectAct } from "../../../shared/api/generated/model";
 import { ActSendWindow } from "./ActSendWindow";
 
 const me = { resources: {} } as unknown as Me;
@@ -72,4 +73,68 @@ describe("«Выпустить акт»: подпись письма", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     server.events.removeAllListeners();
   }, 20_000);
+});
+
+// SEND-TRUE-2: письмо в момент нажатия только поставлено в отправку — «отправлен» не говорим
+describe("выпуск акта с отправкой: что сказано после нажатия", () => {
+  it.each([
+    ["issue", "Акт выпущен и поставлен в отправку клиенту."],
+    ["reissue", "Акт выпущен заново и поставлен в отправку клиенту."],
+  ] as const)(
+    "%s",
+    async (mode, said) => {
+      const source = readProjects().find((p) => p.id === 97);
+      if (!source) throw new Error("no project 97");
+      const card = toCard(source, true);
+      const act = { id: 9, number: "А-2026-001", status: "returned", has_pdf: true } as ProjectAct;
+      server.use(
+        http.get("*/eds/projects/:ref/act/send-window", () =>
+          HttpResponse.json({
+            kind: "act",
+            number: act.number,
+            title: "Акт ждёт вашего ответа",
+            recipients: [
+              {
+                name: "Алия Демо",
+                address: "aliya@demo.example",
+                channels: ["email"],
+                document_letter: true,
+              },
+            ],
+            channels: ["email"],
+            reaches_nobody: false,
+            company_id: 7,
+            unreachable: [],
+            from_name: "",
+            signature_executor_id: null,
+            reply_to: [],
+            reply_to_company_mailbox: true,
+            language: "ru",
+            attachment_pdf: true,
+            token: "token-123",
+          } satisfies OutboxWindow),
+        ),
+        http.post("*/eds/projects/:ref/act", () =>
+          HttpResponse.json({ ...card, act: { ...act, status: "issued", sent_to_client: true } }),
+        ),
+      );
+      renderUi(
+        <AuthContext.Provider value={{ me, mustChangePassword: false }}>
+          <ActSendWindow
+            objectId="ПР-2026-097"
+            mode={mode}
+            act={mode === "issue" ? null : act}
+            onClose={() => undefined}
+          />
+        </AuthContext.Provider>,
+      );
+      const ok = await screen.findByRole("button", { name: "Отправить" }, { timeout: 10_000 });
+      await waitFor(() => {
+        expect(ok).toBeEnabled();
+      });
+      fireEvent.click(ok);
+      expect(await screen.findByText(said, undefined, { timeout: 10_000 })).toBeInTheDocument();
+    },
+    30_000,
+  );
 });

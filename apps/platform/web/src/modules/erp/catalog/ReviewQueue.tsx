@@ -18,6 +18,8 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { FilterField } from "../../../shared/ui/FilterBar";
 import { FormField } from "../../../shared/ui/FormParts";
+import { AddPersonLink } from "../../../shared/ui/AddPersonLink";
+import { MailState } from "../../../shared/ui/MailState";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { FormModal } from "./common";
@@ -151,11 +153,19 @@ export function ReviewBlock({ card }: { card: CatalogItemDetail }) {
     ? [
         {
           label: t("review.letter.label"),
-          value: [
-            date(letter.sent_at, "datetime"),
-            t(`review.letter.${letter.decision}`),
-            letter.recipients.join(", "),
-          ].join(" · "),
+          // SEND-TRUE-2: состояние письма — в той же ячейке, под тем, кому и когда ушло
+          value: (
+            <>
+              {[
+                date(letter.sent_at, "datetime"),
+                t(`review.letter.${letter.decision}`),
+                letter.recipients.join(", "),
+              ].join(" · ")}
+              {letter.mail ? (
+                <MailState state={letter.mail.state} reason={letter.mail.reason} />
+              ) : null}
+            </>
+          ),
         },
       ]
     : [];
@@ -193,6 +203,22 @@ interface IssueDraft {
   comment: string;
 }
 
+/**
+ * SEND-TRUE-2: писать партнёру некому — это видно до решения, с выходом: кто добавит адрес и где. Решение от письма не
+ * зависит: партнёр видит его в «Мои товары».
+ */
+export function PartnerUnreachable({ card }: { card: CatalogItemDetail }) {
+  const { t } = useTranslation("catalog");
+  const partner = card.review?.partner;
+  if (!card.client_receives?.reaches_nobody || !partner) return null;
+  return (
+    <p className="pf-hint" data-testid="partner-unreachable">
+      {t("review.unreachable")}{" "}
+      <AddPersonLink companyId={partner.id} label={t("review.addAddress")} />
+    </p>
+  );
+}
+
 /** «Вернуть партнёру»: общий комментарий и замечания по полям; нужна хотя бы одна причина. */
 export function ReturnModal({ card, onClose }: { card: CatalogItemDetail; onClose: () => void }) {
   const { t } = useTranslation("catalog");
@@ -207,7 +233,9 @@ export function ReturnModal({ card, onClose }: { card: CatalogItemDetail; onClos
       onSuccess: (saved) => {
         queryClient.setQueryData(getGetCatalogItemQueryKey(saved.id), saved);
         void queryClient.invalidateQueries({ queryKey: getListCatalogItemsQueryKey() });
-        void message.success(t("review.returned"));
+        // письмо обещаем только тогда, когда сервер назвал, кому оно уйдёт
+        const letter = card.client_receives && !card.client_receives.reaches_nobody;
+        void message.success(t(letter ? "review.returned" : "review.returnedNoLetter"));
         onClose();
       },
     },
@@ -241,6 +269,7 @@ export function ReturnModal({ card, onClose }: { card: CatalogItemDetail; onClos
       onOk={submit}
       onCancel={onClose}
     >
+      <PartnerUnreachable card={card} />
       <FormField id={reasonId} label={t("review.form.reason")} hint={t("review.form.reasonHint")}>
         <Input.TextArea
           id={reasonId}

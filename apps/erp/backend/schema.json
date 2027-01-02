@@ -47149,6 +47149,15 @@
                         "type": "boolean",
                         "description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)"
                     },
+                    "mail": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LetterMail"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "SEND-TRUE-2: письмо с документом — поставлено, принято или не дошло; null — итог неизвестен"
+                    },
                     "can_send": {
                         "type": "boolean",
                         "description": "Выпущенный акт можно отправить клиенту этому сотруднику"
@@ -59866,6 +59875,15 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "mail": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LetterMail"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "SEND-TRUE-2: итог писем; null — прежняя запись без журнала писем"
                     }
                 },
                 "required": [
@@ -64076,6 +64094,15 @@
                         "nullable": true,
                         "description": "Когда; `null` — не передан или точная дата не записана"
                     },
+                    "mail": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LetterMail"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "SEND-TRUE-2: письмо с документом — поставлено, принято или не дошло; null — итог неизвестен"
+                    },
                     "actions": {
                         "type": "array",
                         "items": {
@@ -64423,6 +64450,55 @@
                 ],
                 "type": "string",
                 "description": "* `privacy` - privacy\n* `terms` - terms"
+            },
+            "LetterMail": {
+                "type": "object",
+                "properties": {
+                    "state": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/InviteDeliveryEnum"
+                            }
+                        ],
+                        "description": "queued — поставлено в отправку; sent — почтовый сервер принял (не «доставлено»); failed — не дошло\n\n* `queued` - queued\n* `sent` - sent\n* `failed` - failed"
+                    },
+                    "reason": {
+                        "nullable": true,
+                        "description": "Только при failed\n\n* `refused` - refused\n* `mailbox_not_found` - mailbox_not_found\n* `domain_not_found` - domain_not_found\n* `mailbox_full` - mailbox_full\n* `unreachable` - unreachable\n* `not_configured` - not_configured\n* `other` - other",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/LetterMailReasonEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "queued_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "День последней отправки этого письма"
+                    }
+                },
+                "required": [
+                    "queued_on",
+                    "reason",
+                    "state"
+                ]
+            },
+            "LetterMailReasonEnum": {
+                "enum": [
+                    "refused",
+                    "mailbox_not_found",
+                    "domain_not_found",
+                    "mailbox_full",
+                    "unreachable",
+                    "not_configured",
+                    "other"
+                ],
+                "type": "string",
+                "description": "* `refused` - refused\n* `mailbox_not_found` - mailbox_not_found\n* `domain_not_found` - domain_not_found\n* `mailbox_full` - mailbox_full\n* `unreachable` - unreachable\n* `not_configured` - not_configured\n* `other` - other"
             },
             "LevelEnum": {
                 "enum": [
@@ -76108,6 +76184,15 @@
                     "sent_to_client": {
                         "type": "boolean",
                         "description": "Счёт передан клиенту через окно «Отправка»"
+                    },
+                    "mail": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LetterMail"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "SEND-TRUE-2: письмо со счётом — поставлено, принято или не дошло; null — итог неизвестен"
                     },
                     "sent_to_client_on": {
                         "type": "string",

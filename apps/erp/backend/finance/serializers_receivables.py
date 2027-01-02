@@ -10,10 +10,12 @@ from typing import Any
 from finance.models import Invoice, Payment, PaymentConfirmation
 from finance.services import receivables
 from parties import test_companies
+from portal.services import letter_state
 from rest_framework import serializers
 
 from core.currency import BASE_CURRENCY
 from crm.serializers.client_receives import ClientReceivesSerializer
+from crm.serializers.letter_mail import LetterMailSerializer
 from crm.serializers.projects import PersonSerializer
 
 _DISPLAY = serializers.ChoiceField(choices=receivables.DISPLAY_STATUSES)
@@ -133,6 +135,11 @@ class ReceivableCardSerializer(ReceivableRowSerializer):
     notes = serializers.CharField(allow_blank=True)
     has_pdf = serializers.BooleanField()
     sent_to_client = serializers.BooleanField(help_text="Счёт передан клиенту через окно «Отправка»")
+    mail = LetterMailSerializer(
+        allow_null=True,
+        required=False,
+        help_text="SEND-TRUE-2: письмо со счётом — поставлено, принято или не дошло; null — итог неизвестен",
+    )
     sent_to_client_on = serializers.DateField(
         allow_null=True, help_text="Когда; `null` — не передан или точная дата не записана"
     )
@@ -249,6 +256,7 @@ def card(invoice: Invoice, *, viewer: Any = None, may_pay: bool, replayed: bool 
             "notes": invoice.notes or "",
             "has_pdf": bool(invoice.pdf_file),
             **dict(zip(("sent_to_client", "sent_to_client_on"), client_sending(invoice))),
+            "mail": letter_state.of_document("invoice", invoice),
             "items": [
                 {
                     "id": item.pk,

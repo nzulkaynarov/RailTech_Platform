@@ -25622,6 +25622,25 @@ components:
       enum: [refused, mailbox_not_found, domain_not_found, mailbox_full, unreachable, not_configured, other]
       description: Почему `failed`, простыми словами; тексты — в Платформе
 
+    LetterMail:
+      type: object
+      additionalProperties: false
+      required: [state, reason, queued_on]
+      description: >-
+        SEND-TRUE-2. Письмо на самом объекте (счёт, акт, решение по карточке партнёра): состояние тем же словарём
+        `MailState`; `reason` — только при `failed`
+      properties:
+        state:
+          $ref: '#/components/schemas/MailState'
+        reason:
+          oneOf:
+            - $ref: '#/components/schemas/MailRefusalReason'
+            - type: 'null'
+        queued_on:
+          type: ['string', 'null']
+          format: date
+          description: День последней отправки этого письма; в строке решения по карточке партнёра — null (дата рядом)
+
     AccessMail:
       type: object
       additionalProperties: false
@@ -27668,6 +27687,11 @@ components:
         not_delivered:
           type: boolean
           description: Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)
+        mail:
+          description: 'SEND-TRUE-2: письмо клиенту со счётом; null — итог неизвестен (письма не было или запись прежняя)'
+          oneOf:
+            - $ref: '#/components/schemas/LetterMail'
+            - type: 'null'
         has_pdf:
           type: boolean
         actions:
@@ -27780,6 +27804,11 @@ components:
         not_delivered:
           type: boolean
           description: Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)
+        mail:
+          description: 'SEND-TRUE-2: письмо клиенту с актом; null — итог неизвестен (письма не было или запись прежняя)'
+          oneOf:
+            - $ref: '#/components/schemas/LetterMail'
+            - type: 'null'
         can_send:
           type: boolean
           description: Выпущенный акт этот сотрудник может отправить (или отправить повторно)
@@ -29455,6 +29484,11 @@ components:
         proof_received_at: {type: [string, 'null'], format: date-time}
         sent_to_client: {type: boolean, description: 'Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит'}
         sent_to_client_on: {type: [string, 'null'], format: date, description: 'Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)'}
+        mail:
+          description: 'SEND-TRUE-2: письмо клиенту со счётом; null — итог неизвестен (письма не было или запись прежняя)'
+          oneOf:
+            - $ref: '#/components/schemas/LetterMail'
+            - type: 'null'
         subtotal: {type: string, description: 'Без НДС'}
         vat: {type: string}
         notes: {type: string}
@@ -39701,6 +39735,11 @@ components:
                 sent_at: {type: string, format: date-time}
                 decision: {type: string, enum: [published, returned]}
                 recipients: {type: array, items: {type: string}}
+                mail:
+                  description: 'SEND-TRUE-2: итог письма; null — прежняя запись без журнала писем'
+                  oneOf:
+                    - $ref: '#/components/schemas/LetterMail'
+                    - type: 'null'
             - type: 'null'
         client_receives:
           description: 'OUT-A2: письмо партнёру после «Опубликовать»; null — карточка не ждёт решения по заявке партнёра'
