@@ -8164,7 +8164,9 @@ components:
       type: object
     ModelChangeIn:
       additionalProperties: false
-      description: Смена роли (ADR-0020). Ключ без значения — ключ провайдера из env сервера (`.env`).
+      description: 'Смена роли (ADR-0020). Без ключа меняется только имя модели у того же провайдера и с тем же
+
+        адресом API; смена провайдера или адреса без ключа — 422 по полю `api_key`.'
       properties:
         api_base:
           anyOf:
@@ -8257,6 +8259,15 @@ components:
         alias:
           title: Alias
           type: string
+        api_base:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Api Base
+        check_stale:
+          default: false
+          title: Check Stale
+          type: boolean
         checked_at:
           anyOf:
           - format: date-time
@@ -8298,6 +8309,15 @@ components:
           - type: string
           - type: 'null'
           title: Provider
+        provider_problem:
+          anyOf:
+          - enum:
+            - key_rejected
+            - quota
+            - unavailable
+            type: string
+          - type: 'null'
+          title: Provider Problem
         today_usd:
           title: Today Usd
           type: number

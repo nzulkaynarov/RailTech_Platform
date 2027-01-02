@@ -1,6 +1,7 @@
 import { Alert, Button, Input, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 
 import type { AiModel, AiModelChange } from "../../../shared/api/generated/model";
 import {
@@ -17,10 +18,9 @@ import { bareModelName } from "./modelName";
 import { ActionForm, ErrorNote, Field, Masked, PanelState, PanelTitle } from "./parts";
 import { useRefreshIntegrations } from "./refresh";
 import { ExternalLinks } from "./OpenLinks";
+import { ProviderKeys } from "./ProviderKeys";
+import { isProvider, type Provider, PROVIDERS } from "./providers";
 import { modelProviderLinks } from "./serviceLinks";
-
-const PROVIDERS = ["anthropic", "gemini", "openai"] as const;
-type Provider = (typeof PROVIDERS)[number];
 
 function ChangeResult({ result }: { result: AiModelChange }) {
   const { t } = useTranslation("integrations");
@@ -46,22 +46,34 @@ function ChangeResult({ result }: { result: AiModelChange }) {
 function ChangeForm({ model, onDone }: { model: AiModel; onDone: () => void }) {
   const { t } = useTranslation("integrations");
   const refresh = useRefreshIntegrations();
-  const known = (PROVIDERS as readonly string[]).includes(model.provider ?? "");
   const [provider, setProvider] = useState<Provider>(
-    known ? (model.provider as Provider) : "anthropic",
+    isProvider(model.provider) ? model.provider : "anthropic",
   );
+  // Провайдер и адрес роли на момент открытия формы: после смены строка уже покажет новые.
+  const [before] = useState(model.provider);
+  const [address] = useState(model.api_base ?? "");
+  const [ownKey, setOwnKey] = useState(false);
   // Имя у провайдера без префикса «провайдер/»: в поле не показываем то, что CRM пришлось бы нормализовать.
   const [name, setName] = useState(bareModelName(model.provider, model.model));
   const [apiKey, setApiKey] = useState("");
-  const [apiBase, setApiBase] = useState("");
+  const [apiBase, setApiBase] = useState(address);
   const change = useChangeAiModel({
     mutation: {
+      // Ключ и пароль не остаются в памяти запросов и в поле после применения.
+      gcTime: 0,
       onSuccess: () => {
+        setApiKey("");
         refresh();
       },
     },
   });
+  // Правило CRM: сохранённый ключ действует только для своего провайдера и адреса.
+  const moved = provider !== before;
+  const readdressed = apiBase.trim() !== address;
+  const keyRequired = moved || readdressed;
   const id = `model-${model.alias}`;
+  const keyOpen = keyRequired || ownKey || hasFailedField(change.error, "api_key");
+  const vendor = t(`models.provider.${provider}`);
   // Поля, названные в 422: подсвечиваем и связываем с текстом ошибки (`${id}-error`), чтобы скринридер его прочёл.
   const failed = (field: string, hint: string) =>
     hasFailedField(change.error, field)
@@ -81,12 +93,11 @@ function ChangeForm({ model, onDone }: { model: AiModel; onDone: () => void }) {
         submitLabel={t("models.change.submit")}
         pending={change.isPending}
         error={change.error}
-        invalid={name.trim() === "" || (apiKey !== "" && apiKey.length < 8)}
-        consequence={[
-          t("models.change.step1"),
-          apiKey ? t("models.change.step2Key") : t("models.change.step2Env"),
-          t("models.change.step3"),
-        ]}
+        invalid={
+          name.trim() === "" ||
+          (apiKey !== "" && apiKey.length < 8) ||
+          (keyRequired && apiKey === "")
+        }
         onCancel={onDone}
         onSubmit={(password) => {
           change.mutate({
@@ -127,18 +138,50 @@ function ChangeForm({ model, onDone }: { model: AiModel; onDone: () => void }) {
             }}
           />
         </Field>
-        <Field id={`${id}-key`} label={t("models.change.key")} hint={t("models.change.keyHint")}>
-          <Input
+        <div className="pf-int-field">
+          <p className="pf-int-sub">{t("models.change.keyAbove")}</p>
+          <p className="pf-int-sub" role="status">
+            {moved
+              ? t("models.change.needProviderKey", { vendor })
+              : readdressed
+                ? t("models.change.needAddressKey")
+                : t(apiKey ? "models.change.typedKey" : "models.change.keepKey")}
+          </p>
+          {keyRequired ? null : (
+            <div>
+              <Button
+                type="link"
+                size="small"
+                className="pf-health-tech-toggle"
+                aria-expanded={keyOpen}
+                onClick={() => {
+                  setOwnKey(!keyOpen);
+                  if (keyOpen) setApiKey("");
+                }}
+              >
+                {t("models.change.ownKey")}
+              </Button>
+            </div>
+          )}
+        </div>
+        {keyOpen ? (
+          <Field
             id={`${id}-key`}
-            type="password"
-            autoComplete="off"
-            value={apiKey}
-            {...failed("api_key", "key")}
-            onChange={(event) => {
-              setApiKey(event.target.value);
-            }}
-          />
-        </Field>
+            label={keyRequired ? t("models.change.keyEnter", { vendor }) : t("models.change.key")}
+            hint={t(keyRequired ? "models.change.keyHintRequired" : "models.change.keyHint")}
+          >
+            <Input
+              id={`${id}-key`}
+              type="password"
+              autoComplete="off"
+              value={apiKey}
+              {...failed("api_key", "key")}
+              onChange={(event) => {
+                setApiKey(event.target.value);
+              }}
+            />
+          </Field>
+        ) : null}
         <Field id={`${id}-base`} label={t("models.change.base")} hint={t("models.change.baseHint")}>
           <Input
             id={`${id}-base`}
@@ -206,7 +249,11 @@ function ModelRow({ model, editable }: { model: AiModel; editable: boolean }) {
       <div className="pf-int-item-head">
         <span className="pf-int-item-title">{title}</span>
         <StatusTag kind="modelHealth" status={model.health}>
-          {t(`models.health.${model.health}`)}
+          {t(
+            model.check_stale && model.health === "unknown"
+              ? "models.health.stale"
+              : `models.health.${model.health}`,
+          )}
         </StatusTag>
       </div>
       <p className="pf-int-sub">
@@ -219,7 +266,11 @@ function ModelRow({ model, editable }: { model: AiModel; editable: boolean }) {
         })}
       </p>
       {model.health === "problem" ? (
-        <p className="pf-int-sub">{t("health.model.problem", { alias: title })}</p>
+        <p className="pf-int-sub">
+          {model.provider_problem
+            ? t(`models.problem.${model.provider_problem}`)
+            : t("health.model.problem", { alias: title })}
+        </p>
       ) : null}
       {model.health_detail ? (
         <TechnicalDetails
@@ -346,10 +397,16 @@ function ModelRow({ model, editable }: { model: AiModel; editable: boolean }) {
   );
 }
 
-/** Карточка «Модели ИИ»: алиасы, провайдер и модель, ключ (ввод, не показывается), «Проверить», «Сменить», «Сбросить». */
+/**
+ * Карточка «Модели ИИ»: сначала ключи провайдеров (один провайдер — один ключ), затем роли — провайдер и модель,
+ * «Проверить», «Сменить», «Сбросить». `?key=<провайдер>` открывает форму ключа сразу.
+ */
 export function ModelsPanel({ editable }: { editable: boolean }) {
   const { t } = useTranslation("integrations");
   const query = useListAiModels();
+  const [params] = useSearchParams();
+  const asked = params.get("key");
+  const [keyFor, setKeyFor] = useState<Provider | null>(isProvider(asked) ? asked : null);
   return (
     <div className="pf-panel-stack">
       <PanelTitle>{t("cards.models.title")}</PanelTitle>
@@ -367,6 +424,13 @@ export function ModelsPanel({ editable }: { editable: boolean }) {
           ) : (
             <>
               <ExternalLinks links={modelProviderLinks(list.items.map((m) => m.provider))} />
+              <ProviderKeys
+                models={list.items}
+                editable={editable}
+                open={keyFor}
+                onToggle={setKeyFor}
+              />
+              <h4 className="pf-int-panel-title">{t("models.rolesTitle")}</h4>
               <ul className="pf-int-list" aria-label={t("cards.models.title")}>
                 {list.items.map((model) => (
                   <ModelRow key={model.alias} model={model} editable={editable} />

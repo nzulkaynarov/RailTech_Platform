@@ -4363,7 +4363,7 @@ export interface paths {
     get?: never;
     /**
      * Сменить провайдера, модель или ключ алиаса
-     * @description CRM `PUT /models/{alias}`: LiteLLM без перезапуска. `api_key = null` — ключ провайдера из настроек сервера. Ключ и пароль уходят только в CRM, в ответ не попадают.
+     * @description CRM `PUT /models/{alias}`: LiteLLM без перезапуска. `api_key = null` — меняется только имя модели у того же провайдера и по тому же адресу API, ключ роли остаётся; иначе 422 по полю `api_key`. Ключ и пароль уходят только в CRM, в ответ не попадают.
      */
     put: operations["changeAiModel"];
     post?: never;
@@ -13055,7 +13055,7 @@ export interface components {
       model: string;
       /**
        * Format: password
-       * @description Ключ провайдера; `null` — ключ из настроек сервера
+       * @description Ключ провайдера; `null` — ключ роли не меняется (смена провайдера или `api_base` без ключа — 422)
        */
       api_key?: string | null;
       api_base?: string | null;
@@ -13465,6 +13465,15 @@ export interface components {
       key_source: "crm" | "env" | null;
       model: string | null;
       provider: string | null;
+      /** @description Свой адрес API роли; `null` — стандартный адрес провайдера */
+      api_base: string | null;
+      /**
+       * @description Провайдер роли сейчас не работает (то же состояние, что в «Требует внимания»); при нём `health` — `problem`
+       * @enum {string|null}
+       */
+      provider_problem: "key_rejected" | "quota" | "unavailable" | null;
+      /** @description Последняя проверка роли старше периода пробы — `health` не `ok`, дата `checked_at` остаётся */
+      check_stale: boolean;
       today_usd: number;
     };
     ProviderKeyIn: {

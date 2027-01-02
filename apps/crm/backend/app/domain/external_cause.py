@@ -589,7 +589,8 @@ def broken_alert(
         lines.append(f"Не работают: {', '.join(group.affected)}.")
     if group.owner == "owner" and group.action == "enter_key":
         lines.append(
-            "Кто исправляет: администратор вводит новый ключ; ключ и оплата — у владельца."
+            "Кто исправляет: новый ключ вводят в «Модели ИИ» → «Сменить ключ»; "
+            "ключ и оплата — у владельца."
         )
     elif group.owner is not None:
         lines.append(f"Кто исправляет: {OWNER_LABEL[group.owner]}.")

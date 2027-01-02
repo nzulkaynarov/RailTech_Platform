@@ -1,4 +1,5 @@
-"""API управления моделями LiteLLM (ADR-0020): `/model/info`, `/model/new`, `/model/delete`.
+"""API управления моделями LiteLLM (ADR-0020): `/model/info`, `/model/new`, `/model/delete`,
+`PATCH /model/{id}/update`.
 
 Центр внешних сервисов (ADR-0024, проверено на v1.105.0): `/provider/budgets` — расход и потолок
 провайдера (`provider_budget_config`); `/router/settings` и `/config/update` с
@@ -42,6 +43,8 @@ class Deployment:
     alias: str
     model: str | None
     in_db: bool
+    # Свой адрес API; `None` — стандартный адрес провайдера.
+    api_base: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,12 +96,14 @@ def parse_deployments(payload: Mapping[str, Any]) -> list[Deployment]:
         if not isinstance(model_id, str):
             continue
         model = params.get("model") if isinstance(params, dict) else None
+        api_base = params.get("api_base") if isinstance(params, dict) else None
         out.append(
             Deployment(
                 id=model_id,
                 alias=item["model_name"],
                 model=model if isinstance(model, str) else None,
                 in_db=bool(info.get("db_model")),
+                api_base=api_base if isinstance(api_base, str) and api_base else None,
             )
         )
     return out
@@ -145,6 +150,17 @@ class LiteLLMAdmin:
             "model_info": {**info, "id": model_id},
         }
         await self._call("POST", "/model/new", body)
+
+    async def update(
+        self, model_id: str, params: Mapping[str, Any], info: Mapping[str, Any]
+    ) -> None:
+        """Сменить поля deployment на месте: не присланные параметры, в том числе ключ, остаются.
+
+        Проверено по исходникам v1.105.0 (`update_db_model`): присланное вливается в записанное и
+        прокси сразу перечитывает модели. `model_info.id` обязателен — без него прокси выдаст новый.
+        """
+        body = {"litellm_params": dict(params), "model_info": {**info, "id": model_id}}
+        await self._call("PATCH", f"/model/{model_id}/update", body)
 
     async def delete(self, model_id: str) -> None:
         await self._call("POST", "/model/delete", {"id": model_id})
