@@ -21,7 +21,6 @@ from tests.eds_projects_support import (
     invoice_card,
 )
 from tests.feeds_support import FeedBackends, Moments
-from tests.roles import Role
 from tests.test_erp_calc import CALC, deal, refs, sheet
 
 #: The shell every screen opens with
@@ -92,7 +91,7 @@ async def _open(web: Web, paths: list[str]) -> list[str]:
 
 
 @pytest.mark.parametrize("role", sorted(TASKS_BUDGET))
-async def test_tasks_screen(web: Web, role: Role) -> None:
+async def test_tasks_screen(web: Web, role: str) -> None:
     _answer_the_rest(web)  # ERP: registered first, so it answers every ERP read
     FeedBackends(web.be.router, Moments(web.clock))  # CRM and EDS of the same screen
     await web.login([role])

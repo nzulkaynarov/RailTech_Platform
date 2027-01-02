@@ -5,7 +5,6 @@ from typing import Any
 
 import httpx
 import pytest
-from structlog.testing import capture_logs
 
 from tests.conftest import Web
 from tests.eds_projects_support import (
@@ -17,6 +16,7 @@ from tests.eds_projects_support import (
 )
 from tests.feeds_support import FeedBackends, Moments
 from tests.test_admin_users import CrmUsers
+from tests.test_client_ip import _journal
 from tests.test_queue_erp_work import receivable
 from tests.test_setup import SetupCrm
 
@@ -31,18 +31,19 @@ def _assert_put_off(response: httpx.Response, source: str) -> None:
     assert body["details"]["reason"] == "user_throttled"
 
 
-async def test_the_card_of_a_page_says_the_wait_instead_of_unavailable(web: Web) -> None:
+async def test_the_card_of_a_page_says_the_wait_instead_of_unavailable(
+    web: Web, capsys: pytest.CaptureFixture[str]
+) -> None:
     fake = ProjectsFake(web.be)
     fake.answer("GET", rf"projects/{DEAL}/", PUT_OFF)
     await web.login(["DIRECTOR"])
 
-    with capture_logs() as logs:
-        response = await web.client.get(f"{BASE}/{fake.cards[DEAL]['number']}")
+    response = await web.client.get(f"{BASE}/{fake.cards[DEAL]['number']}")
 
     _assert_put_off(response, "erp")
     assert response.headers["retry-after"] == "20"
     assert "20 с" in response.json()["message"]
-    [record] = [entry for entry in logs if entry["event"] == "backend_throttled"]
+    [record] = _journal(capsys, "backend_throttled")
     # the route template: neither the project nor the person
     assert record["endpoint"] == "/eds/projects/{ref}"
     assert (record["reason"], record["backend"]) == ("user_throttled", "erp")
