@@ -190,14 +190,15 @@ export RT_HEAVY_LOCK_DIR="$tmp/slots"
 grep -q 'case "\$s" in contracts | gitleaks | tokens | infra) ;; \*) light_only=0 ;; esac' "$here/../ci_local.sh" \
   || fail "ci_local.sh: список лёгких заданий изменён — сначала замер и строка в DECISIONS"
 
-# то же на деле: подставная общая очередь записывает заявку и полосу и дальше прогон не пускает
+# то же на деле: подставная общая очередь записывает заявку и полосу и дальше прогон не пускает (timeout — на случай, если
+# ci_local.sh перестанет входить в очередь: настоящие задания тест запускать не должен)
 stub="$tmp/stub"; mkdir -p "$stub/bin" "$stub/queue"
 cat >"$stub/bin/heavy" <<'SH'
 #!/usr/bin/env bash
 echo "mem=$2 lane=${RT_HEAVY_LANE:-unset}"
 SH
 chmod +x "$stub/bin/heavy"
-ci_local() { (unset RT_HEAVY_QUEUE RT_HEAVY_QUEUE_HELD HEAVY_OFF RT_HEAVY_MEM; HEAVY_QUEUE_DIR="$stub/queue" PATH="$stub/bin:$PATH" "$@" 2>/dev/null | tail -1); }
+ci_local() { (unset RT_HEAVY_QUEUE RT_HEAVY_QUEUE_HELD HEAVY_OFF RT_HEAVY_MEM; HEAVY_QUEUE_DIR="$stub/queue" PATH="$stub/bin:$PATH" timeout 20 "$@" 2>/dev/null | tail -1); }
 [[ "$(ci_local bash "$here/../ci_local.sh" contracts)" == "mem=3 lane=light" ]] || fail "contracts: $(ci_local bash "$here/../ci_local.sh" contracts)"
 [[ "$(ci_local bash "$here/../ci_local.sh" contracts gitleaks tokens infra)" == "mem=3 lane=light" ]] || fail "лёгкий набор целиком не в лёгкой полосе"
 [[ "$(ci_local env RT_HEAVY_LANE=light bash "$here/../ci_local.sh" contracts crm)" == "mem=10 lane=unset" ]] \
