@@ -252,10 +252,6 @@ MENU: Final[dict[ModuleCode, dict[str, tuple[str, ...]]]] = {
         "docs": ("erp.stock",),
     },
     "chats": {
-        "all": (
-            "chats.internal",
-            "chats.external",
-        ),
         "contacts": ("chats.internal",),
     },
     "admin": {

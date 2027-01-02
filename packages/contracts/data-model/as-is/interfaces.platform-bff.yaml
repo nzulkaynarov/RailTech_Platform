@@ -12732,7 +12732,8 @@ schemas:
       "code": {"nullable": true, "pattern": "^[a-z][a-z0-9_]{0,63}$", "required": true, "type": "string"}
       "proposed": {"nullable": true, "pattern": "^[a-z][a-z0-9_]{0,63}$", "required": true, "type": "string"}
       "confirmed": {"nullable": true, "pattern": "^[a-z][a-z0-9_]{0,63}$", "required": true, "type": "string"}
-      "options": {"items": {"pattern": "^[a-z][a-z0-9_]{0,63}$", "type": "string"}, "required": true, "type": "array"}
+      "options": {"description": "Типы, которые спросивший может назвать этому импорту (и текущий) — по правам ERP", "items": {"pattern": "^[a-z][a-z0-9_]{0,63}$", "type": "string"}, "required": true, "type": "array"}
+      "who_can": {"description": "Тип не назван и спросивший назвать его не может — кто может; иначе пусто", "items": {"ref": "RefusalPerson"}, "required": false, "type": "array"}
   "ImportReviewHeader":
     used_by:
       request: []
@@ -12978,6 +12979,7 @@ schemas:
     properties:
       "any": {"required": true, "type": "boolean"}
       "types": {"items": {"pattern": "^[a-z][a-z0-9_]{0,63}$", "type": "string"}, "required": true, "type": "array"}
+      "formats": {"description": "Расширения файлов, которые импорт принимает и читает (строчными, без точки)", "items": {"pattern": "^[a-z]{2,8}$", "type": "string"}, "required": true, "type": "array"}
   "ImportCheckRow":
     used_by:
       request: []

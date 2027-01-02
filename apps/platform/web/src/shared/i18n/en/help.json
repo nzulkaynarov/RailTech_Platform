@@ -39,11 +39,11 @@
     "notFoundText": "The article was renamed or removed. Open the list of articles."
   },
   "start": {
-    "intro": "In the morning open “Tasks”: each row is one job for your role. The bell tells you about news, search (Ctrl K) finds a letter, request, client or invoice by number.",
-    "others": "For other roles",
+    "intro": "In the morning open “Tasks”: each row is one job of yours. The bell tells you about news, search (Ctrl K) finds a letter, request, client or invoice by number.",
+    "others": "Other duties",
     "kinds": {
       "director": {
-        "title": "Director",
+        "title": "You decide and approve",
         "steps": [
           "Open “Tasks”: letters without a resolution, quotes for approval and memos are waiting for you.",
           "Incoming letters: put a resolution — choose the assignees and the costing deadline.",
@@ -53,7 +53,7 @@
         ]
       },
       "manager": {
-        "title": "Manager",
+        "title": "You look after clients and requests",
         "steps": [
           "“Awaiting reply”: bot handovers and client messages — answer or take into work.",
           "Create a request from a lead: the client and the request number appear.",
@@ -62,7 +62,7 @@
         ]
       },
       "supply": {
-        "title": "Supply",
+        "title": "You cost goods",
         "steps": [
           "“Tasks”: costing tasks arrive after the resolution.",
           "Select items: stock, partners, delivery terms.",
@@ -70,7 +70,7 @@
         ]
       },
       "engineer": {
-        "title": "Chief engineer",
+        "title": "You cost services",
         "steps": [
           "“Tasks”: service tasks arrive after the resolution.",
           "Cost the services: terms of reference, crew, deadlines.",
@@ -78,7 +78,7 @@
         ]
       },
       "accountant": {
-        "title": "Accountant",
+        "title": "You keep accounts and payments",
         "steps": [
           "“Tasks”: payment orders to confirm and invoices to issue.",
           "Confirm payment against the statement: the invoice closes in full or in part.",
@@ -87,41 +87,41 @@
         ]
       },
       "admin": {
-        "title": "Administrator",
+        "title": "You set up the Platform",
         "steps": [
-          "“Settings”: roles, employees, connections and the journal.",
-          "For a new employee: “Invite employee” and assign a role.",
+          "“Settings”: access, employees, connections and the journal.",
+          "For a new employee: “Add employee” and give capabilities.",
           "“Needs attention” in connections: what is broken and who is fixing it.",
           "“Staff requests”: answer your colleagues' questions."
         ]
       },
       "default": {
-        "title": "Any role",
+        "title": "For everyone",
         "steps": [
-          "“Tasks” are jobs for your role. One row is one action.",
+          "“Tasks” are your jobs. One row is one action.",
           "Search (Ctrl K) and the bell help you not to lose anything.",
           "Something is missing — “Write”."
         ]
       },
       "registrar": {
-        "title": "Office clerk",
+        "title": "You register letters",
         "steps": [
           "“Documents · Incoming”: register a received letter, with its number and addressee; the resolution is added by the addressee or by whoever the letter is handed to.",
           "“Mail”: letters in the shared mailbox before registration — sort them, register them or mark a duplicate.",
-          "“Contacts · Leads”: note what a new lead wants and hand it to a manager with a note.",
+          "“Contacts · Leads”: note what a new lead wants and hand it with a note to whoever will lead it.",
           "Outgoing on paper: record that it was sent on the letter card."
         ]
       },
       "lawyer": {
-        "title": "Lawyer",
+        "title": "You check contracts",
         "steps": [
           "“Tasks”: contracts waiting for your visa — the signing route brings them.",
           "Open the contract, check its terms and give the visa or refuse with a reason: a refusal stops the signing.",
-          "Without your visa the contract route does not start — if you are away, an administrator assigns someone else."
+          "Without your visa the contract route does not start: if you are away, the visa is given to another employee."
         ]
       },
       "signer": {
-        "title": "Signing authority",
+        "title": "You keep signing authority",
         "steps": [
           "“Settings · Signing authority”: the register — who may sign what, up to which amount.",
           "Extend an authority before it expires, or revoke it when the person may no longer sign.",
@@ -136,32 +136,32 @@
     "steps": [
       {
         "title": "Request",
-        "who": "manager",
-        "text": "The manager creates a request from a lead: text, lines, the client's letter. The letter is registered as incoming, with a number."
+        "who": "request owner",
+        "text": "A request is created from a lead: text, lines, the client's letter. The letter is registered as incoming, with a number."
       },
       {
         "title": "Resolution",
-        "who": "director",
-        "text": "The resolution sets the decision, assignees and costing deadline. The request can be returned to the manager or rejected."
+        "who": "resolution",
+        "text": "The resolution sets the decision, assignees and costing deadline. The request can be returned to its owner or rejected."
       },
       {
         "title": "Costing",
-        "who": "supply and chief engineer",
-        "text": "Specialists cost prices, stock and services and give sign-offs. When all sign-offs are in, the costing is ready."
+        "who": "goods and service costing",
+        "text": "Prices, stock and services are costed and signed off. When all sign-offs are in, the costing is ready."
       },
       {
         "title": "Quote",
-        "who": "director",
+        "who": "quote approver",
         "text": "The quote is approved; the client receives it through their channel and accepts or declines it."
       },
       {
         "title": "Contract",
-        "who": "accountant",
+        "who": "contract owner",
         "text": "The client agrees the wording, the contract is sent for signing and signed outside the Platform; the scan is attached by hand."
       },
       {
         "title": "Payment",
-        "who": "accountant",
+        "who": "payments",
         "text": "The invoice is issued, the client attaches the payment order, payment is confirmed against the statement. Delivery runs in parallel."
       },
       {
@@ -181,7 +181,7 @@
       },
       {
         "term": "Client",
-        "text": "A company with contacts. Appears when the manager creates a request from a lead."
+        "text": "A company with contacts. Appears when a request is created from a lead."
       },
       {
         "term": "Request",
@@ -343,6 +343,7 @@
   "write": {
     "title": "Write",
     "lead": "Describe what happened. The message goes to the person who runs the Platform settings. Replies are in the Platform and in Telegram.",
+    "leadPlatform": "Describe what happened. The message goes to the person who runs the Platform settings. Replies are in the Platform.",
     "subject": "Subject",
     "subjectPlaceholder": "Choose a subject",
     "body": "What happened",
@@ -355,6 +356,7 @@
     "sending": "Sending…",
     "doneTitle": "Request {{number}} sent",
     "doneText": "The reply will come in the bell and in Telegram. The status is in “My requests”.",
+    "donePlatform": "The reply arrives in the bell. The status is in “My requests”.",
     "open": "Open the request",
     "close": "Close",
     "subjectRequired": "Choose a subject",
@@ -387,7 +389,7 @@
     "page": "Page",
     "yourText": "Your text",
     "answers": "Replies",
-    "noAnswers": "No reply yet. It will arrive in the bell and in Telegram.",
+    "noAnswers": "No reply yet. It arrives in the bell, and in Telegram if it is linked.",
     "answerFrom": "{{name}}, {{when}}",
     "notFound": "No such request",
     "notFoundText": "The number is wrong, or the request belongs to another employee.",
@@ -497,7 +499,7 @@
     "steps": {
       "rail": {
         "title": "Modules",
-        "text": "On the left (at the bottom on a phone) are only the modules your role allows. The rest are hidden, and a section you cannot open says so itself."
+        "text": "On the left (at the bottom on a phone) are only your sections. The rest are hidden, and a section you cannot open says so itself."
       },
       "menu": {
         "title": "“Tasks”",

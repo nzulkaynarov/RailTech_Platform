@@ -51100,11 +51100,18 @@ components:
           type: array
           items:
             type: string
+          description: Типы, которые спросивший может назвать этому импорту (и текущий)
+        who_can:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefusalPerson'
+          description: Тип не назван и спросивший назвать его не может — кто может; иначе пусто
       required:
       - code
       - confirmed
       - options
       - proposed
+      - who_can
     RowMatch:
       type: object
       properties:

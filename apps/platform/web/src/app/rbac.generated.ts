@@ -236,9 +236,9 @@ export const RESOURCES = {
     levels: ["read", "full"],
     backends: [],
     label: {
-      ru: "Органайзер · Чаты и Люди",
-      uz: "Organayzer · Çatlar va odamlar",
-      en: "Organizer · Chats and people",
+      ru: "Органайзер · Люди",
+      uz: "Organayzer · Odamlar",
+      en: "Organizer · People",
     },
   },
   "chats.external": {
@@ -323,7 +323,6 @@ export const MENU = {
     docs: ["erp.stock"],
   },
   chats: {
-    all: ["chats.internal", "chats.external"],
     contacts: ["chats.internal"],
   },
   admin: {
