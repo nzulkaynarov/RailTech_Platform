@@ -142,6 +142,17 @@ def _contact_lines(
     return lines
 
 
+#: Between the parts of one line. The space after the dot is a normal one: a long line of contacts
+#: breaks there on a phone instead of being one unbreakable chain.
+_SEP_HTML: Final = "&nbsp;&middot; "
+#: Insets of a phone screen; a client that drops media queries keeps the inline 32 px.
+_NARROW: Final = (
+    "<style>@media only screen and (max-width:480px){"
+    ".rt-backing{padding:12px 0 !important}"
+    ".rt-pad{padding-left:16px !important;padding-right:16px !important}}</style>"
+)
+
+
 def _render_row(row: list[tuple[str, str, str]], plain: bool) -> str:
     parts = []
     for label, value, html in row:
@@ -149,7 +160,7 @@ def _render_row(row: list[tuple[str, str, str]], plain: bool) -> str:
             parts.append(f"{label}: {value}" if label else value)
         else:
             parts.append(f'<span style="color:{_MUTED}">{label}:</span> {html}' if label else html)
-    return (_SEP if plain else "&nbsp;&middot;&nbsp;").join(parts)
+    return (_SEP if plain else _SEP_HTML).join(parts)
 
 
 def signature(
@@ -202,9 +213,7 @@ def footer(kind: Kind, lang: str, blank: Blank, cabinet_url: str = "") -> Signed
     if kind == "short":
         head = (blank.brand or blank.name).strip()
         text = _SEP.join([x for x in [head, *links_text] if x])
-        html = "&nbsp;&middot;&nbsp;".join(
-            [x for x in [escape(head) if head else "", *links_html] if x]
-        )
+        html = _SEP_HTML.join([x for x in [escape(head) if head else "", *links_html] if x])
         lines.append((text, html))
     else:
         if blank.footer_text.strip():
@@ -220,9 +229,9 @@ def footer(kind: Kind, lang: str, blank: Blank, cabinet_url: str = "") -> Signed
             if x
         ]
         if req:
-            lines.append((_SEP.join(req), "&nbsp;&middot;&nbsp;".join(escape(x) for x in req)))
+            lines.append((_SEP.join(req), _SEP_HTML.join(escape(x) for x in req)))
         if links_text:
-            lines.append((_SEP.join(links_text), "&nbsp;&middot;&nbsp;".join(links_html)))
+            lines.append((_SEP.join(links_text), _SEP_HTML.join(links_html)))
     lines = [(t, h) for t, h in lines if t]
     if not lines:
         return Signed("", "")
@@ -317,36 +326,42 @@ def _header(blank: Blank, cabinet_url: str, reference: str) -> str:
         )
     number = reference.strip()
     right = (
-        f'<span style="font-family:{_MONO};font-size:12px;color:{_MUTED}">{escape(number)}</span>'
+        f'<span class="rt-number" style="white-space:nowrap;font-family:{_MONO};font-size:12px;'
+        f'color:{_MUTED}">{escape(number)}</span>'
         if number
         else ""
     )
     if not (left or right):
         return ""
     return (
-        '<tr><td style="padding:32px 32px 0 32px">'
+        '<tr><td class="rt-pad" style="padding:32px 32px 0 32px">'
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
         f'<td align="left" valign="middle">{left}</td>'
-        f'<td align="right" valign="middle">{right}</td>'
+        f'<td align="right" valign="middle" style="padding-left:12px;overflow-wrap:normal;'
+        f'word-break:normal">{right}</td>'
         "</tr></table></td></tr>"
     )
 
 
 def shell(body_html: str, block: Block, blank: Blank, cabinet_url: str, reference: str = "") -> str:
-    """The HTML letter of section 8: 600 px table, backing, bordered card, no bar or shadow."""
+    """The HTML letter of section 8: a table of at most 600 px, backing, bordered card, no bar or
+    shadow; long addresses and links wrap, a phone gets narrower insets."""
     cell = f"padding:0 32px;font-family:{_FONT}"
     top = "24px" if _header(blank, cabinet_url, reference) else "32px"
     return (
         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-        f'style="background:{_BACKING}"><tr><td align="center" style="padding:24px 12px">'
+        f'style="background:{_BACKING}"><tr><td class="rt-backing" align="center" '
+        f'style="padding:24px 12px">{_NARROW}'
         f'<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" '
-        f'style="width:600px;max-width:100%;background:#FFFFFF;border:1px solid {_LINE};'
+        f'style="width:100%;max-width:600px;overflow-wrap:anywhere;word-break:break-word;'
+        f"background:#FFFFFF;border:1px solid {_LINE};"
         f'border-radius:8px;font-family:{_FONT}">'
         f"{_header(blank, cabinet_url, reference)}"
-        f'<tr><td style="padding:{top} 32px 0 32px;font-family:{_FONT};font-size:14px;'
+        f'<tr><td class="rt-pad" style="padding:{top} 32px 0 32px;font-family:{_FONT};'
+        f"font-size:14px;"
         f'line-height:1.6;color:{_INK}">{body_html}</td></tr>'
-        f'<tr><td style="{cell}">{block.signature_html}</td></tr>'
-        f'<tr><td style="{cell};padding-bottom:32px">{block.footer_html}</td></tr>'
+        f'<tr><td class="rt-pad" style="{cell}">{block.signature_html}</td></tr>'
+        f'<tr><td class="rt-pad" style="{cell};padding-bottom:32px">{block.footer_html}</td></tr>'
         "</table></td></tr></table>"
     )
 
