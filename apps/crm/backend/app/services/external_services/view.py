@@ -5,6 +5,7 @@
 выключатель сбрасывают его. Сервисы ERP — «нет данных», пока ERP не передаёт (M3-ERP-06).
 """
 
+import asyncio
 import time
 from collections.abc import Callable, Mapping
 from datetime import date, datetime, timedelta
@@ -71,6 +72,9 @@ class ExternalServicesView:
         self._ttl_s = ttl_s
         self._clock = clock
         self._cache: tuple[float, ExternalServicesOut, list[cause.Group]] | None = None
+        # One build for everyone who asked at the same moment: a page sends several requests at
+        # once, and each of them used to rebuild the whole list on its own.
+        self._building = asyncio.Lock()
 
     def invalidate(self) -> None:
         self._cache = None
@@ -88,8 +92,20 @@ class ExternalServicesView:
         return self._cache[2], states
 
     async def list(self, now: datetime) -> ExternalServicesOut:
+        if (fresh := self._fresh()) is not None:
+            return fresh
+        async with self._building:
+            # Whoever waited for the lock takes what the first caller has just built.
+            if (fresh := self._fresh()) is not None:
+                return fresh
+            return await self._build(now)
+
+    def _fresh(self) -> ExternalServicesOut | None:
         if self._cache is not None and self._clock() < self._cache[0]:
             return self._cache[1]
+        return None
+
+    async def _build(self, now: datetime) -> ExternalServicesOut:
         providers = await self._providers()
         specs = reg.registry(providers)
         cfg = await self._settings.get()
