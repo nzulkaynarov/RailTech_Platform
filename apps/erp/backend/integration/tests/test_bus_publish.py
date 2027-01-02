@@ -288,7 +288,7 @@ def test_every_event_type_is_published_by_its_service(deal, buyer, manager, mapp
     assert error is None, error
     from crm.services.act_sending import _deliver
 
-    _deliver(Act.objects.get(pk=act.pk))  # CRM узнаёт об акте с отправкой (права окна проверяет test_outbox_act)
+    _deliver(Act.objects.get(pk=act.pk), None)  # CRM узнаёт об акте с отправкой (права окна проверяет test_outbox_act)
     assert reject_act(act.id, None, "Не совпадает количество", portal_contact=contact)[1] is None
     Act.objects.filter(pk=act.pk).update(status=ActStatus.objects.get(code="ISSUED"), rejection_reason="")
     assert sign_act(act.id, None, portal_contact=contact)[1] is None
