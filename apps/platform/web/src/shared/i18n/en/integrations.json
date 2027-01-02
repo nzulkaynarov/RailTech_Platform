@@ -319,7 +319,9 @@
       "notReached": "Not delivered",
       "reportFor": "Mail server report for {{address}}: {{reason}}",
       "report": "Mail server report: {{reason}}",
-      "bounce": "Not delivered: {{reason}}"
+      "bounce": "Not delivered: {{reason}}",
+      "cancelled": "Not sent",
+      "cancelledBy": "Cancelled by {{name}}, {{at}}"
     },
     "reason": {
       "smtp_not_configured": "Mail is not configured — Settings · Connections · Mail",
@@ -371,7 +373,16 @@
       "supplier_order": "Supplier order",
       "price_request": "Price request",
       "document_link_code": "Document access code",
-      "other": "Email"
+      "other": "Email",
+      "lead_reply": "Reply to a lead",
+      "inbound_reply": "Reply to a letter",
+      "phone_request": "Request for a phone number",
+      "access_changed": "Access changed",
+      "web_lead": "New website request",
+      "web_lead_repeat": "Repeat website request",
+      "web_lead_overdue": "Request without an answer",
+      "portal_notice": "Client account notification",
+      "login": "Sign-in code"
     },
     "inbound": {
       "title": "Receiving: shared mailbox (IMAP)",
@@ -443,10 +454,44 @@
       "trustedExplicit": "Set manually: {{list}}"
     },
     "missed": "Not sent while mail was not set up: {{count}}",
-    "missedSend": "Send",
     "missedQueued": "Queued: {{count}}",
     "documents": "Send documents from their cards: {{count}}",
-    "documentsLink": "Sent mail"
+    "documentsLink": "Sent mail",
+    "missedShow": "Review",
+    "waiting": {
+      "title": "Letters waiting to be sent",
+      "channel": "Goes by e-mail from {{from}}",
+      "send": "Send: {{count}}",
+      "cancel": "Do not send: {{count}}",
+      "cancelled": "Removed from the queue: {{count}}",
+      "empty": "No letters are waiting",
+      "age": "waiting, days: {{count}}",
+      "confirm": {
+        "title": "Do not send the selected: {{count}}?",
+        "ok": "Do not send",
+        "text": "They leave this list. A letter with text can be sent later from «Sent», an invitation from the client card."
+      },
+      "emptyText": "Everything is already sent or removed",
+      "noTick": "Tick at least one letter.",
+      "secrets": "Letters with a password, a code or a sign-in link are not kept and are not shown here — issue the access again.",
+      "linkExpired": "The link in the letter no longer works",
+      "noAddress": "The contact has no e-mail — the letter will not go, it can only be dropped. Add the address in the client card",
+      "unreadable": "The letter text cannot be read — it cannot be sent, only dropped",
+      "wasAddress": "Written to {{email}}; it goes to the new address",
+      "gone": "These letters no longer wait.",
+      "failedTitle": "Sent: {{sent}}, still in the list: {{failed}}",
+      "reason": {
+        "erp_unavailable": "ERP did not answer — the letter may have gone. Check the letter journal on the Mail page before sending again",
+        "invite_in_progress": "an invitation to this client is already being sent — check the client card",
+        "erp_not_configured": "the ERP connection is not set up",
+        "not_in_erp": "the client is not in ERP",
+        "CONTACT_CHANNEL_REQUIRED": "the contact has no e-mail",
+        "CONTACT_EMAIL_REQUIRED": "the contact has no e-mail",
+        "EMAIL_DELIVERY_FAILED": "the letter was not accepted for sending",
+        "not_reached": "not reached in one go — send again",
+        "other": "the invitation could not be issued — try again later"
+      }
+    }
   },
   "services": {
     "summary": "Working: {{ok}} · attention: {{warn}} · failure: {{fail}} · no data: {{unknown}} · not connected: {{off}}",

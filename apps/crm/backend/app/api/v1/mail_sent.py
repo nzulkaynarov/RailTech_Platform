@@ -25,7 +25,7 @@ from app.security import audit
 from app.security.principal import Principal
 from app.security.rbac import Rbac
 from app.security.secrets_store import SecretCipher, SecretsKeyError
-from app.services.mail import LEAD_REPLY_TEMPLATE, can_resend
+from app.services.mail import LEAD_REPLY_TEMPLATE, can_resend, user_names
 
 router = APIRouter(prefix="/api/v1/mail/sent", tags=["mail"])
 
@@ -51,6 +51,9 @@ class SentMailItem(BaseModel):
     refusal_reason: BounceReason | None = None
     #: A reply to a lead that was already sent again.
     resent: bool = False
+    #: An employee dropped the letter that waited for mail settings: it was not sent.
+    cancelled_at: datetime | None = None
+    cancelled_by_name: str | None = None
     requested_by: int | None
     requested_by_name: str | None
     created_at: datetime
@@ -78,6 +81,8 @@ def _item(r: EmailLog, names: dict[int, str], resent: set[int]) -> SentMailItem:
         requested_by_name=names.get(r.requested_by) if r.requested_by is not None else None,
         created_at=r.created_at,
         sent_at=r.sent_at,
+        cancelled_at=r.cancelled_at,
+        cancelled_by_name=names.get(r.cancelled_by) if r.cancelled_by is not None else None,
     )
 
 
@@ -160,11 +165,9 @@ async def list_sent(
     async with container.session_factory() as session:
         rows: list[EmailLog] = list((await session.scalars(stmt)).all())
         page, more = rows[:limit], len(rows) > limit
-        ids = {r.requested_by for r in page if r.requested_by is not None}
-        names: dict[int, str] = {}
-        if ids:
-            found = await session.execute(select(User.id, User.full_name).where(User.id.in_(ids)))
-            names = {int(user_id): str(name) for user_id, name in found.all()}
+        names = await user_names(
+            session, {r.requested_by for r in page} | {r.cancelled_by for r in page}
+        )
         again = await session.scalars(
             select(EmailLog.resent_from).where(EmailLog.resent_from.in_([r.id for r in page]))
         )

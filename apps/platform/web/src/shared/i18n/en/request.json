@@ -147,6 +147,7 @@
     "generic": "Could not create the request. The form data is kept — try again",
     "letter_uploading": "Wait for the file to upload",
     "do_not_work": "We do not work with this company: a request cannot be created",
+    "invite_in_progress": "An invitation to this client is already being sent. Wait a minute and check the card.",
     "invite_channel_changed": "The invitation channel has changed — check the review step and create the request again"
   },
   "sections": {

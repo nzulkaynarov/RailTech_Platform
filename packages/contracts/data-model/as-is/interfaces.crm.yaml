@@ -1301,6 +1301,8 @@ schemas:
       "attempts": {"required": true, "type": "integer"}
       "bounce": {"nullable": true, "ref": "EmailBounceOut", "required": false}
       "bounce_address": {"nullable": true, "required": false, "type": "string"}
+      "cancelled_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "cancelled_by_name": {"nullable": true, "required": false, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "error": {"nullable": true, "required": true, "type": "string"}
       "id": {"required": true, "type": "integer"}
@@ -1489,6 +1491,7 @@ schemas:
       - "busRetryDelivery"
       - "busRetryInbox"
       - "calendar_link_issue"
+      - "cancel_missed_mail"
       - "change_model"
       - "change_password"
       - "change_provider_key"
@@ -1624,6 +1627,7 @@ schemas:
       - "list_kb_gaps"
       - "list_leads"
       - "list_mail_sender_rules"
+      - "list_missed_mail"
       - "list_models"
       - "list_my_tickets"
       - "list_notifications"
@@ -1789,6 +1793,7 @@ schemas:
       - "busRetryDelivery"
       - "busRetryInbox"
       - "calendar_link_issue"
+      - "cancel_missed_mail"
       - "change_model"
       - "change_password"
       - "change_provider_key"
@@ -1924,6 +1929,7 @@ schemas:
       - "list_kb_gaps"
       - "list_leads"
       - "list_mail_sender_rules"
+      - "list_missed_mail"
       - "list_models"
       - "list_my_tickets"
       - "list_notifications"
@@ -4040,6 +4046,7 @@ schemas:
       - "busRetryDelivery"
       - "busRetryInbox"
       - "calendar_link_issue"
+      - "cancel_missed_mail"
       - "change_model"
       - "change_password"
       - "change_provider_key"
@@ -4175,6 +4182,7 @@ schemas:
       - "list_kb_gaps"
       - "list_leads"
       - "list_mail_sender_rules"
+      - "list_missed_mail"
       - "list_models"
       - "list_my_tickets"
       - "list_notifications"
@@ -4311,7 +4319,7 @@ schemas:
       - "web_lead"
       - "web_lead_token"
       - "zones_summary"
-    meta: {"description": "Подкоды `details.reason` — контракт с фронтом: значения не переименовывать.", "enum": ["email_taken", "invalid_email", "invalid_phone", "telegram_taken", "position_unknown", "telegram_linked_elsewhere", "telegram_unknown", "telegram_not_linked", "telegram_refused", "bot_not_configured", "wrong_password", "same_password", "weak_password", "inactive_colleague", "lead_taken", "take_first", "deal_not_closed", "not_lead_owner", "already_with_bot", "no_open_handoff", "snooze_range", "service_request_closed", "file_too_large", "file_empty", "file_type", "kb_markdown_only", "kb_format", "document_indexing", "setup_done", "setup_code_invalid", "setup_code_expired", "setup_locked", "invalid_bot_token", "telegram_unavailable", "requisites_owned_by_erp", "secrets_key_missing", "bot_not_running", "channel_not_configured", "channel_send_failed", "assist_disabled", "assist_budget", "assist_unavailable", "assist_empty", "assist_no_history", "deal_won_final", "deal_owned_by_erp", "no_consent", "no_reply_channel", "no_email_consent", "email_undeliverable", "no_bot_channel", "reply_in_progress", "delivery_unknown", "delivery_unconfirmed", "reply_channel_changed", "litellm_unavailable", "model_key_required", "model_in_config", "erp_not_configured", "erp_invalid_url", "erp_unauthorized", "erp_unavailable", "erp_bad_response", "erp_rate_limited", "client_not_in_erp", "erp_inn_conflict", "erp_partner_verification", "erp_pairing_code_invalid", "erp_pairing_code_expired", "erp_pairing_code_used", "erp_pairing_unsupported", "erp_https_required", "erp_bootstrap_rejected", "erp_bootstrap_closed", "erp_bootstrap_unavailable", "smtp_not_configured", "smtp_invalid_host", "smtp_unavailable", "smtp_auth_failed", "smtp_tls_failed", "smtp_rejected", "mail_not_resendable", "offsite_key_invalid", "offsite_folder_invalid", "offsite_not_configured", "offsite_delivery_failed", "offsite_login_invalid", "offsite_app_password_invalid", "lead_exists", "client_exists", "contact_required", "email_required", "form_token_invalid", "form_too_fast", "form_token_expired", "rate_limited", "consent_required", "ai_spend_period", "service_not_switchable", "telegram_paused", "sso_not_configured", "platform_access_denied", "eds_access_denied", "user_not_provisioned", "user_inactive", "erp_email_conflict", "won_decided_by_erp", "handoff_no_consent", "consent_via_bot", "name_required", "phone_invalid", "timezone_unknown", "signature_invalid", "avatar_empty", "avatar_too_large", "avatar_unsupported_type", "avatar_type_mismatch", "deputy_is_self", "deputy_period_reversed", "deputy_period_past", "deputy_period_too_long", "deputy_not_colleague", "not_a_deputy", "reset_token_invalid", "ticket_subject_unknown", "ticket_text_empty", "ticket_text_too_long", "ticket_page_invalid", "ticket_status_unknown", "ticket_status_transition", "ticket_reply_empty", "ticket_reply_too_long", "ticket_rate_limited", "ticket_label_invalid", "article_title_empty", "article_title_too_long", "article_body_empty", "article_body_too_long", "article_language_unknown", "article_status_unknown", "contact_channel_required", "request_not_allowed", "request_key_reused", "erp_request_conflict", "request_not_failed", "request_not_retryable", "mail_in_work_by_other", "mail_handled", "mail_not_returnable", "mail_registering", "mail_type_name_taken", "mail_type_in_use", "mail_rule_exists", "mail_type_inactive", "mail_no_handover_target", "second_factor_code_invalid", "second_factor_not_started", "second_factor_already_enabled", "second_factor_not_enabled"], "type": "string"}
+    meta: {"description": "Подкоды `details.reason` — контракт с фронтом: значения не переименовывать.", "enum": ["email_taken", "invalid_email", "invalid_phone", "telegram_taken", "position_unknown", "telegram_linked_elsewhere", "telegram_unknown", "telegram_not_linked", "telegram_refused", "bot_not_configured", "wrong_password", "same_password", "weak_password", "inactive_colleague", "lead_taken", "take_first", "deal_not_closed", "not_lead_owner", "already_with_bot", "no_open_handoff", "snooze_range", "service_request_closed", "file_too_large", "file_empty", "file_type", "kb_markdown_only", "kb_format", "document_indexing", "setup_done", "setup_code_invalid", "setup_code_expired", "setup_locked", "invalid_bot_token", "telegram_unavailable", "requisites_owned_by_erp", "secrets_key_missing", "bot_not_running", "channel_not_configured", "channel_send_failed", "assist_disabled", "assist_budget", "assist_unavailable", "assist_empty", "assist_no_history", "deal_won_final", "deal_owned_by_erp", "no_consent", "no_reply_channel", "no_email_consent", "email_undeliverable", "no_bot_channel", "reply_in_progress", "delivery_unknown", "delivery_unconfirmed", "reply_channel_changed", "litellm_unavailable", "model_key_required", "model_in_config", "erp_not_configured", "erp_invalid_url", "erp_unauthorized", "erp_unavailable", "erp_bad_response", "erp_rate_limited", "client_not_in_erp", "erp_inn_conflict", "erp_partner_verification", "erp_pairing_code_invalid", "erp_pairing_code_expired", "erp_pairing_code_used", "erp_pairing_unsupported", "erp_https_required", "erp_bootstrap_rejected", "erp_bootstrap_closed", "erp_bootstrap_unavailable", "smtp_not_configured", "smtp_invalid_host", "smtp_unavailable", "smtp_auth_failed", "smtp_tls_failed", "smtp_rejected", "mail_not_resendable", "invite_in_progress", "offsite_key_invalid", "offsite_folder_invalid", "offsite_not_configured", "offsite_delivery_failed", "offsite_login_invalid", "offsite_app_password_invalid", "lead_exists", "client_exists", "contact_required", "email_required", "form_token_invalid", "form_too_fast", "form_token_expired", "rate_limited", "consent_required", "ai_spend_period", "service_not_switchable", "telegram_paused", "sso_not_configured", "platform_access_denied", "eds_access_denied", "user_not_provisioned", "user_inactive", "erp_email_conflict", "won_decided_by_erp", "handoff_no_consent", "consent_via_bot", "name_required", "phone_invalid", "timezone_unknown", "signature_invalid", "avatar_empty", "avatar_too_large", "avatar_unsupported_type", "avatar_type_mismatch", "deputy_is_self", "deputy_period_reversed", "deputy_period_past", "deputy_period_too_long", "deputy_not_colleague", "not_a_deputy", "reset_token_invalid", "ticket_subject_unknown", "ticket_text_empty", "ticket_text_too_long", "ticket_page_invalid", "ticket_status_unknown", "ticket_status_transition", "ticket_reply_empty", "ticket_reply_too_long", "ticket_rate_limited", "ticket_label_invalid", "article_title_empty", "article_title_too_long", "article_body_empty", "article_body_too_long", "article_language_unknown", "article_status_unknown", "contact_channel_required", "request_not_allowed", "request_key_reused", "erp_request_conflict", "request_not_failed", "request_not_retryable", "mail_in_work_by_other", "mail_handled", "mail_not_returnable", "mail_registering", "mail_type_name_taken", "mail_type_in_use", "mail_rule_exists", "mail_type_inactive", "mail_no_handover_target", "second_factor_code_invalid", "second_factor_not_started", "second_factor_already_enabled", "second_factor_not_enabled"], "type": "string"}
   "ReasonCount":
     used_by:
       request: []
@@ -4716,6 +4724,8 @@ schemas:
     meta: {"type": "object"}
     properties:
       "attachments": {"required": true, "type": "integer"}
+      "cancelled_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "cancelled_by_name": {"nullable": true, "required": false, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "error": {"nullable": true, "required": true, "type": "string"}
       "id": {"required": true, "type": "integer"}
@@ -5038,6 +5048,67 @@ schemas:
       "security": {"default": "starttls", "enum": ["starttls", "ssl", "none"], "required": false, "type": "string"}
       "smtp_password": {"format": "password", "max_length": 512, "min_length": 1, "nullable": true, "required": false, "type": "string", "writeOnly": true}
       "username": {"max_length": 255, "nullable": true, "required": false, "type": "string"}
+  "SmtpMissedCancelledOut":
+    used_by:
+      request: []
+      response:
+      - "cancel_missed_mail"
+    meta: {"type": "object"}
+    properties:
+      "cancelled": {"minimum": 0.0, "required": true, "type": "integer"}
+  "SmtpMissedFailure":
+    used_by:
+      request: []
+      response:
+      - "send_missed_mail"
+    meta: {"type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "reason": {"description": "Code: why it was not issued", "required": true, "type": "string"}
+      "to_email": {"required": true, "type": "string"}
+  "SmtpMissedIn":
+    used_by:
+      request:
+      - "cancel_missed_mail"
+      - "send_missed_mail"
+      response: []
+    meta: {"description": "The letters the person saw and chose: journal ids of the batch.", "type": "object"}
+    properties:
+      "ids": {"items": {"type": "integer"}, "required": true, "type": "array"}
+  "SmtpMissedItem":
+    used_by:
+      request: []
+      response:
+      - "list_missed_mail"
+    meta: {"description": "A letter or a portal invitation that waits for «Отправить»; `id` is its journal row.", "type": "object"}
+    properties:
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "id": {"required": true, "type": "integer"}
+      "kind": {"description": "Purpose code, the same as in the delivery journal", "required": true, "type": "string"}
+      "link_expired": {"description": "The link in the letter no longer works", "required": true, "type": "boolean"}
+      "previous_email": {"description": "The address of the old letter, when the contact's one changed", "nullable": true, "required": true, "type": "string"}
+      "subject": {"required": true, "type": "string"}
+      "to_email": {"description": "Where it goes now; empty - the contact has no e-mail", "required": true, "type": "string"}
+      "to_name": {"nullable": true, "required": true, "type": "string"}
+      "unreadable": {"description": "The kept text does not open: it can only be dropped", "required": true, "type": "boolean"}
+  "SmtpMissedKind":
+    used_by:
+      request: []
+      response:
+      - "list_missed_mail"
+    meta: {"type": "object"}
+    properties:
+      "count": {"minimum": 1.0, "required": true, "type": "integer"}
+      "kind": {"required": true, "type": "string"}
+  "SmtpMissedListOut":
+    used_by:
+      request: []
+      response:
+      - "list_missed_mail"
+    meta: {"description": "The waiting batch (MAIL-MISSED-LIST-1): what «Отправить» can take, and the count by kind.", "type": "object"}
+    properties:
+      "items": {"items": {"ref": "SmtpMissedItem"}, "required": true, "type": "array"}
+      "kinds": {"items": {"ref": "SmtpMissedKind"}, "required": true, "type": "array"}
   "SmtpMissedOut":
     used_by:
       request: []
@@ -5045,6 +5116,7 @@ schemas:
       - "send_missed_mail"
     meta: {"description": "Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято.", "type": "object"}
     properties:
+      "failed": {"description": "Invitations that were not issued: they keep waiting", "items": {"ref": "SmtpMissedFailure"}, "required": true, "type": "array"}
       "queued": {"minimum": 0.0, "required": true, "type": "integer"}
   "SmtpReadyOut":
     used_by:

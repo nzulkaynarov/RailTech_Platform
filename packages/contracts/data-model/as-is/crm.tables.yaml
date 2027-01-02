@@ -2,7 +2,7 @@
 schema_version: 1
 system: crm
 source: "apps/crm/backend/app/models (SQLAlchemy metadata)"
-counts: {"tables": 66, "views": 0, "columns": 798, "foreign_keys": 92, "constraints": 86, "indexes": 89, "soft_delete_tables": 7, "text_record_columns": 2}
+counts: {"tables": 66, "views": 0, "columns": 800, "foreign_keys": 93, "constraints": 86, "indexes": 89, "soft_delete_tables": 7, "text_record_columns": 2}
 tables:
   - name: "audit_log"
     kind: "history"
@@ -326,6 +326,8 @@ tables:
       - {"name": "bounce_message_id", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
       - {"name": "refusal_reason", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
       - {"name": "resent_from", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "cancelled_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": true}
+      - {"name": "cancelled_by", "type": "bigint", "native": "BIGINT", "null": true, "fk": {"table": "users", "column": "id", "on_delete": "SET NULL"}}
       - {"name": "bounce_address", "type": "string(320)", "native": "VARCHAR(320)", "null": true}
       - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
       - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
