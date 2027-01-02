@@ -510,6 +510,7 @@ export type OfferFreshness = Schemas['OfferFreshness'];
 export type PartnerIssue = Schemas['PartnerIssue'];
 export type PartnerSubmitResult = Schemas['PartnerSubmitResult'];
 export type PartnerConfirmResult = Schemas['PartnerConfirmResult'];
+export type PartnerSubmitRequest = Schemas['PartnerSubmitRequest'];
 export type PartnerConfirmRequest = Schemas['PartnerConfirmRequest'];
 export type PriceListTask = Schemas['PriceListTask'];
 export type PriceListReport = Schemas['PriceListReport'];
@@ -585,8 +586,7 @@ export async function getPartnerProductDocumentFile(
   return { blob: await response.blob(), fileName: fileNameFrom(response.headers.get('Content-Disposition')) };
 }
 
-export function submitPartnerProducts(ids: number[]): Promise<PartnerSubmitResult> {
-  const body: JsonBody<paths['/partner/products/submit']['post']> = { ids };
+export function submitPartnerProducts(body: PartnerSubmitRequest): Promise<PartnerSubmitResult> {
   return portalRequest<PartnerSubmitResult>('/partner/products/submit', { method: 'POST', body });
 }
 export function confirmPartnerOffers(body: PartnerConfirmRequest): Promise<PartnerConfirmResult> {

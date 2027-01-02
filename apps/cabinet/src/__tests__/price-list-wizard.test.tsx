@@ -40,13 +40,13 @@ describe('Мастер загрузки прайса', () => {
     expect(await within(dialog).findByText('Проверка завершена')).toBeInTheDocument();
     expect(within(dialog).getByText('Ошибок нет — можно загружать.')).toBeInTheDocument();
     expect(log.filter((entry) => entry === 'POST /partner/price-list')).toHaveLength(1);
-    // предпросмотр ничего не записал: в списке по-прежнему 8 карточек
-    expect(screen.getByRole('button', { name: 'Все 8', hidden: true })).toBeInTheDocument();
+    // предпросмотр ничего не записал: в списке по-прежнему 10 карточек
+    expect(screen.getByRole('button', { name: 'Все 10', hidden: true })).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Загрузить' }));
     expect(await within(dialog).findByText('Прайс загружен')).toBeInTheDocument();
     expect(log.filter((entry) => entry === 'POST /partner/price-list')).toHaveLength(2);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Все 11', hidden: true })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Все 13', hidden: true })).toBeInTheDocument());
     await user.click(within(dialog).getByRole('button', { name: 'Перейти к черновикам' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Черновики 6' })).toHaveAttribute('aria-pressed', 'true'));
   });

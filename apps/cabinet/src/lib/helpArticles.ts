@@ -314,17 +314,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
     content: {
       ru: [
         'Загрузите прайс по шаблону — карточки появятся черновиками.',
-        'Отправьте их на проверку: после неё опубликуем в каталоге.',
+        'Отправьте их на проверку: после неё опубликуем в каталоге. «Отправить все черновики» на вкладках «Все» и «Черновики» отправляет всё одним нажатием, а не только открытую страницу; что не отправилось, будет названо с причиной. Если на вкладке есть устаревшие или скоро истекающие цены, на ней появится «Подтвердить все цены»: число на кнопке — сколько цен подтвердится.',
         'Документы к своей карточке (сертификат, паспорт) сначала проверяет сотрудник: пока документ «На проверке», клиенты его не видят. Удалить можно только присланный вами документ.',
       ],
       uz: [
         'Prays şablon böyiça yuklang — kartoçkalar qoralama bölib çiqadi.',
-        'Ularni tekşiruvga yuboring: tekşiruvdan keyin katalogda eʼlon qilamiz.',
+        'Ularni tekşiruvga yuboring: tekşiruvdan keyin katalogda eʼlon qilamiz. «Barçasi» va «Qoralamalar» bölimlaridagi «Barça qoralamalarni yuboriş» faqat oçiq sahifani emas, hammasini birdan yuboradi; yuborilmaganlari sababi bilan körsatiladi. Bölimda eskirgan yoki muddati tugayotgan narxlar bölsa, unda «Barça narxlarni tasdiqlaş» çiqadi: tugmadagi son — nechta narx tasdiqlanişi.',
         'Kartoçkaga yuklangan hujjatlarni (sertifikat, pasport) avval xodim tekşiradi: «Tekşiruvda» holatida mijozlar ularni körmaydi. Faqat özingiz yuborgan hujjatni öçiriş mumkin.',
       ],
       en: [
         'Upload your price list using the template — the cards appear as drafts.',
-        'Send them for review: after it we publish them in the catalog.',
+        'Send them for review: after it we publish them in the catalog. "Submit all drafts" on the All and Drafts tabs sends all of them at once, not just the open page; anything not sent is listed with the reason. When a tab holds outdated or soon expiring prices, it shows "Confirm all prices": the number on the button is how many prices will be confirmed.',
         'Documents you add to your card (certificates, passports) are reviewed by staff first: while a document is "Under review", clients cannot see it. You can delete only documents you sent yourself.',
       ],
     },

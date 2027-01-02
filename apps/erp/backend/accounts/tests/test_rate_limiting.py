@@ -58,7 +58,7 @@ def test_refresh_has_own_scope_and_does_not_share_anon_limit(monkeypatch):
     rates = SimpleRateThrottle.THROTTLE_RATES
     assert rates["token_refresh"] == "60/minute"
     monkeypatch.setitem(rates, "anon", "3/minute")
-    monkeypatch.setitem(rates, "token_refresh", "5/minute")
+    monkeypatch.setitem(rates, "token_refresh_unverified", "5/minute")
     client = APIClient()
     anon_key = AnonRateThrottle.cache_format % {"scope": "anon", "ident": "127.0.0.1"}
 

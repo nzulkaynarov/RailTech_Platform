@@ -45,7 +45,7 @@ function contractButton(card: ProjectCard): ContractButton | null {
   if (!contract) return card.can_create_contract ? "create" : null;
   if (contract.remark) return contract.remark.actions.length > 0 ? "remark" : null;
   const may = (action: (typeof contract.actions)[number]) => contract.actions.includes(action);
-  if (contract.signing_refusal === "AGREED_EDITION_OUTSIDE" && may("revise")) return "status";
+  if (contract.our_turn === "new_edition" && may("revise")) return "status";
   // the client's accepted change is not in the text yet: writing it comes before sending the draft again
   const asks = [...(contract.extra_terms?.actions ?? []), ...(contract.template?.actions ?? [])];
   if (contract.extra_terms?.needed && contract.extra_terms.allowed) {

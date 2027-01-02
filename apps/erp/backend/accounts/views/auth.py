@@ -51,7 +51,13 @@ from accounts.services import (  # noqa: E402
     verify_and_setup_password,
 )
 from accounts.services.tokens import TOKEN_VERSION_CLAIM, refresh_for, token_version_of  # noqa: E402
-from accounts.throttles import PasswordResetEmailThrottle, ScopedRateThrottle  # noqa: E402
+from accounts.throttles import (  # noqa: E402
+    PasswordResetEmailThrottle,
+    ScopedRateThrottle,
+    TokenRefreshThrottle,
+    TokenRefreshUnverifiedThrottle,
+    presented_refresh,
+)
 from core.cache import UNAVAILABLE_MESSAGE, CacheUnavailable, fail_closed  # noqa: E402
 
 
@@ -354,10 +360,9 @@ class CookieTokenRefreshView(TokenRefreshView):
     `STAFF_ONLY`) и тому, чей доступ отозван (FIX-11: версия токена `tv` ≠ `token_version` → 401):
     токен, выданный раньше, чем закрыли вход, иначе жил бы 7 дней.
 
-    Лимит частоты — свой scope `token_refresh` (FIX-64, N-2), а не общий анонимный."""
+    Лимит частоты — на человека, без действующего токена — на адрес (accounts/throttles.py)."""
 
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "token_refresh"
+    throttle_classes = [TokenRefreshThrottle, TokenRefreshUnverifiedThrottle]
 
     def _dead(self, detail: str, http_status: int) -> Response:
         # Dead token: answer AND clear the cookie, otherwise the browser replays it on every visit.
@@ -366,13 +371,13 @@ class CookieTokenRefreshView(TokenRefreshView):
         return response
 
     def post(self, request, *args, **kwargs):
-        token = request.data.get("refresh") or request.COOKIES.get(settings.REFRESH_COOKIE_NAME)
+        token = presented_refresh(request)
         if not token:
             return Response({"detail": "NO_REFRESH_TOKEN"}, status=status.HTTP_401_UNAUTHORIZED)
         try:
             alive = RefreshToken(token)
             user = get_user_model().objects.get(pk=alive["user_id"])
-        except (TokenError, KeyError, get_user_model().DoesNotExist):
+        except (TokenError, KeyError, UnicodeError, get_user_model().DoesNotExist):
             return self._dead("INVALID_REFRESH_TOKEN", status.HTTP_401_UNAUTHORIZED)
         if not user.is_active or token_version_of(alive) != user.token_version:
             return self._dead("INVALID_REFRESH_TOKEN", status.HTTP_401_UNAUTHORIZED)
