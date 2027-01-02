@@ -1,5 +1,6 @@
 """MAIL-SIG-1, SIG-1: signature (two sets) and footer (two kinds) of a letter, three languages."""
 
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -183,7 +184,8 @@ def test_the_letter_html_matches_the_golden_snippet(
 @pytest.mark.parametrize("kind", ["full", "short"])
 def test_the_shell_follows_section_8(kind: str) -> None:
     html = _letter(kind, LOGO_BLANK, "L-0042")
-    assert html.count('width="600"') == 1  # one 600 px table
+    seen_by_all = re.sub(r"<!--\[if mso\]>.*?<!\[endif\]-->", "", html)
+    assert seen_by_all.count('width="600"') == 1  # one 600 px table; Outlook's wrapper aside
     assert "background:#F8FAFC" in html  # backing
     assert "border:1px solid #E2E8F0;border-radius:8px" in html  # card
     assert "padding:24px 32px 0 32px" in html  # 32 px inset

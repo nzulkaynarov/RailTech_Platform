@@ -23,7 +23,7 @@
     {% for issue in issues %}<li><strong>{{ issue.label }}:</strong> {{ issue.comment }}</li>{% endfor %}
   </ul>
   {% endif %}
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 24px 0;">
+  <table role="presentation" cellpadding="0" cellspacing="0" class="rt-btn" style="margin:16px 0 24px 0;">
     <tr><td style="border-radius:8px; background-color:#0F172A;">
       <a href="{{ card_url }}" style="display:inline-block; padding:10px 20px; font-size:14px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">{% if cards %}{% translate "Открыть в разделе «Мои товары»" %}{% else %}{% translate "Открыть карточку" %}{% endif %}</a>
     </td></tr>
