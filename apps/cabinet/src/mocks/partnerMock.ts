@@ -93,6 +93,14 @@ export function partnerProducts(): Product[] {
       manufacturer_part_number: 'SEAL-D1',
       offer: offer('3.40'),
     }),
+    // Отложенные сотрудником: вместо «черновика» — название статуса из справочника, короткое и длинное
+    card(9009, 'Прокладка паронитовая', { status: 'set_aside', status_name: 'Отложена', can_submit: false, offer: null }),
+    card(9010, 'Шайба пружинная М16', {
+      status: 'set_aside',
+      status_name: 'Отложена до получения обновлённого сертификата соответствия от изготовителя',
+      can_submit: false,
+      offer: null,
+    }),
   ];
 }
 

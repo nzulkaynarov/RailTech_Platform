@@ -27,7 +27,7 @@ describe('Мои товары: список', () => {
   it('вкладки с количеством, свои карточки со своей ценой и статусом', async () => {
     await open();
     const tabs = await screen.findByRole('group', { name: 'Статусы карточек' });
-    expect(within(tabs).getByRole('button', { name: 'Все 8' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(tabs).getByRole('button', { name: 'Все 10' })).toHaveAttribute('aria-pressed', 'true');
     for (const name of ['Черновики 3', 'На проверке 1', 'Возвращены 1', 'Опубликованы 2', 'Сопоставлены 1']) {
       expect(within(tabs).getByRole('button', { name })).toBeInTheDocument();
     }
@@ -62,9 +62,9 @@ describe('Мои товары: список', () => {
     await user.click(await screen.findByRole('button', { name: 'Возвращены 1' }));
     expect(router.state.location.search).toBe('?tab=returned');
     await waitFor(() => expect(within(screen.getByRole('list', { name: 'Мои карточки' })).getAllByRole('listitem')).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: 'Все 8' }));
+    await user.click(screen.getByRole('button', { name: 'Все 10' }));
     // вкладка применилась — только потом поиск (быстрые действия подряд покрывает тест «два действия подряд» ниже)
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Все 8' })).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Все 10' })).toHaveAttribute('aria-pressed', 'true'));
     await user.type(screen.getByRole('searchbox'), 'гайка{Enter}');
     await waitFor(() => expect(decodeURIComponent(router.state.location.search)).toContain('q=гайка'));
     await waitFor(() => {
@@ -403,7 +403,7 @@ describe('Мои товары: права и пустой раздел', () => {
     signedIn('actor', 'demo', PARTNER);
     renderApp('/my-products');
     await heading('My products');
-    expect(await screen.findByRole('button', { name: 'All 8' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'All 10' })).toBeInTheDocument();
     const cards = await screen.findByRole('list', { name: 'My cards' });
     expect(within((await within(cards).findByText('Втулка резиновая')).closest('li') as HTMLElement).getByText('In review')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Upload price list' })).toBeInTheDocument();
