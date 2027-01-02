@@ -9582,6 +9582,7 @@ components:
       - smtp_tls_failed
       - smtp_rejected
       - mail_not_resendable
+      - invite_in_progress
       - offsite_key_invalid
       - offsite_folder_invalid
       - offsite_not_configured
@@ -15033,15 +15034,13 @@ paths:
 
         Ответ 200 всегда описывает итог попытки: `status=failed` с `error` и `error_text` — приглашение
 
-        не ушло (у контакта
+        не ушло (у контакта нет почты, он не писал боту, почта не отработала). 409
 
-        нет почты, он не писал боту, почта не отработала). 409 `client_not_in_erp` — клиент ещё не
+        `invite_in_progress` — приглашение этому клиенту сейчас выпускается; 409 `client_not_in_erp` —
 
-        передан в ERP;
+        клиент ещё не передан в ERP; 404 — клиента или контакта нет. `suggested_channel` в ответе — чем
 
-        404 — клиента или контакта нет. `suggested_channel` в ответе — чем повторить, если не
-
-        получилось.'
+        повторить, если не получилось.'
       operationId: resend_invitation
       parameters:
       - in: path

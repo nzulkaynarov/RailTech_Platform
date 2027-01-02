@@ -21,10 +21,11 @@ from app.domain.password_reset import hash_token
 from app.integrations.erp import InviteResult
 from app.integrations.smtp import SmtpCheck, SmtpConnection, SmtpProbeError
 from app.main import create_app
-from app.models.auth import AuditLog, PasswordResetToken
+from app.models.auth import AuditLog, PasswordResetToken, User
 from app.models.clients import Client, ClientContact
 from app.models.email import EmailLog
 from app.models.integrations import IntegrationSecret
+from app.security.principal import Principal
 from app.security.secrets_store import SecretCipher
 from app.services import portal_invites
 from app.services.mail import MailService
@@ -144,17 +145,23 @@ async def _accept(
 
 
 class Erp:
-    """ERP as the invitation path sees it: issues a letter key or does not answer."""
+    """ERP as the invitation path sees it: issues a letter key or does not answer. With `gate` set
+    the answer is delayed until the test opens it."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[int, str, int | None]] = []
         self.down = False
         self.issued = 0
+        self.gate: asyncio.Event | None = None
+        self.called = asyncio.Event()
 
     async def invite_client(
         self, client_id: int, channel: str, contact_id: int | None
     ) -> InviteResult:
         self.calls.append((client_id, channel, contact_id))
+        self.called.set()
+        if self.gate is not None:
+            await self.gate.wait()
         if self.down:
             raise UpstreamUnavailableError("erp is down")
         self.issued += 1
@@ -611,6 +618,65 @@ async def test_a_letter_whose_text_no_longer_opens_is_shown_and_never_goes(
     assert harness.queued == []
     dropped = client.post(f"{URL}/missed/cancel", json={"ids": [row_id]}, headers=auth)
     assert dropped.json() == {"cancelled": 1}
+
+
+async def _while_erp_is_silent(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient, first: str, second: str
+) -> tuple[Any, Any, Erp]:
+    """Start `first` («card» or «batch»), and `second` while ERP has not answered it yet."""
+    auth = await headers(sessions, client, "admin")
+    erp = _erp(client)
+    invite = await _invited(sessions, client, auth, erp, "Buyer Demo")
+    client.put(URL, json=connector_body(), headers=auth)
+    async with sessions() as session:
+        admin = (await session.scalars(select(User))).one()
+    who = Principal(admin.id, admin.email, frozenset({"admin"}), "test")
+    portal = PortalInviteService(sessions, erp)  # type: ignore[arg-type]
+    erp.calls.clear()
+    erp.called.clear()
+    erp.gate = asyncio.Event()
+
+    async def press(way: str) -> Any:
+        if way == "card":
+            return await portal.resend(who, invite.client_id, "email", invite.contact_id)
+        return await portal.send_missed(who, {invite.row_id})
+
+    running = asyncio.create_task(press(first))
+    await asyncio.wait_for(erp.called.wait(), 10)
+    other = asyncio.create_task(press(second))
+    await asyncio.wait([other], timeout=1)
+    erp.gate.set()
+    results = await asyncio.wait_for(asyncio.gather(running, other, return_exceptions=True), 10)
+    return results[0], results[1], erp
+
+
+@pytest.mark.parametrize("first", ["card", "batch"])
+async def test_the_card_and_the_batch_do_not_invite_one_client_at_once(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient, first: str
+) -> None:
+    second = "batch" if first == "card" else "card"
+    done, refused_one, erp = await _while_erp_is_silent(sessions, client, first, second)
+
+    assert len(erp.calls) == 1, "a second issue would kill the link of the first letter"
+    if first == "batch":
+        assert (done.accepted, done.failed) == (1, [])
+        assert isinstance(refused_one, ConflictError)
+        assert refused_one.details["reason"] == "invite_in_progress"
+    else:
+        assert done.sent_via == ["email"]
+        assert refused_one.accepted == 0
+        assert [f.reason for f in refused_one.failed] == ["invite_in_progress"]
+
+
+async def test_two_repeats_from_the_card_at_once_make_one_invitation(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    done, refused_one, erp = await _while_erp_is_silent(sessions, client, "card", "card")
+
+    assert len(erp.calls) == 1
+    assert done.sent_via == ["email"]
+    assert isinstance(refused_one, ConflictError)
+    assert refused_one.details["reason"] == "invite_in_progress"
 
 
 async def test_the_batch_is_for_the_administrator_only(

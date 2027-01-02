@@ -513,6 +513,9 @@ function waitingLetters(count: number): MailMissedItem[] {
     // The third kind is the one with a bot link: older than two weeks it no longer works
     link_expired: index % samples.length === 2 && (count - index) * 3 > 14,
     unreadable: false,
+    // Since seven letters: one text that no longer opens and one contact without an e-mail
+    ...(count >= 7 && index === 0 ? { unreadable: true } : {}),
+    ...(count >= 7 && index === 1 ? { to_email: "" } : {}),
   }));
 }
 

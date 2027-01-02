@@ -19,14 +19,15 @@ Q-FIX23-1).
 новых событий и полей не нужно. Строка попытки без ключа (до B-MAIL-1) показывается как раньше.
 """
 
-from collections.abc import Collection, Sequence
+from collections.abc import AsyncIterator, Collection, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from time import monotonic
 from typing import Any, Final, Literal
 
 import structlog
-from sqlalchemy import ColumnElement, and_, or_, select, update
+from sqlalchemy import ColumnElement, and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.errors import (
@@ -63,6 +64,8 @@ CLAIM_TTL: Final = timedelta(minutes=10)
 SEND_BUDGET: Final = timedelta(seconds=40)
 #: Why an invitation was not issued: the press ran out of time before reaching it.
 NOT_REACHED: Final = "not_reached"
+#: An invitation of this client is being issued right now (the card or «Отправить» of the batch).
+IN_PROGRESS: Final = Reason.INVITE_IN_PROGRESS.value
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,7 +260,26 @@ class PortalInviteService:
     async def resend(
         self, who: Principal, client_id: int, channel: str, contact_id: int | None
     ) -> InvitationOut:
-        """Повторное приглашение каналом; ошибка доставки — в ответе (`status=failed`), не 5xx."""
+        """Повторное приглашение каналом; ошибка доставки — в ответе (`status=failed`), не 5xx.
+        Пока приглашение этому клиенту выпускается, второе — 409 `invite_in_progress`."""
+        async with self._issuing(client_id) as free:
+            if not free:
+                raise ConflictError("invitation is being issued", reason=Reason.INVITE_IN_PROGRESS)
+            return await self._issue(who, client_id, channel, contact_id)
+
+    @asynccontextmanager
+    async def _issuing(self, client_id: int) -> AsyncIterator[bool]:
+        """One issue per client at a time, held over the ERP call: every `invite` of ERP sends a
+        letter and kills the previous link. Yields False when another issue holds it — nobody
+        waits. An advisory lock, not the client row: `_issue` locks the row in its own transaction.
+        """
+        async with self._sessions() as session, session.begin():
+            key = func.hashtext(f"portal_invite_issue:{client_id}")
+            yield bool(await session.scalar(select(func.pg_try_advisory_xact_lock(key))))
+
+    async def _issue(
+        self, who: Principal, client_id: int, channel: str, contact_id: int | None
+    ) -> InvitationOut:
         async with self._sessions() as session:
             client = await session.get(Client, client_id)
             if client is None:
@@ -417,26 +439,32 @@ class PortalInviteService:
             if monotonic() >= deadline:
                 failed.append(InviteFailure(pending.email_log_id, NOT_REACHED))
                 continue
-            # The list was read once: a repeat from the client card may have replaced this row since
-            if pending.email_log_id not in {p.email_log_id for p in await self.missed()}:
-                continue
-            # Claimed before the call: a second press must not issue a second invitation.
-            if not await self._claim(pending.email_log_id):
-                continue
-            try:
-                out = await self.resend(who, pending.client_id, "email", pending.contact_id)
-            except Exception:
-                logger.warning(
-                    "portal_invite_missed_failed", client_id=pending.client_id, exc_info=True
-                )
-                await self._release(pending.email_log_id)
-                failed.append(InviteFailure(pending.email_log_id, "other"))
-                continue
-            if "email" in out.sent_via:
-                accepted += 1
-            else:
-                await self._release(pending.email_log_id)
-                failed.append(InviteFailure(pending.email_log_id, out.error or "other"))
+            async with self._issuing(pending.client_id) as free:
+                if not free:
+                    failed.append(InviteFailure(pending.email_log_id, IN_PROGRESS))
+                    continue
+                # The list was read once: re-read under the lock, the card may have replaced the row
+                if pending.email_log_id not in {p.email_log_id for p in await self.missed()}:
+                    continue
+                # Claimed before the call: a process that dies leaves the claim to expire
+                if not await self._claim(pending.email_log_id):
+                    continue
+                try:
+                    out = await self._issue(who, pending.client_id, "email", pending.contact_id)
+                except Exception:
+                    logger.warning(
+                        "portal_invite_missed_failed",
+                        client_id=pending.client_id,
+                        exc_info=True,
+                    )
+                    await self._release(pending.email_log_id)
+                    failed.append(InviteFailure(pending.email_log_id, "other"))
+                    continue
+                if "email" in out.sent_via:
+                    accepted += 1
+                else:
+                    await self._release(pending.email_log_id)
+                    failed.append(InviteFailure(pending.email_log_id, out.error or "other"))
         return InvitesSent(accepted, failed)
 
     async def cancel_missed(self, ids: Collection[int], cancelled_by: int | None) -> list[int]:

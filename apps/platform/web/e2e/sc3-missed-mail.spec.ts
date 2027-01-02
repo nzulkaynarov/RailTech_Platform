@@ -65,6 +65,10 @@ for (const width of [1512, 390] as const) {
     await page.getByRole("button", { name: "Посмотреть" }).click();
     const drawer = page.getByRole("dialog", { name: "Письма ждут отправки" });
     await expect(drawer.getByRole("listitem")).toHaveCount(7);
+    await expect(drawer.getByText(/Текст письма не читается/)).toBeVisible();
+    await expect(drawer.getByText(/У контакта нет e-mail/)).toBeVisible();
+    await expectNoViolations(page, "строки, которые нельзя отправить");
+    await settledScreenshot(page, "waiting-letters-unsendable");
 
     // ERP не приняла одно приглашение: мок этого не умеет, ответ подменяется в странице
     await page.evaluate(`(() => {
@@ -82,7 +86,7 @@ for (const width of [1512, 390] as const) {
       };
     })()`);
     await drawer.getByRole("button", { name: /^Отправить: \d+$/ }).click();
-    await expect(drawer.getByRole("alert")).toContainText("не отправлено: 1");
+    await expect(drawer.getByRole("alert")).toContainText("не подтверждено: 1");
     await expectNoViolations(page, "не всё ушло");
     await settledScreenshot(page, "waiting-letters-failed");
 

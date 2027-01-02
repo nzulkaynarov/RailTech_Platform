@@ -117,6 +117,7 @@ class Reason(StrEnum):
     # «Отправить ещё раз» (MAIL-2): текста письма уже нет — истёк срок хранения или письмо со
     # входом, паролем, кодом или приглашением (такие не хранятся и не повторяются).
     MAIL_NOT_RESENDABLE = "mail_not_resendable"
+    INVITE_IN_PROGRESS = "invite_in_progress"
     # Внешняя копия бэкапов на Google Drive (OPS-GDRIVE-2): ключ или ID папки не те, нет
     # настройки, ключ не дошёл до сервиса копирования (хранилище RustFS недоступно).
     OFFSITE_KEY_INVALID = "offsite_key_invalid"

@@ -453,8 +453,10 @@ describe("карточка «Почта»", () => {
     await within(drawer).findByRole("checkbox", { name: /Демо Трейд/ });
     press(drawer, "Отправить: 1");
     const said = await within(drawer).findByRole("alert");
-    expect(said).toHaveTextContent("Отправлено: 0, не отправлено: 1");
-    expect(said).toHaveTextContent("office@demo-trade.example — ERP сейчас недоступна");
+    expect(said).toHaveTextContent("Отправлено: 0, не подтверждено: 1");
+    expect(said).toHaveTextContent(
+      "office@demo-trade.example — ERP не ответила — письмо могло уйти",
+    );
     expect(screen.queryByText(/Отправлено в очередь/)).toBeNull();
     expect(within(drawer).getByRole("checkbox", { name: /Демо Трейд/ })).toBeChecked();
   });

@@ -276,6 +276,42 @@ async def test_two_resends_at_once_make_one_letter(
         assert len(letters.all()) == 2
 
 
+async def test_a_resend_of_a_reply_waits_for_whoever_holds_the_original(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    transport: FakeTransport,
+) -> None:
+    """«Отправить» of the waiting letters holds the row: the repeat waits and is then refused."""
+    _, author, _, _ = await replied_lead(sessions, client, live_settings)
+    transport.error = refused()
+    failed = await letter_id(sessions, "lead_reply")
+    await mail_of(client).deliver(failed)
+    mail = MailService(
+        sessions,
+        mail_of(client)._store,
+        SecretCipher(SECRETS_KEY),
+        mail_of(client)._config,
+        mail_of(client)._settings,
+        transport,
+        mail_of(client)._enqueue,
+    )
+
+    async with sessions() as holder, holder.begin():
+        row = await holder.get(EmailLog, failed, with_for_update=True)
+        assert row is not None
+        row.status = "queued"
+        await holder.flush()
+        resending = asyncio.create_task(mail.resend(failed, author))
+        await asyncio.sleep(0.5)  # the repeat reaches the row while it is still held
+
+    with pytest.raises(ConflictError):
+        await asyncio.wait_for(resending, 10)
+    async with sessions() as session:
+        letters = await session.scalars(select(EmailLog).where(EmailLog.template == "lead_reply"))
+        assert len(letters.all()) == 1
+
+
 async def test_a_bounce_after_acceptance_is_a_refusal_too(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],

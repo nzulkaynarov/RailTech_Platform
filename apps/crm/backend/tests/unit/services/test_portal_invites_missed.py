@@ -1,6 +1,8 @@
 """СЦ-3: приглашения в кабинет, не ушедшие без почты, перевыпускаются письмом; сбой одного не
 останавливает остальных, считаются принятые."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any
 
@@ -27,7 +29,11 @@ class Service(PortalInviteService):
     async def _release(self, email_log_id: int) -> None:
         self.released.append(email_log_id)
 
-    async def resend(self, who: Any, client_id: int, channel: str, contact_id: int | None) -> Any:
+    @asynccontextmanager
+    async def _issuing(self, client_id: int) -> AsyncIterator[bool]:
+        yield True
+
+    async def _issue(self, who: Any, client_id: int, channel: str, contact_id: int | None) -> Any:
         self.calls.append((client_id, channel, contact_id))
         if client_id == self.broken:
             raise RuntimeError("erp is down")
@@ -62,11 +68,11 @@ async def test_a_row_replaced_while_the_batch_goes_is_not_issued_again() -> None
     pending = [MissedInvite(101, 1, 10), MissedInvite(102, 2, 20)]
 
     class Repeated(Service):
-        async def resend(
+        async def _issue(
             self, who: Any, client_id: int, channel: str, contact_id: int | None
         ) -> Any:
             self.pending = [pending[0]]  # the card has just invited client 2 anew
-            return await super().resend(who, client_id, channel, contact_id)
+            return await super()._issue(who, client_id, channel, contact_id)
 
     service = Repeated(pending, broken=0)
 
