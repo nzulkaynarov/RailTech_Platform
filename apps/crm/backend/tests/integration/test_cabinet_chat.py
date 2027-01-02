@@ -344,6 +344,10 @@ async def test_the_reply_goes_to_the_cabinet_when_the_client_last_wrote_there(
     assert envelope["data"]["manager_name"]
     assert message is not None
     assert message.meta["channel"] == "cabinet"
+    async with sessions() as session:  # the event is written: the client is answered («Ждёт»)
+        lead = await session.get(Lead, lead_id)
+    assert lead is not None
+    assert lead.last_human_msg_at is not None
 
 
 async def test_the_reply_goes_to_telegram_when_the_client_last_wrote_there(

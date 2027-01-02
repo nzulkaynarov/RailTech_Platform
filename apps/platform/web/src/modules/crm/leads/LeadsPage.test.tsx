@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { readRoles, writeRoles } from "../../../mocks/fixtures/roles";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -272,7 +272,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
   it("канал — из адреса: только лиды с сайта", async () => {
     await open("manager@demo.example", "/crm/leads?view=all&channel=web");
     await waitFor(() => {
-      expect(names()).toEqual(["Шахноза Демо"]);
+      expect(names()).toEqual(["Алишер Звонков", "Шахноза Демо"]);
     });
   });
 
@@ -399,6 +399,45 @@ describe("Клиенты · Лиды (D1-2b)", () => {
     await open("director@demo.example");
     await screen.findByRole("table", { name: "Лиды" });
     expect(screen.getAllByRole("button", { name: /^Взять/ }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("Лиды · «Ждёт» — один факт строки (LEADS-WAIT-1)", () => {
+  /** Что показывает столбец «Ждёт» по каждому лиду вида: имя → текст. */
+  async function waits(view: string): Promise<Map<string, string>> {
+    await open("manager@demo.example", `/crm/leads?view=${view}`);
+    await screen.findByRole("table", { name: "Лиды" });
+    await waitFor(() => {
+      expect(names().length).toBeGreaterThan(0);
+    });
+    const column = within(table())
+      .getAllByRole("columnheader")
+      .findIndex((h) => h.textContent.startsWith("Ждёт"));
+    const result = new Map(
+      within(table())
+        .getAllByRole("row")
+        .slice(1)
+        .map((tr) => {
+          const name = within(tr).getByRole("link", { name: /^Открыть карточку/ }).textContent;
+          return [name, within(tr).getAllByRole("cell")[column]?.textContent ?? ""];
+        }),
+    );
+    cleanup();
+    return result;
+  }
+
+  it("одна и та же строка — одно значение в «Ждут ответа», «Без менеджера», «Все»; закрытые — прочерк", async () => {
+    const waiting = await waits("waiting");
+    const unassigned = await waits("unassigned");
+    const all = await waits("all");
+    for (const [name, value] of waiting) {
+      expect(value).not.toBe("—");
+      expect(all.get(name)).toBe(value);
+    }
+    const shared = [...unassigned.keys()].filter((name) => waiting.has(name));
+    expect(shared.length).toBeGreaterThan(0);
+    for (const name of shared) expect(unassigned.get(name)).toBe(waiting.get(name));
+    for (const value of (await waits("closed")).values()) expect(value).toBe("—");
   });
 });
 

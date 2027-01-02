@@ -3081,6 +3081,7 @@ schemas:
       "tg_username": {"nullable": true, "required": true, "type": "string"}
       "unconfirmed_company": {"nullable": true, "required": false, "type": "string"}
       "unread": {"default": false, "required": false, "type": "boolean"}
+      "waiting_since": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
   "LeadLetterOut":
     used_by:
       request: []
@@ -3166,6 +3167,7 @@ schemas:
       "stage": {"required": true, "type": "string"}
       "unconfirmed_company": {"nullable": true, "required": false, "type": "string"}
       "unread": {"default": false, "required": false, "type": "boolean"}
+      "waiting_since": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
   "LeadPage":
     used_by:
       request: []

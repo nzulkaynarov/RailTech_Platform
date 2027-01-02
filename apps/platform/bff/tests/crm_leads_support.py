@@ -254,7 +254,7 @@ class CrmLeadsFake:
             },
             ("GET", "leads"): {
                 "items": [
-                    lead(2041, platform_status="wants_quote"),
+                    lead(2041, platform_status="wants_quote", waiting_since=EARLIER),
                     lead(
                         2050,
                         escalation=None,
