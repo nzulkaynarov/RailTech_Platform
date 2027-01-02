@@ -1,4 +1,4 @@
-import { Button } from "antd";
+import { Button, Flex } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { useMediaQuery } from "../../../app/shell/useViewport";
@@ -33,12 +33,12 @@ export function ReplyState({
     <div className="pf-msg-reply-state" role="status">
       <p>{t(`composer.${TEXT[reason]}`)}</p>
       {phone ? (
-        <div className="pf-msg-reply-state-actions">
+        <Flex wrap gap="small">
           {phoneLink ? (
             <Button href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{t("composer.call")}</Button>
           ) : null}
           <Button onClick={onLogCall}>{t("composer.logCall")}</Button>
-        </div>
+        </Flex>
       ) : null}
     </div>
   );

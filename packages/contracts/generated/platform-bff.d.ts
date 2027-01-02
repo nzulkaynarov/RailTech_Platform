@@ -42452,7 +42452,7 @@ export interface operations {
         owner?: string;
         q?: string;
         channel?: components["schemas"]["MessageChannel"];
-        /** @description Порядок щелчком по шапке (Х-15): `last_message`, `created`; `-` в начале — по убыванию; лиды без сообщений — в конце. Другое поле — 422. Не задан — новые по последнему сообщению. */
+        /** @description Порядок щелчком по шапке (Х-15): `waiting` (по значению столбца «Ждёт», `waiting_since`), `last_message`, `created`; `-` в начале — по убыванию; лиды без значения — в конце. Другое поле — 422. Не задан — новые по последнему сообщению. */
         sort?: string;
         offset?: number;
         limit?: number;
