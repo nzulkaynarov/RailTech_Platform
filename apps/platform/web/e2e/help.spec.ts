@@ -61,7 +61,7 @@ test.describe("Помощь", () => {
     const help = page.getByRole("dialog", { name: "Помощь" });
     await expect(help.getByRole("heading", { name: "Задачи — что ждёт вас" })).toBeVisible();
     await expect(help.getByRole("link", { name: "Все статьи" })).toBeVisible();
-    await expect(help.getByRole("button", { name: "Написать администратору" })).toBeVisible();
+    await expect(help.getByRole("button", { name: "Написать" })).toBeVisible();
 
     await help.getByRole("textbox", { name: "Поиск по статьям" }).fill("служебная записка");
     await expect(help.getByText(/Найдено статей: \d+/)).toBeVisible();
@@ -151,7 +151,7 @@ test.describe("Помощь", () => {
       .getByRole("navigation", { name: "Разделы помощи" })
       .getByRole("link", { name: "Статьи" })
       .click();
-    await page.getByRole("link", { name: "Как написать администратору" }).click();
+    await page.getByRole("link", { name: "Как написать о доступе или ошибке" }).click();
     await expect(page).toHaveURL(/\/help\/articles\/requests-to-admin$/);
     await expectNoViolations(page, "статья");
     await noHorizontalScroll(page);
@@ -168,10 +168,8 @@ test.describe("Обращения к администратору", () => {
     await loginAndWait(page, "manager@demo.example");
     await page.goto("/admin/org?view=list");
     await expect(page.getByRole("heading", { level: 1, name: "Нет доступа" })).toBeVisible();
-    await page
-      .getByRole("button", { name: /^(Написать администратору|Попросить возможность)$/ })
-      .click();
-    const dialog = page.getByRole("dialog", { name: "Написать администратору" });
+    await page.getByRole("button", { name: /^(Написать|Попросить возможность)$/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Написать" });
     await expect(dialog.getByText("Нужен доступ к разделу")).toBeVisible();
     await expect(dialog.getByText(/страница \/admin\/org, роль Менеджер/)).toBeVisible();
     // в тексте обращения уже может стоять название возможности (ДОСТ-1): «пусто» проверяем, стерев его
@@ -229,7 +227,7 @@ test.describe("Обращения к администратору", () => {
     await expect(bell.getByText(/Ответ на обращение TK-0001/)).toBeVisible();
     await bell.getByRole("link", { name: /Ответ на обращение TK-0001/ }).click();
     await expect(page).toHaveURL(/\/help\/requests\/.+/);
-    const answers = page.getByRole("region", { name: "Ответы администратора" });
+    const answers = page.getByRole("region", { name: "Ответы" });
     await expect(answers.getByText("Доступ выдан: выйдите и войдите заново")).toBeVisible();
     await expect(page.getByText("Решено", { exact: true }).first()).toBeVisible();
     await shoot(page, "my-request", async () => {
@@ -250,7 +248,7 @@ test.describe("Обращения к администратору", () => {
 });
 
 test.describe("Помощь на узком экране", () => {
-  test("узкий экран: «Написать администратору» и «Мои обращения» без горизонтальной прокрутки @mobile", async ({
+  test("узкий экран: «Написать» и «Мои обращения» без горизонтальной прокрутки @mobile", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });

@@ -230,9 +230,9 @@
   "forbidden": {
     "heading": "Ruxsat yöq",
     "title": "Bu bölim sizga oçiq emas",
-    "text": "Iş uçun kerak bölsa, administratorga yozing.",
-    "textRoles": "Bölim quyidagi rollarga oçiq: {{roles}}. Iş uçun kerak bölsa, administratorga yozing.",
-    "write": "Administratorga yoziş"
+    "text": "Iş uçun kerak bölsa, Platforma sozlamalarini yuritadigan odamga yozing.",
+    "textRoles": "Bölim quyidagi rollarga oçiq: {{roles}}. Iş uçun kerak bölsa, Platforma sozlamalarini yuritadigan odamga yozing.",
+    "write": "Yoziş"
   },
   "notFound": {
     "heading": "Sahifa topilmadi",
