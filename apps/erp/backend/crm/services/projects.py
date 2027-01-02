@@ -634,6 +634,12 @@ def _not_delivered(kind: str, doc) -> bool:
     return doc_delivery.has_undelivered(kind, doc)
 
 
+def _mail(kind: str, doc) -> Optional[dict]:
+    from portal.services import letter_state
+
+    return letter_state.of_document(kind, doc)
+
+
 def _client_reachable(contract) -> Optional[bool]:
     """Есть ли у клиента адрес, куда уйдёт договор (письмо с личной ссылкой в Кабинет); `None` — договор клиенту не отправлялся."""
     if not contract_flow.contract_sent_to_client(contract):
@@ -851,6 +857,7 @@ def _invoice_card(invoice, user=None) -> dict:
         "has_pdf": bool(invoice.pdf_file),
         **dict(zip(("sent_to_client", "sent_to_client_on"), invoice_lifecycle.client_sending(invoice))),
         "not_delivered": _not_delivered("invoice", invoice),
+        "mail": _mail("invoice", invoice),
         **_signing_state_of("invoice", invoice),
     }
 
@@ -909,6 +916,7 @@ def _act_card(act, user, journal: list, deal_currency: str) -> Optional[dict]:
         "sent_to_client_on": act.sent_to_client_at,
         "can_send": act.status_code == ActStatusCode.ISSUED and act_flow.may_issue_acts(user),
         "not_delivered": _not_delivered("act", act),
+        "mail": _mail("act", act),
         "actions": act_flow.allowed_actions(act, user),
         "cancel_actions": act_flow.cancel_actions(act, user),
         "history": _history_for(journal, "act", act.number),

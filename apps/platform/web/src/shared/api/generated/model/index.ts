@@ -927,6 +927,7 @@ export * from "./letterJournalEntry";
 export * from "./letterKind";
 export * from "./letterKindList";
 export * from "./letterKindName";
+export * from "./letterMail";
 export * from "./letterMarkDuplicateIn";
 export * from "./letterOfficeResolution";
 export * from "./letterPage";

@@ -534,7 +534,7 @@
     "name": "Send to the client",
     "submit": "Send to the client",
     "resubmit": "Send again",
-    "done": "Invoice {{number}} sent to the client.",
+    "done": "Invoice {{number}} is queued for sending to the client.",
     "failed": "Could not send the invoice. Try again.",
     "openPdf": "Open PDF",
     "sentOn": "Sent to the client on {{date}}.",
@@ -544,6 +544,8 @@
     "alreadySent": "Already sent to the client.",
     "cancelledFact": "The invoice is cancelled.",
     "answerLost": "No answer received, the invoice may have gone. Refresh the card: it shows whether it was sent.",
-    "by": "Invoices are sent to the client by: {{names}}."
+    "by": "Invoices are sent to the client by: {{names}}.",
+    "letter": "Letter with the invoice",
+    "letterOn": "Letter with the invoice, {{date}}"
   }
 }

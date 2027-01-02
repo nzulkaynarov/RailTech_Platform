@@ -103,6 +103,7 @@ schemas:
       "has_pdf": {"required": true, "type": "boolean"}
       "sent_to_client_on": {"description": "Когда передан первый раз; не передан — null", "format": "date", "nullable": true, "required": true, "type": "string"}
       "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
+      "mail": {"allOf": [{"ref": "LetterMail"}], "description": "SEND-TRUE-2: письмо с документом — поставлено, принято или не дошло; null — итог неизвестен", "nullable": true, "required": false}
       "can_send": {"description": "Выпущенный акт можно отправить клиенту этому сотруднику", "required": true, "type": "boolean"}
       "actions": {"items": {"ref": "ActCardActionsEnum"}, "required": true, "type": "array"}
       "cancel_actions": {"description": "DOC-CANCEL: `cancel` — «Аннулировать акт» (проект или выпущен; причина обязательна)", "items": {"ref": "DocumentCancelActionEnum"}, "required": false, "type": "array"}
@@ -5946,6 +5947,7 @@ schemas:
       "sent_at": {"format": "date-time", "required": true, "type": "string"}
       "decision": {"ref": "DeskPartnerLetterDecisionEnum", "required": true}
       "recipients": {"items": {"type": "string"}, "required": true, "type": "array"}
+      "mail": {"allOf": [{"ref": "LetterMail"}], "description": "SEND-TRUE-2: итог писем; null — прежняя запись без журнала писем", "nullable": true, "required": false}
   "DeskPartnerLetterDecisionEnum":
     used_by:
       request:
@@ -8600,6 +8602,17 @@ schemas:
     used_by:
       request: []
       response:
+      - "catalog_field_proposals_accept"
+      - "catalog_field_proposals_reject"
+      - "catalog_items_archive"
+      - "catalog_items_create"
+      - "catalog_items_merge"
+      - "catalog_items_publish"
+      - "catalog_items_restore"
+      - "catalog_items_retrieve"
+      - "catalog_items_return"
+      - "catalog_items_unpublish"
+      - "catalog_items_update"
       - "catalog_partner_applications_approve"
       - "catalog_partner_applications_contract_decision"
       - "catalog_partner_applications_create"
@@ -8620,6 +8633,13 @@ schemas:
       - "catalog_supplier_access_relationship_update"
       - "catalog_supplier_access_retrieve"
       - "catalog_supplier_access_suspend"
+      - "crm_projects_delivery_client_create"
+      - "crm_projects_delivery_create"
+      - "crm_projects_retrieve"
+      - "finance_receivables_attach_confirmation"
+      - "finance_receivables_card"
+      - "finance_receivables_confirm_payment"
+      - "finance_receivables_request_payment_doc"
       - "stock_order_cancel"
       - "stock_order_confirm"
       - "stock_order_create"
@@ -8705,6 +8725,7 @@ schemas:
       "sent_to_client": {"description": "Счёт передан клиенту через окно «Отправка»", "required": true, "type": "boolean"}
       "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
       "sent_to_client_on": {"description": "Когда; `null` — не передан или точная дата не записана", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "mail": {"allOf": [{"ref": "LetterMail"}], "description": "SEND-TRUE-2: письмо с документом — поставлено, принято или не дошло; null — итог неизвестен", "nullable": true, "required": false}
       "actions": {"description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`", "items": {"ref": "DocumentCancelActionEnum"}, "required": false, "type": "array"}
       "can_send": {"description": "Выставленный счёт этот сотрудник может отправить клиенту (право `finance.invoice`)", "required": true, "type": "boolean"}
       "can_request_signing": {"description": "Состояние документа позволяет «На подпись» (права — отдельно)", "required": false, "type": "boolean"}
@@ -8943,6 +8964,56 @@ schemas:
       - "settings_legal_editions_retrieve"
       - "settings_legal_editions_update"
     meta: {"description": "* `privacy` - privacy", "enum": ["privacy", "terms"], "type": "string"}
+  "LetterMail":
+    used_by:
+      request: []
+      response:
+      - "catalog_field_proposals_accept"
+      - "catalog_field_proposals_reject"
+      - "catalog_items_archive"
+      - "catalog_items_create"
+      - "catalog_items_merge"
+      - "catalog_items_publish"
+      - "catalog_items_restore"
+      - "catalog_items_retrieve"
+      - "catalog_items_return"
+      - "catalog_items_unpublish"
+      - "catalog_items_update"
+      - "crm_projects_delivery_client_create"
+      - "crm_projects_delivery_create"
+      - "crm_projects_retrieve"
+      - "finance_receivables_attach_confirmation"
+      - "finance_receivables_card"
+      - "finance_receivables_confirm_payment"
+      - "finance_receivables_request_payment_doc"
+    meta: {"type": "object"}
+    properties:
+      "state": {"allOf": [{"ref": "InviteDeliveryEnum"}], "description": "queued — поставлено в отправку; sent — почтовый сервер принял (не «доставлено»); failed — не дошло", "required": true}
+      "reason": {"description": "Только при failed", "nullable": true, "oneOf": [{"ref": "LetterMailReasonEnum"}, {"ref": "NullEnum"}], "required": true}
+      "queued_on": {"description": "День последней отправки этого письма", "format": "date", "nullable": true, "required": true, "type": "string"}
+  "LetterMailReasonEnum":
+    used_by:
+      request: []
+      response:
+      - "catalog_field_proposals_accept"
+      - "catalog_field_proposals_reject"
+      - "catalog_items_archive"
+      - "catalog_items_create"
+      - "catalog_items_merge"
+      - "catalog_items_publish"
+      - "catalog_items_restore"
+      - "catalog_items_retrieve"
+      - "catalog_items_return"
+      - "catalog_items_unpublish"
+      - "catalog_items_update"
+      - "crm_projects_delivery_client_create"
+      - "crm_projects_delivery_create"
+      - "crm_projects_retrieve"
+      - "finance_receivables_attach_confirmation"
+      - "finance_receivables_card"
+      - "finance_receivables_confirm_payment"
+      - "finance_receivables_request_payment_doc"
+    meta: {"description": "* `refused` - refused", "enum": ["refused", "mailbox_not_found", "domain_not_found", "mailbox_full", "unreachable", "not_configured", "other"], "type": "string"}
   "LevelEnum":
     used_by:
       request: []
@@ -9281,6 +9352,17 @@ schemas:
       - "calc_terms_update"
       - "calc_withdraw"
       - "calc_zone_executor_set"
+      - "catalog_field_proposals_accept"
+      - "catalog_field_proposals_reject"
+      - "catalog_items_archive"
+      - "catalog_items_create"
+      - "catalog_items_merge"
+      - "catalog_items_publish"
+      - "catalog_items_restore"
+      - "catalog_items_retrieve"
+      - "catalog_items_return"
+      - "catalog_items_unpublish"
+      - "catalog_items_update"
       - "catalog_partner_applications_approve"
       - "catalog_partner_applications_contract_decision"
       - "catalog_partner_applications_create"
@@ -9297,6 +9379,10 @@ schemas:
       - "crm_projects_delivery_create"
       - "crm_projects_list"
       - "crm_projects_retrieve"
+      - "finance_receivables_attach_confirmation"
+      - "finance_receivables_card"
+      - "finance_receivables_confirm_payment"
+      - "finance_receivables_request_payment_doc"
       - "parties_organizations_list"
       - "parties_organizations_partner_hint"
       - "stock_order_cancel"
@@ -13449,6 +13535,7 @@ schemas:
       "notes": {"required": true, "type": "string"}
       "has_pdf": {"required": true, "type": "boolean"}
       "sent_to_client": {"description": "Счёт передан клиенту через окно «Отправка»", "required": true, "type": "boolean"}
+      "mail": {"allOf": [{"ref": "LetterMail"}], "description": "SEND-TRUE-2: письмо со счётом — поставлено, принято или не дошло; null — итог неизвестен", "nullable": true, "required": false}
       "sent_to_client_on": {"description": "Когда; `null` — не передан или точная дата не записана", "format": "date", "nullable": true, "required": true, "type": "string"}
       "items": {"items": {"ref": "ReceivableItem"}, "required": true, "type": "array"}
       "payments": {"items": {"ref": "ReceivablePayment"}, "required": true, "type": "array"}

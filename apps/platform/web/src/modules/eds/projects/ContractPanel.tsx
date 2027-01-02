@@ -426,9 +426,6 @@ function ContractBody({
             send={send}
           />
         ) : null}
-        {contract.term?.actions.includes("send_new_edition") ? (
-          <ClientReceives info={card.client_receives.send_contract} />
-        ) : null}
         {contract.term?.actions.includes("decline_renewal") ? (
           <ClientReceives info={card.client_receives.decline_renewal} />
         ) : null}

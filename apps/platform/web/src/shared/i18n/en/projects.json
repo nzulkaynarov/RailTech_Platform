@@ -155,7 +155,11 @@
       "paymentsLater": "Issuing and payment live in “Finance” (the section is connected separately)",
       "invoiceHint": "Issuing and confirming payment are in “Finance”.",
       "notDelivered": "Not everyone received it.",
-      "openDraft": "Open the draft"
+      "openDraft": "Open the draft",
+      "invoiceLetter": "Letter with the invoice",
+      "invoiceLetterOn": "Letter with the invoice, {{date}}",
+      "actLetter": "Letter with the act",
+      "actLetterOn": "Letter with the act, {{date}}"
     },
     "execution": {
       "title": "Fulfilment",
@@ -492,7 +496,7 @@
     },
     "done": {
       "create": "Contract draft created.",
-      "send_to_client": "The contract is with the client for agreement.",
+      "send_to_client": "The contract is queued for sending to the client for agreement.",
       "send_to_client_unreached": "The contract was not sent: the client has no e-mail.",
       "client_agreed": "Marked: the client agreed the wording.",
       "mark_issued": "Marked: the contract is issued for signature.",
@@ -505,7 +509,7 @@
       "decide_deviation": "Decision recorded.",
       "decline_renewal": "Renewal declined.",
       "renew": "Contract renewed.",
-      "send_new_edition": "New edition sent for signature.",
+      "send_new_edition": "The contract on the new edition is prepared. Send it to the client through the «Send» window.",
       "restore_renewal": "Renewal restored.",
       "mark_signed": "Marked: the contract is signed.",
       "remark_vote": "Answer saved.",
@@ -608,7 +612,7 @@
       "action": {
         "decline_renewal": "Decline renewal",
         "renew": "Renew",
-        "send_new_edition": "Send new edition for signature",
+        "send_new_edition": "Prepare a contract on the new edition",
         "restore_renewal": "Restore renewal"
       }
     },
@@ -733,7 +737,7 @@
     "send": {
       "sendLabel": "Send to the client: act {{number}}",
       "resendLabel": "Send again: act {{number}}",
-      "done": "The act has been sent to the client.",
+      "done": "The act is queued for sending to the client.",
       "sentBy": "The act is sent to the client by: {{names}}.",
       "sentOn": "Sent to the client on {{date}}.",
       "sent": "Sent to the client.",
@@ -790,11 +794,11 @@
     },
     "returnedReason": "Reason for return: {{reason}}",
     "done": {
-      "issue": "The act is issued and sent to the client.",
+      "issue": "The act is issued and queued for sending to the client.",
       "issueOnly": "The act is issued. It has not been sent to the client yet.",
       "attach_scan": "Scan attached, act signed.",
       "return": "Return recorded.",
-      "reissue": "The act is re-issued and sent to the client.",
+      "reissue": "The act is re-issued and queued for sending to the client.",
       "cancel": "Act voided."
     },
     "notSentStatus": "Act issued, not sent to the client"

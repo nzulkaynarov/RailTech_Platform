@@ -301,3 +301,12 @@ async def test_card_says_whether_and_when_the_invoice_was_sent(
     body = (await web.client.get("/api/v1/eds/payments/142")).json()
     assert body["sent_to_client"] is sent
     assert body["sent_to_client_on"] == on
+
+
+async def test_card_passes_the_state_of_the_letter(web: Web, fake: IssueFake) -> None:
+    """SEND-TRUE-2: the ERP state of the invoice letter reaches the screen unchanged."""
+    await web.login(["ACCOUNTANT"])
+    letter = {"state": "failed", "reason": "mailbox_not_found", "queued_on": "2026-12-22"}
+    fake.invoices[142].update(sent_to_client=True, sent_to_client_on="2026-12-22", mail=letter)
+    body = (await web.client.get("/api/v1/eds/payments/142")).json()
+    assert body["mail"] == letter

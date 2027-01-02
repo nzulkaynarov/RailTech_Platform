@@ -2,6 +2,7 @@
 переписки, сотрудников и, дальше, документов. «Доставлено» не говорится: известно только, что
 почтовый сервер принял письмо."""
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel
@@ -34,3 +35,11 @@ class AccessMail(BaseModel):
     state: MailState
     reason: MailRefusalReason | None
     link_expired: bool = False
+
+
+class LetterMail(BaseModel):
+    """SEND-TRUE-2: письмо на самом объекте (счёт, акт, решение по карточке партнёра)."""
+
+    state: MailState
+    reason: MailRefusalReason | None
+    queued_on: date | None
