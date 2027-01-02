@@ -1,7 +1,8 @@
 """Смена провайдера, модели и ключа роли из CRM (ADR-0020) — обёртка над API моделей LiteLLM.
 
-Смена модели роли без ввода ключа у того же провайдера ключ не трогает: прежняя deployment
-правится на месте (`PATCH`), потому что прочитать ключ из шлюза нельзя (AI-KEY-ONE-1).
+Правило ключа: сохранённый ключ действует только для провайдера и адреса API, с которыми его
+ввели. Без ввода ключа меняется лишь имя модели (прежняя deployment правится на месте, `PATCH`,
+ключ из шлюза не читается); другой провайдер или другой адрес требуют ключ заново (AI-KEY-ONE-1).
 
 Ключ провайдера уходит только в LiteLLM (шифруется там `LITELLM_SALT_KEY`); в нашу БД, аудит и
 логи попадают лишь последние 4 символа. Замена = создать новую deployment алиаса, затем удалить
@@ -34,7 +35,6 @@ from app.integrations.litellm_admin import (
     Deployment,
     LiteLLMAdmin,
     LiteLLMAdminError,
-    env_keys,
 )
 from app.repositories import users as users_repo
 from app.security import audit, reauth
@@ -103,29 +103,37 @@ def validate(change: ModelChange) -> ModelChange:
 
 def build_params(
     alias: str, change: ModelChange, defaults: Mapping[str, DefaultModel]
-) -> tuple[dict[str, Any], dict[str, Any], str]:
-    """Параметры новой deployment: модель, ключ (введённый или `os.environ/…`), общие параметры.
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Параметры новой deployment: модель, введённый ключ, общие параметры и адрес.
 
     `model_info` берётся из значения по умолчанию с той же моделью (флаги вроде
     `supports_adaptive_thinking`, цены), иначе пуст — тогда действует карта моделей LiteLLM.
     """
+    if not change.api_key:
+        raise _key_required()
     full_model = f"{change.provider}/{change.model}"
     base = defaults[alias].litellm_params
     params: dict[str, Any] = {k: base[k] for k in CARRY_PARAMS if k in base}
     params["model"] = full_model
-    if change.api_key:
-        params["api_key"], source = change.api_key, "crm"
-    else:
-        ref = env_keys(defaults).get(change.provider)
-        if ref is None:
-            raise ValidationFailedError(
-                "api key is required", reason=Reason.MODEL_KEY_REQUIRED, field="api_key"
-            )
-        params["api_key"], source = ref, "env"
+    params["api_key"] = change.api_key
     if change.api_base:
         params["api_base"] = change.api_base
     info = next((dict(d.model_info) for d in defaults.values() if d.model == full_model), {})
-    return params, info, source
+    return params, info
+
+
+def _key_required() -> ValidationFailedError:
+    return ValidationFailedError(
+        "api key is required", reason=Reason.MODEL_KEY_REQUIRED, field="api_key"
+    )
+
+
+def _same_place(change: ModelChange, deployments: list[Deployment]) -> bool:
+    """Тот же провайдер и тот же адрес API, что у всех deployment роли."""
+    return bool(deployments) and all(
+        _split(d.model or "")[0] == change.provider and d.api_base == change.api_base
+        for d in deployments
+    )
 
 
 def _split(model: str) -> tuple[str, str]:
@@ -162,10 +170,11 @@ class ModelsAdminService:
         await self._reauth(who.user_id, password)
         if change.api_key is None:
             old = await self._deployments_of(alias)
-            if old and all(_split(d.model or "")[0] == change.provider for d in old):
-                return await self._repoint(who, alias, change, old)
-        params, info, source = build_params(alias, change, self._defaults)
-        return await self._replace(who, alias, params, info, source, "model.update")
+            if not _same_place(change, old):
+                raise _key_required()
+            return await self._repoint(who, alias, change, old)
+        params, info = build_params(alias, change, self._defaults)
+        return await self._replace(who, alias, params, info, "crm", "model.update")
 
     async def _deployments_of(self, alias: str) -> list[Deployment]:
         """Deployment алиаса в БД шлюза; заданный конфигом прокси из CRM не меняется."""
@@ -177,14 +186,9 @@ class ModelsAdminService:
     async def _repoint(
         self, who: Principal, alias: str, change: ModelChange, old: list[Deployment]
     ) -> ChangeOutcome:
-        """Другая модель (или адрес API) того же провайдера: ключ роли остаётся тем, что есть.
-
-        Пустой `api_base` оставляет прежний адрес.
-        """
+        """Другая модель того же провайдера по тому же адресу: ключ и адрес роли не меняются."""
         full_model = f"{change.provider}/{change.model}"
         params = {"model": full_model}
-        if change.api_base:
-            params["api_base"] = change.api_base
         info = next(
             (dict(d.model_info) for d in self._defaults.values() if d.model == full_model), {}
         )
@@ -200,7 +204,9 @@ class ModelsAdminService:
         if self._settings is not None:
             mask = (await self._settings.get()).integrations.model_keys.get(alias)
             source = mask.source if mask else "env"
-        await self._audit(who, alias, old, params, "kept", "model.update")
+        # В журнал — то, что действует после смены, а не только отправленное в шлюз.
+        in_force = {**params, "api_base": change.api_base}
+        await self._audit(who, alias, old, in_force, "kept", "model.update")
         logger.info(
             "model_changed", alias=alias, provider=change.provider, model=change.model, key="kept"
         )
@@ -247,7 +253,7 @@ class ModelsAdminService:
         }
         created: list[str] = []
         try:
-            for alias, (params, info, _) in prepared.items():
+            for alias, (params, info) in prepared.items():
                 new_id = self._new_id(alias)
                 await self._admin_call(
                     partial(self._admin.create, new_id, alias, params, info), secret=api_key

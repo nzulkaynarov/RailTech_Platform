@@ -1026,16 +1026,26 @@ export const adminIntegrationsHandlers = [
         fields: ["model"],
       });
     }
+    // Как CRM: без ключа меняется только имя модели — провайдер и адрес прежние
+    const current = readIntegrations().models.find((m) => m.alias === alias);
+    const moved =
+      current !== undefined &&
+      (current.provider !== body.provider || (body.api_base ?? null) !== current.api_base);
+    if (!body.api_key && moved) {
+      return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "crm", {
+        fields: ["api_key"],
+        reason: "model_key_required",
+      });
+    }
     let changed: AiModel | undefined;
     let source: "crm" | "env" = "env";
     update((s) => {
       const model = s.models.find((m) => m.alias === alias);
       if (!model) return;
-      // Как CRM: без ключа у того же провайдера ключ роли остаётся прежним
-      const kept = !body.api_key && model.provider === body.provider;
-      if (!kept) {
-        model.key_source = body.api_key ? "crm" : "env";
-        model.key_last4 = body.api_key ? last4(body.api_key) : null;
+      if (body.api_key) {
+        model.key_source = "crm";
+        model.key_last4 = last4(body.api_key);
+        model.api_base = body.api_base ?? null;
       }
       source = model.key_source ?? "env";
       model.provider = body.provider;

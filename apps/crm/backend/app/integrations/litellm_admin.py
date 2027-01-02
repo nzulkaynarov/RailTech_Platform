@@ -43,6 +43,8 @@ class Deployment:
     alias: str
     model: str | None
     in_db: bool
+    # Свой адрес API; `None` — стандартный адрес провайдера.
+    api_base: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,12 +96,14 @@ def parse_deployments(payload: Mapping[str, Any]) -> list[Deployment]:
         if not isinstance(model_id, str):
             continue
         model = params.get("model") if isinstance(params, dict) else None
+        api_base = params.get("api_base") if isinstance(params, dict) else None
         out.append(
             Deployment(
                 id=model_id,
                 alias=item["model_name"],
                 model=model if isinstance(model, str) else None,
                 in_db=bool(info.get("db_model")),
+                api_base=api_base if isinstance(api_base, str) and api_base else None,
             )
         )
     return out

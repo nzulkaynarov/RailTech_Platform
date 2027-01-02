@@ -3511,7 +3511,7 @@ schemas:
       request:
       - "change_model"
       response: []
-    meta: {"additionalProperties": false, "description": "Смена роли (ADR-0020). Ключ без значения — ключ провайдера из env сервера (`.env`).", "type": "object"}
+    meta: {"additionalProperties": false, "description": "Смена роли (ADR-0020). Без ключа меняется только имя модели у того же провайдера и с тем же", "type": "object"}
     properties:
       "api_base": {"max_length": 256, "nullable": true, "required": false, "type": "string"}
       "api_key": {"format": "password", "max_length": 512, "min_length": 8, "nullable": true, "required": false, "type": "string", "writeOnly": true}
@@ -3549,6 +3549,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "alias": {"required": true, "type": "string"}
+      "api_base": {"nullable": true, "required": false, "type": "string"}
       "check_stale": {"default": false, "required": false, "type": "boolean"}
       "checked_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "health": {"enum": ["ok", "problem", "unknown"], "required": true, "type": "string"}
@@ -3557,7 +3558,7 @@ schemas:
       "key_source": {"enum": ["crm", "env"], "nullable": true, "required": false, "type": "string"}
       "model": {"nullable": true, "required": true, "type": "string"}
       "provider": {"nullable": true, "required": true, "type": "string"}
-      "provider_problem": {"enum": ["key_rejected", "unavailable"], "nullable": true, "required": false, "type": "string"}
+      "provider_problem": {"enum": ["key_rejected", "quota", "unavailable"], "nullable": true, "required": false, "type": "string"}
       "today_usd": {"required": true, "type": "number"}
   "ModelTestResult":
     used_by:

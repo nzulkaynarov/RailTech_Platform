@@ -94,20 +94,21 @@ def test_validate_error_names_model_field_without_secrets() -> None:
     assert FAKE_KEY not in str(exc.value)
 
 
-def test_build_params_same_model_keeps_flags_and_env_key() -> None:
-    params, info, source = build_params(
-        "dialog-model", ModelChange("anthropic", "claude-sonnet-5-5"), DEFAULTS
+def test_build_params_same_model_keeps_flags_and_common_params() -> None:
+    params, info = build_params(
+        "dialog-model",
+        ModelChange("anthropic", "claude-sonnet-5-5", api_key=FAKE_KEY),
+        DEFAULTS,
     )
     assert params["model"] == "anthropic/claude-sonnet-5-5"
-    assert params["api_key"] == "os.environ/ANTHROPIC_API_KEY"
+    assert params["api_key"] == FAKE_KEY
     assert params["timeout"] == 20
     assert params["reasoning_effort"] == "low"
     assert info["supports_adaptive_thinking"] is True
-    assert source == "env"
 
 
 def test_build_params_other_provider_with_crm_key() -> None:
-    params, info, source = build_params(
+    params, info = build_params(
         "dialog-model",
         ModelChange("openai", "gpt-x", api_key=FAKE_KEY, api_base="https://example.invalid/v1"),
         DEFAULTS,
@@ -116,21 +117,21 @@ def test_build_params_other_provider_with_crm_key() -> None:
     assert params["api_key"] == FAKE_KEY
     assert params["api_base"] == "https://example.invalid/v1"
     assert info == {}  # флаги claude не переносятся на чужую модель
-    assert source == "crm"
 
 
-def test_build_params_requires_key_without_env_reference() -> None:
+def test_build_params_requires_a_key() -> None:
     with pytest.raises(ValidationFailedError) as exc:
         build_params("dialog-model", ModelChange("openai", "gpt-x"), DEFAULTS)
     assert exc.value.details["field"] == "api_key"
 
 
-def _info(*items: tuple[str, str, str, bool]) -> dict[str, Any]:
+def _info(*items: tuple[str, str, str, bool], api_base: str | None = None) -> dict[str, Any]:
+    address = {"api_base": api_base} if api_base else {}
     return {
         "data": [
             {
                 "model_name": alias,
-                "litellm_params": {"model": model},
+                "litellm_params": {"model": model, **address},
                 "model_info": {"id": mid, "db_model": in_db},
             }
             for mid, alias, model, in_db in items
@@ -359,11 +360,6 @@ async def test_change_remembers_key_mask_but_never_the_key(monkeypatch: pytest.M
         ("integrations", "model_keys")
     ] * 1
     assert FAKE_KEY not in settings.current.model_dump_json()
-
-    # смена провайдера без ключа — новая запись с ключом из env (у того же провайдера ключ остаётся)
-    await service.change(ADMIN, "dialog-model", ModelChange("gemini", "gemini-x"), "pw")
-    env_mask = settings.current.integrations.model_keys["dialog-model"]
-    assert (env_mask.source, env_mask.last4) == ("env", None)
 
 
 @respx.mock
@@ -617,57 +613,112 @@ async def test_change_without_key_keeps_the_key_the_role_already_has(
     assert len(rec.audits) == 1
 
 
+OWN_ADDRESS = "https://gateway.example.invalid/v1"
+
+
 @respx.mock
-async def test_change_without_key_to_unknown_model_drops_the_old_price(
+async def test_change_without_key_keeps_the_address_and_records_what_is_in_force(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    service = _service(_Recorder(), monkeypatch)
+    rec = _Recorder()
+    service = _service(rec, monkeypatch)
     respx.get(f"{BASE}/model/info").mock(
-        httpx.Response(200, json=_info(("rt-1", "dialog-model", "openai/gpt-old", True)))
+        httpx.Response(
+            200,
+            json=_info(("rt-1", "dialog-model", "openai/gpt-old", True), api_base=OWN_ADDRESS),
+        )
     )
     patch = respx.patch(f"{BASE}/model/rt-1/update").mock(httpx.Response(200, json={}))
 
     out = await service.change(
-        ADMIN,
-        "dialog-model",
-        ModelChange("openai", "gpt-new", api_base="https://example.invalid/v1"),
-        "pw",
+        ADMIN, "dialog-model", ModelChange("openai", "gpt-new", api_base=OWN_ADDRESS), "pw"
     )
 
     sent = json.loads(patch.calls.last.request.content)
-    assert sent["litellm_params"] == {
-        "model": "openai/gpt-new",
-        "api_base": "https://example.invalid/v1",
-    }
+    assert sent["litellm_params"] == {"model": "openai/gpt-new"}  # ни ключа, ни адреса
     assert sent["model_info"] == {
         "id": "rt-1",
         "input_cost_per_token": None,
         "output_cost_per_token": None,
     }
     assert out.key_source == "env"  # из Платформы ключ роли не меняли
+    assert rec.audits[0]["args"][3]["api_base"] == OWN_ADDRESS
+
+
+# Правило: без ввода ключа меняется только имя модели — провайдер и адрес API остаются прежними.
+@pytest.mark.parametrize(
+    ("model", "current", "change"),
+    [
+        pytest.param(
+            "anthropic/claude-sonnet-5-5",
+            None,
+            ModelChange("anthropic", "claude-haiku-5-5", api_base=OWN_ADDRESS),
+            id="anthropic-address-set",
+        ),
+        pytest.param(
+            "gemini/gemini-3.8-flash",
+            None,
+            ModelChange("gemini", "gemini-x", api_base=OWN_ADDRESS),
+            id="gemini-address-set",
+        ),
+        pytest.param(
+            "openai/gpt-old",
+            OWN_ADDRESS,
+            ModelChange("openai", "gpt-new", api_base="https://other.example.invalid/v1"),
+            id="openai-address-changed",
+        ),
+        pytest.param(
+            "openai/gpt-old",
+            OWN_ADDRESS,
+            ModelChange("openai", "gpt-new"),
+            id="openai-address-cleared",
+        ),
+        pytest.param(
+            "anthropic/claude-sonnet-5-5",
+            None,
+            ModelChange("gemini", "gemini-3.8-flash"),
+            id="provider-changed-to-one-with-a-server-key",
+        ),
+        pytest.param(
+            "anthropic/claude-sonnet-5-5",
+            None,
+            ModelChange("openai", "gpt-x"),
+            id="provider-changed",
+        ),
+    ],
+)
+@respx.mock
+async def test_change_of_provider_or_address_requires_the_key(
+    monkeypatch: pytest.MonkeyPatch, model: str, current: str | None, change: ModelChange
+) -> None:
+    rec = _Recorder()
+    service = _service(rec, monkeypatch)
+    respx.get(f"{BASE}/model/info").mock(
+        httpx.Response(200, json=_info(("rt-1", "dialog-model", model, True), api_base=current))
+    )
+    writes = [
+        respx.post(url__startswith=BASE).mock(httpx.Response(200, json={})),
+        respx.patch(url__startswith=BASE).mock(httpx.Response(200, json={})),
+    ]
+
+    with pytest.raises(ValidationFailedError) as exc:
+        await service.change(ADMIN, "dialog-model", change, "pw")
+
+    assert exc.value.details["field"] == "api_key"
+    assert [route.call_count for route in writes] == [0, 0]  # в шлюз ничего не записано
+    assert rec.audits == []
 
 
 @respx.mock
-async def test_change_to_another_provider_without_key_takes_the_server_key(
+async def test_change_without_key_of_a_role_unknown_to_the_gateway_requires_the_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Ключ чужого провайдера взять неоткуда: как раньше, новая запись с ключом из env."""
     service = _service(_Recorder(), monkeypatch)
-    respx.get(f"{BASE}/model/info").mock(
-        httpx.Response(
-            200, json=_info(("rt-old", "dialog-model", "anthropic/claude-sonnet-5-5", True))
-        )
-    )
-    new = respx.post(f"{BASE}/model/new").mock(httpx.Response(200, json={}))
-    respx.post(f"{BASE}/model/delete").mock(httpx.Response(200, json={}))
-
-    out = await service.change(
-        ADMIN, "dialog-model", ModelChange("gemini", "gemini-3.8-flash"), "pw"
-    )
-
-    sent = json.loads(new.calls.last.request.content)
-    assert sent["litellm_params"]["api_key"] == "os.environ/GEMINI_API_KEY"
-    assert out.key_source == "env"
+    respx.get(f"{BASE}/model/info").mock(httpx.Response(200, json=_info()))
+    new = respx.post(f"{BASE}/model/new")
+    with pytest.raises(ValidationFailedError):
+        await service.change(ADMIN, "dialog-model", ModelChange("anthropic", "claude-x"), "pw")
+    assert not new.called
 
 
 @respx.mock

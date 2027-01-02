@@ -1732,3 +1732,130 @@ async def test_rejected_key_marks_every_role_and_one_new_key_fixes_them_all(
         entries = list(await session.scalars(select(AuditLog)))
     assert [e.action for e in entries if e.action.startswith("model.")] == ["model.provider_key"]
     assert key not in str([(e.before, e.after) for e in entries])
+
+
+def _catalog(models: dict[str, str]) -> dict[str, Any]:
+    return {
+        "data": [
+            {
+                "model_name": alias,
+                "litellm_params": {"model": model},
+                "model_info": {"id": f"rt-{alias}", "db_model": True},
+            }
+            for alias, model in models.items()
+        ]
+    }
+
+
+def _mock_role_gateway(
+    gateway: respx.MockRouter, base: str, models: dict[str, str]
+) -> list[respx.Route]:
+    """Шлюз с живым каталогом ролей: созданная deployment заменяет модель алиаса."""
+
+    def create(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        models[body["model_name"]] = body["litellm_params"]["model"]
+        return httpx.Response(200, json={})
+
+    gateway.get(f"{base}/model/info").mock(
+        side_effect=lambda _: httpx.Response(200, json=_catalog(models))
+    )
+    return [
+        gateway.post(f"{base}/model/new").mock(side_effect=create),
+        gateway.post(f"{base}/model/delete").mock(return_value=httpx.Response(200, json={})),
+        gateway.patch(url__startswith=f"{base}/model/").mock(
+            return_value=httpx.Response(200, json={})
+        ),
+    ]
+
+
+async def test_wrong_password_changes_nothing_on_role_change_and_reset(
+    sessions: async_sessionmaker[AsyncSession],
+    client: TestClient,
+    gateway: respx.MockRouter,
+    base: str,
+) -> None:
+    """Смена и сброс роли — только с верным паролем: неверный считается в блокировку, в шлюз не
+    уходит ничего."""
+    auth = await headers(sessions, client, "admin")
+    client.app.state.container.settings.litellm_models_path = SEED  # type: ignore[attr-defined]
+    writes = _mock_role_gateway(gateway, base, {"dialog-model": "anthropic/claude-sonnet-5-5"})
+
+    async def failures() -> int:
+        async with sessions() as session:
+            return (await session.scalars(select(User.failed_logins))).one()
+
+    for method, path, body in (
+        ("PUT", "dialog-model", {"provider": "anthropic", "model": "claude-haiku-5-5"}),
+        ("POST", "dialog-model/reset", {}),
+    ):
+        before = await failures()
+        response = client.request(
+            method, f"/api/v1/models/{path}", headers=auth, json={**body, "password": "nope"}
+        )
+        assert response.status_code == 422, response.text
+        assert response.json()["details"]["reason"] == "wrong_password"
+        assert await failures() == before + 1
+    assert [route.call_count for route in writes] == [0, 0, 0]
+
+
+async def test_old_failure_of_a_role_is_not_shown_under_its_new_provider(
+    sessions: async_sessionmaker[AsyncSession],
+    client: TestClient,
+    gateway: respx.MockRouter,
+    base: str,
+) -> None:
+    """Роль переехала к другому провайдеру с его ключом: прежний отказ — не про него, а роль,
+    получившая новый ключ, не «работает» по старой проверке."""
+    auth = await headers(sessions, client, "admin")
+    client.app.state.container.settings.litellm_models_path = SEED  # type: ignore[attr-defined]
+    _mock_role_gateway(
+        gateway,
+        base,
+        {
+            "dialog-model": "anthropic/claude-sonnet-5-5",
+            "qualifier-model": "openai/gpt-a",
+            "judge-model": "openai/gpt-b",
+        },
+    )
+    now = datetime.now(UTC)
+    async with sessions() as session, session.begin():
+        session.add(
+            SystemAlert(
+                key="model:dialog-model",
+                active=True,
+                detail="провайдер отклонил ключ — нужен новый ключ провайдера; бот не отвечает",
+                updated_at=now,
+            )
+        )
+        session.add(SystemAlert(key="model:judge-model", active=False, updated_at=now))
+    await run_at(client, now, "vendor.anthropic")
+
+    def roles() -> dict[str, Any]:
+        return {r["alias"]: r for r in client.get("/api/v1/models", headers=auth).json()}
+
+    assert roles()["dialog-model"]["provider_problem"] == "key_rejected"
+    assert roles()["judge-model"]["health"] == "ok"
+
+    def change(alias: str, model: str) -> None:
+        response = client.put(
+            f"/api/v1/models/{alias}",
+            headers=auth,
+            json={
+                "provider": "openai",
+                "model": model,
+                "api_key": "sk-fake-role-key-0000",
+                "password": PASSWORD,
+            },
+        )
+        assert response.status_code == 200, response.text
+
+    change("dialog-model", "gpt-a")
+    moved = roles()
+    for alias in ("dialog-model", "qualifier-model", "judge-model"):
+        assert moved[alias]["provider_problem"] is None, alias
+        assert moved[alias]["health"] != "problem", alias
+
+    change("judge-model", "gpt-b")
+    own = roles()["judge-model"]
+    assert (own["health"], own["checked_at"]) == ("unknown", None)

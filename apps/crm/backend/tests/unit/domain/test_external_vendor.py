@@ -181,13 +181,21 @@ def test_vendor_metrics_include_window_budget_and_day() -> None:
 
 
 def test_failures_of_the_replaced_key_do_not_count_after_the_change() -> None:
-    """Ключ сменили — отказы старого из журнала за 15 минут больше не «ключ отклонён»."""
+    """Ключ роли сменили — отказы старого из журнала за 15 минут больше не «ключ отклонён».
+    Отказы других ролей того же провайдера остаются.
+    """
     changed = NOW - timedelta(minutes=2)
-    old = CallRow("anthropic", NOW - timedelta(minutes=5), None, True, 0.0, error_kind="auth")
-    new = CallRow("anthropic", NOW - timedelta(minutes=1), None, True, 0.0, error_kind="auth")
-    other = CallRow("anthropic", NOW - timedelta(minutes=5), None, True, 0.0, error_kind="other")
-    gemini = CallRow("gemini", NOW - timedelta(minutes=5), None, True, 0.0, error_kind="auth")
 
-    left = v.without_replaced_key([old, new, other, gemini], {"anthropic": changed})
+    def row(minutes: int, alias: str | None, kind: str = "auth") -> CallRow:
+        at = NOW - timedelta(minutes=minutes)
+        return CallRow("anthropic", at, None, True, 0.0, error_kind=kind, alias=alias)
 
-    assert left == [new, other, gemini]
+    old, new = row(5, "dialog-model"), row(1, "dialog-model")
+    other_kind = row(5, "dialog-model", "other")
+    neighbour, unnamed = row(5, "qualifier-model"), row(5, None)
+
+    left = v.without_replaced_key(
+        [old, new, other_kind, neighbour, unnamed], {"dialog-model": changed}
+    )
+
+    assert left == [new, other_kind, neighbour, unnamed]

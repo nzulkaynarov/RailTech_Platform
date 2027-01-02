@@ -32,6 +32,11 @@ export interface AiModel {
   /** @nullable */
   provider: string | null;
   /**
+   * Свой адрес API роли; `null` — стандартный адрес провайдера
+   * @nullable
+   */
+  api_base: string | null;
+  /**
    * Провайдер роли сейчас не работает (то же состояние, что в «Требует внимания»); при нём `health` — `problem`
    * @nullable
    */

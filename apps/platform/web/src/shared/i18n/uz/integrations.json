@@ -543,17 +543,17 @@
       "base": "API manzili (ixtiyoriy)",
       "baseHint": "Provayderning öz şlyuzi uçun kerak.",
       "submit": "Modelni almaştiriş",
-      "step1": "Modellar şlyuzi almaştirişni qayta işga tuşirmasdan qöllaydi; hozir davom etayotgan muloqotlar eski modelda tugaydi.",
-      "step2Key": "Kalit şifrlangan holda saqlanadi va boşqa körsatilmaydi.",
-      "step3": "Amal jurnalga kalitsiz yoziladi.",
       "done": "Model almaştirildi: {{model}}",
       "reindex": "Bilimlar bazasidan qidiruv uçun hujjatlarni qayta indekslaş kerak.",
       "quality": "Javoblar sifatini bir neça misolda tekşiring.",
       "keyAbove": "Provayder kaliti yuqorida «Kalitni almaştiriş» tugmasi bilan almaştiriladi — barça rollar uçun birdaniga.",
       "ownKey": "Şu rol uçun alohida kalit",
-      "keyHintMoved": "Böş — server sozlamalaridagi kalit. Kiritilgan kalit körsatilmaydi.",
-      "step2Keep": "Rol kaliti özgarmaydi.",
-      "step2Moved": "Provayder boşqa: rol server sozlamalaridagi kalitni oladi. {{vendor}} kaliti Platformada kiritilgan bölsa, almaştirgandan keyin uni «Kalitni almaştiriş» tugmasi bilan yana kiriting."
+      "keepKey": "Rol kaliti özgarmaydi.",
+      "typedKey": "Rol kiritilgan kalitni oladi.",
+      "needProviderKey": "Provayder boşqa — {{vendor}} kalitini kiriting: saqlangan kalitlar qayta öqilmaydi.",
+      "needAddressKey": "API manzili özgardi — kalitni kiriting: saqlangan kalit faqat avvalgi manzil uçun.",
+      "keyEnter": "{{vendor}} kaliti",
+      "keyHintRequired": "Kiritilgan kalit körsatilmaydi."
     },
     "reset": {
       "button": "Tiklaş",
@@ -577,11 +577,13 @@
         "problem": "Nosozlik",
         "ok": "Işlayapti",
         "unknown": "Tekşirilmagan"
-      }
+      },
+      "dropsAddress": "Öz API manzili standart manzilga qaytadigan rollar: {{roles}}."
     },
     "problem": {
       "key_rejected": "Provayder kaliti rad etilgan — yuqorida provayder yonidagi «Kalitni almaştiriş» tugmasini bosing.",
-      "unavailable": "Provayder hozir javob bermayapti — rolni keyinroq tekşiring."
+      "unavailable": "Provayder hozir javob bermayapti — rolni keyinroq tekşiring.",
+      "quota": "Provayderda kredit yoki kvota tugagan — uning konsolida balansni töldiring."
     }
   },
   "spend": {
@@ -866,7 +868,7 @@
       "channel_not_configured": "Jamoa kanali ulanmagan.",
       "channel_send_failed": "Xabar kanalga yetkazilmadi: bot çatda ekanini tekşiring.",
       "litellm_unavailable": "Modellar şlyuzi javob bermayapti.",
-      "model_key_required": "Bu provayder uçun kalit kerak.",
+      "model_key_required": "Kalitni kiriting: kalitsiz faqat model nomi almaştiriladi — öşa provayder va öşa manzilda.",
       "model_in_config": "Bu rol server konfiguratsiyasi bilan belgilangan.",
       "ai_spend_period": "Xarajatlar davri 90\u00a0kundan oşmasligi va kelajakda bölmasligi kerak.",
       "service_not_switchable": "Bu xizmatda öçirgiç yöq.",

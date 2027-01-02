@@ -12,5 +12,6 @@ export type AiModelProviderProblem =
 
 export const AiModelProviderProblem = {
   key_rejected: "key_rejected",
+  quota: "quota",
   unavailable: "unavailable",
 } as const;

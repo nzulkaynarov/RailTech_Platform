@@ -90,6 +90,16 @@ export function ProviderKeys({
                   </Button>
                 </div>
               ) : null}
+              {editable && open === provider && roles.some((role) => role.api_base) ? (
+                <p className="pf-int-sub">
+                  {t("models.providers.dropsAddress", {
+                    roles: roles
+                      .filter((role) => role.api_base)
+                      .map((role) => t(`models.alias.${role.alias}`, { defaultValue: role.alias }))
+                      .join(", "),
+                  })}
+                </p>
+              ) : null}
               {editable && open === provider ? (
                 <KeyForm
                   provider={provider}

@@ -286,19 +286,15 @@ class _Run:
             logger.info("vendor_logs_unavailable", error=type(exc).__name__)
             return _VendorData(None, None, budgets, probes)
         rows = [r for raw in logs.rows if (r := vendor_rules.to_call(raw, providers)) is not None]
-        rows = vendor_rules.without_replaced_key(rows, await self._keys_changed(providers))
+        rows = vendor_rules.without_replaced_key(rows, await self._keys_changed())
         window = vendor_rules.stats(rows, self.now - WINDOW)
         day = vendor_rules.stats(rows, self.now - DAY) if self.heavy else None
         return _VendorData(window, day, budgets, probes)
 
-    async def _keys_changed(self, providers: Mapping[str, str | None]) -> dict[str, datetime]:
-        """Провайдер → когда из Платформы в последний раз меняли ключ любой его роли."""
-        out: dict[str, datetime] = {}
-        for alias, mask in (await self.d.settings.get()).integrations.model_keys.items():
-            provider = providers.get(alias)
-            if provider and (provider not in out or mask.updated_at > out[provider]):
-                out[provider] = mask.updated_at
-        return out
+    async def _keys_changed(self) -> dict[str, datetime]:
+        """Роль → когда из Платформы в последний раз меняли её ключ."""
+        masks = (await self.d.settings.get()).integrations.model_keys
+        return {alias: mask.updated_at for alias, mask in masks.items()}
 
     async def _probe_problems(
         self, providers: Mapping[str, str | None]

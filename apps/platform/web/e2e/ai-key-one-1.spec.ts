@@ -54,5 +54,15 @@ for (const width of WIDTHS) {
     await role.getByRole("button", { name: "Сменить модель" }).scrollIntoViewIfNeeded();
     await expectNoViolations(page, `role ${String(width)}`);
     await settledScreenshot(page, "role");
+
+    // другой провайдер: до нажатия сказано, что нужен его ключ, поле открыто, кнопка недоступна
+    await role.locator(".ant-select").first().click();
+    await page.getByTitle("Google Gemini").click();
+    await expect(role.getByText(/Провайдер другой — введите ключ Google Gemini/)).toBeVisible();
+    await expect(role.getByRole("button", { name: "Сменить модель" })).toBeDisabled();
+    await role.getByRole("button", { name: "Сменить модель" }).scrollIntoViewIfNeeded();
+    await waitForMotionEnd(page);
+    await expectNoViolations(page, `role moved ${String(width)}`);
+    await settledScreenshot(page, "role-moved");
   });
 }

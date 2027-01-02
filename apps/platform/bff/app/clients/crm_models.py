@@ -1849,6 +1849,7 @@ class ModelChangeResult(BaseModel):
 
 class ModelStatus(BaseModel):
     alias: Annotated[str, Field(title="Alias")]
+    api_base: Annotated[str | None, Field(title="Api Base")] = None
     check_stale: Annotated[bool | None, Field(title="Check Stale")] = False
     checked_at: Annotated[AwareDatetime | None, Field(title="Checked At")]
     health: Annotated[Health1, Field(title="Health")]
@@ -2086,6 +2087,7 @@ class ProviderKeyResult(BaseModel):
 
 class ProviderProblem(StrEnum):
     key_rejected = "key_rejected"
+    quota = "quota"
     unavailable = "unavailable"
 
 

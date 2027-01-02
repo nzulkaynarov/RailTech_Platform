@@ -1,4 +1,4 @@
-import { fireEvent, waitFor, within } from "@testing-library/react";
+import { fireEvent, waitFor, within, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -20,6 +20,7 @@ function role(alias: string, provider: "anthropic" | "gemini", extra: Partial<Ai
     health_detail: null,
     checked_at: "2026-10-26T08:00:00Z",
     check_stale: false,
+    api_base: null,
     provider_problem: null,
     today_usd: 0,
     key_source: "env",
@@ -191,6 +192,49 @@ describe("«Модели ИИ»: один ключ — одно место", () 
       expect(within(dialog).getByText(/claude-demo-chat-2/, { selector: "p" })).toBeVisible();
     });
     expect(within(dialog).getByText("•••• 77aa")).toBeVisible();
+  });
+
+  async function roleForm() {
+    signIn("admin@demo.example");
+    const side = await openCard("models");
+    const roles = await within(side).findByRole("list", { name: "Модели ИИ" });
+    const dialog = within(roles).getByText("Диалог с клиентом").closest("li") as HTMLElement;
+    fireEvent.click(within(dialog).getByRole("button", { name: /Сменить модель/ }));
+    return within(dialog).getByRole("form", { name: "Сменить модель: Диалог с клиентом" });
+  }
+
+  it("форма роли до нажатия говорит, что будет с ключом: тот же провайдер — не изменится", async () => {
+    const form = await roleForm();
+    expect(within(form).getByText("Ключ роли не изменится.")).toBeVisible();
+  });
+
+  it("другой адрес API — без ключа кнопка недоступна, и сказано почему", async () => {
+    const form = await roleForm();
+    fireEvent.change(within(form).getByLabelText("Адрес API (необязательно)"), {
+      target: { value: "https://gateway.example.invalid/v1" },
+    });
+    expect(within(form).getByText(/^Адрес API изменён — введите ключ/)).toBeVisible();
+    expect(within(form).queryByText("Ключ роли не изменится.")).not.toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText("Ваш пароль администратора"), {
+      target: { value: PASSWORD },
+    });
+    expect(within(form).getByRole("button", { name: "Сменить модель" })).toBeDisabled();
+    expect(within(form).getByLabelText("Ключ Anthropic (Claude)")).toBeVisible();
+  });
+
+  it("другой провайдер — сказано, что нужен его ключ, поле открыто", async () => {
+    const form = await roleForm();
+    fireEvent.mouseDown(within(form).getByRole("combobox", { name: "Провайдер" }));
+    fireEvent.click(await screen.findByTitle("Google Gemini"));
+    expect(within(form).getByText(/^Провайдер другой — введите ключ Google Gemini/)).toBeVisible();
+    fireEvent.change(within(form).getByLabelText("Ваш пароль администратора"), {
+      target: { value: PASSWORD },
+    });
+    expect(within(form).getByRole("button", { name: "Сменить модель" })).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText("Ключ Google Gemini"), {
+      target: { value: "demo-provider-key-91zx" },
+    });
+    expect(within(form).getByRole("button", { name: "Сменить модель" })).toBeEnabled();
   });
 });
 

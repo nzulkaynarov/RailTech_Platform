@@ -470,7 +470,8 @@ class AiModel(_Out):
     today_usd: float
     key_last4: str | None
     key_source: Literal["crm", "env"] | None
-    provider_problem: Literal["key_rejected", "unavailable"] | None
+    api_base: str | None
+    provider_problem: Literal["key_rejected", "quota", "unavailable"] | None
     check_stale: bool
 
 

@@ -37,6 +37,8 @@ class CallRow:
     diverted_from: str | None = None
     error: str | None = None
     error_kind: str | None = None
+    # Алиас (роль), чьим ключом сделан вызов.
+    alias: str | None = None
 
 
 def scrub(text: str) -> str:
@@ -69,6 +71,7 @@ def to_call(raw: Mapping[str, object], providers: Mapping[str, str | None]) -> C
         diverted_from=diverted,
         error=error,
         error_kind=kind,
+        alias=served or None,
     )
 
 
@@ -101,15 +104,18 @@ class VendorStats:
 
 
 def without_replaced_key(rows: Iterable[CallRow], changed: Mapping[str, datetime]) -> list[CallRow]:
-    """Без отказов в доступе, случившихся до смены ключа провайдера: они про прежний ключ."""
+    """Без отказов в доступе роли, случившихся до смены её ключа: они про прежний ключ.
+
+    `changed` — алиас → когда меняли ключ; отказы других ролей того же провайдера остаются.
+    """
     return [
         row
         for row in rows
         if not (
             row.error_kind == "auth"
-            and row.vendor is not None
-            and row.vendor in changed
-            and row.at < changed[row.vendor]
+            and row.alias is not None
+            and row.alias in changed
+            and row.at < changed[row.alias]
         )
     ]
 

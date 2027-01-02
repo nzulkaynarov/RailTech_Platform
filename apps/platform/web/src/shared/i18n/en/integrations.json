@@ -543,17 +543,17 @@
       "base": "API address (optional)",
       "baseHint": "Needed for the provider's own gateway.",
       "submit": "Change model",
-      "step1": "The model gateway applies the change without a restart; dialogues in progress finish on the old model.",
-      "step2Key": "The key is stored encrypted and will not be shown again.",
-      "step3": "The action is logged without the key.",
       "done": "Model changed: {{model}}",
       "reindex": "Knowledge base search needs the documents to be reindexed.",
       "quality": "Check the answer quality on a few examples.",
       "keyAbove": "The provider key is changed above with “Change key” — for all roles at once.",
       "ownKey": "A separate key for this role",
-      "keyHintMoved": "Empty — the key from the server settings. An entered key is never shown.",
-      "step2Keep": "The role keeps its key.",
-      "step2Moved": "The provider is different: the role gets the key from the server settings. If the {{vendor}} key was entered in the Platform, enter it again with “Change key” afterwards."
+      "keepKey": "The role keeps its key.",
+      "typedKey": "The role takes the entered key.",
+      "needProviderKey": "The provider is different — enter the {{vendor}} key: saved keys cannot be read back.",
+      "needAddressKey": "The API address is changed — enter the key: the saved one works only for the previous address.",
+      "keyEnter": "{{vendor}} key",
+      "keyHintRequired": "An entered key is never shown."
     },
     "reset": {
       "button": "Reset",
@@ -577,11 +577,13 @@
         "problem": "Failing",
         "ok": "Working",
         "unknown": "Not checked"
-      }
+      },
+      "dropsAddress": "Own API address goes back to the standard one for: {{roles}}."
     },
     "problem": {
       "key_rejected": "The provider key is rejected — press “Change key” at the provider above.",
-      "unavailable": "The provider is not answering right now — check the role later."
+      "unavailable": "The provider is not answering right now — check the role later.",
+      "quota": "The provider is out of credits or quota — top up the balance in its console."
     }
   },
   "spend": {
@@ -866,7 +868,7 @@
       "channel_not_configured": "No team channel is connected.",
       "channel_send_failed": "The message was not delivered to the channel: check that the bot is in the chat.",
       "litellm_unavailable": "The model gateway is not responding.",
-      "model_key_required": "This provider needs a key.",
+      "model_key_required": "Enter the key: without it only the model name changes — same provider, same address.",
       "model_in_config": "This role is set by the server configuration.",
       "ai_spend_period": "The spend period is at most 90\u00a0days and not in the future.",
       "service_not_switchable": "This service has no switch.",

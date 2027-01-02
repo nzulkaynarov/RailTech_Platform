@@ -167,7 +167,8 @@ export function KeyForm({ provider, onDone }: { provider: Provider; onDone: () =
   const refresh = useRefreshIntegrations();
   const id = `key-${provider}`;
   const models = useListAiModels();
-  const change = useChangeProviderKey();
+  // Ключ и пароль не остаются в памяти запросов после применения.
+  const change = useChangeProviderKey({ mutation: { gcTime: 0 } });
   const [key, setKey] = useState("");
   const [done, setDone] = useState<string[] | null>(null);
   const roles = (models.data?.items ?? []).filter((model) => model.provider === provider);

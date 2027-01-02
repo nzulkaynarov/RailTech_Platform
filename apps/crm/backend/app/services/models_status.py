@@ -26,7 +26,7 @@ from app.security.log_mask import mask_secrets
 
 ALIASES: Final = ("dialog-model", "qualifier-model", "fallback-model", "embed-model", "judge-model")
 
-ProviderProblem = Literal["key_rejected", "unavailable"]
+ProviderProblem = Literal["key_rejected", "quota", "unavailable"]
 
 
 class ServiceState(Protocol):
@@ -38,6 +38,8 @@ class ServiceState(Protocol):
     def state(self) -> str: ...
     @property
     def action(self) -> str | None: ...
+    @property
+    def cause_key(self) -> str: ...
 
 
 def provider_problems(services: Sequence[ServiceState]) -> dict[str, ProviderProblem]:
@@ -49,6 +51,8 @@ def provider_problems(services: Sequence[ServiceState]) -> dict[str, ProviderPro
             continue
         if service.action == "enter_key":  # это действие есть только у отклонённого ключа
             out[provider] = "key_rejected"
+        elif service.state in ("broken", "unstable") and service.cause_key.endswith(":quota"):
+            out[provider] = "quota"
         elif service.state == "broken":
             out[provider] = "unavailable"
     return out
@@ -93,6 +97,7 @@ def statuses(
                 today_usd=round(today.get(alias, 0.0), 4),
                 key_source=mask.source if mask else None,
                 key_last4=mask.last4 if mask else None,
+                api_base=entry.api_base if entry else None,
                 provider_problem=blocked,
                 check_stale=stale,
             )

@@ -1,12 +1,15 @@
 """«Расходы» и «Модели ИИ»: сборка отчёта, каталог LiteLLM, статусы, проверка, запись учёта."""
 
+import json
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
 import httpx
 import pytest
 
+from app.domain import external_vendor
 from app.integrations.litellm_catalog import ModelEntry, parse_model_info
 from app.integrations.llm_usage import UsageEvent
 from app.models.system import SystemAlert
@@ -173,6 +176,7 @@ def test_statuses_expose_key_mask_but_no_key() -> None:
         "today_usd",
         "key_source",
         "key_last4",
+        "api_base",
         "provider_problem",
         "check_stale",
     }
@@ -237,8 +241,16 @@ def test_check_older_than_the_probe_period_is_not_works() -> None:
 
 
 def test_provider_problems_follow_the_external_services_center() -> None:
-    def service(key: str, state: str, action: str | None) -> SimpleNamespace:
-        return SimpleNamespace(key=key, state=state, action=action)
+    def service(
+        key: str, state: str, action: str | None, cause: str = "provider_errors"
+    ) -> SimpleNamespace:
+        return SimpleNamespace(key=key, state=state, action=action, cause_key=f"{key}:{cause}")
+
+    # кончились кредиты или квота — ждать бесполезно, это отдельная причина
+    for state in ("broken", "unstable"):
+        assert models_status.provider_problems(
+            [service("vendor.openai", state, "write_owner", "quota")]
+        ) == {"openai": "quota"}
 
     assert models_status.provider_problems(
         [
@@ -254,3 +266,10 @@ def test_provider_problems_follow_the_external_services_center() -> None:
     assert (
         models_status.provider_problems([service("vendor.anthropic", "expected", "recheck")]) == {}
     )
+
+
+def test_quota_sentence_of_a_role_is_the_one_of_the_service_row() -> None:
+    """Один текст на строку сервиса и строку роли (AI-KEY-ONE-1)."""
+    locale = Path(__file__).resolve().parents[5] / "platform/web/src/shared/i18n/ru"
+    models = json.loads((locale / "integrations.json").read_text(encoding="utf-8"))["models"]
+    assert models["problem"]["quota"] == external_vendor._HINTS["quota"] + "."

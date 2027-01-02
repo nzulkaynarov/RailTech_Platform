@@ -391,9 +391,13 @@ function seedMailLog(): MailLogItem[] {
 }
 
 function seedModels(): AiModel[] {
-  const provider = { provider_problem: null, check_stale: false } as const;
+  const provider = { provider_problem: null, check_stale: false, api_base: null } as const;
   const base = { checked_at: EARLIER, health_detail: null, ...provider };
-  const rejected = { provider_problem: "key_rejected", check_stale: false } as const;
+  const rejected = {
+    provider_problem: "key_rejected",
+    check_stale: false,
+    api_base: null,
+  } as const;
   const crmKey = { key_source: "crm", key_last4: "77aa" } as const;
   const envKey = { key_source: "env", key_last4: null } as const;
   return [

@@ -34562,8 +34562,12 @@ export const getListAiModelsResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    api_base: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     provider_problem: faker.helpers.arrayElement([
-      faker.helpers.arrayElement(["key_rejected", "unavailable"] as const),
+      faker.helpers.arrayElement(["key_rejected", "quota", "unavailable"] as const),
       null,
     ]),
     check_stale: faker.datatype.boolean(),
