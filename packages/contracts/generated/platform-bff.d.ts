@@ -3664,7 +3664,7 @@ export interface paths {
     put?: never;
     /**
      * Отправить названные письма, не ушедшие без почты
-     * @description CRM `POST /integrations/smtp/missed` (СЦ-3): свои письма и письма доменов — той же строкой журнала, приглашения в кабинет — перевыпуском; только названные в `ids` и ещё ждущие. Без `ids` — 422. Только администратор.
+     * @description CRM `POST /integrations/smtp/missed` (СЦ-3): свои письма и письма доменов — той же строкой журнала, приглашения в кабинет — перевыпуском; только названные в `ids` и ещё ждущие. Не выпущенные приглашения возвращаются в `failed` с причиной и остаются ждать. Без `ids` — 422. Только администратор.
      */
     post: operations["sendMissedMail"];
     delete?: never;
@@ -13314,12 +13314,17 @@ export interface components {
       id: number;
       /** @description Код назначения, как в журнале доставки */
       kind: string;
+      /** @description Куда уйдёт сейчас; пусто — у контакта приглашения нет почты */
       to_email: string;
       /** @description Клиент, сотрудник или лид; `null` — неизвестно */
       to_name: string | null;
       subject: string;
       /** Format: date-time */
       created_at: string;
+      /** @description Адрес старого письма, если почту контакта с тех пор изменили */
+      previous_email: string | null;
+      /** @description Ссылка в письме уже не работает — строку не отмечают сами */
+      link_expired: boolean;
     };
     MailMissedKind: {
       kind: string;
@@ -13340,6 +13345,14 @@ export interface components {
     /** @description Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято. */
     MailMissedQueued: {
       queued: number;
+      /** @description Приглашения, которые выпустить не удалось: они остаются ждать */
+      failed: components["schemas"]["MailMissedFailure"][];
+    };
+    MailMissedFailure: {
+      id: number;
+      to_email: string;
+      /** @description Код причины (`erp_unavailable`, `CONTACT_EMAIL_REQUIRED`, `not_reached` …) */
+      reason: string;
     };
     /** @description Итог проверки связи с почтовым релеем: приветствие сервера, выполнен ли вход, время ответа. */
     SmtpCheck: {
