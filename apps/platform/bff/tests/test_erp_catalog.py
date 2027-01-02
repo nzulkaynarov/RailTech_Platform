@@ -570,7 +570,7 @@ async def test_item_card_passes_what_the_partner_gets_on_publishing(
         "sent_at": "2026-11-20T09:00:00Z",
         "decision": "published",
         "recipients": ["Демо"],
-        "mail": {"state": "failed", "reason": "refused"},  # SEND-TRUE-2
+        "mail": {"state": "failed", "reason": "refused", "queued_on": None},  # SEND-TRUE-2
     }
     route.mock(return_value=httpx.Response(200, json={**ITEM_DETAIL, "partner_letter": letter}))
     later = await web.client.get("/api/v1/erp/catalog/items/4")
