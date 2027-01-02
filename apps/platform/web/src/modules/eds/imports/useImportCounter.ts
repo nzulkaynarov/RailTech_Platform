@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { canSee } from "../../../app/access";
+import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import type { MenuCounter } from "../../../shared/api/generated/model";
 import { useGetEdsImportCounts } from "../../../shared/api/generated/platform-bff";
@@ -20,10 +20,22 @@ export function useImportCounter(): MenuCounter[] {
   const poll = usePollQuery();
   const allowed = canSee(me, IMPORTS_ACCESS);
   const counts = useGetEdsImportCounts({ query: { ...poll, enabled: allowed } });
-  const waiting = counts.data?.waiting ?? 0;
+  // Чужие черновики проверяют снабжение и расчёт: у остальных вид «Ждут проверки» — чужая работа, числа нет
+  const checks = canEdit(me, "erp.stock") || canEdit(me, "erp.calc");
+  const waiting = checks ? (counts.data?.waiting ?? 0) : 0;
   return useMemo(
     () =>
-      waiting > 0 ? [{ module: "eds", section: "imports", count: waiting, attention: true }] : [],
+      waiting > 0
+        ? [
+            {
+              module: "eds",
+              section: "imports",
+              count: waiting,
+              attention: true,
+              view: "/eds/imports?view=waiting",
+            },
+          ]
+        : [],
     [waiting],
   );
 }

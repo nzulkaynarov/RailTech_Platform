@@ -50,7 +50,12 @@ async def publish_calendar(authed: Authed, items: list[QueueItem], sources: Sour
         log.warning("calendar_snapshot_failed")
 
 
-@router.get("/menu-counters", response_model=MenuCounters, operation_id="getMenuCounters")
+@router.get(
+    "/menu-counters",
+    response_model=MenuCounters,
+    response_model_exclude_none=True,
+    operation_id="getMenuCounters",
+)
 async def get_menu_counters(authed: QueueAuthed) -> MenuCounters:
     feed = Feed(authed)
     view = roles_of_view(authed, None)
@@ -64,6 +69,7 @@ async def get_menu_counters(authed: QueueAuthed) -> MenuCounters:
         tickets=True,
         stock=True,
         work=True,
+        menu=True,
     )
     items = queue.build_queue(feed, view, snap)
     return MenuCounters(items=queue.build_counters(view, snap, items), sources=feed.sources)

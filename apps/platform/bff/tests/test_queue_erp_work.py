@@ -372,20 +372,29 @@ async def test_accountant_gets_payment_rows_cards_and_badge_from_the_same_board(
     counters = await web.client.get("/api/v1/menu-counters")
     check(counters, "/menu-counters", "get")
     badges = {(c["module"], c["section"]): c for c in counters.json()["items"]}
-    assert badges[("eds", "payments")]["count"] == 3
+    # one tab, not the sum of two: the number and the view it opens
+    assert badges[("eds", "payments")]["count"] == 1
+    assert badges[("eds", "payments")]["view"] == "/eds/payments?show=proofs"
     assert badges[("eds", "payments")]["attention"] is True
 
 
-async def test_menu_badge_of_my_costings_counts_the_queue_rows(web: Web, fb: FeedBackends) -> None:
-    fb.state["calc_tasks"] = {
-        "results": [task(), task(105, number="ЗВ-2027-105"), task(106, state="at_director")]
-    }
+async def test_menu_badge_of_requests_counts_my_open_requests_not_the_queue_rows(
+    web: Web, fb: FeedBackends
+) -> None:
+    """The item opens «В работе · Мои»: its total, asked as the register asks it."""
+    fb.state["calc_tasks"] = {"count": 4, "results": [task()]}
     await web.login(["SUPPLY"])
 
     counters = (await web.client.get("/api/v1/menu-counters")).json()["items"]
 
     badge = next(c for c in counters if (c["module"], c["section"]) == ("erp", "calc"))
-    assert badge == {"module": "erp", "section": "calc", "count": 2, "attention": True}
+    assert badge == {
+        "module": "erp",
+        "section": "calc",
+        "count": 4,
+        "attention": True,
+        "view": "/erp/requests?mine=1",
+    }
 
 
 @pytest.mark.parametrize(("state", "titles"), [("visas", []), ("on_signature", 1), (None, 1)])

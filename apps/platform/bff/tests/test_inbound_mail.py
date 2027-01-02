@@ -191,9 +191,13 @@ async def test_registrar_queue_card_and_counter_show_new_mail(
     # «Мои задачи» — без писем «из истории» (W18A-P2-2): фильтр решает CRM.
     asked = fb.crm["mail"].calls[0].request.url.params
     assert asked["view"] == "tasks", "что строкой «Моих задач», решает CRM"
-    assert {"module": "eds", "section": "mail", "count": 1, "attention": True} in counters.json()[
-        "items"
-    ]
+    assert {
+        "module": "eds",
+        "section": "mail",
+        "count": 1,
+        "attention": True,
+        "view": "/eds/mail?tab=new",
+    } in counters.json()["items"]
 
 
 async def test_without_imap_the_card_points_to_the_settings(web: Web, fb: FeedBackends) -> None:

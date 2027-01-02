@@ -96,6 +96,8 @@ export const NAVIGATION: Readonly<Record<ModuleCode, readonly NavItem[]>> = {
       key: "requests",
       targets: REQUESTS,
       also: ["erp.calc"],
+      // просроченные заказы — вид вкладки «Закупки»: показываются, когда своих заявок в работе нет
+      counters: ["erp.purchases"],
       tabs: [
         { key: "sales", targets: REQUESTS, also: ["erp.calc"] },
         { key: "purchases", targets: PURCHASES, objects: ["erp.stock"] },

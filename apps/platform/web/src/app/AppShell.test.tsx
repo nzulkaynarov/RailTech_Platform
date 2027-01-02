@@ -142,7 +142,17 @@ describe("каркас на 1440", () => {
     server.use(
       http.get("*/menu-counters", () =>
         HttpResponse.json({
-          items: [{ module: "crm", section: "messages", count: 7, attention: true }],
+          items: [
+            {
+              module: "crm",
+              section: "messages",
+              count: 7,
+              attention: true,
+              view: "/crm/leads?view=unassigned",
+            },
+            // без вида: ни один экран не показывает эти строки — числа в меню нет
+            { module: "eds", section: "inbox", count: 3, attention: true },
+          ],
           sources: [],
         }),
       ),
@@ -153,6 +163,29 @@ describe("каркас на 1440", () => {
     await waitFor(() => {
       expect(within(menu).getByRole("link", { name: /^Лиды/ })).toHaveTextContent("7");
     });
+    // пункт с числом открывает вид этого числа
+    expect(within(menu).getByRole("link", { name: /^Лиды/ })).toHaveAttribute(
+      "href",
+      "/crm/leads?view=unassigned",
+    );
+    // на значке «Документов» — только «Ждут проверки» импорта (2): письма без вида не складываются
+    const rail = screen.getByRole("navigation", { name: "Модули" });
+    await waitFor(() => {
+      expect(screen.getByTestId("rail-count-eds")).toHaveAttribute("data-count", "2");
+    });
+    expect(rail).toBeVisible();
+  });
+
+  it("«Импорт»: число — только у тех, кто проверяет чужие черновики (снабжение, расчёт)", async () => {
+    signIn("accountant@demo.example");
+    renderAt("/eds/documents");
+    const menu = await screen.findByRole("navigation", { name: "Разделы модуля" });
+    await waitFor(() => {
+      expect(within(menu).getByRole("link", { name: /^Входящие/ })).toHaveTextContent(/\d/);
+    });
+    const imports = within(menu).getByRole("link", { name: /^Импорт/ });
+    expect(imports).toHaveTextContent(/^Импорт$/);
+    expect(imports).toHaveAttribute("href", "/eds/imports");
   });
 
   it("рейл — модули роли, подменю — разделы активного модуля, главное действие ведёт к лидам", async () => {

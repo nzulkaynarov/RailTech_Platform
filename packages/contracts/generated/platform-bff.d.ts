@@ -14416,6 +14416,8 @@ export interface components {
       count: number;
       /** @description true — красный бейдж «требует действия», false — серый счётчик */
       attention: boolean;
+      /** @description Адрес Платформы того вида, строки которого считает число (`/eds/payments?show=proofs`): пункт меню с этим числом открывает ровно его, `count` равен числу строк вида у этого сотрудника (правило одно с самим списком). Поля нет — ни один экран не показывает именно эти строки, и пункт меню числа не показывает. */
+      view?: string;
     };
     MenuCounters: {
       items: components["schemas"]["MenuCounter"][];

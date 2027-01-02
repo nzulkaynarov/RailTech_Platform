@@ -216,6 +216,11 @@ const journalEntry = (action: string, comment: string | null): LetterCard["journ
   comment,
 });
 
+/** Строки вида «Ждёт резолюции» входящих — то, что считает пункт меню «Входящие». */
+export function awaitingResolutionCount(): number {
+  return readLetters().filter((letter) => letter.status === "awaiting_resolution").length;
+}
+
 export const edsLettersHandlers = [
   http.get("*/eds/letters", ({ request }) => {
     const held = guard("read");
