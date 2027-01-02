@@ -280,7 +280,6 @@
   },
   "botLink": {
     "copied": "Bot link copied",
-    "failed": "Could not copy the link",
     "unavailable": "The bot is not connected — no link"
   }
 }
