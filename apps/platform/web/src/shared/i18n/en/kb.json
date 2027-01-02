@@ -166,7 +166,6 @@
     "specTitle": "Knowledge base document format",
     "prompt": "Copy the prompt for AI",
     "promptCopied": "Prompt copied",
-    "promptCopyFailed": "Could not copy the prompt",
     "example": "Download an example",
     "close": "Close"
   },

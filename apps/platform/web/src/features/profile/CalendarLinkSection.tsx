@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, App, Button, Input, Popconfirm, Space } from "antd";
-import { useId, useState } from "react";
+import { Alert, App, Button, Input, type InputRef, Popconfirm, Space } from "antd";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -8,6 +8,7 @@ import {
   useGetCalendarLink,
   useIssueCalendarLink,
 } from "../../shared/api/generated/platform-bff";
+import { useCopyText } from "../../shared/lib/useCopyText";
 import { useFormat } from "../../shared/lib/useFormat";
 import { ActionRow, FormField } from "../../shared/ui/FormParts";
 import { Section } from "./Section";
@@ -25,6 +26,8 @@ export function CalendarLinkSection() {
   const status = useGetCalendarLink();
   const [fresh, setFresh] = useState<string | null>(null);
   const fieldId = useId();
+  const field = useRef<InputRef>(null);
+  const copyText = useCopyText();
   const issue = useIssueCalendarLink({
     mutation: {
       onSuccess: (result) => {
@@ -37,9 +40,9 @@ export function CalendarLinkSection() {
 
   const copy = () => {
     if (fresh) {
-      void navigator.clipboard
-        .writeText(fresh)
-        .then(() => message.success(t("calendarLink.copied")));
+      void copyText(fresh, field.current).then((ok) => {
+        if (ok) void message.success(t("calendarLink.copied"));
+      });
     }
   };
 
@@ -54,7 +57,7 @@ export function CalendarLinkSection() {
         <div className="pf-profile-link">
           <FormField id={fieldId} label={t("calendarLink.field")} hint={t("calendarLink.once")}>
             <Space.Compact>
-              <Input id={fieldId} readOnly value={fresh} className="pf-num" />
+              <Input id={fieldId} ref={field} readOnly value={fresh} className="pf-num" />
               <Button onClick={copy}>{t("calendarLink.copy")}</Button>
             </Space.Compact>
           </FormField>

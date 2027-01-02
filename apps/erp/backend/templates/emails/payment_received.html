@@ -14,7 +14,7 @@
   <p style="margin:0 0 16px 0;">
     {% if is_fully_paid %}{% translate "Счёт оплачен полностью." %}{% else %}{% blocktranslate %}Оплачено {{ paid_total }} из {{ total }}.{% endblocktranslate %}{% endif %}
   </p>
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
+  <table role="presentation" cellpadding="0" cellspacing="0" class="rt-btn" style="margin:24px 0;">
     <tr><td style="border-radius:8px; background-color:#0F172A;">
       <a href="{{ open_url }}" style="display:inline-block; padding:10px 20px; font-size:14px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">{% if opens_invoice %}{% translate "Открыть счёт" %}{% else %}{% translate "Открыть проект" %}{% endif %}</a>
     </td></tr>
