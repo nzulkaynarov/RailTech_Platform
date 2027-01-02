@@ -31,6 +31,7 @@ import { DocList, DocRow } from "../../../shared/ui/DocRow";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
+import { MailState } from "../../../shared/ui/MailState";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
@@ -213,7 +214,7 @@ function InvoiceList({
   const note = noteText === null ? undefined : { id: noteId, text: noteText };
   const action = (invoice: ProjectInvoice) => (
     <InvoiceCancelBlock objectId={objectId} invoice={invoice}>
-      {invoice.can_send ? (
+      {invoice.can_send && !(invoice.mail?.state === "failed" && invoice.status !== "paid") ? (
         <Button
           size="small"
           type={
@@ -330,17 +331,41 @@ function InvoiceList({
                     {signingHint(invoice)}
                   </span>
                 ) : null}
-                {issued(invoice) ? (
+                {issued(invoice) && !invoice.mail ? (
                   <span role="status">
                     {dueShown(invoice) || signingHint(invoice) ? " · " : null}
                     {sentText(invoice)}
                     {invoice.not_delivered ? <Undelivered /> : null}
                   </span>
                 ) : null}
+                {/* письмо принято или в очереди, а ссылка боту не дошла — прежняя отметка остаётся */}
+                {invoice.mail && invoice.mail.state !== "failed" && invoice.not_delivered ? (
+                  <Undelivered />
+                ) : null}
               </>
             }
             action={action(invoice)}
           />
+          {issued(invoice) && invoice.mail ? (
+            <li className="pf-doc pf-doc--note">
+              <MailState
+                what={
+                  invoice.mail.queued_on
+                    ? t("card.documents.invoiceLetterOn", { date: date(invoice.mail.queued_on) })
+                    : t("card.documents.invoiceLetter")
+                }
+                state={invoice.mail.state}
+                reason={invoice.mail.reason}
+                onResend={
+                  invoice.can_send && invoice.mail.state === "failed" && invoice.status !== "paid"
+                    ? () => {
+                        onSend(invoice);
+                      }
+                    : undefined
+                }
+              />
+            </li>
+          ) : null}
           <DocumentClientLink
             key={`invoice:${String(invoice.id)}`}
             objectId={objectId}
@@ -502,17 +527,19 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             status={<ActStatusTag act={act} />}
             focused={focus === `act:${String(act.id)}`}
             note={
-              act.status === "issued" && act.sent_to_client ? (
+              act.status === "issued" && act.sent_to_client && !act.mail ? (
                 <span role="status">
                   {act.sent_to_client_on
                     ? t("act.send.sentOn", { date: date(act.sent_to_client_on) })
                     : t("act.send.sent")}
                   {act.not_delivered ? <Undelivered /> : null}
                 </span>
+              ) : act.status === "issued" && act.not_delivered && act.mail?.state !== "failed" ? (
+                <Undelivered />
               ) : undefined
             }
             action={
-              act.can_send ? (
+              act.can_send && act.mail?.state !== "failed" ? (
                 <Button
                   size="small"
                   type={isMain("act") && !act.sent_to_client ? "primary" : "default"}
@@ -531,6 +558,26 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
               ) : null
             }
           />
+          {act.status === "issued" && act.mail ? (
+            <li className="pf-doc pf-doc--note">
+              <MailState
+                what={
+                  act.mail.queued_on
+                    ? t("card.documents.actLetterOn", { date: date(act.mail.queued_on) })
+                    : t("card.documents.actLetter")
+                }
+                state={act.mail.state}
+                reason={act.mail.reason}
+                onResend={
+                  act.can_send && act.mail.state === "failed"
+                    ? () => {
+                        setActSending("send");
+                      }
+                    : undefined
+                }
+              />
+            </li>
+          ) : null}
           {act.status === "issued" &&
           !act.can_send &&
           (!act.sent_to_client || act.not_delivered) ? (

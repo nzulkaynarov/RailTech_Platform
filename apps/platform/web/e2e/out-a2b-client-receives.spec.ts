@@ -63,7 +63,9 @@ for (const width of WIDTHS) {
       await open(page, width, "supply@demo.example", "/erp/catalog?review=waiting&item=7");
       const card = page.getByRole("dialog", { name: "Шайба пружинная 20" });
       await card.getByRole("button", { name: "Опубликовать" }).click();
-      await expect(page.getByText("Карточка опубликована, партнёр получит письмо.")).toBeVisible();
+      await expect(
+        page.getByText("Карточка опубликована, письмо партнёру поставлено в отправку."),
+      ).toBeVisible();
       const letter = card.getByText(/о публикации · Шерзод Партнёров/);
       await letter.scrollIntoViewIfNeeded();
       await expect(letter).toBeVisible();
@@ -77,7 +79,10 @@ for (const width of WIDTHS) {
       });
       await open(page, width, "supply@demo.example", "/erp/catalog?review=waiting&item=7");
       const card = page.getByRole("dialog", { name: "Шайба пружинная 20" });
-      await expect(card.getByTestId("client-receives")).toContainText("Партнёру ничего не уйдёт");
+      // SEND-TRUE-2: одна строка — письмо не уйдёт, и кто может это исправить
+      await expect(card.getByTestId("partner-unreachable")).toContainText(
+        "Письмо партнёру не уйдёт",
+      );
       await card.getByRole("button", { name: "Опубликовать" }).click();
       await expect(page.getByText("Карточка опубликована.", { exact: true })).toBeVisible();
     });

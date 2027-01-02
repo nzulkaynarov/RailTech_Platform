@@ -298,6 +298,7 @@ def _card(raw: dict[str, Any]) -> PaymentCard:
         **base.model_dump(),
         sent_to_client=bool(raw.get("sent_to_client")),
         sent_to_client_on=_date(raw.get("sent_to_client_on")),
+        mail=raw.get("mail"),
         subtotal=_s(raw.get("subtotal_excl_vat")),
         vat=_s(raw.get("vat_amount")),
         notes=str(raw.get("notes") or ""),

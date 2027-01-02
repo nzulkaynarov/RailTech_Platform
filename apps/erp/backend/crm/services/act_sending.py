@@ -88,7 +88,7 @@ def issue_act_from_window(invoice_id: int, user, token: Optional[str]) -> Result
     act, error = generate_act(invoice_id, actor=user)
     if error or token is None:
         return act, error
-    return _deliver(act), None
+    return _deliver(act, user), None
 
 
 @transaction.atomic
@@ -103,7 +103,7 @@ def reissue_act_from_window(act_id: int, user, token: Optional[str]) -> Result:
     fresh, error = reissue_act(act_id, user)
     if error or token is None:
         return fresh, error
-    return _deliver(fresh), None
+    return _deliver(fresh, user), None
 
 
 @transaction.atomic
@@ -123,11 +123,11 @@ def send_act(act_id: int, user, token: Optional[str]) -> Result:
         return None, outbox.CONFIRMATION_REQUIRED
     if code := _refusal(act, token):
         return None, code
-    return _deliver(act), None
+    return _deliver(act, user), None
 
 
 @transaction.atomic
-def _deliver(act):
+def _deliver(act, sender):
     """Передать акт клиенту. Вызывать после проверки подписи окна, в той же транзакции, под замком строки."""
     from integration.services import document_events, events
     from portal.services import notice_sources
@@ -148,7 +148,7 @@ def _deliver(act):
         fields.append("sent_to_client_at")
     act.save(update_fields=fields)
     document_events.publish_document_issued("act", act, was_issued=was_visible)
-    with outbox.permit("act", act.pk):
+    with outbox.permit("act", act.pk, sender=sender):
         email_document("act", act)
     transaction.on_commit(lambda: notify_act_issued(act))
     notice_sources.act_issued(act, bot_reaches=False, reminder=repeat)

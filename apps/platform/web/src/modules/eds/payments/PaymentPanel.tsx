@@ -10,13 +10,14 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { CompanyCell } from "../../../shared/ui/EntityCell";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
+import { MailState } from "../../../shared/ui/MailState";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { DecisionSlot } from "../decision/DecisionSlot";
 import { ConfirmForm } from "./ConfirmForm";
 import { InvoiceStatus } from "./InvoiceStatus";
 import { IssueForm } from "./IssueForm";
 import { SendInvoiceForm } from "./SendInvoiceForm";
-import { useSentText } from "./SentState";
+import { useLetterName, useSentText } from "./SentState";
 import { ProofsBlock } from "./ProofsBlock";
 import { useStateLabels } from "./labels";
 import { invoicePath, isOpen, moneyProps } from "./model";
@@ -94,6 +95,7 @@ function Body({
   const { t } = useTranslation("payments");
   const { t: tc } = useTranslation("capabilities");
   const sentText = useSentText();
+  const letterName = useLetterName();
   // Окно выставления открыто: форма живёт, даже если счёт тем временем перестал быть черновиком
   const [issuing, setIssuing] = useState(false);
   let action: ReactNode;
@@ -161,9 +163,17 @@ function Body({
       ) : card.status !== "draft" && card.status !== "cancelled" ? (
         // one frame: `pf-fp-framed` frames every direct child
         <div>
-          <p className="pf-hint" role="status">
-            {sentText(card)}
-          </p>
+          {card.mail ? (
+            <MailState
+              what={letterName(card.mail)}
+              state={card.mail.state}
+              reason={card.mail.reason}
+            />
+          ) : (
+            <p className="pf-hint" role="status">
+              {sentText(card)}
+            </p>
+          )}
           <p className="pf-hint" data-testid="invoice-send-who">
             {doersSentence(tc, card.who_can.invoice, "payments:send.by")}
           </p>

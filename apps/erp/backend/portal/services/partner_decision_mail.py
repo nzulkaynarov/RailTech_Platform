@@ -3,7 +3,8 @@
 Получатели — активные контакты компании-источника карточки с правом действовать (`can_act`) и адресом, если партнёру
 открыт кабинет с модулем «Мои товары»: письмо со ссылкой в закрытый кабинет бесполезно. Язык письма — по контакту, Reply-To —
 сотрудник, принявший решение. Письмо уходит после фиксации решения; сбой почты решение не откатывает (запись `EmailLog`
-со статусом FAILED остаётся). Когда появится маршрутизатор уведомлений кабинета (ADR-0023, NOTIFY-2), отправка перейдёт на него.
+со статусом FAILED остаётся, а принявшему решение — строка в колокольчике). Состояние письма («поставлено в отправку» →
+«принято почтовым сервером» / «не дошло») карточка показывает по `EmailLog` (SEND-TRUE-2). Когда появится маршрутизатор уведомлений кабинета (ADR-0023, NOTIFY-2), отправка перейдёт на него.
 """
 
 from __future__ import annotations
@@ -14,11 +15,13 @@ from django.conf import settings
 from django.utils.text import Truncator
 from django.utils.translation import gettext_lazy as _
 from parties.models import Contact, active_contact_q
+from portal.services import letter_state
 from portal.services.access import company_access
 from portal.services.mail_context import responsible_manager_email
 
 from catalog.models.reviews import ISSUE_FIELDS
 from catalog.review_queue import reason_text
+from notifications import mail_failure
 from notifications.emails import send_templated_email
 from notifications.models import EmailLog
 
@@ -68,23 +71,34 @@ def recipients(company) -> list[Contact]:
     )
 
 
-def _mail(template: str, contact: Contact, context: dict, reply_to: str | None) -> bool | None:
-    """Одно письмо контакту; `True` — ушло в очередь, `False` — сбой записан в журнале почты, `None` — не передано."""
+def _mail(template: str, contact: Contact, context: dict, reply_to: str | None, ref: tuple | None = None):
+    """Одно письмо контакту; строка журнала почты (`QUEUED` или `FAILED`) или `None` — письмо не передано вовсе."""
     try:
-        log = send_templated_email(
+        return send_templated_email(
             template,
             context=context,
             to=[contact.email.strip().lower()],
             channel="transactional",
             language=contact.language,
             reply_to=[reply_to] if reply_to else None,
+            ref=ref,  # итог почты: отказ — колокольчик тому, кто принял решение (notifications.mail_failure)
             fail_silently=True,
         )
     except Exception:  # noqa: BLE001 — решение уже принято; письмо не должно его ломать
         logger.exception("Partner decision mail failed: template=%s contact=%s", template, contact.pk)
         return None
-    # fail_silently: сбой виден только в журнале почты
-    return getattr(log, "status", None) != EmailLog.STATUS_FAILED
+
+
+def _ref(product_id: int, actor) -> tuple[str, str]:
+    return ("partner_card", f"{product_id}:{getattr(actor, 'pk', None) or ''}")
+
+
+def _tell_not_accepted(ref: tuple[str, str], contact: Contact) -> None:
+    """Письмо не принято почтовым сервисом уже при передаче: отправителю сразу, а не только в журнале."""
+    try:
+        mail_failure.notify_sender(*ref, [contact.email.strip().lower()], "mail_not_accepted")
+    except Exception:  # noqa: BLE001 — решение уже принято
+        logger.exception("Partner decision refusal was not told: ref=%s", ref)
 
 
 def notify_decision(product, decision: str, *, reason: str = "", issues=(), actor=None) -> int:
@@ -94,8 +108,10 @@ def notify_decision(product, decision: str, *, reason: str = "", issues=(), acto
         return 0
     template = PUBLISHED_TEMPLATE if decision == "published" else RETURNED_TEMPLATE
     reply_to = responsible_manager_email(company.pk, actor)
+    ref = _ref(product.pk, actor)
     sent = 0
     told: list[str] = []
+    logs: list[EmailLog] = []
     for contact in recipients(company):
         context = {
             "contact_name": contact.name,
@@ -106,14 +122,16 @@ def notify_decision(product, decision: str, *, reason: str = "", issues=(), acto
         if decision == "returned":
             context["reason"] = reason_text(reason, contact.language)
             context["issues"] = [{"label": ISSUE_LABELS[item["field"]], "comment": item["comment"]} for item in issues]
-        delivered = _mail(template, contact, context, reply_to)
-        if delivered is None:
+        log = _mail(template, contact, context, reply_to, ref)
+        if log is None:
             continue
         sent += 1
-        if delivered:
-            told.append(contact.name or contact.email)
+        told.append(contact.name or contact.email)
+        logs.append(log)
+        if log.status == EmailLog.STATUS_FAILED:
+            _tell_not_accepted(ref, contact)
     if told:
-        _journal(product, decision, told, actor)
+        _journal(product, decision, told, actor, logs)
     return sent
 
 
@@ -143,7 +161,9 @@ def notify_decisions(products, decision: str, *, reason: str = "", actor=None) -
     for cards in by_partner.values():
         company = cards[0].source_supplier
         reply_to = responsible_manager_email(company.pk, actor)
+        ref = _ref(cards[0].pk, actor)
         told: list[str] = []
+        logs: list[EmailLog] = []
         for contact in recipients(company):
             context = {
                 "contact_name": contact.name,
@@ -152,37 +172,47 @@ def notify_decisions(products, decision: str, *, reason: str = "", actor=None) -
             }
             if decision == "returned":
                 context["reason"] = reason
-            delivered = _mail(template, contact, context, reply_to)
-            if delivered is None:
+            log = _mail(template, contact, context, reply_to, ref)
+            if log is None:
                 continue
             sent += 1
-            if delivered:
-                told.append(contact.name or contact.email)
+            told.append(contact.name or contact.email)
+            logs.append(log)
+            if log.status == EmailLog.STATUS_FAILED:
+                _tell_not_accepted(ref, contact)
         if told:
             for card in cards:
-                _journal(card, decision, told, actor)
+                _journal(card, decision, told, actor, logs)
     return sent
 
 
-def _journal(product, decision: str, names: list[str], actor) -> None:
-    """Кому ушло письмо — в журнале рядом с самим решением (OUT-A2); то же читает карточка позиции (`last_letter`)."""
+def _journal(product, decision: str, names: list[str], actor, logs: list[EmailLog]) -> None:
+    """Кому поставлено письмо — в журнале рядом с самим решением (OUT-A2); то же читает карточка позиции (`last_letter`)."""
     from django.db import transaction
 
     from core.audit import log_admin_action
 
     about = "о публикации карточки" if decision == "published" else "о возврате карточки"
+    # «не ушло» — только когда почтовый сервис не принял ни одного письма: «поставлено» было бы неправдой
+    queued = any(log.status != EmailLog.STATUS_FAILED for log in logs)
+    said = "Партнёру поставлено в отправку письмо" if queued else "Партнёру не ушло письмо"
     try:
         with transaction.atomic():
             log_admin_action(
                 entity_type=JOURNAL_ENTITY,
                 entity_id=product.pk,
-                action=f"Партнёру ушло письмо {about} — {', '.join(names)}",
+                action=f"{said} {about} — {', '.join(names)}",
                 detail=product.name[:200],
                 event_code=JOURNAL_CODE,
-                event_params={"id": product.pk, "decision": decision, "recipients": names},
+                event_params={
+                    "id": product.pk,
+                    "decision": decision,
+                    "recipients": names,
+                    "email_logs": [log.pk for log in logs],
+                },
                 actor=actor if getattr(actor, "is_authenticated", False) else None,
             )
-    except Exception:  # noqa: BLE001 — письмо уже ушло
+    except Exception:  # noqa: BLE001 — письмо уже поставлено в отправку
         logger.exception("Partner decision journal failed: product=%s", product.pk)
 
 
@@ -198,8 +228,12 @@ def last_letter(product) -> dict | None:
     if entry is None:
         return None
     params = entry.event_params or {}
+    # прежние записи без писем журнала: итог неизвестен — состояния нет
+    logs = EmailLog.objects.filter(pk__in=params.get("email_logs") or [])
+    state = letter_state.of_logs(logs) or {"state": None}
     return {
         "sent_at": entry.timestamp,
         "decision": params.get("decision"),
         "recipients": params.get("recipients") or [],
+        "mail": state | {"queued_on": None} if state["state"] else None,
     }

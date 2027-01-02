@@ -155,7 +155,11 @@
       "paymentsLater": "Hisob çiqariş va tölov «Moliya» bölimida (bölim alohida ulanadi)",
       "invoiceHint": "Hisob çiqariş va tölovni tasdiqlaş — «Moliya» bölimida.",
       "notDelivered": "Hammaga ham yetib bormadi.",
-      "openDraft": "Qoralamani oçiş"
+      "openDraft": "Qoralamani oçiş",
+      "invoiceLetter": "Hisob bilan xat",
+      "invoiceLetterOn": "Hisob bilan xat, {{date}}",
+      "actLetter": "Dalolatnoma bilan xat",
+      "actLetterOn": "Dalolatnoma bilan xat, {{date}}"
     },
     "execution": {
       "title": "Bajarilişi",
@@ -492,7 +496,7 @@
     },
     "done": {
       "create": "Şartnoma loyihasi şakllantirildi.",
-      "send_to_client": "Şartnoma mijozda kelişuvda.",
+      "send_to_client": "Şartnoma mijozga kelişuv uçun yuborişga qöyildi.",
       "send_to_client_unreached": "Şartnoma yuborilmadi: mijozda e-mail yöq.",
       "client_agreed": "Belgilandi: mijoz matnni kelişdi.",
       "mark_issued": "Belgilandi: şartnoma imzoga qöyildi.",
@@ -505,7 +509,7 @@
       "decide_deviation": "Qaror yozildi.",
       "decline_renewal": "Uzaytirişdan boş tortiş yozildi.",
       "renew": "Şartnoma uzaytirildi.",
-      "send_new_edition": "Yangi tahrir imzoga yuborildi.",
+      "send_new_edition": "Yangi tahrir böyiça şartnoma tayyorlandi. Uni mijozga «Yuboriş» oynasi orqali yuboring.",
       "restore_renewal": "Uzaytirişdan boş tortiş bekor qilindi.",
       "mark_signed": "Belgilandi: şartnoma imzolandi.",
       "remark_vote": "Javob saqlandi.",
@@ -608,7 +612,7 @@
       "action": {
         "decline_renewal": "Uzaytirişdan boş tortiş",
         "renew": "Uzaytiriş",
-        "send_new_edition": "Yangi tahrirni imzoga yuboriş",
+        "send_new_edition": "Yangi tahrir böyiça şartnoma tayyorlaş",
         "restore_renewal": "Uzaytirişni qaytariş"
       }
     },
@@ -733,7 +737,7 @@
     "send": {
       "sendLabel": "Mijozga yuboriş: {{number}} dalolatnoma",
       "resendLabel": "Qayta yuboriş: {{number}} dalolatnoma",
-      "done": "Dalolatnoma mijozga yuborildi.",
+      "done": "Dalolatnoma mijozga yuborişga qöyildi.",
       "sentBy": "Dalolatnomani mijozga yuboradiganlar: {{names}}.",
       "sentOn": "Mijozga {{date}} yuborilgan.",
       "sent": "Mijozga yuborilgan.",
@@ -790,11 +794,11 @@
     },
     "returnedReason": "Qaytariş sababi: {{reason}}",
     "done": {
-      "issue": "Dalolatnoma çiqarildi va mijozga yuborildi.",
+      "issue": "Dalolatnoma çiqarildi va mijozga yuborişga qöyildi.",
       "issueOnly": "Dalolatnoma çiqarildi. Mijozga hali yuborilmagan.",
       "attach_scan": "Skan biriktirildi, dalolatnoma imzolandi.",
       "return": "Qaytariş yozildi.",
-      "reissue": "Dalolatnoma qayta çiqarildi va mijozga yuborildi.",
+      "reissue": "Dalolatnoma qayta çiqarildi va mijozga yuborişga qöyildi.",
       "cancel": "Dalolatnoma bekor qilindi."
     },
     "notSentStatus": "Dalolatnoma çiqarildi, mijozga yuborilmagan"

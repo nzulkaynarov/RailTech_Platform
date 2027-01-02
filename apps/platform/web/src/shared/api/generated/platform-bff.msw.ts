@@ -362,6 +362,7 @@ import type {
   LetterDuplicateOf,
   LetterIntakeSuggestion,
   LetterKindList,
+  LetterMail,
   LetterOfficeResolution,
   LetterPage,
   LetterRelated,
@@ -5618,6 +5619,20 @@ export const getGetEdsProjectResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getGetEdsProjectResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getGetEdsProjectResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -5654,6 +5669,7 @@ export const getGetEdsProjectResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([{ ...getGetEdsProjectResponseLetterMailMock() }, null]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -6024,6 +6040,7 @@ export const getGetEdsProjectResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([{ ...getGetEdsProjectResponseLetterMailMock() }, null]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -6884,6 +6901,20 @@ export const getCreateEdsProjectContractResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getCreateEdsProjectContractResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateEdsProjectContractResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -6923,6 +6954,10 @@ export const getCreateEdsProjectContractResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -7317,6 +7352,10 @@ export const getCreateEdsProjectContractResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getCreateEdsProjectContractResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -8189,6 +8228,20 @@ export const getActEdsProjectContractResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getActEdsProjectContractResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getActEdsProjectContractResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -8228,6 +8281,10 @@ export const getActEdsProjectContractResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -8622,6 +8679,10 @@ export const getActEdsProjectContractResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getActEdsProjectContractResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -9537,6 +9598,20 @@ export const getScanEdsProjectContractResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getScanEdsProjectContractResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getScanEdsProjectContractResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -9576,6 +9651,10 @@ export const getScanEdsProjectContractResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -9970,6 +10049,10 @@ export const getScanEdsProjectContractResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getScanEdsProjectContractResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -10931,6 +11014,20 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectContractOriginalResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectContractOriginalResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -10970,6 +11067,10 @@ export const getRecordEdsProjectContractOriginalResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -11364,6 +11465,10 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getRecordEdsProjectContractOriginalResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -12236,6 +12341,20 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectContractRemarksResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectContractRemarksResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -12275,6 +12394,10 @@ export const getRecordEdsProjectContractRemarksResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -12669,6 +12792,10 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getRecordEdsProjectContractRemarksResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -13541,6 +13668,20 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractMock =
   ...overrideResponse,
 });
 
+export const getUploadEdsProjectContractRemarksFileResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getUploadEdsProjectContractRemarksFileResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -13580,6 +13721,10 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -13974,6 +14119,10 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getUploadEdsProjectContractRemarksFileResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -14846,6 +14995,20 @@ export const getRequestEdsProjectSigningResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getRequestEdsProjectSigningResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getRequestEdsProjectSigningResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -14885,6 +15048,10 @@ export const getRequestEdsProjectSigningResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -15279,6 +15446,10 @@ export const getRequestEdsProjectSigningResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getRequestEdsProjectSigningResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -16314,6 +16485,20 @@ export const getCreateEdsProjectInvoiceResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getCreateEdsProjectInvoiceResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateEdsProjectInvoiceResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -16353,6 +16538,10 @@ export const getCreateEdsProjectInvoiceResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -16747,6 +16936,10 @@ export const getCreateEdsProjectInvoiceResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getCreateEdsProjectInvoiceResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -17619,6 +17812,20 @@ export const getCancelEdsProjectInvoiceResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getCancelEdsProjectInvoiceResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getCancelEdsProjectInvoiceResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -17658,6 +17865,10 @@ export const getCancelEdsProjectInvoiceResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -18052,6 +18263,10 @@ export const getCancelEdsProjectInvoiceResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getCancelEdsProjectInvoiceResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -18918,6 +19133,20 @@ export const getActEdsProjectActResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getActEdsProjectActResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getActEdsProjectActResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -18954,6 +19183,7 @@ export const getActEdsProjectActResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([{ ...getActEdsProjectActResponseLetterMailMock() }, null]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -19339,6 +19569,7 @@ export const getActEdsProjectActResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([{ ...getActEdsProjectActResponseLetterMailMock() }, null]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -20248,6 +20479,20 @@ export const getScanEdsProjectActResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getScanEdsProjectActResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getScanEdsProjectActResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -20287,6 +20532,7 @@ export const getScanEdsProjectActResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([{ ...getScanEdsProjectActResponseLetterMailMock() }, null]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -20672,6 +20918,7 @@ export const getScanEdsProjectActResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([{ ...getScanEdsProjectActResponseLetterMailMock() }, null]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -21541,6 +21788,20 @@ export const getMarkEdsProjectDeliveryResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getMarkEdsProjectDeliveryResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getMarkEdsProjectDeliveryResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -21580,6 +21841,10 @@ export const getMarkEdsProjectDeliveryResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -21974,6 +22239,10 @@ export const getMarkEdsProjectDeliveryResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getMarkEdsProjectDeliveryResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -22843,6 +23112,20 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getRecordEdsProjectDeliveryClientResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getRecordEdsProjectDeliveryClientResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -22882,6 +23165,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseLetterMailMock() },
+      null,
+    ]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -23276,6 +23563,10 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getRecordEdsProjectDeliveryClientResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -24148,6 +24439,20 @@ export const getAcceptEdsProjectActResponseProjectContractMock = (
   ...overrideResponse,
 });
 
+export const getAcceptEdsProjectActResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getAcceptEdsProjectActResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
@@ -24187,6 +24492,7 @@ export const getAcceptEdsProjectActResponseProjectActMock = (
       null,
     ]),
     not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    mail: faker.helpers.arrayElement([{ ...getAcceptEdsProjectActResponseLetterMailMock() }, null]),
     can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
@@ -24581,6 +24887,10 @@ export const getAcceptEdsProjectActResponseMock = (
         null,
       ]),
       not_delivered: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      mail: faker.helpers.arrayElement([
+        { ...getAcceptEdsProjectActResponseLetterMailMock() },
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -31404,6 +31714,20 @@ export const getRejectBankChangeRequestResponseMock = (
   ...overrideResponse,
 });
 
+export const getGetPaymentResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getGetPaymentResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -31462,6 +31786,7 @@ export const getGetPaymentResponseMock = (
     faker.date.past().toISOString().slice(0, 10),
     null,
   ]),
+  mail: faker.helpers.arrayElement([{ ...getGetPaymentResponseLetterMailMock() }, null]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
   vat: faker.string.alpha({ length: { min: 10, max: 20 } }),
   notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -31560,6 +31885,20 @@ export const getGetPaymentResponseMock = (
   ...overrideResponse,
 });
 
+export const getConfirmPaymentResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getConfirmPaymentResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -31618,6 +31957,7 @@ export const getConfirmPaymentResponseMock = (
     faker.date.past().toISOString().slice(0, 10),
     null,
   ]),
+  mail: faker.helpers.arrayElement([{ ...getConfirmPaymentResponseLetterMailMock() }, null]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
   vat: faker.string.alpha({ length: { min: 10, max: 20 } }),
   notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -31716,6 +32056,20 @@ export const getConfirmPaymentResponseMock = (
   ...overrideResponse,
 });
 
+export const getAttachPaymentProofResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getAttachPaymentProofResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -31774,6 +32128,7 @@ export const getAttachPaymentProofResponseMock = (
     faker.date.past().toISOString().slice(0, 10),
     null,
   ]),
+  mail: faker.helpers.arrayElement([{ ...getAttachPaymentProofResponseLetterMailMock() }, null]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
   vat: faker.string.alpha({ length: { min: 10, max: 20 } }),
   notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -31875,6 +32230,20 @@ export const getAttachPaymentProofResponseMock = (
 export const getDownloadPaymentProofResponseMock = (): Blob =>
   new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]);
 
+export const getRequestPaymentDocResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getRequestPaymentDocResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -31933,6 +32302,7 @@ export const getRequestPaymentDocResponseMock = (
     faker.date.past().toISOString().slice(0, 10),
     null,
   ]),
+  mail: faker.helpers.arrayElement([{ ...getRequestPaymentDocResponseLetterMailMock() }, null]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
   vat: faker.string.alpha({ length: { min: 10, max: 20 } }),
   notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -32031,6 +32401,20 @@ export const getRequestPaymentDocResponseMock = (
   ...overrideResponse,
 });
 
+export const getIssuePaymentResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getIssuePaymentResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -32089,6 +32473,7 @@ export const getIssuePaymentResponseMock = (
     faker.date.past().toISOString().slice(0, 10),
     null,
   ]),
+  mail: faker.helpers.arrayElement([{ ...getIssuePaymentResponseLetterMailMock() }, null]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
   vat: faker.string.alpha({ length: { min: 10, max: 20 } }),
   notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -32233,6 +32618,20 @@ export const getGetPaymentSendWindowResponseMock = (
   ...overrideResponse,
 });
 
+export const getSendPaymentResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getSendPaymentResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -32291,6 +32690,7 @@ export const getSendPaymentResponseMock = (
     faker.date.past().toISOString().slice(0, 10),
     null,
   ]),
+  mail: faker.helpers.arrayElement([{ ...getSendPaymentResponseLetterMailMock() }, null]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
   vat: faker.string.alpha({ length: { min: 10, max: 20 } }),
   notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -66212,6 +66612,20 @@ export const getCreateCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getCreateCatalogItemResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getCreateCatalogItemResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -66308,6 +66722,7 @@ export const getCreateCatalogItemResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([{ ...getCreateCatalogItemResponseLetterMailMock() }, null]),
     },
     null,
   ]),
@@ -66501,6 +66916,20 @@ export const getGetCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getGetCatalogItemResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCatalogItemResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -66597,6 +67026,7 @@ export const getGetCatalogItemResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([{ ...getGetCatalogItemResponseLetterMailMock() }, null]),
     },
     null,
   ]),
@@ -66781,6 +67211,20 @@ export const getUpdateCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getUpdateCatalogItemResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateCatalogItemResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -66877,6 +67321,7 @@ export const getUpdateCatalogItemResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([{ ...getUpdateCatalogItemResponseLetterMailMock() }, null]),
     },
     null,
   ]),
@@ -67070,6 +67515,20 @@ export const getArchiveCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getArchiveCatalogItemResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getArchiveCatalogItemResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -67166,6 +67625,10 @@ export const getArchiveCatalogItemResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([
+        { ...getArchiveCatalogItemResponseLetterMailMock() },
+        null,
+      ]),
     },
     null,
   ]),
@@ -67359,6 +67822,20 @@ export const getRestoreCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getRestoreCatalogItemResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getRestoreCatalogItemResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -67455,6 +67932,10 @@ export const getRestoreCatalogItemResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([
+        { ...getRestoreCatalogItemResponseLetterMailMock() },
+        null,
+      ]),
     },
     null,
   ]),
@@ -67875,6 +68356,20 @@ export const getPublishCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getPublishCatalogItemResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getPublishCatalogItemResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -67971,6 +68466,10 @@ export const getPublishCatalogItemResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([
+        { ...getPublishCatalogItemResponseLetterMailMock() },
+        null,
+      ]),
     },
     null,
   ]),
@@ -68164,6 +68663,20 @@ export const getMergeCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getMergeCatalogItemResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getMergeCatalogItemResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -68260,6 +68773,7 @@ export const getMergeCatalogItemResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([{ ...getMergeCatalogItemResponseLetterMailMock() }, null]),
     },
     null,
   ]),
@@ -68450,6 +68964,20 @@ export const getUnpublishCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getUnpublishCatalogItemResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getUnpublishCatalogItemResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -68546,6 +69074,10 @@ export const getUnpublishCatalogItemResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([
+        { ...getUnpublishCatalogItemResponseLetterMailMock() },
+        null,
+      ]),
     },
     null,
   ]),
@@ -68739,6 +69271,20 @@ export const getReturnCatalogItemResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getReturnCatalogItemResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getReturnCatalogItemResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -68835,6 +69381,7 @@ export const getReturnCatalogItemResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([{ ...getReturnCatalogItemResponseLetterMailMock() }, null]),
     },
     null,
   ]),
@@ -69028,6 +69575,20 @@ export const getAcceptCatalogProposalResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getAcceptCatalogProposalResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getAcceptCatalogProposalResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -69127,6 +69688,10 @@ export const getAcceptCatalogProposalResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([
+        { ...getAcceptCatalogProposalResponseLetterMailMock() },
+        null,
+      ]),
     },
     null,
   ]),
@@ -69323,6 +69888,20 @@ export const getRejectCatalogProposalResponseCatalogNamedRefMock = (
   ...overrideResponse,
 });
 
+export const getRejectCatalogProposalResponseLetterMailMock = (
+  overrideResponse: Partial<LetterMail> = {},
+): LetterMail => ({
+  ...{
+    state: faker.helpers.arrayElement(Object.values(MailState)),
+    reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(Object.values(MailRefusalReason)),
+      null,
+    ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  },
+  ...overrideResponse,
+});
+
 export const getRejectCatalogProposalResponseClientReceivesMock = (
   overrideResponse: Partial<ClientReceives> = {},
 ): ClientReceives => ({
@@ -69422,6 +70001,10 @@ export const getRejectCatalogProposalResponseMock = (
         { length: faker.number.int({ min: 1, max: 10 }) },
         (_, i) => i + 1,
       ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+      mail: faker.helpers.arrayElement([
+        { ...getRejectCatalogProposalResponseLetterMailMock() },
+        null,
+      ]),
     },
     null,
   ]),

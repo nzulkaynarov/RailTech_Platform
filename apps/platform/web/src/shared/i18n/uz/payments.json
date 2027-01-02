@@ -534,7 +534,7 @@
     "name": "Mijozga yuboriş",
     "submit": "Mijozga yuboriş",
     "resubmit": "Qayta yuboriş",
-    "done": "{{number}} hisobi mijozga yuborildi.",
+    "done": "{{number}} hisobi mijozga yuborişga qöyildi.",
     "failed": "Hisobni yuborib bölmadi. Qaytaring.",
     "openPdf": "PDFni oçiş",
     "sentOn": "Mijozga {{date}} yuborilgan.",
@@ -544,6 +544,8 @@
     "alreadySent": "Mijozga allaqaçon yuborilgan.",
     "cancelledFact": "Hisob bekor qilingan.",
     "answerLost": "Javob olinmadi, hisob yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi.",
-    "by": "Hisobni mijozga yuboradiganlar: {{names}}."
+    "by": "Hisobni mijozga yuboradiganlar: {{names}}.",
+    "letter": "Hisob bilan xat",
+    "letterOn": "Hisob bilan xat, {{date}}"
   }
 }

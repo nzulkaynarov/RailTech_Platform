@@ -23,6 +23,14 @@ export function useSentText(): (
   };
 }
 
+/** Название письма со счётом в строке его состояния: с днём отправки, когда он известен. */
+export function useLetterName(): (mail: { queued_on?: string | null } | null) => string {
+  const { t } = useTranslation("payments");
+  const { date } = useFormat();
+  return (mail) =>
+    mail?.queued_on ? t("send.letterOn", { date: date(mail.queued_on) }) : t("send.letter");
+}
+
 /**
  * Что сказать в окне «Документ изменился» о счёте: отменён (или его больше нет), уже у клиента. `undefined` — счёт на
  * месте и клиенту не уходил: тогда окно можно открыть заново.

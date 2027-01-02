@@ -22,6 +22,7 @@ EVENT_BY_KIND = {
     "invitation": "invitation.email_failed",
     "supplier_order": "supplier_order.email_failed",
     "delivery": "delivery.email_failed",
+    "partner_card": "partner_card.email_failed",
 }
 #: Те же строки, когда не дошла ссылка в мессенджере (получателю без почты, OUT-D).
 LINK_EVENT_BY_KIND = {kind: f"{kind}.link_failed" for kind in ("contract", "invoice", "act")}
@@ -37,6 +38,7 @@ TITLES = {
     "invitation": "Приглашение в кабинет не доставлено: {name}",
     "supplier_order": "Письмо с заказом {name} не доставлено",
     "delivery": "Сообщение о поставке по проекту {name} не доставлено",
+    "partner_card": "Письмо партнёру о карточке «{name}» не доставлено",
 }
 
 
@@ -78,6 +80,8 @@ ADVICE_CONNECT = "Добавьте получателю почту или поп
 ADVICE_AGAIN = "Отправьте снова позже."
 #: Сообщение о поставке повторить нечем: его шлёт система сама при отметке (OUT-C2)
 ADVICE_DELIVERY = "Сообщите клиенту сами или добавьте почту контакту."
+#: Решение по карточке повторить нечем (SEND-TRUE-2): партнёр видит его в кабинете, почту исправляют в карточке партнёра
+ADVICE_PARTNER = "Решение партнёр видит в кабинете. Проверьте адрес в карточке партнёра или сообщите ему сами."
 ADVICE_SETTINGS_BOT = "Подключите бота в Настройках (Подключения · Telegram), затем отправьте снова."
 
 
@@ -99,7 +103,14 @@ def advice_for(code: str, *, can_configure: bool = False) -> str:
 
 
 def notify_sender(
-    kind: str, ref_id: str, to: list[str], reason: str, *, by_bot: bool = False, extra: Optional[dict] = None
+    kind: str,
+    ref_id: str,
+    to: list[str],
+    reason: str,
+    *,
+    by_bot: bool = False,
+    extra: Optional[dict] = None,
+    sender: Any = None,
 ) -> bool:
     """Строка в колокольчик отправителю; `True` — отправитель найден и уведомлён. `by_bot` — не дошла ссылка бота."""
     resolver = _RESOLVERS.get(kind)
@@ -109,17 +120,25 @@ def notify_sender(
     if found is None:
         logger.info("mail failure for %s %s has no sender to tell", kind, ref_id)
         return False
-    sender, name, link, deal = found
+    author, name, link, deal = found
+    # кто нажал «Отправить»; не записан или отключён — один ответственный за документ, а не все
+    if sender is None or not sender.is_active:
+        sender = author
     if sender is None:
         return False
     from notifications.services import notify_user
 
     address = ", ".join(to)
     code = reason.split(":", 1)[0].strip()
-    reason = REASON_TEXT.get(code, reason)
+    # незнакомый код может нести ответ почтового сервера — он остаётся в журнале писем, а не в уведомлении
+    reason = REASON_TEXT.get(code, "отправить не удалось")
     advice = advice_for(code, can_configure=bool(getattr(sender, "is_superuser", False)))
     if kind == "delivery":
         advice = ADVICE_DELIVERY
+    elif kind == "partner_card" and code not in _SETTINGS_CODES:
+        advice = ADVICE_PARTNER
+    if kind == "invoice" and deal is not None:
+        link = _invoice_link(ref_id, sender) or link
     notify_user(
         user=sender,
         title=(LINK_TITLES if by_bot else TITLES)[kind].format(name=name)[:200],
@@ -140,6 +159,17 @@ def _project_link(deal) -> str:
     return f"/eds/projects/{url_quote(deal.number or f'D-{deal.pk}', safe='')}"
 
 
+def _invoice_link(ref_id: str, user) -> str:
+    """Кто читает счета — на карточку счёта (доступа к проектам у него может не быть), остальным — проект."""
+    from crm.services.deal_emails import _invoice_readers
+
+    return f"/eds/payments/{int(ref_id)}?panel=open" if user.pk in _invoice_readers([user.pk]) else ""
+
+
+def _first_active(*users):
+    return next((user for user in users if user is not None and user.is_active), None)
+
+
 def _document(model_name: str):
     def resolve(ref_id: str) -> Found:
         from crm import models as crm_models
@@ -157,7 +187,7 @@ def _document(model_name: str):
         deal = doc.deal
         quote = getattr(doc, "quote", None)
         author = getattr(quote, "prepared_by", None) if quote is not None else None
-        sender = author or deal.manager or deal.assigned_to
+        sender = _first_active(author, deal.manager, deal.assigned_to)
         return sender, (doc.number or f"#{doc.pk}"), _project_link(deal), deal
 
     return resolve
@@ -226,7 +256,46 @@ def _supplier_order(ref_id: str) -> Found:
     return order.sent_by, order.number, f"/erp/stock/{url_quote(order.number, safe='')}", None
 
 
+def _partner_card(ref_id: str) -> Found:
+    """`ref_id` = `<id карточки>:<id сотрудника, принявшего решение>`."""
+    from accounts.models import CustomUser
+    from catalog.models import Product
+
+    product_part, _, actor_part = ref_id.partition(":")
+    if not product_part.isdigit():
+        return None
+    product = Product.objects.filter(pk=int(product_part)).first()
+    if product is None:
+        return None
+    sender = _first_active(CustomUser.objects.filter(pk=int(actor_part)).first() if actor_part.isdigit() else None)
+    if sender is None and product.source_supplier_id:
+        from parties.models import CompanyRelationship, RelationshipRole
+
+        from crm.models import Deal
+
+        # кто ведёт партнёра; у поставщика без сделок это единственный названный ответственный
+        relationship = (
+            CompanyRelationship.objects.filter(company_id=product.source_supplier_id, role=RelationshipRole.PARTNER)
+            .select_related("responsible")
+            .first()
+        )
+
+        deal = (
+            Deal.objects.filter(company_id=product.source_supplier_id)
+            .select_related("manager", "assigned_to")
+            .order_by("-created_at", "-id")
+            .first()
+        )
+        sender = _first_active(
+            relationship.responsible if relationship else None,
+            *((deal.manager, deal.assigned_to) if deal is not None else ()),
+        )
+    link = f"/erp/catalog?part=items&item={product.pk}"
+    return sender, " ".join(product.name.split())[:80], link, None
+
+
 _RESOLVERS = {
+    "partner_card": _partner_card,
     "contract": _document("Contract"),
     "invoice": _document("Invoice"),
     "act": _document("Act"),
@@ -302,8 +371,8 @@ def clear_after_resend(kind: str, ref_id: str, to: list[str]) -> int:
 
     У договора, счёта и акта получателей несколько — успех одного не снимает отказ другого.
     """
-    if kind == "invitation":
-        return 0  # у приглашения «имя» — имя контакта, не уникальное; закрывается вручную, чужие строки не трогаем
+    if kind in ("invitation", "partner_card"):
+        return 0  # у приглашения «имя» — имя контакта, у карточки — название, оба не уникальны; закрываются вручную
     resolver = _RESOLVERS.get(kind)
     found = resolver(ref_id) if resolver is not None else None
     if found is None:
