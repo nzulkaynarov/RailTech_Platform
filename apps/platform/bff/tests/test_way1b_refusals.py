@@ -117,7 +117,7 @@ async def test_no_holder_blocker_carries_who_can_grant(
     response = await web.client.get(f"{BASE}/{NUMBER}")
     check(response, "/eds/projects/{ref}", "get")
     assert response.json()["contract"]["send_blocker"]["who_can"] == [
-        {"name": "Дарья Директорова", "position": "Директор", "assign": None}
+        {"name": "Дарья Директорова", "position": "Директор", "assign": None, "nameless": None}
     ]
 
 

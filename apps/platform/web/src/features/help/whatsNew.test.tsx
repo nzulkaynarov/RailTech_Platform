@@ -174,8 +174,8 @@ describe("Под статьёй: «Помогла?» и «Здесь устар�
     renderApp("/help/articles/queue");
     const again = await screen.findByRole("group", { name: "Отзыв о статье" });
     fireEvent.click(within(again).getByRole("button", { name: "Нет" }));
-    fireEvent.click(within(again).getByRole("button", { name: "Написать администратору" }));
-    const dialog = await screen.findByRole("dialog", { name: "Написать администратору" });
+    fireEvent.click(within(again).getByRole("button", { name: "Написать" }));
+    const dialog = await screen.findByRole("dialog", { name: "Написать" });
     expect(within(dialog).getByRole("textbox", { name: /Что случилось/ })).toHaveValue(
       "Статья помощи «Задачи — что ждёт вас» не помогла: /help/articles/queue\nЧего не хватило: ",
     );
@@ -186,7 +186,7 @@ describe("Под статьёй: «Помогла?» и «Здесь устар�
     renderApp("/help/articles/queue");
     const group = await screen.findByRole("group", { name: "Отзыв о статье" });
     fireEvent.click(within(group).getByRole("button", { name: "Здесь устарело" }));
-    const dialog = await screen.findByRole("dialog", { name: "Написать администратору" });
+    const dialog = await screen.findByRole("dialog", { name: "Написать" });
     const body = within(dialog).getByRole("textbox", { name: /Что случилось/ });
     fireEvent.change(body, {
       target: {

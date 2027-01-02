@@ -12,13 +12,18 @@ import type { CapabilityHolders } from "../../shared/api/generated/model";
 /** Сколько имён называет отказ; остальные — «и ещё N». */
 const SHOWN = 3;
 
-/** «Вера Бухгалтерова, Олег Счётов и ещё 2»: до трёх имён, дальше счётчик. Должности не называются (CONVENTIONS §2). */
+/**
+ * «Вера Бухгалтерова, Олег Счётов и ещё 2»: до трёх имён, дальше счётчик. Должности не называются (CONVENTIONS §2).
+ * Держатель без имени (`nameless`, WHO-CAN-TRUE-2) назван словами на языке читающего.
+ */
 export function holderNames(
   t: TFunction,
-  people: readonly { name: string }[],
+  people: readonly { name: string; nameless?: boolean | null | undefined }[],
   mode: "count" | "all" | "shown" = "count",
 ): string {
-  const shown = people.slice(0, mode === "all" ? people.length : SHOWN).map((p) => p.name);
+  const shown = people
+    .slice(0, mode === "all" ? people.length : SHOWN)
+    .map((p) => (p.nameless === true ? t("capabilities:denied.nameless") : p.name));
   const rest = people.length - shown.length;
   return rest > 0 && mode === "count"
     ? `${shown.join(", ")} ${t("capabilities:denied.holdersMore", { count: rest })}`
@@ -32,7 +37,7 @@ export function holderNames(
  */
 export function grantorsSentence(
   t: TFunction,
-  grantors: readonly { id: string; name: string }[],
+  grantors: readonly { id: string; name: string; nameless?: boolean | undefined }[],
   me: { id: string; is_owner?: boolean | undefined },
   key: "capabilities:denied.cantGrantors" | "capabilities:denied.actionGrantors",
 ): string | null {
@@ -57,6 +62,7 @@ export function unnamedOrNobody(t: TFunction, unnamed: boolean | undefined): str
 /** Человек из «кто может»: `assign` — не держит право, а может его назначить (права не держит никто). */
 type Who = {
   name: string;
+  nameless?: boolean | null | undefined;
   assign?: boolean | null | undefined;
 };
 

@@ -186,8 +186,9 @@ describe("кто может: дверь «Написать»", () => {
   it("открывает то же окно обращения с темой «доступ»", async () => {
     renderUi(signedIn(<StepRefusal step={{ whoCan: [], unnamedHolders: true }} />));
     fireEvent.click(screen.getByRole("button", { name: "Написать" }));
-    const window = await screen.findByRole("dialog", { name: "Написать администратору" });
+    const window = await screen.findByRole("dialog", { name: "Написать" });
     expect(window).toHaveTextContent(/доступ/i);
+    expect(window).not.toHaveTextContent(/администратор/i);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   });
 });
@@ -222,5 +223,21 @@ describe("кто может: слияние вариантов доступа", 
     );
     expect(screen.getByTestId("who-can")).toHaveTextContent(NOBODY);
     expect(screen.queryByRole("button", { name: "Написать" })).toBeNull();
+  });
+});
+
+describe("кто может: держатель без имени", () => {
+  it.each([
+    ["ru", "Это могут: Сотрудник без имени."],
+    ["uz", "Buni qila oladiganlar: Ismsiz xodim."],
+    ["en", "An employee without a name"],
+  ])("назван словами языка читающего (%s)", (language, says) => {
+    renderUi(
+      signedIn(
+        <StepRefusal step={{ whoCan: [{ name: "", nameless: true }], unnamedHolders: false }} />,
+      ),
+      { language },
+    );
+    expect(screen.getByTestId("who-can")).toHaveTextContent(says);
   });
 });

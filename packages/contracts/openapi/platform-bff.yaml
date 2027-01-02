@@ -22363,6 +22363,11 @@ components:
         assign:
           description: 'WAY-1b: true — не держит право, а может его назначить (права не держит никто)'
           type: [boolean, 'null']
+        nameless:
+          description: >-
+            WHO-CAN-TRUE-2: true — держит право, но имени у записи нет (`name` пустое); экран называет его словами на
+            языке читающего
+          type: [boolean, 'null']
     RefusalNext:
       type: object
       additionalProperties: false
@@ -22829,6 +22834,11 @@ components:
         initials: {type: string, maxLength: 3}
         position: {type: string}
         avatar_url: {type: string}
+        nameless:
+          type: boolean
+          description: >-
+            WHO-CAN-TRUE-2: держатель есть, а имени у записи нет (`name` пустое) — экран называет его словами на языке
+            читающего
 
     CapabilityAction:
       type: object
