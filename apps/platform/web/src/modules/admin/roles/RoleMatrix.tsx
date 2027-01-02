@@ -14,6 +14,7 @@ import {
 import { fieldLabel, sectionLabel } from "../../../entities/role/roles";
 import { findModule } from "../../registry";
 import { CheckIcon, LockIcon } from "../../../shared/ui/icons";
+import { ScrollCue } from "../../../shared/ui/ScrollCue";
 import { type RoleDraft, setLevel, toggleField } from "./draft";
 
 /** Столбец матрицы: роль из данных или черновик новой роли. */
@@ -141,123 +142,125 @@ export function RoleMatrix({
   const sel = (column: MatrixColumn) => (column.id === selectedId ? "pf-matrix-sel" : undefined);
 
   return (
-    <div className="pf-matrix-scroll" ref={scrollRef}>
-      <table className="pf-matrix">
-        <caption className="pf-sr-only">{t("admin.roles.caption")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("admin.roles.sectionColumn")}</th>
-            {columns.map((column) => (
-              <th key={column.id} scope="col" className={sel(column)} data-col={column.id}>
-                <button
-                  type="button"
-                  className="pf-matrix-role pf-focusable"
-                  aria-pressed={column.id === selectedId}
-                  onClick={() => {
-                    onSelect(column.id);
-                  }}
-                >
-                  <span>{column.name}</span>
-                  {column.system ? (
-                    <span className="pf-matrix-role-sub">
-                      <LockIcon size={12} />
-                      {t("admin.roles.system")}
-                    </span>
-                  ) : null}
-                </button>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {MODULES.map((module) => {
-            const keys = RESOURCE_KEYS.filter((key) => RESOURCES[key].module === module);
-            if (keys.length === 0) return null;
-            const config = findModule(module);
-            return [
-              <tr key={`group:${module}`} className="pf-matrix-group">
-                <th scope="colgroup" colSpan={columns.length + 1}>
-                  <span className="pf-matrix-group-label">
-                    {config ? t(`${module}.title`) : module}
-                  </span>
+    <ScrollCue>
+      <div className="pf-matrix-scroll" ref={scrollRef}>
+        <table className="pf-matrix">
+          <caption className="pf-sr-only">{t("admin.roles.caption")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("admin.roles.sectionColumn")}</th>
+              {columns.map((column) => (
+                <th key={column.id} scope="col" className={sel(column)} data-col={column.id}>
+                  <button
+                    type="button"
+                    className="pf-matrix-role pf-focusable"
+                    aria-pressed={column.id === selectedId}
+                    onClick={() => {
+                      onSelect(column.id);
+                    }}
+                  >
+                    <span>{column.name}</span>
+                    {column.system ? (
+                      <span className="pf-matrix-role-sub">
+                        <LockIcon size={12} />
+                        {t("admin.roles.system")}
+                      </span>
+                    ) : null}
+                  </button>
                 </th>
-              </tr>,
-              ...keys.map((key) => {
-                const label = sectionLabel(key, i18n.language);
-                return (
-                  <tr key={key}>
-                    <th scope="row">{label}</th>
-                    {columns.map((column) => (
-                      <td key={column.id} className={sel(column)}>
-                        {isEditing(column) && draft ? (
-                          <Select<AccessLevel | "hidden">
-                            className="pf-level-select"
-                            size="small"
-                            popupMatchSelectWidth={false}
-                            aria-label={t("admin.roles.cellLabel", {
-                              section: label,
-                              role: draft.name.trim() || column.name,
-                            })}
-                            value={draft.access[key] ?? "hidden"}
-                            disabled={locked}
-                            aria-describedby={locked ? lockedNoteId : undefined}
-                            options={levelOptions(key).map((option) => ({
-                              value: option.value,
-                              label: option.label,
-                              disabled:
-                                limit !== null &&
-                                option.value !== (draft.access[key] ?? "hidden") &&
-                                (RANK[option.value] ?? 0) > (RANK[limit[key] ?? "hidden"] ?? 0),
-                            }))}
-                            onChange={(next) => {
-                              onDraft(setLevel(draft, key, next));
-                            }}
-                          />
-                        ) : (
-                          <LevelMark level={column.access[key]} />
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              }),
-            ];
-          })}
-          <tr className="pf-matrix-group">
-            <th scope="colgroup" colSpan={columns.length + 1}>
-              <span className="pf-matrix-group-label">{t("admin.roles.fieldsGroup")}</span>
-            </th>
-          </tr>
-          {FIELDS.map((field) => {
-            const label = fieldLabel(field, i18n.language);
-            return (
-              <tr key={field}>
-                <th scope="row">{label}</th>
-                {columns.map((column) => (
-                  <td key={column.id} className={sel(column)}>
-                    {isEditing(column) && draft ? (
-                      <Checkbox
-                        aria-label={t("admin.roles.fieldLabel", {
-                          field: label,
-                          role: draft.name.trim() || column.name,
-                        })}
-                        checked={draft.restricted_fields.includes(field)}
-                        disabled={locked}
-                        aria-describedby={locked ? lockedNoteId : undefined}
-                        onChange={(event) => {
-                          onDraft(toggleField(draft, field, event.target.checked));
-                        }}
-                      />
-                    ) : (
-                      <FieldMark on={column.restricted_fields.includes(field)} />
-                    )}
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {MODULES.map((module) => {
+              const keys = RESOURCE_KEYS.filter((key) => RESOURCES[key].module === module);
+              if (keys.length === 0) return null;
+              const config = findModule(module);
+              return [
+                <tr key={`group:${module}`} className="pf-matrix-group">
+                  <th scope="colgroup" colSpan={columns.length + 1}>
+                    <span className="pf-matrix-group-label">
+                      {config ? t(`${module}.title`) : module}
+                    </span>
+                  </th>
+                </tr>,
+                ...keys.map((key) => {
+                  const label = sectionLabel(key, i18n.language);
+                  return (
+                    <tr key={key}>
+                      <th scope="row">{label}</th>
+                      {columns.map((column) => (
+                        <td key={column.id} className={sel(column)}>
+                          {isEditing(column) && draft ? (
+                            <Select<AccessLevel | "hidden">
+                              className="pf-level-select"
+                              size="small"
+                              popupMatchSelectWidth={false}
+                              aria-label={t("admin.roles.cellLabel", {
+                                section: label,
+                                role: draft.name.trim() || column.name,
+                              })}
+                              value={draft.access[key] ?? "hidden"}
+                              disabled={locked}
+                              aria-describedby={locked ? lockedNoteId : undefined}
+                              options={levelOptions(key).map((option) => ({
+                                value: option.value,
+                                label: option.label,
+                                disabled:
+                                  limit !== null &&
+                                  option.value !== (draft.access[key] ?? "hidden") &&
+                                  (RANK[option.value] ?? 0) > (RANK[limit[key] ?? "hidden"] ?? 0),
+                              }))}
+                              onChange={(next) => {
+                                onDraft(setLevel(draft, key, next));
+                              }}
+                            />
+                          ) : (
+                            <LevelMark level={column.access[key]} />
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                }),
+              ];
+            })}
+            <tr className="pf-matrix-group">
+              <th scope="colgroup" colSpan={columns.length + 1}>
+                <span className="pf-matrix-group-label">{t("admin.roles.fieldsGroup")}</span>
+              </th>
+            </tr>
+            {FIELDS.map((field) => {
+              const label = fieldLabel(field, i18n.language);
+              return (
+                <tr key={field}>
+                  <th scope="row">{label}</th>
+                  {columns.map((column) => (
+                    <td key={column.id} className={sel(column)}>
+                      {isEditing(column) && draft ? (
+                        <Checkbox
+                          aria-label={t("admin.roles.fieldLabel", {
+                            field: label,
+                            role: draft.name.trim() || column.name,
+                          })}
+                          checked={draft.restricted_fields.includes(field)}
+                          disabled={locked}
+                          aria-describedby={locked ? lockedNoteId : undefined}
+                          onChange={(event) => {
+                            onDraft(toggleField(draft, field, event.target.checked));
+                          }}
+                        />
+                      ) : (
+                        <FieldMark on={column.restricted_fields.includes(field)} />
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </ScrollCue>
   );
 }

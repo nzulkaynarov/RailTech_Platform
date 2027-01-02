@@ -18,6 +18,7 @@ import {
   useListReferenceItems,
   useUpdateChargeTemplate,
 } from "../../../../shared/api/generated/platform-bff";
+import { useFormat } from "../../../../shared/lib/useFormat";
 import { StatusTag } from "../../../../shared/ui/StatusTag";
 import { ConfirmModal, ListTable, QueryGate, TabHeader, ReadOnlyFence, FormSheet } from "../common";
 import { changedFields, codeLabel } from "../diff";
@@ -60,6 +61,7 @@ const valuesOf = (row: ChargeTemplate): Values => ({
 export function ChargesTab() {
   const { t } = useTranslation("company");
   const { message } = App.useApp();
+  const { number } = useFormat();
   const queryClient = useQueryClient();
   const query = useListChargeTemplates();
   const [editing, setEditing] = useEditParam(query.data?.items);
@@ -122,7 +124,7 @@ export function ChargesTab() {
                     header: t("charges.amount"),
                     width: null,
                     numeric: true,
-                    cell: (row) => <span className="pf-num">{row.default_amount}</span>,
+                    cell: (row) => <span className="pf-num">{number(row.default_amount)}</span>,
                   },
                   {
                     id: "default_rate_percent",
@@ -133,7 +135,7 @@ export function ChargesTab() {
                       row.default_rate_percent === null ? (
                         "—"
                       ) : (
-                        <span className="pf-num">{row.default_rate_percent} %</span>
+                        <span className="pf-num">{number(row.default_rate_percent)} %</span>
                       ),
                   },
                   {

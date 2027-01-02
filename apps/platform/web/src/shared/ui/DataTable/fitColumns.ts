@@ -50,3 +50,47 @@ export function growPeople(
       : width,
   );
 }
+
+/** The widest word of a person's name in the cell, px (0 without a canvas): a name wraps between words only. */
+function longestWord(cell: HTMLElement): number {
+  const name = cell.querySelector<HTMLElement>(".pf-entity__name");
+  if (!name) return 0;
+  const context = document.createElement("canvas").getContext("2d");
+  if (!context) return 0;
+  context.font = getComputedStyle(name).font;
+  const words = name.textContent.split(/[\s-]+/);
+  return Math.ceil(Math.max(0, ...words.map((word) => context.measureText(word).width))) + 2;
+}
+
+/**
+ * Width each column needs so that no tag and no button in it is cut and no name breaks in the middle of a word: the
+ * widest of them and the cell paddings.
+ */
+export function contentWidths(
+  table: HTMLTableElement,
+  ids: readonly string[],
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const row of table.querySelectorAll<HTMLTableRowElement>(
+    ":scope > tbody > tr:not(.pf-dt-note)",
+  )) {
+    ids.forEach((id, index) => {
+      const cell = row.cells.item(index);
+      if (!cell) return;
+      let widest = cell.classList.contains("pf-cell-person") ? longestWord(cell) : 0;
+      for (const mark of cell.querySelectorAll<HTMLElement>(
+        ".ant-tag, .ant-btn:not(.ant-btn-link, .pf-dt-link, .ant-btn-icon-only)",
+      )) {
+        // a folded column shows its pairs inside another cell: they wrap there and widen nothing
+        if (!mark.closest(".pf-dt-fold")) widest = Math.max(widest, mark.scrollWidth + 2);
+      }
+      if (widest === 0) return;
+      const style = getComputedStyle(cell);
+      const need = Math.ceil(
+        widest + (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0),
+      );
+      out[id] = Math.max(out[id] ?? 0, need);
+    });
+  }
+  return out;
+}

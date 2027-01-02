@@ -40,6 +40,49 @@ interface Case {
 
 const CASES: Case[] = [
   {
+    rule: "chip-ellipsis",
+    name: "a status cut by its own ellipsis, even with a hint",
+    bad: `<span class="ant-tag" title="Returned for rework" style="display:inline-block;width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Returned for rework</span>`,
+    good: `<span class="ant-tag" style="display:inline-block;white-space:nowrap">Returned for rework</span>`,
+  },
+  {
+    rule: "chip-ellipsis",
+    name: "a row button with an ellipsis",
+    bad: `<button class="ant-btn" title="Continue the draft" style="width:70px"><span style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Continue the draft</span></button>`,
+    good: `<button class="ant-btn">Continue the draft</button>`,
+  },
+  {
+    rule: "chip-ellipsis",
+    name: "a tag wider than its cell",
+    bad: `<table style="table-layout:fixed;width:80px"><tbody><tr><td><span class="ant-tag" style="white-space:nowrap">Returned for rework</span></td></tr></tbody></table>`,
+    good: `<table><tbody><tr><td><span class="ant-tag" style="white-space:nowrap">Returned for rework</span></td></tr></tbody></table>`,
+  },
+  {
+    rule: "glued-text",
+    name: "a note glued to the name",
+    bad: `<div><span>Settlement<span style="font-size:12px">not all</span></span></div>`,
+    good: `<div><span style="display:flex;gap:8px"><span>Settlement</span><span>not all</span></span></div>`,
+  },
+  {
+    rule: "tall-cell",
+    name: "a name in four lines",
+    bad: `<table style="table-layout:fixed;width:70px"><thead><tr><th>Виза</th></tr></thead><tbody><tr><td>Константинопольский Александр Владиславович Второй</td></tr></tbody></table>`,
+    good: `<table style="width:500px"><thead><tr><th>Виза</th></tr></thead><tbody><tr><td>Константинопольский А. В.</td></tr></tbody></table>`,
+  },
+  {
+    rule: "hidden-columns",
+    name: "a wide table whose box hides the rest",
+    bad: `<div style="width:200px;overflow-x:hidden"><table style="width:600px"><tbody><tr><td>a</td><td>b</td></tr></tbody></table></div>`,
+    good: `<div style="width:200px;overflow-x:auto"><table style="width:600px"><tbody><tr><td>a</td><td>b</td></tr></tbody></table></div>`,
+  },
+  {
+    rule: "hidden-columns",
+    name: "on a phone the name scrolls away",
+    width: 390,
+    bad: `<div style="width:300px;overflow-x:auto"><table style="width:600px"><tbody><tr><td>Name</td><td>Price</td></tr></tbody></table></div>`,
+    good: `<div style="width:300px;overflow-x:auto"><table style="width:600px"><tbody><tr><td style="position:sticky;left:0">Name</td><td>Price</td></tr></tbody></table></div>`,
+  },
+  {
     rule: "cut-control",
     name: "the last segment behind the edge of its own scroll (the inbox filter on a phone)",
     width: 390,

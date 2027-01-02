@@ -100,6 +100,10 @@
   outline-offset: 2px;
 }
 .pf-cap-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
   min-width: 0;
   overflow-wrap: anywhere;
 }

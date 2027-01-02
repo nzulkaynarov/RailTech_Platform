@@ -57,6 +57,18 @@ describe("StepSections (platform-frontend.md §4.1a)", () => {
     fireEvent.click(screen.getByRole("button", { name: /О чём/ }));
     expect(screen.getByLabelText("Тема")).toBeVisible();
   });
+
+  it("the open step head is not a button and takes the focus of the pressed one", () => {
+    render(<Harness />);
+    expect(screen.queryByRole("button", { name: /^О чём/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Текст/ }));
+    expect(screen.queryByRole("button", { name: /^Текст/ })).toBeNull();
+    const head = document.querySelector(".pf-fstep-head--open");
+    expect(head).toHaveTextContent("Текст");
+    expect(head).toHaveAttribute("tabindex", "-1");
+    expect(head).toHaveFocus();
+  });
 });
 
 /** Секция «Контакт»: галочка ставится валидатором, требования видны после ухода с шага, «Далее» не блокируется. */

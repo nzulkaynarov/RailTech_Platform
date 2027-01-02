@@ -159,6 +159,9 @@ export function RoleEditor({
   const changes = changesOf(base, draft);
   const isNew = role === null;
   const nameMissing = draft.name.trim() === "";
+  // A field error appears after an attempt to fill or leave the field, never on opening the panel.
+  const [nameTried, setNameTried] = useState(false);
+  const nameError = nameMissing && nameTried;
 
   // «Что произойдёт» для существующей роли: предпросмотр CRM по черновику матрицы (после паузы ввода).
   const preview = usePreviewRole();
@@ -264,12 +267,16 @@ export function RoleEditor({
           value={draft.name}
           maxLength={120}
           autoComplete="off"
-          status={nameMissing && (changes.name || isNew) ? "error" : undefined}
-          aria-invalid={nameMissing}
+          status={nameError ? "error" : undefined}
+          aria-invalid={nameError}
           disabled={locked}
           aria-describedby={locked ? lockedNoteId : undefined}
           onChange={(event) => {
+            setNameTried(true);
             onDraft({ ...draft, name: event.target.value });
+          }}
+          onBlur={() => {
+            setNameTried(true);
           }}
         />
       </div>

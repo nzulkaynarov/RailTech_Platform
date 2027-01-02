@@ -258,6 +258,7 @@ export function PeoplePage() {
       id: "name",
       header: t("modules:chats.people.columns.name"),
       width: null,
+      person: true,
       cell: (person) => (
         <PersonCell
           name={person.name}

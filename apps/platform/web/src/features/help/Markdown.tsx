@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 
 /**
- * Простой markdown статей помощи без `dangerouslySetInnerHTML`: заголовки `##` и `###`, абзацы, списки `-` и `1.`,
- * **жирный** и `код`. Всё остальное — обычный текст. Заголовки статьи начинаются с `h{level}`: статья внутри страницы
- * под `h1` получает `##` -> `h3` (параметр `headingLevel` задаёт уровень для `##`).
+ * Простой markdown статей помощи без `dangerouslySetInnerHTML`: заголовки `##` и `###`, абзацы, списки `-` и `1.` (в том
+ * числе вложенные и с переносом строки пункта), таблицы `|…|`, **жирный**, *курсив* и `код`. Всё остальное — обычный
+ * текст; `scripts/kb-lint.mjs` не пускает в статьи разметку, которую этот разбор не понимает. Заголовки статьи
+ * начинаются с `h{level}`: статья внутри страницы под `h1` получает `##` -> `h3` (параметр `headingLevel`).
  */
 function inline(text: string): ReactNode[] {
   const parts: ReactNode[] = [];
-  const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|(?<![*\p{L}\d])\*(?![\s*])[^*]*[^\s*]\*(?![*\p{L}\d]))/gu;
   let last = 0;
   for (const match of text.matchAll(pattern)) {
     const at = match.index;
@@ -15,9 +16,11 @@ function inline(text: string): ReactNode[] {
     const token = match[0];
     parts.push(
       token.startsWith("**") ? (
-        <strong key={at}>{token.slice(2, -2)}</strong>
-      ) : (
+        <strong key={at}>{inline(token.slice(2, -2))}</strong>
+      ) : token.startsWith("`") ? (
         <code key={at}>{token.slice(1, -1)}</code>
+      ) : (
+        <em key={at}>{inline(token.slice(1, -1))}</em>
       ),
     );
     last = at + token.length;
@@ -26,14 +29,29 @@ function inline(text: string): ReactNode[] {
   return parts;
 }
 
+interface ListBlock {
+  kind: "ul" | "ol";
+  indent: number;
+  items: { text: string; lists: ListBlock[] }[];
+}
+
 type Block =
   | { kind: "h"; level: 2 | 3; text: string }
   | { kind: "p"; text: string }
-  | { kind: "ul" | "ol"; items: string[] };
+  | { kind: "table"; rows: string[][] }
+  | ListBlock;
+
+const cells = (line: string): string[] =>
+  line
+    .replace(/^\||\|\s*$/g, "")
+    .split("|")
+    .map((cell) => cell.trim());
 
 function blocks(source: string): Block[] {
   const out: Block[] = [];
   let paragraph: string[] = [];
+  /** Open lists, the outer one first: a deeper indent nests, a shallower one returns. */
+  let open: ListBlock[] = [];
   const flush = () => {
     if (paragraph.length > 0) out.push({ kind: "p", text: paragraph.join(" ") });
     paragraph = [];
@@ -41,26 +59,66 @@ function blocks(source: string): Block[] {
   for (const raw of source.split("\n")) {
     const line = raw.trimEnd();
     const heading = /^(#{2,3})\s+(.*)$/.exec(line);
-    const bullet = /^[-*]\s+(.*)$/.exec(line);
-    const numbered = /^\d+\.\s+(.*)$/.exec(line);
+    const item = /^(\s*)([-*]|\d+\.)\s+(.*)$/.exec(line);
     if (line.trim() === "") {
       flush();
     } else if (heading) {
       flush();
+      open = [];
       out.push({ kind: "h", level: heading[1] === "##" ? 2 : 3, text: heading[2] ?? "" });
-    } else if (bullet || numbered) {
+    } else if (item) {
       flush();
-      const kind = bullet ? "ul" : "ol";
-      const text = (bullet ?? numbered)?.[1] ?? "";
-      const last = out[out.length - 1];
-      if (last?.kind === kind) last.items.push(text);
-      else out.push({ kind, items: [text] });
+      const indent = item[1]?.length ?? 0;
+      const kind = /\d/.test(item[2] ?? "") ? "ol" : "ul";
+      open = open.filter((list) => list.indent <= indent);
+      let list = open.at(-1);
+      if (!list || list.indent < indent || list.kind !== kind) {
+        const next: ListBlock = { kind, indent, items: [] };
+        if (list && list.indent < indent) list.items.at(-1)?.lists.push(next);
+        else {
+          open.pop();
+          const parent = open.at(-1);
+          if (parent) parent.items.at(-1)?.lists.push(next);
+          else out.push(next);
+        }
+        open.push(next);
+        list = next;
+      }
+      list.items.push({ text: item[3] ?? "", lists: [] });
+    } else if (line.startsWith("|")) {
+      flush();
+      open = [];
+      if (/^\|[\s:|-]+$/.test(line)) continue;
+      const last = out.at(-1);
+      if (last?.kind === "table") last.rows.push(cells(line));
+      else out.push({ kind: "table", rows: [cells(line)] });
+    } else if (open.length > 0 && /^\s+/.test(line)) {
+      // a wrapped line of the item above
+      const tail = open.at(-1)?.items.at(-1);
+      if (tail) tail.text += ` ${line.trim()}`;
     } else {
+      open = [];
       paragraph.push(line.trim());
     }
   }
   flush();
   return out;
+}
+
+function List({ list }: { list: ListBlock }) {
+  const Tag = list.kind;
+  return (
+    <Tag>
+      {list.items.map((item, index) => (
+        <li key={index}>
+          {inline(item.text)}
+          {item.lists.map((nested, i) => (
+            <List key={i} list={nested} />
+          ))}
+        </li>
+      ))}
+    </Tag>
+  );
 }
 
 export function Markdown({
@@ -79,20 +137,37 @@ export function Markdown({
           return <Tag key={index}>{inline(block.text)}</Tag>;
         }
         if (block.kind === "p") return <p key={index}>{inline(block.text)}</p>;
-        const List = block.kind;
-        return (
-          <List key={index}>
-            {block.items.map((item, i) => (
-              <li key={i}>{inline(item)}</li>
-            ))}
-          </List>
-        );
+        if (block.kind === "table") {
+          // not a `<table>`: the raw element belongs to the shared list components (ui-guards)
+          return (
+            <div
+              key={index}
+              className="pf-md-table"
+              tabIndex={0}
+              role="region"
+              aria-label={block.rows[0]?.[0]}
+            >
+              <div role="table">
+                {block.rows.map((row, r) => (
+                  <div key={r} role="row">
+                    {row.map((cell, i) => (
+                      <div key={i} role={r === 0 ? "columnheader" : "cell"}>
+                        {inline(cell)}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        }
+        return <List key={index} list={block} />;
       })}
     </div>
   );
 }
 
-/** Одна строка без блоков: **жирный** и `код` (пункт «Что нового», W-REL). */
+/** Одна строка без блоков: **жирный**, *курсив* и `код` (пункт «Что нового», W-REL). */
 export function InlineMarkdown({ text }: { text: string }) {
   return <>{inline(text)}</>;
 }

@@ -1,6 +1,6 @@
 import { AlertIcon, CheckMarkIcon } from "../lucide";
 import { Button } from "antd";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import "./step-sections.css";
@@ -58,6 +58,13 @@ export function StepSections({
   const { t } = useTranslation("ui");
   const Heading = headingLevel === 4 ? "h4" : headingLevel === 3 ? "h3" : "h2";
   const base = useId();
+  // The head a person pressed stops being a button once its step is open: the focus stays on it.
+  const pressed = useRef<string | null>(null);
+  useEffect(() => {
+    if (pressed.current !== active) return;
+    pressed.current = null;
+    document.getElementById(`${base}-${active}-head`)?.focus();
+  }, [active, base]);
   return (
     <ol className="pf-fsteps">
       {sections.map((section, index) => {
@@ -69,6 +76,21 @@ export function StepSections({
         const next = sections[index + 1];
         const headId = `${base}-${section.key}-head`;
         const bodyId = `${base}-${section.key}-body`;
+        const head = (
+          <>
+            <span className="pf-fstep-badge" aria-hidden="true">
+              {invalid ? <AlertIcon /> : ticked ? <CheckMarkIcon /> : index + 1}
+            </span>
+            <span className="pf-fstep-text">
+              <span className="pf-fstep-title">{section.title}</span>
+              {!open && section.summary ? (
+                <span className="pf-fstep-summary">{section.summary}</span>
+              ) : null}
+              {invalid ? <span className="pf-fstep-error">{t("formSteps.invalid")}</span> : null}
+            </span>
+            {!open ? <span className="pf-fstep-edit">{t("formSteps.edit")}</span> : null}
+          </>
+        );
         return (
           <li
             key={section.key}
@@ -77,30 +99,26 @@ export function StepSections({
             data-invalid={invalid || undefined}
           >
             <Heading className="pf-fstep-heading">
-              <button
-                type="button"
-                id={headId}
-                className="pf-fstep-head pf-focusable"
-                aria-expanded={open}
-                aria-controls={bodyId}
-                onClick={() => {
-                  onActiveChange(section.key);
-                }}
-              >
-                <span className="pf-fstep-badge" aria-hidden="true">
-                  {invalid ? <AlertIcon /> : ticked ? <CheckMarkIcon /> : index + 1}
-                </span>
-                <span className="pf-fstep-text">
-                  <span className="pf-fstep-title">{section.title}</span>
-                  {!open && section.summary ? (
-                    <span className="pf-fstep-summary">{section.summary}</span>
-                  ) : null}
-                  {invalid ? (
-                    <span className="pf-fstep-error">{t("formSteps.invalid")}</span>
-                  ) : null}
-                </span>
-                {!open ? <span className="pf-fstep-edit">{t("formSteps.edit")}</span> : null}
-              </button>
+              {open ? (
+                // the open step leads nowhere, so its head is not a button
+                <div id={headId} tabIndex={-1} className="pf-fstep-head pf-fstep-head--open">
+                  {head}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  id={headId}
+                  className="pf-fstep-head pf-focusable"
+                  aria-expanded={false}
+                  aria-controls={bodyId}
+                  onClick={() => {
+                    pressed.current = section.key;
+                    onActiveChange(section.key);
+                  }}
+                >
+                  {head}
+                </button>
+              )}
             </Heading>
             <div
               id={bodyId}

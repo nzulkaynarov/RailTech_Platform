@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { withLongData } from "./support/longData";
 import { companyYear, loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 
 // UI-GEOM-1: the main screens of a deal on a large display, at a laptop, a narrow window and a phone. `settledScreenshot` checks the
@@ -30,6 +31,13 @@ const SCREENS: { name: string; path: string }[] = [
   { name: "settings-sales", path: "/admin/sales" },
   { name: "settings-employees", path: "/admin/org?view=list" },
   { name: "person-card", path: "/admin/org/u-demo-accountant" },
+  { name: "inbox", path: "/eds/inbox" },
+  { name: "approvals", path: "/eds/approvals" },
+  { name: "roles", path: "/admin/roles" },
+  { name: "taxes", path: "/admin/taxes" },
+  { name: "contacts", path: "/chats/contacts" },
+  { name: "person-access", path: "/admin/org/u-demo-manager" },
+  { name: "import-review", path: "/eds/imports?review=c0000000-0000-4000-8000-000000000144" },
 ];
 
 const SIZES = [
@@ -49,6 +57,7 @@ test.describe("UI-GEOM-1 · geometry of the main screens", () => {
     test(`main screens at ${String(size.width)}`, async ({ page }) => {
       test.setTimeout(180_000);
       await page.setViewportSize(size);
+      await withLongData(page);
       await loginAndWait(page, "director@demo.example");
       for (const screen of SCREENS) {
         await spaGoto(page, screen.path);

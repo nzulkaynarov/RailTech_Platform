@@ -62,7 +62,8 @@ describe("Прайс: проверка до записи (ИМП-6, прежни
     );
     // та же причина у строки названа один раз: прежняя «цена не число или не больше нуля» под ней не повторяется
     await waitFor(() => {
-      expect(within(bad).getAllByText(/цена не число/)).toHaveLength(1);
+      const note = bad.nextElementSibling as HTMLElement;
+      expect(within(note).getAllByText(/цена не число/)).toHaveLength(1);
     });
     // кнопка создания не заблокирована ошибкой одной строки: годные идут, ошибочная пропускается
     expect(screen.getByRole("button", { name: "Создать карточки и цены" })).toBeEnabled();

@@ -4,9 +4,11 @@
 // Источник правды — docs/kb в корне репозитория; контекст Docker-сборки web — только apps/platform/web,
 // поэтому копия лежит в репозитории, а тест src/modules/crm/kb/kbDocs.test.ts следит за равенством.
 // Запуск: pnpm kb:sync (или make -C apps/platform kb-sync из корня репозитория).
-import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { lintArticle } from "./kb-lint.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const source = join(here, "../../../../docs/kb");
@@ -25,6 +27,15 @@ rmSync(helpTarget, { recursive: true, force: true });
 mkdirSync(helpTarget, { recursive: true });
 // «Что ожидается» (roadmap.md) — рабочий список архитектора: сотрудникам не показывается и в сборку не идёт
 const NOT_IN_BUILD = ["roadmap.md"];
+const problems = [helpSource, join(helpSource, "changelog")].flatMap((dir) =>
+  readdirSync(dir)
+    .filter((file) => file.endsWith(".md") && !NOT_IN_BUILD.includes(file))
+    .flatMap((file) => lintArticle(file, readFileSync(join(dir, file), "utf8"))),
+);
+if (problems.length > 0) {
+  console.error(`help articles use markup the reader cannot draw:\n  ${problems.join("\n  ")}`);
+  process.exit(1);
+}
 for (const name of readdirSync(helpSource).filter(
   (file) => file.endsWith(".md") && !NOT_IN_BUILD.includes(file),
 )) {

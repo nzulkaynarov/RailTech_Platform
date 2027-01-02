@@ -48,7 +48,7 @@ const COLS = {
   documents: 180,
   due: 100,
   responsible: 136,
-  action: 68,
+  action: 56,
 };
 
 const STEPS: readonly ProjectStage[] = ["CONTRACT", "PAYMENT", "DONE"];
@@ -190,6 +190,7 @@ function Rows({ items }: { items: readonly ProjectRow[] }) {
       header: t("list.columns.client"),
       sortKey: "client",
       width: null,
+      lead: true,
       wrap: true,
       cell: (row) => (
         <>
@@ -218,6 +219,9 @@ function Rows({ items }: { items: readonly ProjectRow[] }) {
       id: "status",
       header: t("list.columns.status"),
       width: COLS.status,
+      // the client's status is the first to move under the client when the other columns need the room
+      priority: 1,
+      fold: true,
       cell: (row) => <>{statusText(row)}</>,
     },
     {

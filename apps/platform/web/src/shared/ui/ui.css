@@ -1304,3 +1304,27 @@ h4.pf-ctpl-head {
 .pf-radio-hint {
   padding-inline-start: var(--ant-padding-lg);
 }
+
+/* Drawer header, one layout for all drawers: the title keeps one line; what does not fit beside it goes under it. */
+.ant-drawer .ant-drawer-header-title {
+  min-width: 0;
+}
+.ant-drawer .ant-drawer-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ant-drawer .ant-drawer-header:has(> .ant-drawer-extra) {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.ant-drawer .ant-drawer-header:has(> .ant-drawer-extra) > .ant-drawer-header-title {
+  /* the full title first: the extra wraps before the title is cut */
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.ant-drawer .ant-drawer-header > .ant-drawer-extra {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}

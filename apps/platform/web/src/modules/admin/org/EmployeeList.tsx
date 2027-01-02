@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 
+import { erpAttention } from "../../../entities/employee/status";
 import type { Employee } from "../../../shared/api/generated/model";
 import { PersonAvatar, PersonCell } from "../../../shared/ui/EntityCell";
 import { AboveYourAccess } from "../../../features/assign-role/AboveYourAccess";
@@ -81,6 +82,8 @@ export function EmployeeList({
   const { orDash, dash } = useFormat();
   const label = t("admin.org.listLabel");
 
+  // A column that would be empty in every row is not drawn
+  const hasAccessFacts = items.some((e) => e.is_service || erpAttention(e) !== null);
   const list = compact ? (
     <ul className="pf-list" aria-label={label}>
       {items.map((employee) => (
@@ -167,13 +170,17 @@ export function EmployeeList({
           width: 150,
           cell: (employee) => <RoleTags roles={employee.roles} />,
         },
-        {
-          id: "access",
-          header: t("admin.org.columns.access"),
-          width: 120,
-          priority: 2,
-          cell: (employee) => <AccessTags employee={employee} />,
-        },
+        ...(hasAccessFacts
+          ? [
+              {
+                id: "access",
+                header: t("admin.org.columns.access"),
+                width: 120,
+                priority: 2,
+                cell: (employee: Employee) => <AccessTags employee={employee} />,
+              },
+            ]
+          : []),
         {
           id: "telegram",
           header: t("admin.org.columns.telegram"),

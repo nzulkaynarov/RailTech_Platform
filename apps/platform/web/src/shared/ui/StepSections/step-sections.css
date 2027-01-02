@@ -40,6 +40,14 @@
   color: var(--rt-color-text-default);
   font: inherit;
 }
+.pf-fstep-head--open {
+  cursor: default;
+  outline: none;
+}
+.pf-fstep-head--open:focus-visible {
+  outline: 2px solid var(--rt-color-primary-default);
+  outline-offset: -2px;
+}
 .pf-fstep-badge {
   width: 24px;
   height: 24px;

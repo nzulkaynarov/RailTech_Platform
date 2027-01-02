@@ -426,3 +426,34 @@ describe("DataTable: итоги, уступающие колонки, групп
     width.mockRestore();
   });
 });
+
+describe("DataTable row remark", () => {
+  it("a remark appearing under a row does not remount it: the field keeps the focus", () => {
+    const columns: DataColumn<{ id: string }>[] = [
+      {
+        id: "name",
+        header: "Name",
+        width: null,
+        cell: (row) => <input aria-label={`name ${row.id}`} />,
+      },
+    ];
+    const table = (note: string | null) => (
+      <DataTable
+        rows={[{ id: "a" }]}
+        columns={columns}
+        rowKey={(row) => row.id}
+        rowNote={() => note}
+        tableId="test.note"
+        caption="t"
+        scrollLabel="t"
+      />
+    );
+    const { rerender } = render(table(null));
+    const field = screen.getByLabelText("name a");
+    field.focus();
+    rerender(table("check the price"));
+    expect(screen.getByText("check the price")).toBeInTheDocument();
+    expect(screen.getByLabelText("name a")).toBe(field);
+    expect(field).toHaveFocus();
+  });
+});

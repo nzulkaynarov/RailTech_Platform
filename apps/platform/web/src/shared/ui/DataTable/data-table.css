@@ -170,6 +170,10 @@
 .pf-dt-fold-pair {
   display: contents;
 }
+/* A value with a button takes its own line under the label: beside it a narrow cell would cut the button */
+.pf-dt-fold-pair > div:has(.ant-btn:not(.ant-btn-link, .ant-btn-icon-only)) {
+  grid-column: 1 / -1;
+}
 /* Карточки строк на телефоне (`cards`) */
 .pf-dt-cards {
   margin: 0;
@@ -312,6 +316,50 @@
   white-space: nowrap;
 }
 
+/* One line, never cut: the column grows to the content (`contentWidths`), the flexible column gives way. */
+.pf-dt-table.pf-dt-table td .ant-tag {
+  max-width: none;
+  white-space: nowrap !important;
+}
+.pf-dt-table.pf-dt-table td .ant-btn:not(.ant-btn-link, .pf-dt-link, .ant-btn-icon-only) {
+  max-width: none;
+  white-space: nowrap;
+}
+/* Under a «label — value» pair of a folded column the button shares the cell with the label: it wraps there */
+.pf-dt-table.pf-dt-table td .pf-dt-fold .ant-btn:not(.ant-btn-icon-only) {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
+/* A company or an item name takes two lines before the ellipsis */
+.pf-dt-table td:not(.pf-cell-clip) .pf-entity__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+/* A remark about the whole row: its own row across the table */
+.pf-dt-table > tbody > tr:has(+ tr.pf-dt-note .pf-dt-note-body:not(:empty)) > :is(td, th) {
+  border-bottom: 0;
+  padding-bottom: calc(var(--rt-density-spacing-unit) * 0.5);
+}
+.pf-dt-table > tbody > tr.pf-dt-note:has(.pf-dt-note-body:empty) {
+  display: none;
+}
+.pf-dt-table > tbody > tr.pf-dt-note > td {
+  padding-top: 0;
+}
+.pf-dt-note-body {
+  /* stays in view while the table scrolls sideways */
+  position: sticky;
+  left: 16px;
+  max-width: var(--pf-dt-avail, 100%);
+}
+/* The table stands on white wherever it is: a kept column must not differ from the others. */
+:where(table.pf-dt-table) > tbody {
+  background: var(--rt-color-surface-background);
+}
 /* Название строки — кнопка открытия карточки: выглядит ссылкой, без полей кнопки (вместо кнопки «Открыть» в каждой строке) */
 .pf-dt-table .ant-btn.pf-dt-link,
 .pf-dt-cards .ant-btn.pf-dt-link {
@@ -320,4 +368,20 @@
   text-align: left;
   white-space: normal;
   overflow-wrap: break-word;
+}
+/* A name that is a link wraps between words inside its cell */
+.pf-dt-table td .ant-btn-link:not(.ant-btn-icon-only) {
+  max-width: 100%;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+}
+.pf-dt-table td .ant-btn-link > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+/* A one-line note that runs on into an empty neighbour by design (`data-spills-right`) keeps its button in one line */
+.pf-dt-table td [data-spills-right] .ant-btn.ant-btn-link {
+  max-width: none;
+  white-space: nowrap;
 }

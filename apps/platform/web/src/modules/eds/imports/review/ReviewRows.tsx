@@ -1,11 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Input, Select } from "antd";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { actionReason } from "../../../../shared/api/actionError";
-import type { ImportReview, ImportReviewRow } from "../../../../shared/api/generated/model";
+import type {
+  ImportCheckRow,
+  ImportReview,
+  ImportReviewRow,
+} from "../../../../shared/api/generated/model";
 import {
   getGetImportReviewQueryKey,
   useAcceptImportProposals,
@@ -16,7 +20,7 @@ import {
 import { DataTable, type DataColumn } from "../../../../shared/ui/DataTable/DataTable";
 import { CrossIcon } from "../../../../shared/ui/icons";
 import { StatusTag } from "../../../../shared/ui/StatusTag";
-import { useCheckNote, useReasonText } from "./CheckNotes";
+import { CheckNotes, useCheckNote, useReasonText } from "./CheckNotes";
 import {
   COLUMNS,
   PRICE_LIST,
@@ -232,6 +236,20 @@ function Marks({
   );
 }
 
+/** Whether `Marks` has anything to say about the row: an empty remark row is not drawn. */
+function hasMarks(
+  row: ImportReviewRow,
+  note: ImportCheckRow | undefined,
+  editable: boolean,
+): boolean {
+  return (
+    (note?.errors.length ?? 0) + (note?.warnings.length ?? 0) > 0 ||
+    (row.origin === "proposed" && editable) ||
+    row.origin === "manual" ||
+    row.problems.some((code) => !coveredByCheck(code, note?.errors ?? []))
+  );
+}
+
 function MatchCell({
   row,
   editable,
@@ -300,6 +318,7 @@ export function ReviewRows({
 }) {
   const { t } = useTranslation("imports");
   const queryClient = useQueryClient();
+  const notes = useContext(CheckNotes);
   const add = useAddImportRow();
   const accept = useAcceptImportProposals();
   const remove = useDeleteImportRow();
@@ -383,9 +402,6 @@ export function ReviewRows({
             </div>
           ))
         )}
-        {column.key === "name" ? (
-          <Marks row={row} {...(review.editable ? { onAccept: acceptRow } : {})} />
-        ) : null}
       </>
     ),
   }));
@@ -440,6 +456,11 @@ export function ReviewRows({
           columns={dataColumns}
           rows={rows}
           rowKey={(row) => row.id}
+          rowNote={(row) =>
+            hasMarks(row, notes.get(row.id), review.editable) ? (
+              <Marks row={row} {...(review.editable ? { onAccept: acceptRow } : {})} />
+            ) : null
+          }
         />
       )}
       {rest > 0 ? (

@@ -18,7 +18,11 @@ export type GeometryRule =
   | "pop-over-field"
   | "stretched-control"
   | "detached-field"
-  | "cut-control";
+  | "cut-control"
+  | "chip-ellipsis"
+  | "glued-text"
+  | "tall-cell"
+  | "hidden-columns";
 
 export interface Violation {
   rule: GeometryRule;
@@ -973,6 +977,107 @@ export function collectGeometry(kit: Kit): Geometry {
     }
     if (by === null && (r.right - vw > 2 || r.left < -2)) by = "the edge of the screen";
     if (by !== null) report("cut-control", describe(el), `cut at the side by ${by}`);
+  }
+
+  // 15. chip-ellipsis: a status tag or a button is never cut, a hint does not excuse it (ui-standard.md §7)
+  const CHIPS = ".ant-tag, .ant-btn, [data-slot='badge'], [data-slot='button']";
+  for (const chip of shown.filter((el) => el.matches(CHIPS))) {
+    const parts = [chip, ...chip.querySelectorAll<HTMLElement>("*")].filter(visible);
+    const clipped = parts.some((part) => {
+      const cs = getComputedStyle(part);
+      return cs.overflowX !== "visible" && part.scrollWidth > part.clientWidth + 1;
+    });
+    const cell = chip.closest("td");
+    // `data-spills-right`: a one-line note that runs on into an empty neighbour by design is not cut
+    const spills =
+      cell !== null &&
+      chip.closest("[data-spills-right]") === null &&
+      chip.getBoundingClientRect().right > cell.getBoundingClientRect().right + 2;
+    if (clipped || spills) {
+      report("chip-ellipsis", describe(chip), clipped ? "text cut" : "wider than its cell");
+    }
+  }
+
+  // 16. glued-text: two words of two elements stand against each other and read as one
+  const MARKUP = "mark, b, strong, em, i, u, s, sub, sup, wbr, svg, input, textarea";
+  const edge = (node: Node, last: boolean): { char: string; rect: DOMRect } | null => {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const found: Text[] = [];
+    if (node.nodeType === Node.TEXT_NODE) found.push(node as Text);
+    for (let next = walker.nextNode(); next; next = walker.nextNode()) found.push(next as Text);
+    const held = found.filter((text) => {
+      const holder = text.parentElement;
+      return text.data.length > 0 && holder !== null && visible(holder);
+    });
+    const text = held.at(last ? -1 : 0);
+    if (!text) return null;
+    const at = last ? text.data.length - 1 : 0;
+    const range = document.createRange();
+    range.setStart(text, at);
+    range.setEnd(text, at + 1);
+    const rect = range.getBoundingClientRect();
+    return rect.width > 0 ? { char: text.data.charAt(at), rect } : null;
+  };
+  for (const parent of shown) {
+    if (parent.closest(".ant-select, .ant-picker, .fc, .ProseMirror, .textLayer")) continue;
+    const nodes = Array.from(parent.childNodes).filter(
+      (node) => node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE,
+    );
+    for (let i = 1; i < nodes.length; i += 1) {
+      const [left, right] = [nodes[i - 1] as Node, nodes[i] as Node];
+      const elements = [left, right].filter((node): node is Element => node instanceof Element);
+      if (elements.length === 0 || elements.some((el) => el.matches(MARKUP))) continue;
+      const a = edge(left, true);
+      const b = edge(right, false);
+      if (!a || !b || !/\p{Ll}/u.test(a.char) || !/\p{L}/u.test(b.char)) continue;
+      const sameLine = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
+      const gap = b.rect.left - a.rect.right;
+      if (sameLine > a.rect.height / 2 && gap > -2 && gap < 1) {
+        const words = [left, right].map((node) => clean(node.textContent ?? ""));
+        report("glued-text", `«${words.join("» + «")}»`, `gap ${gap.toFixed(1)}`);
+      }
+    }
+  }
+
+  // 17. tall-cell: a person or a status does not wrap into a tower
+  const STATUS_HEAD = /^(статус|виза|состояние|holat|viza|status|visa)/i;
+  for (const cell of shown.filter((el): el is HTMLTableCellElement =>
+    el.matches("tbody td, tbody th"),
+  )) {
+    const table = cell.closest(".ant-table") ?? cell.closest("table");
+    const header = table?.querySelector("thead tr")?.children[cell.cellIndex];
+    const named = cell.matches(".pf-cell-person") || STATUS_HEAD.test(textOf(header));
+    if (!named) continue;
+    const lines: number[] = [];
+    for (const { el, rect } of texts) {
+      if (!cell.contains(el)) continue;
+      const middle = (rect.top + rect.bottom) / 2;
+      if (!lines.some((line) => Math.abs(line - middle) < 10)) lines.push(middle);
+    }
+    if (lines.length > 3) {
+      report("tall-cell", `column «${textOf(header)}»`, `${String(lines.length)} lines`);
+    }
+  }
+
+  // 18. hidden-columns: a wide table scrolls in its own box, and on a phone its first column stays in view
+  for (const table of shown.filter((el) => el.matches("table, [role='table'], [role='grid']"))) {
+    let box: Element | null = table.parentElement;
+    while (box && getComputedStyle(box).overflowX === "visible") box = box.parentElement;
+    if (!box || box === document.documentElement || box === document.body) continue;
+    if (table.getBoundingClientRect().width <= box.getBoundingClientRect().width + 2) continue;
+    const name = clean(table.querySelector("caption")?.textContent ?? "") || place(table);
+    const mode = getComputedStyle(box).overflowX;
+    if (mode !== "auto" && mode !== "scroll") {
+      report("hidden-columns", `table «${name}»`, `overflow-x ${mode}`);
+      continue;
+    }
+    // a band across the table (a group title) is not the column that names the row
+    const first = Array.from(table.querySelectorAll("tbody tr, tbody [role='row']")).find(
+      (row) => row.children.length > 1,
+    )?.firstElementChild;
+    if (vw < 600 && first && getComputedStyle(first).position !== "sticky") {
+      report("hidden-columns", `table «${name}»`, "the first column scrolls away");
+    }
   }
 
   let path = window.location.pathname;

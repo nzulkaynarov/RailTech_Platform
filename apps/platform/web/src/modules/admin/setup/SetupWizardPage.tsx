@@ -49,7 +49,7 @@ function StepCard({
 }) {
   return (
     <Card>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+      <div className="pf-setup-step-title pf-setup-card-head">
         <h2 style={{ margin: 0, fontSize: 16, lineHeight: "24px", fontWeight: 600 }}>{title}</h2>
         {status}
       </div>

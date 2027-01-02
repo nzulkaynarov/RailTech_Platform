@@ -36,3 +36,11 @@ export function entityInitials(name: string, company = false): string {
   const letters = words.slice(0, 2).map((word) => Array.from(word)[0] ?? "");
   return letters.join("").toUpperCase() || "?";
 }
+
+/** «Фамилия И. О.» for a narrow column; a name of one or two words stays as it is (their order is unknown). */
+export function shortPersonName(name: string): string {
+  const words = name.trim().split(/\s+/);
+  if (words.length < 3) return name.trim();
+  const [family, ...rest] = words;
+  return `${family ?? ""} ${rest.map((word) => `${word.charAt(0).toUpperCase()}.`).join(" ")}`;
+}
