@@ -462,6 +462,10 @@ async def send_smtp_test(authed: Admin) -> MailQueued:
     return _to(MailQueued, out)
 
 
+#: Invitations are issued one by one; CRM stops after 40 s and says which ones it did not reach.
+SEND_MISSED_WAIT_S = 60.0
+
+
 @router.get("/smtp/missed", response_model=MailMissedList, operation_id="listMissedMail")
 async def list_missed_mail(authed: Admin) -> MailMissedList:
     """Что ждёт «Отправить»: письма и приглашения, не ушедшие без почты (СЦ-3)."""
@@ -479,6 +483,7 @@ async def send_missed_mail(authed: Admin, body: MailMissedIds | None = None) -> 
         "POST",
         f"{API}/integrations/smtp/missed",
         json=None if body is None else {"ids": body.ids},
+        wait_seconds=SEND_MISSED_WAIT_S,
     )
     return _to(MailMissedQueued, out)
 

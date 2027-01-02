@@ -10,6 +10,7 @@ export interface MailMissedItem {
   id: number;
   /** Код назначения, как в журнале доставки */
   kind: string;
+  /** Куда уйдёт сейчас; пусто — у контакта приглашения нет почты */
   to_email: string;
   /**
    * Клиент, сотрудник или лид; `null` — неизвестно
@@ -18,4 +19,11 @@ export interface MailMissedItem {
   to_name: string | null;
   subject: string;
   created_at: string;
+  /**
+   * Адрес старого письма, если почту контакта с тех пор изменили
+   * @nullable
+   */
+  previous_email: string | null;
+  /** Ссылка в письме уже не работает — строку не отмечают сами */
+  link_expired: boolean;
 }

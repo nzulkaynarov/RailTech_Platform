@@ -48,3 +48,60 @@ for (const width of WIDTHS) {
     await expect(page.getByText("Не ушли, пока почта не была настроена: 2")).toBeVisible();
   });
 }
+
+for (const width of [1512, 390] as const) {
+  test(`@mobile ждавшие письма: не всё ушло и пустое окно · ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
+    await loginAndWait(page, "admin@demo.example");
+    await spaGoto(page, "/admin/mail");
+    await page.getByRole("button", { name: "Проверить отправку" }).click();
+    await expect(page.getByText(/Тестовое письмо/).first()).toBeVisible();
+    await page.evaluate(`(() => {
+      const state = JSON.parse(window.localStorage.getItem(${JSON.stringify(KEY)}));
+      state.smtp.missed = 7;
+      window.localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(state));
+    })()`);
+    await page.reload();
+    await page.getByRole("button", { name: "Посмотреть" }).click();
+    const drawer = page.getByRole("dialog", { name: "Письма ждут отправки" });
+    await expect(drawer.getByRole("listitem")).toHaveCount(7);
+
+    // ERP не приняла одно приглашение: мок этого не умеет, ответ подменяется в странице
+    await page.evaluate(`(() => {
+      const real = window.fetch;
+      window.fetch = async (input, init) => {
+        const url = typeof input === "string" ? input : input.url;
+        const method = (init && init.method) || input.method || "GET";
+        if (method === "POST" && url.endsWith("/admin/integrations/smtp/missed")) {
+          const failed = [{ id: 901, to_email: "office@demo-trade.example", reason: "erp_unavailable" }];
+          return new Response(JSON.stringify({ queued: 5, failed }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return real(input, init);
+      };
+    })()`);
+    await drawer.getByRole("button", { name: /^Отправить: \d+$/ }).click();
+    await expect(drawer.getByRole("alert")).toContainText("не отправлено: 1");
+    await expectNoViolations(page, "не всё ушло");
+    await settledScreenshot(page, "waiting-letters-failed");
+
+    await drawer.getByRole("button", { name: "Отмена" }).click();
+    await page.evaluate(`(() => {
+      const real = window.fetch;
+      window.fetch = async (input, init) => {
+        const url = typeof input === "string" ? input : input.url;
+        if (url.endsWith("/admin/integrations/smtp/missed")) {
+          return new Response(JSON.stringify({ items: [], kinds: [] }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return real(input, init);
+      };
+    })()`);
+    await page.getByRole("button", { name: "Посмотреть" }).click();
+    await expect(drawer.getByText("Всё уже отправлено или убрано из списка")).toBeVisible();
+    await expectNoViolations(page, "ждущих писем нет");
+    await settledScreenshot(page, "waiting-letters-empty");
+  });
+}

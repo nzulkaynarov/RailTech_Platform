@@ -203,10 +203,14 @@ class SmtpMissedItem(BaseModel):
 
     id: int
     kind: str = Field(description="Purpose code, the same as in the delivery journal")
-    to_email: str
+    to_email: str = Field(description="Where it goes now; empty - the contact has no e-mail")
     to_name: str | None
     subject: str
     created_at: datetime
+    previous_email: str | None = Field(
+        description="The address of the old letter, when the contact's one changed"
+    )
+    link_expired: bool = Field(description="The link in the letter no longer works")
 
 
 class SmtpMissedKind(BaseModel):
@@ -231,10 +235,19 @@ class SmtpMissedCancelledOut(BaseModel):
     cancelled: int = Field(ge=0)
 
 
+class SmtpMissedFailure(BaseModel):
+    id: int
+    to_email: str
+    reason: str = Field(description="Code: why it was not issued")
+
+
 class SmtpMissedOut(BaseModel):
     """Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято."""
 
     queued: int = Field(ge=0)
+    failed: list[SmtpMissedFailure] = Field(
+        description="Invitations that were not issued: they keep waiting"
+    )
 
 
 class SmtpConnectorIn(BaseModel):

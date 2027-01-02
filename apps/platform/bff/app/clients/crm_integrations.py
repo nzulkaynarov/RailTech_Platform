@@ -152,9 +152,12 @@ class CrmIntegrations:
         json: Any = None,
         params: dict[str, Any] | None = None,
         probe: bool = False,
+        wait_seconds: float | None = None,
     ) -> Any:
         backend: Backend = "crm"
-        response = await self._call(backend, method, path, json=json, params=params, probe=probe)
+        response = await self._call(
+            backend, method, path, json=json, params=params, probe=probe, wait_seconds=wait_seconds
+        )
         if response.status_code != expected:
             raise integration_error(response)
         try:
@@ -172,10 +175,17 @@ class CrmIntegrations:
         json: Any = None,
         params: dict[str, Any] | None = None,
         probe: bool = False,
+        wait_seconds: float | None = None,
     ) -> T:
         """Ответ CRM, разобранный сгенерированной моделью; не та форма — `BACKEND_UNAVAILABLE`."""
         body = await self.request(
-            method, path, expected=expected, json=json, params=params, probe=probe
+            method,
+            path,
+            expected=expected,
+            json=json,
+            params=params,
+            probe=probe,
+            wait_seconds=wait_seconds,
         )
         try:
             return model.model_validate(body)

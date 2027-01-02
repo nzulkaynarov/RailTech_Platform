@@ -393,7 +393,11 @@ async def test_letter_text_is_kept_for_resend_and_a_login_mail_is_not(stand: Sta
     входом стирает текст и не повторяется; по сроку хранения текст стирается."""
     letter = MailContent("Ответ на требование — во вложении.", "<p>Ответ</p>", ())
     await stand.request(
-        key="eds:letter:78", publisher="eds", secret=PAIR_EDS, content=letter, purpose="eds_letter"
+        key="eds:letter:78",
+        publisher="eds",
+        secret=PAIR_EDS,
+        content=letter,
+        purpose="outgoing_letter",
     )
     await stand.request()  # portal_magic_link
     letter_row, login_row = await stand.rows()

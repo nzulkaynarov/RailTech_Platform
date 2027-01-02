@@ -555,11 +555,16 @@ class CrmIntegrationsFake:
                         "to_name": "Buyer Demo",
                         "subject": "Reminder",
                         "created_at": "2026-01-10T09:00:00Z",
+                        "previous_email": None,
+                        "link_expired": False,
                     }
                 ],
                 "kinds": [{"kind": "payment_reminder", "count": 1}],
             },
-            ("POST", "integrations/smtp/missed"): {"queued": 4},
+            ("POST", "integrations/smtp/missed"): {
+                "queued": 4,
+                "failed": [{"id": 8, "to_email": "buyer@demo.example", "reason": "not_reached"}],
+            },
             ("POST", "integrations/smtp/missed/cancel"): {"cancelled": 1},
             ("POST", "integrations/smtp/test-send"): {
                 "email_log_id": 31,

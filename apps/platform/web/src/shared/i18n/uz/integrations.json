@@ -308,7 +308,6 @@
         "skipped_no_smtp": "Ötkazib yuborilgan: poçta sozlanmagan"
       },
       "empty": "Jurnalda hozirça xatlar yöq.",
-      "emptyText": "Hammasi yuborilgan yoki röyxatdan olingan",
       "error": "Sabab: {{error}}",
       "source": {
         "crm": "CRM",
@@ -470,7 +469,25 @@
       "confirm": {
         "title": "Tanlanganlar yuborilmasinmi: {{count}}?",
         "ok": "Yubormaslik",
-        "text": "Ular şu röyxatdan çiqadi. Matni bor xatni keyin «Yuborilgan»dan, taklifni esa mijoz kartoçkasidan yuboriş mumkin."
+        "text": "Ular şu röyxatdan çiqadi. Matni bor xatni keyin «Yuborilganlar»dan, taklifni esa mijoz kartoçkasidan yuboriş mumkin."
+      },
+      "emptyText": "Hammasi yuborilgan yoki röyxatdan olingan",
+      "noTick": "Kamida bitta xatni belgilang.",
+      "secrets": "Parol, kod yoki kiriş havolasi bor xatlar saqlanmaydi va bu yerda körsatilmaydi — ruxsatni qaytadan bering.",
+      "linkExpired": "Xatdagi havola endi işlamaydi",
+      "noAddress": "Kontaktda e-mail yöq — uni mijoz kartoçkasida qöşing",
+      "wasAddress": "Xat {{email}} manziliga yozilgan; yangi manzilga ketadi",
+      "gone": "Bu xatlar endi yuboriliş kutmayapti.",
+      "failedTitle": "Yuborildi: {{sent}}, yuborilmadi: {{failed}}",
+      "reason": {
+        "erp_unavailable": "ERP hozir ulanmayapti",
+        "erp_not_configured": "ERP bilan aloqa sozlanmagan",
+        "not_in_erp": "mijoz ERPga ötkazilmagan",
+        "CONTACT_CHANNEL_REQUIRED": "kontaktda e-mail yöq",
+        "CONTACT_EMAIL_REQUIRED": "kontaktda e-mail yöq",
+        "EMAIL_DELIVERY_FAILED": "xat yuborişga qabul qilinmadi",
+        "not_reached": "bir martada ulgurilmadi — yana yuboring",
+        "other": "taklifni çiqarib bölmadi — keyinroq qayta uriniş"
       }
     }
   },

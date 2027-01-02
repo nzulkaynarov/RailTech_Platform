@@ -2349,6 +2349,15 @@ class SmtpMissedCancelledOut(BaseModel):
     cancelled: Annotated[int, Field(ge=0, title="Cancelled")]
 
 
+class SmtpMissedFailure(BaseModel):
+    id: Annotated[int, Field(title="Id")]
+    reason: Annotated[str, Field(title="Reason")]
+    """
+    Code: why it was not issued
+    """
+    to_email: Annotated[str, Field(title="To Email")]
+
+
 class SmtpMissedItem(BaseModel):
     """
     A letter or a portal invitation that waits for «Отправить»; `id` is its journal row.
@@ -2360,8 +2369,19 @@ class SmtpMissedItem(BaseModel):
     """
     Purpose code, the same as in the delivery journal
     """
+    link_expired: Annotated[bool, Field(title="Link Expired")]
+    """
+    The link in the letter no longer works
+    """
+    previous_email: Annotated[str | None, Field(title="Previous Email")]
+    """
+    The address of the old letter, when the contact's one changed
+    """
     subject: Annotated[str, Field(title="Subject")]
     to_email: Annotated[str, Field(title="To Email")]
+    """
+    Where it goes now; empty - the contact has no e-mail
+    """
     to_name: Annotated[str | None, Field(title="To Name")]
 
 
@@ -2384,6 +2404,10 @@ class SmtpMissedOut(BaseModel):
     Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято.
     """
 
+    failed: Annotated[list[SmtpMissedFailure], Field(title="Failed")]
+    """
+    Invitations that were not issued: they keep waiting
+    """
     queued: Annotated[int, Field(ge=0, title="Queued")]
 
 

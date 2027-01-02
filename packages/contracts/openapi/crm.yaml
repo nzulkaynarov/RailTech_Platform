@@ -11457,6 +11457,24 @@ components:
       - cancelled
       title: SmtpMissedCancelledOut
       type: object
+    SmtpMissedFailure:
+      properties:
+        id:
+          title: Id
+          type: integer
+        reason:
+          description: 'Code: why it was not issued'
+          title: Reason
+          type: string
+        to_email:
+          title: To Email
+          type: string
+      required:
+      - id
+      - to_email
+      - reason
+      title: SmtpMissedFailure
+      type: object
     SmtpMissedIn:
       description: 'The letters the person saw and chose: journal ids of the batch.'
       properties:
@@ -11485,10 +11503,21 @@ components:
           description: Purpose code, the same as in the delivery journal
           title: Kind
           type: string
+        link_expired:
+          description: The link in the letter no longer works
+          title: Link Expired
+          type: boolean
+        previous_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: The address of the old letter, when the contact's one changed
+          title: Previous Email
         subject:
           title: Subject
           type: string
         to_email:
+          description: Where it goes now; empty - the contact has no e-mail
           title: To Email
           type: string
         to_name:
@@ -11503,6 +11532,8 @@ components:
       - to_name
       - subject
       - created_at
+      - previous_email
+      - link_expired
       title: SmtpMissedItem
       type: object
     SmtpMissedKind:
@@ -11540,12 +11571,19 @@ components:
     SmtpMissedOut:
       description: 'Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято.'
       properties:
+        failed:
+          description: 'Invitations that were not issued: they keep waiting'
+          items:
+            $ref: '#/components/schemas/SmtpMissedFailure'
+          title: Failed
+          type: array
         queued:
           minimum: 0.0
           title: Queued
           type: integer
       required:
       - queued
+      - failed
       title: SmtpMissedOut
       type: object
     SmtpReadyOut:

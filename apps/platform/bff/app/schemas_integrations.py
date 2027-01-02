@@ -266,6 +266,8 @@ class MailMissedItem(_Out):
     to_name: str | None
     subject: str
     created_at: datetime
+    previous_email: str | None
+    link_expired: bool
 
 
 class MailMissedKind(_Out):
@@ -286,8 +288,15 @@ class MailMissedCancelled(_Out):
     cancelled: int
 
 
+class MailMissedFailure(_Out):
+    id: int
+    to_email: str
+    reason: str
+
+
 class MailMissedQueued(_Out):
     queued: int
+    failed: list[MailMissedFailure]
 
 
 OffsiteReason = Literal[

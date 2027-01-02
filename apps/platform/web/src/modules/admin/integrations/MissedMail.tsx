@@ -1,8 +1,12 @@
-import { Button, Checkbox, Skeleton } from "antd";
+import { Alert, Button, Checkbox, Skeleton } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { MailMissedItem, MailMissedList } from "../../../shared/api/generated/model";
+import type {
+  MailMissedItem,
+  MailMissedList,
+  MailMissedQueued,
+} from "../../../shared/api/generated/model";
 import {
   useCancelMissedMail,
   useListMissedMail,
@@ -19,9 +23,13 @@ import { useRefreshIntegrations } from "./refresh";
 
 const DAY_MS = 86_400_000;
 
+/** A row that cannot or should not go unless the person says so. */
+const tickedByDefault = (item: MailMissedItem) => !item.link_expired && item.to_email !== "";
+
 /**
- * «Письма ждут отправки» (СЦ-3): что, кому и каким каналом уйдёт. Все строки отмечены; «Отправить» и «Не отправлять»
- * берут только отмеченные письма, которые человек видел. Список читается один раз и сам под рукой не меняется.
+ * «Письма ждут отправки» (СЦ-3): что, кому и каким каналом уйдёт. Отмечены все строки, кроме писем с неработающей
+ * ссылкой; «Отправить» и «Не отправлять» берут только отмеченные письма, которые человек видел. Список сам под рукой не
+ * меняется и перечитывается только после отправки, в которой что-то не ушло.
  */
 export function MissedMail({ from, onClose }: { from: string; onClose: () => void }) {
   const { t } = useTranslation("integrations");
@@ -30,7 +38,8 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
   const list = useListMissedMail({
     query: { staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false },
   });
-  const [unticked, setUnticked] = useState<ReadonlySet<number>>(new Set());
+  const [choice, setChoice] = useState<ReadonlyMap<number, boolean>>(new Map());
+  const [result, setResult] = useState<MailMissedQueued | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [now] = useState(() => Date.now());
   const done = (text: string) => {
@@ -41,7 +50,16 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
   const send = useSendMissedMail({
     mutation: {
       onSuccess: (out) => {
-        done(t("mail.missedQueued", { count: out.queued }));
+        if (out.failed.length === 0) {
+          done(
+            out.queued > 0 ? t("mail.missedQueued", { count: out.queued }) : t("mail.waiting.gone"),
+          );
+          return;
+        }
+        // Some did not go: the window stays with the reasons and what still waits
+        setResult(out);
+        refresh();
+        void list.refetch();
       },
     },
   });
@@ -52,14 +70,13 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
       },
     },
   });
-  const ids = (list.data?.items ?? []).map((item) => item.id).filter((id) => !unticked.has(id));
+  const ticked = (item: MailMissedItem) =>
+    item.to_email !== "" && (choice.get(item.id) ?? tickedByDefault(item));
+  const ids = (list.data?.items ?? []).filter(ticked).map((item) => item.id);
   const tick = (keys: number[], on: boolean) => {
-    const next = new Set(unticked);
-    for (const key of keys) {
-      if (on) next.delete(key);
-      else next.add(key);
-    }
-    setUnticked(next);
+    const next = new Map(choice);
+    for (const key of keys) next.set(key, on);
+    setChoice(next);
   };
   const busy = send.isPending || cancel.isPending;
   return (
@@ -83,12 +100,15 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
           </Button>
         }
         onSubmit={() => {
+          setResult(null);
           send.mutate({ data: { ids } });
         }}
         onCancel={onClose}
         error={<ErrorNote error={send.error ?? cancel.error} />}
       >
         <p className="pf-hint pf-flush">{t("mail.waiting.channel", { from })}</p>
+        <p className="pf-hint pf-flush">{t("mail.waiting.secrets")}</p>
+        {result === null ? null : <Failed result={result} />}
         {list.isPending ? (
           <Skeleton active paragraph={{ rows: 6 }} />
         ) : list.isError ? (
@@ -101,7 +121,10 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
             text={t("mail.waiting.emptyText")}
           />
         ) : (
-          <Groups data={list.data} unticked={unticked} tick={tick} now={now} />
+          <>
+            {ids.length === 0 ? <p className="pf-hint pf-flush">{t("mail.waiting.noTick")}</p> : null}
+            <Groups data={list.data} ticked={ticked} tick={tick} now={now} />
+          </>
         )}
       </FormSheet>
       <Dialog
@@ -124,14 +147,44 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
   );
 }
 
+/** What did not go and why: these rows keep waiting. */
+function Failed({ result }: { result: MailMissedQueued }) {
+  const { t, i18n } = useTranslation("integrations");
+  const words = (code: string) =>
+    i18n.exists(`mail.waiting.reason.${code}`, { ns: "integrations" })
+      ? t(`mail.waiting.reason.${code}`)
+      : t("mail.waiting.reason.other");
+  return (
+    <Alert
+      type="error"
+      showIcon
+      role="alert"
+      message={t("mail.waiting.failedTitle", {
+        sent: result.queued,
+        failed: result.failed.length,
+      })}
+      description={
+        <ul className="pf-int-list">
+          {result.failed.map((failure) => (
+            <li key={failure.id}>
+              {failure.to_email ? `${failure.to_email} — ` : ""}
+              {words(failure.reason)}
+            </li>
+          ))}
+        </ul>
+      }
+    />
+  );
+}
+
 function Groups({
   data,
-  unticked,
+  ticked: isTicked,
   tick,
   now,
 }: {
   data: MailMissedList;
-  unticked: ReadonlySet<number>;
+  ticked: (item: MailMissedItem) => boolean;
   tick: (ids: number[], on: boolean) => void;
   now: number;
 }) {
@@ -146,7 +199,7 @@ function Groups({
     <>
       {[...groups].map(([title, items]) => {
         const keys = items.map((item) => item.id);
-        const ticked = keys.filter((key) => !unticked.has(key)).length;
+        const ticked = items.filter(isTicked).length;
         return (
           <section key={title} className="pf-int-block" aria-label={title}>
             <Checkbox
@@ -165,7 +218,7 @@ function Groups({
                 <Row
                   key={item.id}
                   item={item}
-                  checked={!unticked.has(item.id)}
+                  checked={isTicked(item)}
                   onChange={(on) => {
                     tick([item.id], on);
                   }}
@@ -197,14 +250,25 @@ function Row({
   return (
     <li>
       <Checkbox
+        disabled={item.to_email === ""}
         checked={checked}
         onChange={(event) => {
           onChange(event.target.checked);
         }}
       >
         <span className="pf-int-item-title">
-          {item.to_name ? `${item.to_name} · ${item.to_email}` : item.to_email}
+          {[item.to_name, item.to_email].filter(Boolean).join(" · ")}
         </span>
+        {item.to_email === "" ? (
+          <span className="pf-int-sub">{t("mail.waiting.noAddress")}</span>
+        ) : item.previous_email ? (
+          <span className="pf-int-sub">
+            {t("mail.waiting.wasAddress", { email: item.previous_email })}
+          </span>
+        ) : null}
+        {item.link_expired ? (
+          <span className="pf-int-sub">{t("mail.waiting.linkExpired")}</span>
+        ) : null}
         <span className="pf-int-sub">{item.subject}</span>
         <span className="pf-int-sub">
           {date(item.created_at, "datetime")}

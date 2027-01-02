@@ -308,7 +308,6 @@
         "skipped_no_smtp": "Skipped: mail not configured"
       },
       "empty": "No emails in the log yet.",
-      "emptyText": "Everything is already sent or removed",
       "error": "Reason: {{error}}",
       "source": {
         "crm": "CRM",
@@ -471,6 +470,24 @@
         "title": "Do not send the selected: {{count}}?",
         "ok": "Do not send",
         "text": "They leave this list. A letter with text can be sent later from «Sent», an invitation from the client card."
+      },
+      "emptyText": "Everything is already sent or removed",
+      "noTick": "Tick at least one letter.",
+      "secrets": "Letters with a password, a code or a sign-in link are not kept and are not shown here — issue the access again.",
+      "linkExpired": "The link in the letter no longer works",
+      "noAddress": "The contact has no e-mail — add it in the client card",
+      "wasAddress": "Written to {{email}}; it goes to the new address",
+      "gone": "These letters no longer wait.",
+      "failedTitle": "Sent: {{sent}}, not sent: {{failed}}",
+      "reason": {
+        "erp_unavailable": "ERP does not answer now",
+        "erp_not_configured": "the ERP connection is not set up",
+        "not_in_erp": "the client is not in ERP",
+        "CONTACT_CHANNEL_REQUIRED": "the contact has no e-mail",
+        "CONTACT_EMAIL_REQUIRED": "the contact has no e-mail",
+        "EMAIL_DELIVERY_FAILED": "the letter was not accepted for sending",
+        "not_reached": "not reached in one go — send again",
+        "other": "the invitation could not be issued — try again later"
       }
     }
   },

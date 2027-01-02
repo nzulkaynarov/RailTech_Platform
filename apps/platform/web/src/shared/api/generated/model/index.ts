@@ -1031,6 +1031,7 @@ export * from "./mailLogItemRefusalReason";
 export * from "./mailLogItemSource";
 export * from "./mailLogItemStatus";
 export * from "./mailMissedCancelled";
+export * from "./mailMissedFailure";
 export * from "./mailMissedIds";
 export * from "./mailMissedItem";
 export * from "./mailMissedKind";

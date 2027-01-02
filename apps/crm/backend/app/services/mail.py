@@ -24,7 +24,6 @@ Procrastinate (`tasks/mail.py` → `deliver()`), чтобы медленный �
 транзакции, что и статус (`app/bus/events.py`).
 """
 
-import re
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
@@ -50,6 +49,7 @@ from app.domain.mail_delivery import (
     RESENDS_PER_HOUR,
     lead_notice_key,
 )
+from app.domain.mail_kinds import kind_of
 from app.integrations.mail_attachments import AttachmentError, AttachmentFetcher
 from app.integrations.smtp import SmtpProbeError, SmtpResolution, SmtpTransport, resolve_smtp
 from app.models.auth import User
@@ -73,16 +73,16 @@ BODY_RETENTION: Final = timedelta(days=365)
 #: Запас до конца срока ссылок на вложения: повтор, который не успеет скачать вложение, не
 #: предлагается.
 LINKS_MARGIN: Final = timedelta(minutes=10)
-#: Назначения и шаблоны с секретом в тексте (временный пароль, ссылка или код входа,
-#: приглашение): текст не хранится.
-_SECRET_MAIL: Final = re.compile(
-    r"invite|password|magic|login|otp|code|token|setup|reset|verif|2fa|auth|test"
-)
 
 
 def keeps_body(row: EmailLog) -> bool:
-    """Хранить ли текст письма после отправки (просмотр и повтор): нет — у писем с секретом."""
-    return not _SECRET_MAIL.search(f"{row.template} {row.purpose or ''}".lower())
+    """Хранить ли текст письма после отправки (просмотр и повтор): нет — у писем с секретом
+    (`domain/mail_kinds.py`)."""
+    return not kind_of(row.template, row.purpose).secret
+
+
+#: A bot link of a letter to a lead (`start_link.issue_lead_link`).
+_BOT_LINK_MARK: Final = "?start="
 
 
 def can_resend(row: EmailLog, now: datetime | None = None, *, resent: bool = False) -> bool:
@@ -488,39 +488,35 @@ class MailService:
             row = await session.get(EmailLog, email_log_id)
             if row is None or not can_resend(row):
                 raise ConflictError("mail cannot be resent", reason=Reason.MAIL_NOT_RESENDABLE)
-            copy = EmailLog(
-                to_email=row.to_email,
-                subject=row.subject,
-                template=row.template,
-                lang=row.lang,
-                status="queued",
-                user_id=row.user_id,
-                requested_by=requested_by,
-                body_ciphertext=row.body_ciphertext,
-                html_ciphertext=row.html_ciphertext,
-                links_ciphertext=row.links_ciphertext,
-                links_expire_at=row.links_expire_at,
-                attachments=row.attachments,
-                source=row.source,
-                purpose=row.purpose,
-                ref_kind=row.ref_kind,
-                ref_id=row.ref_id,
-                reply_to=row.reply_to,
-                thread_headers=row.thread_headers,
-                resent_from=row.id,
-            )
         await self.ensure_configured()
         if row.template == LEAD_REPLY_TEMPLATE and row.ref_kind == "lead":
-            view = await self._resend_reply(row, copy)
+            view = await self._resend_reply(row, _copy_of(row, requested_by))
         else:
-            view = await self._insert(copy)
+            view = await self._resend_plain(email_log_id, requested_by)
         if not await self._paused():
             await self._enqueue(view.id)
         logger.info("email_resent", email_log_id=view.id, original_id=email_log_id)
         return view
 
+    async def _resend_plain(self, email_log_id: int, requested_by: int | None) -> EmailLogView:
+        """The original is locked while its copy is written: «Отправить» of the waiting letters
+        waits for it and then sees the copy."""
+        async with self._sessions() as session, session.begin():
+            row = await session.get(EmailLog, email_log_id, with_for_update=True)
+            if row is None or not can_resend(row):
+                raise ConflictError("mail cannot be resent", reason=Reason.MAIL_NOT_RESENDABLE)
+            copy = _copy_of(row, requested_by)
+            session.add(copy)
+            await session.flush()
+            await session.refresh(copy)
+            return _view(copy)
+
     async def _resend_reply(self, original: EmailLog, copy: EmailLog) -> EmailLogView:
         async with self._sessions() as session, session.begin():
+            # Locked like in `_resend_plain`: a reply that waits for mail goes only once.
+            locked = await session.get(EmailLog, original.id, with_for_update=True)
+            if locked is None or not can_resend(locked):
+                raise ConflictError("mail was sent again", reason=Reason.MAIL_NOT_RESENDABLE)
             message = await mail_delivery.lead_reply_message(session, original)
             if message is None:
                 raise ConflictError("mail was sent again", reason=Reason.MAIL_NOT_RESENDABLE)
@@ -560,7 +556,33 @@ class MailService:
             # waits and then no longer sees a row that left the batch.
             stmt = stmt.where(EmailLog.id.in_(only)).with_for_update()
         rows = (await session.scalars(stmt)).all()
-        return [row for row in rows if is_document_mail(row) is documents and can_resend(row, now)]
+        # A separate statement after the lock: a copy written while we waited is visible here.
+        repeated = set(
+            (
+                await session.scalars(
+                    select(EmailLog.resent_from).where(
+                        EmailLog.resent_from.in_([row.id for row in rows]),
+                        EmailLog.status.in_(("queued", "sent")),
+                    )
+                )
+            ).all()
+        )
+        return [
+            row
+            for row in rows
+            if row.id not in repeated
+            and is_document_mail(row) is documents
+            and can_resend(row, now)
+        ]
+
+    def link_expired(self, row: EmailLog, now: datetime | None = None) -> bool:
+        """The letter carries a link of ours that no longer works."""
+        ttl = kind_of(row.template, row.purpose).link_ttl
+        if ttl is None or row.body_ciphertext is None or self._cipher is None:
+            return False
+        if (now or datetime.now(UTC)) - row.created_at < ttl:
+            return False
+        return _BOT_LINK_MARK in self._cipher.decrypt(row.body_ciphertext)
 
     async def missed_rows(self, session: AsyncSession) -> list[EmailLog]:
         """The letters «Отправить» would take, oldest first."""
@@ -625,6 +647,9 @@ class MailService:
         )
         if status in EMAIL_STATUSES:
             stmt = stmt.where(EmailLog.status == status)
+        if status == "skipped_no_smtp":
+            # «Пропущено: почта не настроена»: a letter an employee dropped is not one of them.
+            stmt = stmt.where(EmailLog.error.is_distinct_from(CANCELLED_ERROR))
         async with self._sessions() as session:
             rows = (await session.scalars(stmt)).all()
             names = await user_names(session, {row.cancelled_by for row in rows})
@@ -667,6 +692,30 @@ class MailService:
                 await bus_events.mail_result(session, row)
             if status == "failed" and notify:
                 await mail_delivery.refused(session, row)
+
+
+def _copy_of(row: EmailLog, requested_by: int | None) -> EmailLog:
+    return EmailLog(
+        to_email=row.to_email,
+        subject=row.subject,
+        template=row.template,
+        lang=row.lang,
+        status="queued",
+        user_id=row.user_id,
+        requested_by=requested_by,
+        body_ciphertext=row.body_ciphertext,
+        html_ciphertext=row.html_ciphertext,
+        links_ciphertext=row.links_ciphertext,
+        links_expire_at=row.links_expire_at,
+        attachments=row.attachments,
+        source=row.source,
+        purpose=row.purpose,
+        ref_kind=row.ref_kind,
+        ref_id=row.ref_id,
+        reply_to=row.reply_to,
+        thread_headers=row.thread_headers,
+        resent_from=row.id,
+    )
 
 
 async def user_names(session: AsyncSession, ids: Collection[int | None]) -> dict[int, str]:

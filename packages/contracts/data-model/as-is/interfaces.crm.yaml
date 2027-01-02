@@ -5051,6 +5051,16 @@ schemas:
     meta: {"type": "object"}
     properties:
       "cancelled": {"minimum": 0.0, "required": true, "type": "integer"}
+  "SmtpMissedFailure":
+    used_by:
+      request: []
+      response:
+      - "send_missed_mail"
+    meta: {"type": "object"}
+    properties:
+      "id": {"required": true, "type": "integer"}
+      "reason": {"description": "Code: why it was not issued", "required": true, "type": "string"}
+      "to_email": {"required": true, "type": "string"}
   "SmtpMissedIn":
     used_by:
       request:
@@ -5070,8 +5080,10 @@ schemas:
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "id": {"required": true, "type": "integer"}
       "kind": {"description": "Purpose code, the same as in the delivery journal", "required": true, "type": "string"}
+      "link_expired": {"description": "The link in the letter no longer works", "required": true, "type": "boolean"}
+      "previous_email": {"description": "The address of the old letter, when the contact's one changed", "nullable": true, "required": true, "type": "string"}
       "subject": {"required": true, "type": "string"}
-      "to_email": {"required": true, "type": "string"}
+      "to_email": {"description": "Where it goes now; empty - the contact has no e-mail", "required": true, "type": "string"}
       "to_name": {"nullable": true, "required": true, "type": "string"}
   "SmtpMissedKind":
     used_by:
@@ -5098,6 +5110,7 @@ schemas:
       - "send_missed_mail"
     meta: {"description": "Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято.", "type": "object"}
     properties:
+      "failed": {"description": "Invitations that were not issued: they keep waiting", "items": {"ref": "SmtpMissedFailure"}, "required": true, "type": "array"}
       "queued": {"minimum": 0.0, "required": true, "type": "integer"}
   "SmtpReadyOut":
     used_by:

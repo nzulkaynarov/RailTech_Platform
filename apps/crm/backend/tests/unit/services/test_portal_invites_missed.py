@@ -31,7 +31,9 @@ class Service(PortalInviteService):
         self.calls.append((client_id, channel, contact_id))
         if client_id == self.broken:
             raise RuntimeError("erp is down")
-        return SimpleNamespace(sent_via=["email"] if client_id != 3 else [])
+        return SimpleNamespace(
+            sent_via=["email"] if client_id != 3 else [], error="CONTACT_EMAIL_REQUIRED"
+        )
 
 
 async def test_send_missed_resends_by_email_and_counts_accepted() -> None:
@@ -47,5 +49,9 @@ async def test_send_missed_resends_by_email_and_counts_accepted() -> None:
     accepted = await service.send_missed(object(), {101, 102, 103})  # type: ignore[arg-type]
 
     assert service.calls == [(1, "email", 10), (2, "email", None), (3, "email", 30)]
-    assert accepted == 1, "второй упал, третьему письмо не ушло"
+    assert accepted.accepted == 1, "второй упал, третьему письмо не ушло"
+    assert [(f.email_log_id, f.reason) for f in accepted.failed] == [
+        (102, "other"),
+        (103, "CONTACT_EMAIL_REQUIRED"),
+    ]
     assert service.released == [102, 103], "not taken by ERP: the row waits as before"

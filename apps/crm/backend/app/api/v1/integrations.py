@@ -29,6 +29,7 @@ from app.schemas.integrations import (
     SmtpCheckOut,
     SmtpConnectorIn,
     SmtpMissedCancelledOut,
+    SmtpMissedFailure,
     SmtpMissedIn,
     SmtpMissedItem,
     SmtpMissedKind,
@@ -344,9 +345,7 @@ async def send_missed_mail(
     кабинет — перевыпуском в ERP. Отправленного или отменённого `ids` повторно не берут. Ошибки:
     `smtp_not_configured` (409), `validation_failed` (422, писем не названо)."""
     ids = _chosen(body)
-    mail, invites = await mail_missed.send(
-        container.mail_service, container.portal_invites, who, ids
-    )
+    result = await mail_missed.send(container.mail_service, container.portal_invites, who, ids)
     async with container.session_factory() as session, session.begin():
         await audit.record(
             session,
@@ -354,9 +353,16 @@ async def send_missed_mail(
             "integrations.smtp.missed_sent",
             "integration",
             "smtp",
-            after={"mail": mail, "invitations": invites},
+            after={
+                "mail": result.letters,
+                "invitations": result.invitations,
+                "failed": len(result.failed),
+            },
         )
-    return SmtpMissedOut(queued=mail + invites)
+    return SmtpMissedOut(
+        queued=result.letters + result.invitations,
+        failed=[SmtpMissedFailure.model_validate(asdict(item)) for item in result.failed],
+    )
 
 
 @router.post("/smtp/missed/cancel", response_model=SmtpMissedCancelledOut)

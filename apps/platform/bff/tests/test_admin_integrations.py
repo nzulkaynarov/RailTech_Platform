@@ -654,7 +654,10 @@ async def test_missed_mail_is_queued_and_counted_in_the_connector(
     check(listed, "/admin/integrations/smtp/missed", "get")
     assert [i["id"] for i in listed.json()["items"]] == [7]
     assert listed.json()["kinds"] == [{"kind": "payment_reminder", "count": 1}]
-    assert sent.json() == {"queued": 4}
+    assert sent.json() == {
+        "queued": 4,
+        "failed": [{"id": 8, "to_email": "buyer@demo.example", "reason": "not_reached"}],
+    }
     assert dropped.json() == {"cancelled": 1}
     asked = [
         json.loads(request.content)

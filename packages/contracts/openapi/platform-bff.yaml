@@ -6966,7 +6966,8 @@ paths:
       summary: 'Отправить названные письма, не ушедшие без почты'
       description: >-
         CRM `POST /integrations/smtp/missed` (СЦ-3): свои письма и письма доменов — той же строкой журнала, приглашения
-        в кабинет — перевыпуском; только названные в `ids` и ещё ждущие. Без `ids` — 422. Только администратор.
+        в кабинет — перевыпуском; только названные в `ids` и ещё ждущие. Не выпущенные приглашения возвращаются в
+        `failed` с причиной и остаются ждать. Без `ids` — 422. Только администратор.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
@@ -24281,11 +24282,13 @@ components:
       properties:
         id: {type: integer}
         kind: {type: string, description: 'Код назначения, как в журнале доставки'}
-        to_email: {type: string}
+        to_email: {type: string, description: 'Куда уйдёт сейчас; пусто — у контакта приглашения нет почты'}
         to_name: {type: [string, 'null'], description: 'Клиент, сотрудник или лид; `null` — неизвестно'}
         subject: {type: string}
         created_at: {type: string, format: date-time}
-      required: [id, kind, to_email, to_name, subject, created_at]
+        previous_email: {type: [string, 'null'], description: 'Адрес старого письма, если почту контакта с тех пор изменили'}
+        link_expired: {type: boolean, description: 'Ссылка в письме уже не работает — строку не отмечают сами'}
+      required: [id, kind, to_email, to_name, subject, created_at, previous_email, link_expired]
       type: object
       additionalProperties: false
     MailMissedKind:
@@ -24325,8 +24328,21 @@ components:
       additionalProperties: false
     MailMissedQueued:
       description: 'Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято.'
-      properties: {queued: {type: integer}}
-      required: [queued]
+      properties:
+        queued: {type: integer}
+        failed:
+          type: array
+          description: 'Приглашения, которые выпустить не удалось: они остаются ждать'
+          items: {$ref: '#/components/schemas/MailMissedFailure'}
+      required: [queued, failed]
+      type: object
+      additionalProperties: false
+    MailMissedFailure:
+      properties:
+        id: {type: integer}
+        to_email: {type: string}
+        reason: {type: string, description: 'Код причины (`erp_unavailable`, `CONTACT_EMAIL_REQUIRED`, `not_reached` …)'}
+      required: [id, to_email, reason]
       type: object
       additionalProperties: false
     SmtpCheck:

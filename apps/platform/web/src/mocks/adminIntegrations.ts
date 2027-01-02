@@ -490,7 +490,7 @@ function waitingLetters(count: number): MailMissedItem[] {
   const samples = [
     {
       kind: "payment_reminder",
-      to_name: "ООО «Демо-Поставка»",
+      to_name: null,
       to_email: "buh@demo-buyer.example",
       subject: "Напоминание об оплате по счёту",
     },
@@ -511,6 +511,9 @@ function waitingLetters(count: number): MailMissedItem[] {
     id: 900 + index,
     ...(samples[index % samples.length] as (typeof samples)[number]),
     created_at: new Date(Date.parse(MOCK_NOW) - (count - index) * 3 * 86_400_000).toISOString(),
+    previous_email: null,
+    // The third kind is the one with a bot link: older than two weeks it no longer works
+    link_expired: index % samples.length === 2 && (count - index) * 3 > 14,
   }));
 }
 
@@ -890,7 +893,7 @@ export const adminIntegrationsHandlers = [
     const denied = guard("full");
     if (denied) return denied;
     const { ids } = (await request.json()) as MailMissedIds;
-    return HttpResponse.json({ queued: takeWaiting(ids) });
+    return HttpResponse.json({ queued: takeWaiting(ids), failed: [] });
   }),
   http.post("*/admin/integrations/smtp/missed/cancel", async ({ request }) => {
     const denied = guard("full");

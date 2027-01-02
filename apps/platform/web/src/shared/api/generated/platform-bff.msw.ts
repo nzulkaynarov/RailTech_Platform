@@ -33079,6 +33079,11 @@ export const getListMissedMailResponseMock = (
     ]),
     subject: faker.string.alpha({ length: { min: 10, max: 20 } }),
     created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    previous_email: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    link_expired: faker.datatype.boolean(),
   })),
   kinds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -33089,7 +33094,17 @@ export const getListMissedMailResponseMock = (
 
 export const getSendMissedMailResponseMock = (
   overrideResponse: Partial<Extract<MailMissedQueued, object>> = {},
-): MailMissedQueued => ({ queued: faker.number.int(), ...overrideResponse });
+): MailMissedQueued => ({
+  queued: faker.number.int(),
+  failed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.number.int(),
+      to_email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
+  ...overrideResponse,
+});
 
 export const getCancelMissedMailResponseMock = (
   overrideResponse: Partial<Extract<MailMissedCancelled, object>> = {},
