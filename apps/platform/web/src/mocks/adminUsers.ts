@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw";
 
 import type { EmployeeInvite, EmployeeUpdate } from "../shared/api/generated/model";
+import { accessMail, accessResent } from "./mailDelivery";
 import {
   type MockEmployee,
   accessFor,
@@ -132,7 +133,8 @@ export const adminUsersHandlers = [
         (e) => !q || `${e.name} ${e.email} ${e.position ?? ""}`.toLocaleLowerCase().includes(q),
       )
       .map(toEmployee)
-      .map((e) => (readProfile(e.id).showTest === true ? { ...e, show_test: true } : e));
+      .map((e) => (readProfile(e.id).showTest === true ? { ...e, show_test: true } : e))
+      .map((e) => ({ ...e, ...accessMail(e.id, e.status) }));
     // ERP отвечает между чтениями: «выдаётся» в этом ответе — «ок» в следующем (как очередь CRM).
     if (stored.some((e) => e.erp_sync === "pending")) {
       writeEmployees(
@@ -345,7 +347,11 @@ export const adminUsersHandlers = [
         reason: "smtp_not_configured",
       });
     }
-    return HttpResponse.json(toEmployee(employee));
+    accessResent(employee.id);
+    return HttpResponse.json({
+      ...toEmployee(employee),
+      ...accessMail(employee.id, employee.status),
+    });
   }),
 
   http.post("*/admin/users/:id/erp-sync", ({ params }) => {
@@ -367,7 +373,11 @@ export const adminUsersHandlers = [
     if (denied) return denied;
     const found = readEmployees().find((e) => e.id === params["id"]);
     if (!found) return failure(404, "NOT_FOUND", "Не найдено.", "crm");
-    return HttpResponse.json({ can_manage: true, ...toEmployee(found) });
+    return HttpResponse.json({
+      can_manage: true,
+      ...toEmployee(found),
+      ...accessMail(found.id, found.status),
+    });
   }),
 
   http.patch("*/admin/users/:id", async ({ request, params }) => {

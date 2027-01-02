@@ -38,6 +38,7 @@ from app.schemas_crm_messages import (
     ThreadMessage,
     Timeline,
 )
+from app.schemas_mail_delivery import ThreadMail
 
 API_PREFIX = "/api/v1"
 _OWNER: dict[str, OwnerMode] = {"bot": "bot", "paused": "waiting", "human": "manager"}
@@ -269,6 +270,21 @@ def thread_letter(meta: Mapping[str, Any]) -> ThreadLetter | None:
     )
 
 
+def thread_mail(message: crm.MessageOut) -> ThreadMail | None:
+    """Состояние письма ответа по почте (CRM `mail`, SEND-TRUE-1); не письмо — `None`."""
+    mail = message.mail
+    if mail is None:
+        return None
+    return ThreadMail.model_validate(
+        {
+            "id": str(mail.email_log_id),
+            "state": mail.state,
+            "reason": mail.reason,
+            "can_resend": mail.can_resend,
+        }
+    )
+
+
 def thread_message(
     number: str, message: crm.MessageOut, names: Names, now: datetime
 ) -> ThreadMessage:
@@ -290,6 +306,7 @@ def thread_message(
         created_at=message.created_at,
         attachments=attachments(number, message.id, list(message.attachments)),
         delivery=delivery,
+        mail=thread_mail(message),
         channel=channel(message.channel),
         letter=thread_letter(message.meta),
         context=(

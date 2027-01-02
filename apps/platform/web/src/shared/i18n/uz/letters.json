@@ -1115,10 +1115,16 @@
         "skipped_no_smtp": "Yuborilmagan: poçta sozlanmagan"
       },
       "resend": "Qayta yuboriş",
+      "refused": "Yetib bormadi",
+      "refusedReason": "Yetib bormadi: {{reason}}",
+      "sentAgain": "Yana bir bor yuborilgan",
       "resent": "{{to}} uçun xat navbatga qöyildi",
       "resendError": {
         "mail_not_resendable": "Bu xatni qayta yuborib bölmaydi: uning matni saqlanmaydi.",
-        "smtp_not_configured": "Poçta sozlanmagan — Sozlamalar · Ulanişlar · Poçta."
+        "smtp_not_configured": "Poçta sozlanmagan — Sozlamalar · Ulanişlar · Poçta.",
+        "email_undeliverable": "Bu manzilga xatlar yetib bormaydi.",
+        "address_changed": "Lidning manzili özgargan — yangi xabar yozing.",
+        "rate_limited": "Bu manzilga juda köp qayta yuborildi — bir soatdan keyin urinib köring."
       },
       "resendDialog": {
         "title": "Xat yana yuborilsinmi?",

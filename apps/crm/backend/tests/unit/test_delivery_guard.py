@@ -16,6 +16,7 @@ OTHER_BELL_WRITERS = {
     "services/leads.py",  # лид: уведомления по нему идут как раньше
     "services/staff_tickets.py",  # обращения сотрудников в поддержку
     "services/partner_clients.py",  # партнёры, не клиенты
+    "services/mail_delivery.py",  # автору письма о его же недоставленном письме
     "services/staff_notifications.py",  # определение `add_in`
 }
 GATED_MODULES = ("services/erp_events.py", "services/eds_notices.py")

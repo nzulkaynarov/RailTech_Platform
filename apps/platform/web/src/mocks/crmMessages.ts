@@ -14,6 +14,7 @@ import type {
 import { bodyText } from "../shared/ui/BodyEditor/bodyModel";
 import { failure } from "./adminUsers";
 import { emitMockHint } from "./eventStream";
+import { replyMail } from "./mailDelivery";
 import { leadAccessFor } from "./crmLeadActions";
 import { readKb } from "./fixtures/kb";
 import { readLeads, writeLeads } from "./fixtures/leads";
@@ -121,6 +122,18 @@ function withAccess<T extends { owner_mode: string; assigned: PersonRef | null }
 }
 
 export const crmMessagesHandlers = [
+  // «Отправить ещё раз» у ответа письмом; другие письма журнала — мок «Почта · Отправленные»
+  http.post("*/api/v1/mail/sent/:id/resend", ({ params }) => {
+    const id = String(params["id"]);
+    const state = readMessages();
+    const sent = state.leads.flatMap((l) => l.messages).find((m) => m.mail?.id === id);
+    if (!sent) return undefined;
+    state.nextId += 1;
+    sent.mail = { id: String(state.nextId), state: "queued", reason: null, can_resend: false };
+    writeMessages(state);
+    return HttpResponse.json({ id: String(state.nextId), status: "queued" }, { status: 201 });
+  }),
+
   http.get("*/api/v1/crm/messages", () => {
     const denied = guard("read");
     if (denied) return denied;
@@ -268,6 +281,7 @@ export const crmMessagesHandlers = [
       channel: row.card.reply_via ?? row.card.reply_channel ?? "telegram",
       context: null,
       delivery: null,
+      ...(row.card.reply_via === "email" ? { mail: replyMail(state.nextId) } : {}),
     });
     row.item.unread = false;
     state.sent[body.client_message_id] = state.nextId;
