@@ -3517,7 +3517,7 @@ schemas:
     properties:
       "provider": {"enum": ["anthropic", "gemini", "openai"], "required": true, "type": "string"}
       "model": {"max_length": 128, "min_length": 1, "required": true, "type": "string"}
-      "api_key": {"description": "Ключ провайдера; `null` — ключ из настроек сервера", "format": "password", "max_length": 512, "min_length": 8, "nullable": true, "required": false, "type": "string", "writeOnly": true}
+      "api_key": {"description": "Ключ провайдера; `null` — ключ роли не меняется (смена провайдера или `api_base` без ключа — 422)", "format": "password", "max_length": 512, "min_length": 8, "nullable": true, "required": false, "type": "string", "writeOnly": true}
       "api_base": {"max_length": 256, "nullable": true, "required": false, "type": "string"}
       "password": {"format": "password", "max_length": 256, "min_length": 1, "required": true, "type": "string", "writeOnly": true}
   "TelegramChannelList":
@@ -4061,6 +4061,9 @@ schemas:
       "key_source": {"description": "Откуда ключ роли — `crm` (введён в Платформе), `env` (из настроек сервера); `null` — роль не менялась из Платформы", "enum": ["crm", "env", null], "nullable": true, "required": true, "type": "string"}
       "model": {"nullable": true, "required": true, "type": "string"}
       "provider": {"nullable": true, "required": true, "type": "string"}
+      "api_base": {"description": "Свой адрес API роли; `null` — стандартный адрес провайдера", "nullable": true, "required": true, "type": "string"}
+      "provider_problem": {"description": "Провайдер роли сейчас не работает (то же состояние, что в «Требует внимания»); при нём `health` — `problem`", "enum": ["key_rejected", "quota", "unavailable", null], "nullable": true, "required": true, "type": "string"}
+      "check_stale": {"description": "Последняя проверка роли старше периода пробы — `health` не `ok`, дата `checked_at` остаётся", "required": true, "type": "boolean"}
       "today_usd": {"required": true, "type": "number"}
   "ProviderKeyIn":
     used_by:

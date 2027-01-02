@@ -250,10 +250,8 @@ export function overview(state: IntegrationsMock): IntegrationsOverview {
   const modelLevels: IntegrationStatus[] = [
     ...modelServices.map(levelOf),
     ...state.models
-      .filter((m) => !covered.has(`vendor.${m.provider ?? ""}`))
-      .map((m): IntegrationStatus =>
-        m.health === "problem" ? "fail" : m.health === "ok" ? "ok" : "unknown",
-      ),
+      .filter((m) => m.health !== "unknown" && !covered.has(`vendor.${m.provider ?? ""}`))
+      .map((m): IntegrationStatus => (m.health === "problem" ? "fail" : "ok")),
   ];
   const modelCount = brokenModels.length + problems(modelServices).length;
   const modelsCard = card(
@@ -1043,9 +1041,12 @@ export const adminIntegrationsHandlers = [
     const roles: AiModelChange[] = [];
     update((s) => {
       for (const model of s.models.filter((m) => m.provider === provider)) {
-        model.health = "ok";
+        // Как CRM: прежний результат пробы снят, новым ключом роль ещё не проверяли
+        model.health = "unknown";
         model.health_detail = null;
-        model.checked_at = MOCK_NOW;
+        model.checked_at = null;
+        model.provider_problem = null;
+        model.check_stale = false;
         model.key_source = "crm";
         model.key_last4 = last4(body.api_key);
         roles.push({
@@ -1082,17 +1083,35 @@ export const adminIntegrationsHandlers = [
         fields: ["model"],
       });
     }
+    // Как CRM: без ключа меняется только имя модели — провайдер и адрес прежние
+    const current = readIntegrations().models.find((m) => m.alias === alias);
+    const moved =
+      current !== undefined &&
+      (current.provider !== body.provider || (body.api_base ?? null) !== current.api_base);
+    if (!body.api_key && moved) {
+      return failure(422, "VALIDATION_FAILED", "Проверьте заполнение полей.", "crm", {
+        fields: ["api_key"],
+        reason: "model_key_required",
+      });
+    }
     let changed: AiModel | undefined;
+    let source: "crm" | "env" = "env";
     update((s) => {
       const model = s.models.find((m) => m.alias === alias);
       if (!model) return;
+      if (body.api_key) {
+        model.key_source = "crm";
+        model.key_last4 = last4(body.api_key);
+        model.api_base = body.api_base ?? null;
+      }
+      source = model.key_source ?? "env";
       model.provider = body.provider;
       model.model = `${body.provider}/${name}`;
       model.health = "ok";
       model.health_detail = null;
       model.checked_at = MOCK_NOW;
-      model.key_source = body.api_key ? "crm" : "env";
-      model.key_last4 = body.api_key ? last4(body.api_key) : null;
+      model.provider_problem = null;
+      model.check_stale = false;
       changed = model;
       const vendor = findService(s, `vendor.${body.provider}`);
       if (vendor && !s.models.some((m) => m.provider === body.provider && m.health === "problem")) {
@@ -1104,7 +1123,7 @@ export const adminIntegrationsHandlers = [
       alias,
       provider: body.provider,
       model: name,
-      key_source: body.api_key ? "crm" : "env",
+      key_source: source,
       reindex_required: alias === "embed-model",
       quality_check_recommended: true,
     });

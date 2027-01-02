@@ -12,7 +12,7 @@ export interface AiModelChangeIn {
    */
   model: string;
   /**
-   * Ключ провайдера; `null` — ключ из настроек сервера
+   * Ключ провайдера; `null` — ключ роли не меняется (смена провайдера или `api_base` без ключа — 422)
    * @minLength 8
    * @maxLength 512
    * @nullable

@@ -375,7 +375,7 @@ def test_alert_texts_have_no_raw_error_and_name_the_owner() -> None:
     text = cause.broken_alert(group, group.since or NOW, NOW, "UTC")
     assert text.subject == "⚠️ Сломано: Ключ Anthropic отклонён"
     plain = text.plain
-    assert "администратор вводит новый ключ; ключ и оплата — у владельца." in plain
+    assert "новый ключ вводят в «Модели ИИ» → «Сменить ключ»; ключ и оплата — у владельца." in plain
     assert "AuthenticationError" not in plain
     assert "уже 20 мин" in plain
     restored = cause.restored_alert(group.headline, timedelta(minutes=35))

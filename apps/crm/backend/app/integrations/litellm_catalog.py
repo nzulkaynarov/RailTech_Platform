@@ -27,6 +27,7 @@ class ModelEntry:
     alias: str
     provider: str | None
     model: str | None
+    api_base: str | None = None
 
 
 def parse_model_info(payload: Mapping[str, Any]) -> dict[str, ModelEntry]:
@@ -42,7 +43,10 @@ def parse_model_info(payload: Mapping[str, Any]) -> dict[str, ModelEntry]:
         if not isinstance(provider, str) or not provider:
             provider = model.split("/", 1)[0] if model and "/" in model else None
         alias = item["model_name"]
-        entries.setdefault(alias, ModelEntry(alias=alias, provider=provider, model=model))
+        base = params.get("api_base")
+        api_base = base if isinstance(base, str) and base else None
+        entry = ModelEntry(alias=alias, provider=provider, model=model, api_base=api_base)
+        entries.setdefault(alias, entry)
     return entries
 
 

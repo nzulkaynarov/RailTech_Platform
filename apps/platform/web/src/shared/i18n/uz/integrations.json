@@ -535,7 +535,8 @@
     "health": {
       "ok": "Işlayapti",
       "problem": "Nosozlik",
-      "unknown": "Maʼlumot yöq"
+      "unknown": "Maʼlumot yöq",
+      "stale": "Ançadan beri tekşirilmagan"
     },
     "provider": {
       "anthropic": "Anthropic (Claude)",
@@ -581,18 +582,22 @@
         "gemini": "gemini-3.8-flash, gemini-embedding-2",
         "openai": "OpenAI konsolidagi identifikator"
       },
-      "key": "Provayder kaliti",
-      "keyHint": "Böş — server sozlamalaridagi kalit. Kiritilgan kalit körsatilmaydi.",
+      "key": "Rolning alohida kaliti",
+      "keyHint": "Böş — rol kaliti özgarmaydi. Kiritilgan kalit körsatilmaydi.",
       "base": "API manzili (ixtiyoriy)",
       "baseHint": "Provayderning öz şlyuzi uçun kerak.",
       "submit": "Modelni almaştiriş",
-      "step1": "Modellar şlyuzi almaştirişni qayta işga tuşirmasdan qöllaydi; hozir davom etayotgan muloqotlar eski modelda tugaydi.",
-      "step2Key": "Kalit şifrlangan holda saqlanadi va boşqa körsatilmaydi.",
-      "step2Env": "Kalit kiritilmagan — server sozlamalaridagi provayder kalitidan foydalaniladi.",
-      "step3": "Amal jurnalga kalitsiz yoziladi.",
       "done": "Model almaştirildi: {{model}}",
       "reindex": "Bilimlar bazasidan qidiruv uçun hujjatlarni qayta indekslaş kerak.",
-      "quality": "Javoblar sifatini bir neça misolda tekşiring."
+      "quality": "Javoblar sifatini bir neça misolda tekşiring.",
+      "keyAbove": "Provayder kaliti yuqorida «Kalitni almaştiriş» tugmasi bilan almaştiriladi — barça rollar uçun birdaniga.",
+      "ownKey": "Şu rol uçun alohida kalit",
+      "keepKey": "Rol kaliti özgarmaydi.",
+      "typedKey": "Rol kiritilgan kalitni oladi.",
+      "needProviderKey": "Provayder boşqa — {{vendor}} kalitini kiriting: saqlangan kalitlar qayta öqilmaydi.",
+      "needAddressKey": "API manzili özgardi — kalitni kiriting: saqlangan kalit faqat avvalgi manzil uçun.",
+      "keyEnter": "{{vendor}} kaliti",
+      "keyHintRequired": "Kiritilgan kalit körsatilmaydi."
     },
     "reset": {
       "button": "Tiklaş",
@@ -602,6 +607,27 @@
       "step1": "Rol server konfiguratsiyasidagi modelga qaytadi.",
       "step2": "Avval kiritilgan kalit işlatilmay qöyadi — server sozlamalaridagi kalit olinadi.",
       "step3": "Amal jurnalga yoziladi."
+    },
+    "rolesTitle": "Rollar",
+    "providers": {
+      "title": "Provayder kalitlari",
+      "hint": "Kalit provayderga tegişli: uni bir marta kiriting — u barça rollarga qöllanadi.",
+      "change": "Kalitni almaştiriş",
+      "changeAria": "Kalitni almaştiriş: {{provider}}",
+      "roles": "Rollar: {{roles}}",
+      "mixed": "rollarda kalitlar har xil",
+      "state": {
+        "key_rejected": "Kalit rad etilgan",
+        "problem": "Nosozlik",
+        "ok": "Işlayapti",
+        "unknown": "Tekşirilmagan"
+      },
+      "dropsAddress": "Öz API manzili standart manzilga qaytadigan rollar: {{roles}}."
+    },
+    "problem": {
+      "key_rejected": "Provayder kaliti rad etilgan — yuqorida provayder yonidagi «Kalitni almaştiriş» tugmasini bosing.",
+      "unavailable": "Provayder hozir javob bermayapti — rolni keyinroq tekşiring.",
+      "quota": "Provayderda kredit yoki kvota tugagan — uning konsolida balansni töldiring."
     }
   },
   "spend": {
@@ -886,7 +912,7 @@
       "channel_not_configured": "Jamoa kanali ulanmagan.",
       "channel_send_failed": "Xabar kanalga yetkazilmadi: bot çatda ekanini tekşiring.",
       "litellm_unavailable": "Modellar şlyuzi javob bermayapti.",
-      "model_key_required": "Bu provayder uçun kalit kerak.",
+      "model_key_required": "Kalitni kiriting: kalitsiz faqat model nomi almaştiriladi — öşa provayder va öşa manzilda.",
       "model_in_config": "Bu rol server konfiguratsiyasi bilan belgilangan.",
       "ai_spend_period": "Xarajatlar davri 90\u00a0kundan oşmasligi va kelajakda bölmasligi kerak.",
       "service_not_switchable": "Bu xizmatda öçirgiç yöq.",
@@ -912,8 +938,8 @@
     "flaps": "Sutkada nosozliklar: {{count}}",
     "ownerLabel": "Kim tuzatadi",
     "owner": {
-      "ownerKey": "Siz (administrator) kalitni kiritasiz; kalit va tölov — kompaniya egasida",
-      "admin": "Siz (administrator)",
+      "ownerKey": "Siz kalitni kiritasiz; kalit va tölov — kompaniya egasida",
+      "admin": "Siz",
       "owner": "Kompaniya egasi — provayder kaliti va tölovi",
       "hosting": "Xosting — server",
       "provider": "Provayder — ularning tomonidagi nosozlik, kutamiz"
@@ -925,7 +951,7 @@
     },
     "expectedNote": "Sinov stendi: bu yerda bu kutilgan holat, ogohlantirişlar yuborilmaydi.",
     "action": {
-      "enter_key": "Yangi kalit kiritiş",
+      "enter_key": "Kalitni almaştiriş",
       "enter_token": "Yangi token kiritiş",
       "recheck": "Qayta tekşiriş",
       "reconnect": "Qayta ulaş",
@@ -969,7 +995,7 @@
       "step1": "Kalit şifrlangan holda saqlanadi va qayta körsatilmaydi.",
       "step2": "Modellar şlyuzi uni qayta işga tuşirmasdan qöllaydi; söng provayder darhol tekşiriladi.",
       "step3": "Amal kalitsiz jurnalga yoziladi.",
-      "done": "Kalit qabul qilindi, rollar: {{roles}}. Provayder tekşirilmoqda.",
+      "done": "Kalit şu rollar uçun qabul qilindi: {{roles}}. Model javobini tekşiriş — rol yonidagi «Tekşiriş» tugmasi.",
       "noRoles": "Bu provayderda kalit qöllanadigan rollar yöq.",
       "failed": "«{{alias}}» roli uçun kalitni qöllab bölmadi."
     },

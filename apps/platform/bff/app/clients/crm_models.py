@@ -1851,6 +1851,8 @@ class ModelChangeResult(BaseModel):
 
 class ModelStatus(BaseModel):
     alias: Annotated[str, Field(title="Alias")]
+    api_base: Annotated[str | None, Field(title="Api Base")] = None
+    check_stale: Annotated[bool | None, Field(title="Check Stale")] = False
     checked_at: Annotated[AwareDatetime | None, Field(title="Checked At")]
     health: Annotated[Health1, Field(title="Health")]
     health_detail: Annotated[str | None, Field(title="Health Detail")]
@@ -1858,6 +1860,9 @@ class ModelStatus(BaseModel):
     key_source: Annotated[KeySource | None, Field(title="Key Source")] = None
     model: Annotated[str | None, Field(title="Model")]
     provider: Annotated[str | None, Field(title="Provider")]
+    provider_problem: Annotated[
+        ProviderProblem | None, Field(title="Provider Problem")
+    ] = None
     today_usd: Annotated[float, Field(title="Today Usd")]
 
 
@@ -2080,6 +2085,12 @@ class ProviderKeyResult(BaseModel):
     """
     provider: Annotated[str, Field(title="Provider")]
     roles: Annotated[list[ModelChangeResult], Field(title="Roles")]
+
+
+class ProviderProblem(StrEnum):
+    key_rejected = "key_rejected"
+    quota = "quota"
+    unavailable = "unavailable"
 
 
 class ProviderToday(BaseModel):

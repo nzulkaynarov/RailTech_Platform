@@ -22,6 +22,7 @@ export * from "./aiModelChangeKeySource";
 export * from "./aiModelHealth";
 export * from "./aiModelKeySource";
 export * from "./aiModelList";
+export * from "./aiModelProviderProblem";
 export * from "./aiModelTest";
 export * from "./aiSpendReport";
 export * from "./aiSpendReportGroup";

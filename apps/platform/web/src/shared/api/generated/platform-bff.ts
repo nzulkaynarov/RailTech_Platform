@@ -30557,7 +30557,7 @@ export const getChangeAiModelUrl = (alias: string) => {
 };
 
 /**
- * CRM `PUT /models/{alias}`: LiteLLM без перезапуска. `api_key = null` — ключ провайдера из настроек сервера. Ключ и пароль уходят только в CRM, в ответ не попадают.
+ * CRM `PUT /models/{alias}`: LiteLLM без перезапуска. `api_key = null` — меняется только имя модели у того же провайдера и по тому же адресу API, ключ роли остаётся; иначе 422 по полю `api_key`. Ключ и пароль уходят только в CRM, в ответ не попадают.
  * @summary Сменить провайдера, модель или ключ алиаса
  */
 export const changeAiModel = async (

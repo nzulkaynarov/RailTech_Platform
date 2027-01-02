@@ -408,7 +408,7 @@ async def test_vendor_from_gateway_log_and_budget_without_model_calls() -> None:
     d = deps(spend_logs=logs)
     cheap = await collect(d, ["vendor.anthropic", "vendor.gemini"])
     assert cheap["vendor.anthropic"].status == "fail"
-    assert "«Модели ИИ»" in cheap["vendor.anthropic"].hint
+    assert "«Сменить ключ»" in cheap["vendor.anthropic"].hint
     assert cheap["vendor.anthropic"].metrics["budget_limit_usd"] == 3.0
     assert cheap["vendor.gemini"].status == "ok"
     assert len(logs.windows) == 1  # журнал читается один раз на проход
