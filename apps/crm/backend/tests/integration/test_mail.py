@@ -231,21 +231,26 @@ async def test_a_dropped_letter_never_goes_and_the_journal_says_who_dropped_it(
     assert "integrations.smtp.missed_cancelled" in actions
 
 
-async def test_two_presses_at_once_send_each_letter_once(
+async def test_a_send_waits_for_a_cancel_in_progress_and_does_not_take_its_letter(
     sessions: async_sessionmaker[AsyncSession], client: TestClient, harness: Harness
 ) -> None:
+    """«Отправить» pressed while another person's «Не отправлять» (or «Отправить») holds the row."""
     auth = await headers(sessions, client, "admin")
     container = client.app.state.container  # type: ignore[attr-defined]
-    ids = [
-        await _skipped_bus_row(sessions, "erp", "payment_received", f"erp-p-{n}") for n in range(3)
-    ]
+    row_id = await _skipped_bus_row(sessions, "erp", "payment_received", "erp-p-1")
     client.put(URL, json=connector_body(), headers=auth)
     mail: MailService = container.mail_service
 
-    first, second = await asyncio.gather(mail.send_missed(ids, None), mail.send_missed(ids, None))
+    async with sessions() as holder, holder.begin():
+        row = await holder.get(EmailLog, row_id, with_for_update=True)
+        assert row is not None
+        row.error = "cancelled_by_staff"
+        await holder.flush()
+        sending = asyncio.create_task(mail.send_missed([row_id], None))
+        await asyncio.sleep(0.5)  # the send reaches the row while it is still held
 
-    assert first + second == 3
-    assert sorted(harness.queued) == ids
+    assert await asyncio.wait_for(sending, 10) == 0
+    assert harness.queued == []
 
 
 async def test_the_batch_is_for_the_administrator_only(
