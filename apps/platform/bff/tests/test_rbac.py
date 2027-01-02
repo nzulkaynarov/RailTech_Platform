@@ -201,8 +201,8 @@ def test_menu_sections_exist_and_cover_every_section() -> None:
         "erp.calc.services",
         "eds.visa.finance",
         "crm.leads.override",  # RESP-1: возможность, не экран
-        # PROMISES-1: пункта «Чаты» в меню нет; переписку с клиентом в карточке лида видит тот, у кого
-        # есть доступ к лидам.
+        # PROMISES-1: пункта «Чаты» в меню нет; переписку в карточке лида видят с доступом
+        # к лидам.
         "chats.external",
     }
     for module, items in MENU.items():
