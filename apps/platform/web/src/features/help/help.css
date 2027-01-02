@@ -25,6 +25,11 @@
   margin: 0 0 8px;
   padding-left: 20px;
 }
+.pf-md li > ul,
+.pf-md li > ol {
+  margin: 0;
+}
+
 .pf-md code {
   padding: 0 4px;
   border-radius: 4px;

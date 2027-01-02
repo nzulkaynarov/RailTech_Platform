@@ -20,9 +20,11 @@ for (const width of [1920, 1512, 1280, 390]) {
   test.describe(`PROMISES-1 ${String(width)}`, () => {
     test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page }, info) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await loginAndWait(page, "admin@demo.example");
+      // переписка открыта тому, кто работает с лидами; статьи настроек читает тот, кто их ведёт
+      const who = info.title.startsWith("старый адрес") ? "manager" : "admin";
+      await loginAndWait(page, `${who}@demo.example`);
     });
 
     test("старый адрес «Чатов» ведёт к диалогам, где клиент ждёт ответа", async ({ page }) => {
