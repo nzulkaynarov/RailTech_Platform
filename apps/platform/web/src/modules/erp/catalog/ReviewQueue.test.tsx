@@ -217,3 +217,48 @@ describe("Цены партнёра в каталоге", () => {
     });
   });
 });
+
+describe("SEND-TRUE-2: письмо партнёру о решении", () => {
+  async function returnCard() {
+    signIn("supply@demo.example");
+    renderAt("/erp/catalog?review=waiting&item=6");
+    const drawer = await screen.findByRole("dialog", { name: "Болт М20×80 оцинкованный" });
+    fireEvent.click(await within(drawer).findByRole("button", { name: "Вернуть партнёру" }));
+    return findModal("Вернуть карточку партнёру");
+  }
+
+  function decide(modal: HTMLElement) {
+    fireEvent.change(within(modal).getByLabelText("Общий комментарий"), {
+      target: { value: "Нет фото" },
+    });
+    fireEvent.click(within(modal).getByRole("button", { name: "Вернуть" }));
+  }
+
+  it("после возврата сказано «поставлено в отправку», а не «получит»", async () => {
+    decide(await returnCard());
+    expect(
+      await screen.findByText(
+        "Карточка возвращена, письмо с причинами поставлено в отправку партнёру.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("писать некому: это сказано до решения с выходом, и письмо не обещано", async () => {
+    window.localStorage.setItem("rt-pf-mock-no-partner-contacts", "1");
+    const modal = await returnCard();
+    const note = within(modal).getByTestId("partner-unreachable");
+    expect(note).toHaveTextContent("Письмо партнёру не уйдёт");
+    // выход: ссылка в карточку партнёра или имена тех, кто может добавить адрес
+    expect(note.textContent.length).toBeGreaterThan("Письмо партнёру не уйдёт".length);
+    decide(modal);
+    expect(
+      await screen.findByText("Карточка возвращена. Письмо не ставилось: писать некому."),
+    ).toBeVisible();
+  });
+
+  it("не принятое письмо видно на карточке с причиной", async () => {
+    window.localStorage.setItem("rt-pf-mock-mail-refused", "1");
+    decide(await returnCard());
+    expect(await screen.findByText("Не дошло. Такого почтового ящика нет")).toBeVisible();
+  });
+});

@@ -1,4 +1,9 @@
-import type { AccessMail, Notification, ThreadMail } from "../shared/api/generated/model";
+import type {
+  AccessMail,
+  LetterMail,
+  Notification,
+  ThreadMail,
+} from "../shared/api/generated/model";
 import { mockFlag } from "./fixtures/messages";
 
 /**
@@ -17,6 +22,20 @@ export const replyMail = (id: number): ThreadMail =>
   mockFlag(MOCK_MAIL_REFUSED_KEY)
     ? { id: String(id), state: "failed", reason: "mailbox_not_found", can_resend: true }
     : { id: String(id), state: "queued", reason: null, can_resend: false };
+
+/** `localStorage[MOCK_LETTER_STATE_KEY] = "queued" | "sent"` — письмо на объекте поставлено в отправку или принято. */
+export const MOCK_LETTER_STATE_KEY = "rt-pf-mock-letter-state";
+
+/** SEND-TRUE-2: письмо на объекте (счёт, акт, решение по карточке); без флагов строки нет. */
+export const letterMail = (queuedOn: string | null = null): LetterMail | null => {
+  if (mockFlag(MOCK_MAIL_REFUSED_KEY)) {
+    return { state: "failed", reason: "mailbox_not_found", queued_on: queuedOn };
+  }
+  const state = window.localStorage.getItem(MOCK_LETTER_STATE_KEY);
+  return state === "queued" || state === "sent"
+    ? { state, reason: null, queued_on: queuedOn }
+    : null;
+};
 
 export function accessMail(userId: string, status: string): { access_mail?: AccessMail } {
   if (status !== "invited") return {};

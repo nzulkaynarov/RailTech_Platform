@@ -1032,8 +1032,8 @@
       "published": "about publication",
       "returned": "about the return"
     },
-    "published": "The card is published, the partner will get an email.",
-    "returned": "The card is returned, the partner will get an email with the reasons.",
+    "published": "The card is published, the letter to the partner is queued for sending.",
+    "returned": "The card is returned, the letter with the reasons is queued for sending to the partner.",
     "form": {
       "title": "Return the card to the partner",
       "ok": "Return",
@@ -1047,7 +1047,7 @@
       "remove": "Remove note {{n}}",
       "steps": [
         "The card gets the status “Returned”",
-        "The partner sees the reasons in “My products” and gets an email",
+        "The partner sees the reasons in “My products”; a letter is queued for them",
         "The partner fixes the card and sends it for review again"
       ]
     },
@@ -1099,7 +1099,10 @@
         "hs_code": "no product code",
         "list_price": "no catalog price"
       }
-    }
+    },
+    "returnedNoLetter": "The card is returned. No letter was queued: there is nobody to write to.",
+    "unreachable": "The partner will get no letter: nobody has both an address and access to “My products”.",
+    "addAddress": "Add an address"
   },
   "brandPicker": {
     "option": "Add “{{name}}”",

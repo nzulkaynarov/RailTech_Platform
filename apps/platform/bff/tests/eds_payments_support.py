@@ -342,6 +342,7 @@ class PaymentsFake(ApprovalsFake):
             "has_pdf": inv["has_pdf"],
             "sent_to_client": inv["sent_to_client"],
             "sent_to_client_on": inv["sent_to_client_on"],
+            "mail": inv.get("mail"),
             "items": inv["items"],
             "payments": inv["payments"],
             "confirmations": inv["confirmations"],

@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from app.schemas_client_receives import ClientReceives
 from app.schemas_eds_documents import EdsDealRef, EdsFile, EdsPerson
 from app.schemas_eds_projects import ProjectPerson
+from app.schemas_mail_delivery import LetterMail
 from app.test_tag import TestTagged
 
 COMPANY_TZ = ZoneInfo("Asia/Tashkent")
@@ -141,6 +142,7 @@ class PaymentCard(PaymentRow):
     #: Счёт передан клиенту через окно «Отправка»; дата `None` — не передан или не записана
     sent_to_client: bool
     sent_to_client_on: date | None
+    mail: LetterMail | None = None  # SEND-TRUE-2
     subtotal: str
     vat: str
     notes: str

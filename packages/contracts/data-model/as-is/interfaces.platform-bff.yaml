@@ -5206,30 +5206,135 @@ schemas:
     used_by:
       request: []
       response:
+      - "acceptCatalogProposal"
+      - "acceptEdsProjectAct"
+      - "actEdsProjectAct"
+      - "actEdsProjectContract"
+      - "archiveCatalogItem"
+      - "attachPaymentProof"
+      - "cancelEdsProjectInvoice"
+      - "confirmPayment"
+      - "createCatalogItem"
+      - "createEdsProjectContract"
+      - "createEdsProjectInvoice"
       - "createEmployee"
+      - "getCatalogItem"
       - "getCrmThread"
+      - "getEdsProject"
       - "getEmployee"
+      - "getPayment"
       - "inviteEmployee"
+      - "issuePayment"
       - "issueTemporaryPassword"
       - "listEmployees"
+      - "markEdsProjectDelivery"
+      - "mergeCatalogItem"
+      - "publishCatalogItem"
+      - "recordEdsProjectContractOriginal"
+      - "recordEdsProjectContractRemarks"
+      - "recordEdsProjectDeliveryClient"
+      - "rejectCatalogProposal"
+      - "requestEdsProjectSigning"
+      - "requestPaymentDoc"
       - "resendInvite"
+      - "restoreCatalogItem"
       - "retryEmployeeErpSync"
+      - "returnCatalogItem"
+      - "scanEdsProjectAct"
+      - "scanEdsProjectContract"
+      - "sendPayment"
+      - "unpublishCatalogItem"
+      - "updateCatalogItem"
       - "updateEmployee"
+      - "uploadEdsProjectContractRemarksFile"
     meta: {"description": "SEND-TRUE-1. Один словарь состояния письма: `queued` — поставлено в отправку (в том числе повторяется после временного сбоя); `sent` — почтовый сервер принял (это не «доставлено»); `failed` — не принял или вернул", "enum": ["queued", "sent", "failed"], "type": "string"}
   "MailRefusalReason":
     used_by:
       request: []
       response:
+      - "acceptCatalogProposal"
+      - "acceptEdsProjectAct"
+      - "actEdsProjectAct"
+      - "actEdsProjectContract"
+      - "archiveCatalogItem"
+      - "attachPaymentProof"
+      - "cancelEdsProjectInvoice"
+      - "confirmPayment"
+      - "createCatalogItem"
+      - "createEdsProjectContract"
+      - "createEdsProjectInvoice"
       - "createEmployee"
+      - "getCatalogItem"
       - "getCrmThread"
+      - "getEdsProject"
       - "getEmployee"
+      - "getPayment"
       - "inviteEmployee"
+      - "issuePayment"
       - "issueTemporaryPassword"
       - "listEmployees"
+      - "markEdsProjectDelivery"
+      - "mergeCatalogItem"
+      - "publishCatalogItem"
+      - "recordEdsProjectContractOriginal"
+      - "recordEdsProjectContractRemarks"
+      - "recordEdsProjectDeliveryClient"
+      - "rejectCatalogProposal"
+      - "requestEdsProjectSigning"
+      - "requestPaymentDoc"
       - "resendInvite"
+      - "restoreCatalogItem"
       - "retryEmployeeErpSync"
+      - "returnCatalogItem"
+      - "scanEdsProjectAct"
+      - "scanEdsProjectContract"
+      - "sendPayment"
+      - "unpublishCatalogItem"
+      - "updateCatalogItem"
       - "updateEmployee"
+      - "uploadEdsProjectContractRemarksFile"
     meta: {"description": "Почему `failed`, простыми словами; тексты — в Платформе", "enum": ["refused", "mailbox_not_found", "domain_not_found", "mailbox_full", "unreachable", "not_configured", "other"], "type": "string"}
+  "LetterMail":
+    used_by:
+      request: []
+      response:
+      - "acceptCatalogProposal"
+      - "acceptEdsProjectAct"
+      - "actEdsProjectAct"
+      - "actEdsProjectContract"
+      - "archiveCatalogItem"
+      - "attachPaymentProof"
+      - "cancelEdsProjectInvoice"
+      - "confirmPayment"
+      - "createCatalogItem"
+      - "createEdsProjectContract"
+      - "createEdsProjectInvoice"
+      - "getCatalogItem"
+      - "getEdsProject"
+      - "getPayment"
+      - "issuePayment"
+      - "markEdsProjectDelivery"
+      - "mergeCatalogItem"
+      - "publishCatalogItem"
+      - "recordEdsProjectContractOriginal"
+      - "recordEdsProjectContractRemarks"
+      - "recordEdsProjectDeliveryClient"
+      - "rejectCatalogProposal"
+      - "requestEdsProjectSigning"
+      - "requestPaymentDoc"
+      - "restoreCatalogItem"
+      - "returnCatalogItem"
+      - "scanEdsProjectAct"
+      - "scanEdsProjectContract"
+      - "sendPayment"
+      - "unpublishCatalogItem"
+      - "updateCatalogItem"
+      - "uploadEdsProjectContractRemarksFile"
+    meta: {"additionalProperties": false, "description": "SEND-TRUE-2. Письмо на самом объекте (счёт, акт, решение по карточке партнёра): состояние тем же словарём `MailState`; `reason` — только при `failed`", "type": "object"}
+    properties:
+      "state": {"ref": "MailState", "required": true}
+      "reason": {"nullable": true, "ref": "MailRefusalReason", "required": true}
+      "queued_on": {"description": "День последней отправки этого письма; в строке решения по карточке партнёра — null (дата рядом)", "format": "date", "nullable": true, "required": true, "type": "string"}
   "AccessMail":
     used_by:
       request: []
@@ -6850,6 +6955,7 @@ schemas:
       "sent_to_client": {"description": "Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит", "required": true, "type": "boolean"}
       "sent_to_client_on": {"description": "Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)", "format": "date", "nullable": true, "required": true, "type": "string"}
       "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
+      "mail": {"description": "SEND-TRUE-2: письмо клиенту со счётом; null — итог неизвестен (письма не было или запись прежняя)", "nullable": true, "ref": "LetterMail", "required": false}
       "has_pdf": {"required": true, "type": "boolean"}
       "actions": {"description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто", "items": {"enum": ["cancel"], "type": "string"}, "required": false, "type": "array"}
       "can_send": {"description": "Выставленный счёт этот сотрудник может отправить клиенту: право на счета (решает ERP) и раздел «Счета и оплаты» на изменение", "required": false, "type": "boolean"}
@@ -6935,6 +7041,7 @@ schemas:
       "sent_to_client": {"description": "Акт передан клиенту через окно «Отправка»", "required": true, "type": "boolean"}
       "sent_to_client_on": {"description": "Когда передан первый раз; не передан — `null`", "format": "date", "nullable": true, "required": true, "type": "string"}
       "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
+      "mail": {"description": "SEND-TRUE-2: письмо клиенту с актом; null — итог неизвестен (письма не было или запись прежняя)", "nullable": true, "ref": "LetterMail", "required": false}
       "can_send": {"description": "Выпущенный акт этот сотрудник может отправить (или отправить повторно)", "required": true, "type": "boolean"}
       "actions": {"description": "Что можно сделать СЕЙЧАС с актом: прикрепить скан или записать возврат (выпущен), выпустить заново (возвращён)", "items": {"enum": ["attach_scan", "mark_accepted", "return", "reissue", "cancel"], "type": "string"}, "required": true, "type": "array"}
       "history": {"items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}
@@ -8665,6 +8772,7 @@ schemas:
       "proof_received_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "sent_to_client": {"description": "Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит", "required": true, "type": "boolean"}
       "sent_to_client_on": {"description": "Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "mail": {"description": "SEND-TRUE-2: письмо клиенту со счётом; null — итог неизвестен (письма не было или запись прежняя)", "nullable": true, "ref": "LetterMail", "required": false}
       "subtotal": {"description": "Без НДС", "required": true, "type": "string"}
       "vat": {"required": true, "type": "string"}
       "notes": {"required": true, "type": "string"}
@@ -18437,7 +18545,7 @@ schemas:
       "offers_count": {"minimum": 0, "required": true, "type": "integer"}
       "nearest_valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}
       "docs_count": {"minimum": 0, "required": true, "type": "integer"}
-      "partner_letter": {"additionalProperties": false, "description": "OUT-A2: последнее письмо партнёру о карточке; виден тому, кто публикует", "nullable": true, "properties": {"decision": {"enum": ["published", "returned"], "required": true, "type": "string"}, "recipients": {"items": {"type": "string"}, "required": true, "type": "array"}, "sent_at": {"format": "date-time", "required": true, "type": "string"}}, "required": false, "type": "object"}
+      "partner_letter": {"additionalProperties": false, "description": "OUT-A2: последнее письмо партнёру о карточке; виден тому, кто публикует", "nullable": true, "properties": {"decision": {"enum": ["published", "returned"], "required": true, "type": "string"}, "mail": {"description": "SEND-TRUE-2: итог письма; null — прежняя запись без журнала писем", "nullable": true, "ref": "LetterMail", "required": false}, "recipients": {"items": {"type": "string"}, "required": true, "type": "array"}, "sent_at": {"format": "date-time", "required": true, "type": "string"}}, "required": false, "type": "object"}
       "client_receives": {"description": "OUT-A2: письмо партнёру после «Опубликовать»; null — карточка не ждёт решения по заявке партнёра", "nullable": true, "ref": "ClientReceives", "required": false}
       "description": {"required": true, "type": "string"}
       "gost_drawing": {"required": true, "type": "string"}

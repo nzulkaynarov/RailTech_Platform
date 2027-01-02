@@ -11,7 +11,7 @@ worktree», «Git — только в своём worktree») и `CLAUDE.md` ко
 ## Шаги
 
 1. Имя задачи — ID в нижнем регистре (`d2-8`, `fix-15`). Оно же — `ERP_TEST_NS` для тестов ERP и проект compose `rt-<задача>`.
-2. Ветка — как велит runbook волны; если не велит — как в истории (`git log origin/main --merges --format=%s -30`):
+2. Ветка — как велит задание; если не велит — как в истории (`git log origin/main --merges --format=%s -30`):
    `w<волна>/<id>-<slug>`, `fix/<система>-<slug>`, `docs/<slug>`, `ops/<slug>`.
 3. Из корня основного checkout:
    ```bash

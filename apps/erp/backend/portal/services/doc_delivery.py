@@ -27,11 +27,14 @@ EXHAUSTED = "delivery_exhausted"
 
 def mark(link_pk: int, reason: str) -> bool:
     """Отметить ссылку недоставленной; `False` — уже отмечена (повтор события)."""
-    return bool(
-        DocumentLink.objects.filter(pk=link_pk, delivery_failed_at__isnull=True).update(
-            delivery_failed_at=timezone.now(), delivery_failure=reason[:40]
-        )
+    marked = DocumentLink.objects.filter(pk=link_pk, delivery_failed_at__isnull=True).update(
+        delivery_failed_at=timezone.now(), delivery_failure=reason[:40]
     )
+    if marked:
+        from portal.services import auto_messages
+
+        auto_messages.record_not_delivered(DocumentLink.objects.select_related("contact").get(pk=link_pk))
+    return bool(marked)
 
 
 def superseded_by_newer(link: DocumentLink) -> bool:
@@ -60,14 +63,23 @@ def has_undelivered(kind: str, doc) -> bool:
     return any(not superseded_by_newer(link) for link in failed)
 
 
-def letter_not_sent(kind: str, doc, email: str, name: str, reason: str = NOT_ENQUEUED) -> None:
+def letter_not_sent(kind: str, doc, email: str, name: str, reason: str = NOT_ENQUEUED, sender_id=None) -> None:
     """Письмо не ушло из ERP вовсе (брокер недоступен): у получателя появляется строка «не доставлено»."""
     from portal.services import doc_links
 
-    link, _raw = doc_links.mint_document_link(kind, doc, email, name)
+    from accounts.models import CustomUser
+
+    sender = CustomUser.objects.filter(pk=sender_id).first() if sender_id else None
+    link, _raw = doc_links.mint_document_link(kind, doc, email, name, created_by=sender)
     DocumentLink.objects.filter(pk=link.pk).update(revoked_at=timezone.now())
     mark(link.pk, reason)
-    mail_failure.notify_sender(kind, str(doc.pk), [email], reason)
+    mail_failure.notify_sender(kind, str(doc.pk), [email], reason, sender=sender)
+
+
+def sender_of_letter(log_id: int):
+    """Сотрудник, отправивший письмо этой ссылки (`created_by`); `None` — система или прежняя ссылка."""
+    link = DocumentLink.objects.select_related("created_by").filter(email_log_id=log_id).first()
+    return link.created_by if link is not None else None
 
 
 def mail_bounced(log_id: int, reason: str) -> None:
@@ -114,9 +126,25 @@ def _letter_exhausted(data: dict) -> bool:
     from notifications.mail_bus import EMAIL_LOG_KEY
 
     ref, match = data.get("ref") or {}, EMAIL_LOG_KEY.match(str(data.get("request_key", "")))
+    if ref.get("kind") == "partner_card" and match is not None:
+        return _partner_letter_exhausted(str(ref.get("id") or ""), int(match.group(1)))
     if ref.get("kind") not in KINDS or match is None:
         return False
     link = DocumentLink.objects.filter(email_log_id=int(match.group(1))).first()
     if link is None or not mark(link.pk, NOT_ACCEPTED) or superseded_by_newer(link):
         return False
-    return mail_failure.notify_sender(link.kind, str(ref["id"]), [link.recipient_email], NOT_ACCEPTED)
+    return mail_failure.notify_sender(
+        link.kind, str(ref["id"]), [link.recipient_email], NOT_ACCEPTED, sender=link.created_by
+    )
+
+
+def _partner_letter_exhausted(ref_id: str, log_id: int) -> bool:
+    """Письмо партнёру о решении по карточке ссылки не имеет: отказ — на строке журнала писем."""
+    from core.models import EmailLog
+
+    log = EmailLog.objects.select_for_update().filter(pk=log_id, status=EmailLog.STATUS_QUEUED).first()
+    if log is None:
+        return False
+    log.status, log.error = EmailLog.STATUS_FAILED, EXHAUSTED
+    log.save(update_fields=["status", "error"])
+    return mail_failure.notify_sender("partner_card", ref_id, list(log.to_emails or []), NOT_ACCEPTED)

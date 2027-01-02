@@ -36,6 +36,7 @@ import {
   writeInvoices,
 } from "./fixtures/payments";
 import { readProjects, writeProject, mintDocLink } from "./fixtures/projects";
+import { letterMail } from "./mailDelivery";
 import { buildMe, readSession } from "./mockSession";
 import { orderBy } from "./orderBy";
 
@@ -182,6 +183,7 @@ function withFlags(card: PaymentCard): PaymentCard {
     ...card,
     can_issue: full && card.status === "draft",
     can_send: full && card.status !== "draft" && card.status !== "cancelled",
+    mail: card.sent_to_client ? letterMail(card.sent_to_client_on) : null,
     who_can: { invoice: WHO_BILLS, pay: WHO_BILLS },
     can_confirm: open,
     can_attach_proof: open,

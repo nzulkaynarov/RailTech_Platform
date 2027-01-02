@@ -18,6 +18,7 @@ import {
   useGetCatalogLookups,
   usePreviewCatalogReviewDecision,
 } from "../../../shared/api/generated/platform-bff";
+import { AddPersonLink } from "../../../shared/ui/AddPersonLink";
 import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { FormField } from "../../../shared/ui/FormParts";
 import { SelectionBar } from "../../../shared/ui/SelectionBar";
@@ -269,7 +270,15 @@ function DecisionPreview({
               <strong>
                 {row.partner.name} · {row.count}
               </strong>
-              <ClientReceives partner info={row.client_receives} />
+              {/* некому писать — тем же словом и выходом, что у одной карточки: кто добавит адрес */}
+              {row.client_receives.reaches_nobody ? (
+                <p className="pf-hint" data-testid="partner-unreachable">
+                  {t("review.unreachable")}{" "}
+                  <AddPersonLink companyId={row.partner.id} label={t("review.addAddress")} />
+                </p>
+              ) : (
+                <ClientReceives partner info={row.client_receives} />
+              )}
             </li>
           ))}
         </ul>

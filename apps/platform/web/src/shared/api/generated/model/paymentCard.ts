@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { ClientReceives } from "./clientReceives";
+import type { LetterMail } from "./letterMail";
 import type { PaymentDisplayStatus } from "./paymentDisplayStatus";
 import type { PaymentHistoryEntry } from "./paymentHistoryEntry";
 import type { PaymentItem } from "./paymentItem";
@@ -50,6 +51,8 @@ export interface PaymentCard {
    * @nullable
    */
   sent_to_client_on: string | null;
+  /** SEND-TRUE-2: письмо клиенту со счётом; null — итог неизвестен (письма не было или запись прежняя) */
+  mail?: LetterMail | null;
   /** Без НДС */
   subtotal: string;
   vat: string;
