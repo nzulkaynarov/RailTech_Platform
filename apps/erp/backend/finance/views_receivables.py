@@ -51,7 +51,7 @@ _ERRORS = (
 
 
 class CanReadReceivables(BasePermission):
-    """Счета клиентов видит сотрудник с правом на счета или оплаты (администратор — всегда)."""
+    """Счета клиентов видит сотрудник с правом на счета или оплаты (у владельца платформы чтение есть без роли)."""
 
     message = "ROLE_NOT_PERMITTED"
 
@@ -59,8 +59,6 @@ class CanReadReceivables(BasePermission):
         user = request.user
         if not (user and user.is_authenticated):
             return False
-        if user.is_superuser:
-            return True
         from accounts.services.permissions import staff_has_permission
 
         return staff_has_permission(user, READ_PERMISSIONS)

@@ -183,9 +183,10 @@ def test_client_acceptance_is_not_echoed_to_the_client(
 ):
     _move(shipment, manager, "DELIVERED", django_capture_on_commit_callbacks)
     mail.outbox.clear()
-    _move(shipment, manager, "ACCEPTED", django_capture_on_commit_callbacks)
+    with django_capture_on_commit_callbacks(execute=True):
+        _obj, error = update_fulfillment_status(shipment.deal_id, None, "ACCEPTED", client_contact=email_only)
 
-    assert not mail.outbox
+    assert error is None and not mail.outbox
 
 
 @pytest.mark.parametrize(
