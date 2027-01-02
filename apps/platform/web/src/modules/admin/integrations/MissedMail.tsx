@@ -1,4 +1,4 @@
-import { App, Button, Checkbox, Skeleton } from "antd";
+import { Button, Checkbox, Skeleton } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -8,6 +8,7 @@ import {
   useListMissedMail,
   useSendMissedMail,
 } from "../../../shared/api/generated/platform-bff";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { EmptyState } from "../../../shared/ui/EmptyState";
@@ -24,7 +25,7 @@ const DAY_MS = 86_400_000;
  */
 export function MissedMail({ from, onClose }: { from: string; onClose: () => void }) {
   const { t } = useTranslation("integrations");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const refresh = useRefreshIntegrations();
   const list = useListMissedMail({
     query: { staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false },
@@ -33,7 +34,7 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
   const [confirming, setConfirming] = useState(false);
   const [now] = useState(() => Date.now());
   const done = (text: string) => {
-    void message.success(text);
+    notify.success(text);
     refresh();
     onClose();
   };
@@ -87,9 +88,7 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
         onCancel={onClose}
         error={<ErrorNote error={send.error ?? cancel.error} />}
       >
-        <p className="pf-hint" style={{ margin: 0 }}>
-          {t("mail.waiting.channel", { from })}
-        </p>
+        <p className="pf-hint pf-flush">{t("mail.waiting.channel", { from })}</p>
         {list.isPending ? (
           <Skeleton active paragraph={{ rows: 6 }} />
         ) : list.isError ? (
@@ -119,7 +118,7 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
           setConfirming(false);
         }}
       >
-        <p style={{ margin: 0 }}>{t("mail.waiting.confirm.text")}</p>
+        <p className="pf-flush">{t("mail.waiting.confirm.text")}</p>
       </Dialog>
     </>
   );

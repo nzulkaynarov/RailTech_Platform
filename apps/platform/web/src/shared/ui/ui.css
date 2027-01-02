@@ -1320,3 +1320,8 @@ h4.pf-ctpl-head {
 .pf-check-lines .ant-checkbox-label > span {
   display: block;
 }
+
+/* A paragraph inside a column that already has its gap. */
+.pf-flush {
+  margin: 0;
+}
