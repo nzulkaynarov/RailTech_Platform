@@ -27,6 +27,7 @@
   font-weight: inherit;
 }
 .pf-fstep-head {
+  box-sizing: border-box;
   width: 100%;
   min-height: 52px;
   border: 0;
@@ -39,6 +40,14 @@
   cursor: pointer;
   color: var(--rt-color-text-default);
   font: inherit;
+}
+.pf-fstep-head--open {
+  cursor: default;
+  outline: none;
+}
+.pf-fstep-head--open:focus-visible {
+  outline: var(--ant-line-width-focus) solid var(--rt-color-primary-default);
+  outline-offset: calc(-1 * var(--ant-line-width-focus));
 }
 .pf-fstep-badge {
   width: 24px;

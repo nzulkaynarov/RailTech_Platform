@@ -139,22 +139,21 @@ table.pf-fixed-table > * > tr > :is(th, td):last-child {
 .pf-fixed-table td {
   overflow-wrap: break-word;
 }
-/* Тег статуса — одна строка: не помещается — многоточие, полный текст — в `title` (`StatusTag`). */
+/* A status tag and a button are never cut (ui-standard.md §7). In a plain fixed table they wrap; `DataTable` keeps
+   them on one line and widens the column to its content (`data-table.css`, `contentWidths`). */
 .pf-fixed-table .ant-tag {
   max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  height: auto;
+  /* `StatusTag` sets nowrap on the node */
+  white-space: normal !important;
+  overflow-wrap: break-word;
   vertical-align: middle;
 }
-/* Кнопка строки не распирает таблицу: длинная подпись (uz) обрезается многоточием, полное имя — в `aria-label`. */
-.pf-fixed-table td .ant-btn {
+.pf-fixed-table:not(.pf-dt-table) td .ant-btn:not(.ant-btn-icon-only) {
   max-width: 100%;
-}
-.pf-fixed-table td .ant-btn > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  height: auto;
+  min-height: var(--ant-control-height-sm);
+  white-space: normal;
 }
 /* Одна строка с многоточием; полный текст — в `title`. */
 .pf-fixed-table .pf-ell {

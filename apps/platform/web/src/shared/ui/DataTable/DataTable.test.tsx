@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../i18n";
 import { setViewportWidth } from "../../../test/viewport";
 import { DataTable, type DataColumn } from "./DataTable";
+import { RegistryTools, ToolsSlot } from "./RegistryTools";
 import { TABLES_STORAGE_KEY, sanitizeSettings, useTablesStore } from "./tableSettings";
 
 interface Doc {
@@ -134,6 +135,62 @@ describe("DataTable", () => {
     renderTable();
     // первый столбец не скрывается даже по сохранённой записи; неизвестные столбцы пропущены
     expect(headers()).toEqual(["Сумма", "Номер", "Тема"]);
+  });
+});
+
+describe("DataTable: the employee's width and the place of «Столбцы»", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("never narrows a column below the tag in it", () => {
+    // jsdom lays nothing out: the tag says its own width
+    vi.spyOn(Element.prototype, "scrollWidth", "get").mockImplementation(function (this: Element) {
+      return this.classList.contains("ant-tag") ? 180 : 0;
+    });
+    useTablesStore.setState({ entries: { "-|test.docs": { sizing: { amount: 80 } } } });
+    render(
+      <DataTable
+        tableId="test.docs"
+        caption="Документы"
+        scrollLabel="Таблица документов"
+        columns={[
+          ...COLUMNS.slice(0, 2),
+          {
+            id: "amount",
+            header: "Статус",
+            width: 136,
+            cell: () => <span className="ant-tag">Передана на оплату</span>,
+          },
+        ]}
+        rows={ROWS}
+        rowKey={(row) => row.id}
+      />,
+    );
+    expect(parseInt(widths()[2] ?? "", 10)).toBeGreaterThanOrEqual(182);
+  });
+
+  it("does not put its «Столбцы» into the filter row of another card", () => {
+    render(
+      <RegistryTools>
+        <div className="ant-card">
+          <ToolsSlot />
+        </div>
+        <div className="ant-card" data-testid="own">
+          <DataTable
+            tableId="test.docs"
+            caption="Документы"
+            scrollLabel="Таблица документов"
+            columns={COLUMNS}
+            rows={ROWS}
+            rowKey={(row) => row.id}
+          />
+        </div>
+      </RegistryTools>,
+    );
+    expect(
+      within(screen.getByTestId("own")).getByRole("button", { name: "Столбцы" }),
+    ).toBeVisible();
   });
 });
 
@@ -424,5 +481,36 @@ describe("DataTable: итоги, уступающие колонки, групп
     );
     expect(screen.getByText("Командировка").closest("td")).toHaveTextContent("Сумма750 000");
     width.mockRestore();
+  });
+});
+
+describe("DataTable row remark", () => {
+  it("a remark appearing under a row does not remount it: the field keeps the focus", () => {
+    const columns: DataColumn<{ id: string }>[] = [
+      {
+        id: "name",
+        header: "Name",
+        width: null,
+        cell: (row) => <input aria-label={`name ${row.id}`} />,
+      },
+    ];
+    const table = (note: string | null) => (
+      <DataTable
+        rows={[{ id: "a" }]}
+        columns={columns}
+        rowKey={(row) => row.id}
+        rowNote={() => note}
+        tableId="test.note"
+        caption="t"
+        scrollLabel="t"
+      />
+    );
+    const { rerender } = render(table(null));
+    const field = screen.getByLabelText("name a");
+    field.focus();
+    rerender(table("check the price"));
+    expect(screen.getByText("check the price")).toBeInTheDocument();
+    expect(screen.getByLabelText("name a")).toBe(field);
+    expect(field).toHaveFocus();
   });
 });

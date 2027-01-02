@@ -1,0 +1,28 @@
+/* Edge shadow of a scroller that has more to show (`ScrollCue`). */
+.pf-scroll-cue {
+  position: relative;
+  min-width: 0;
+}
+.pf-scroll-cue::before,
+.pf-scroll-cue::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: calc(var(--rt-density-spacing-unit) * 4);
+  pointer-events: none;
+  opacity: 0;
+}
+.pf-scroll-cue::before {
+  left: 0;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.12), transparent);
+}
+.pf-scroll-cue::after {
+  right: 0;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.16), transparent);
+}
+.pf-scroll-cue[data-right]::after,
+.pf-scroll-cue[data-left]:not(:has([data-pinned]))::before {
+  opacity: 1;
+}

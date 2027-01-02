@@ -24,7 +24,8 @@ const SLOW = { timeout: 8000 };
  * Строки таблицы (шапка и страница) — обычным обходом DOM: `getAllByRole("row")` на сотнях строк считает для каждой
  * доступность через `getComputedStyle` jsdom и повторяется на каждое изменение — тест упирался в свои 20 с.
  */
-const rows = () => Array.from(document.querySelectorAll("table tr:not([aria-hidden])"));
+const rows = () =>
+  Array.from(document.querySelectorAll("table tr:not([aria-hidden], .pf-dt-note)"));
 /** По той же причине кнопку берём по тексту, а не по роли: поиск по роли обходит всю таблицу. */
 const moreButton = (label: string) => screen.getByText(label).closest("button") as HTMLElement;
 

@@ -969,12 +969,16 @@ function OffersTable({
           id: "quota",
           header: t("offers.quota"),
           width: 130,
+          priority: 1,
+          fold: true,
           cell: (offer) => offerQuotaText(t, offer),
         },
         {
           id: "lead",
           header: t("offers.lead"),
           width: 150,
+          priority: 2,
+          fold: true,
           cell: (offer) => offerLeadText(t, offer),
         },
         {

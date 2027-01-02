@@ -11,6 +11,8 @@ import {
 } from "@tanstack/react-table";
 import { Pagination } from "antd";
 import {
+  type CSSProperties,
+  Fragment,
   type HTMLAttributes,
   type MouseEvent,
   type PointerEvent,
@@ -43,7 +45,7 @@ import {
   parseSort,
   useSortedRows,
 } from "./sort";
-import { fitHidden, growPeople } from "./fitColumns";
+import { contentWidths, fitHidden, growPeople } from "./fitColumns";
 import { type TableSettings, tableKey, useTablesStore } from "./tableSettings";
 
 import "./data-table.css";
@@ -145,6 +147,8 @@ export interface DataTableProps<Row> {
   groupBy?: (row: Row) => string;
   /** На телефоне — карточки с подписями вместо таблицы; ни один столбец не пропадает */
   cards?: boolean;
+  /** A remark about the whole row, drawn under it across all columns; `null` — no remark */
+  rowNote?: (row: Row) => ReactNode;
 }
 
 /** Порядок в адресе страницы: сырое значение и способ его записать (`null` — убрать параметр, номер страницы тоже). */
@@ -167,12 +171,24 @@ const KEY_STEP = 16;
 const EMPTY: TableSettings = {};
 /** Уже этого (px) гибкий столбец названия не обрезает его на двух строках: по обрезку строки не различить */
 const NARROW_NAME = 240;
+/** How far (px) the flexible column gives way to columns grown to their content, before the table scrolls */
+const FLEX_GIVE = 30;
 
 /** Подсказка обрезанной ячейки: полный текст — только если многоточие действительно есть. */
 function showClipped(event: MouseEvent<HTMLElement>) {
   const cell = event.currentTarget;
   if (cell.title) return;
   if (cell.scrollWidth > cell.clientWidth) cell.title = cell.textContent.trim();
+}
+
+/** The column that names the row: the lead one, else the first. */
+function keptColumn<Row>(
+  ordered: readonly { id: string }[],
+  byId: ReadonlyMap<string, DataColumn<Row>>,
+): string | undefined {
+  // only the first column can stay: a sticky column further right would cover the ones before it
+  const first = ordered[0]?.id;
+  return first !== undefined && byId.has(first) ? first : undefined;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -236,6 +252,7 @@ function TableView<Row extends RowData>({
   totals,
   groupBy,
   cards = false,
+  rowNote,
 }: DataTableProps<Row> & { urlSort?: UrlSort }) {
   const asCards = useViewport().mobile && cards;
   // Место «Столбцов»: своё (свойство) или объявленное экраном через `RegistryTools`.
@@ -282,6 +299,16 @@ function TableView<Row extends RowData>({
     };
   }, []);
 
+  // A filter row inside a card serves the table of that card: a table of another card keeps «Столбцы» to itself.
+  const [foreignSlot, setForeignSlot] = useState(false);
+  useLayoutEffect(() => {
+    const card = toolsTarget?.closest(".ant-card");
+    setForeignSlot(Boolean(card && rootRef.current && !card.contains(rootRef.current)));
+  }, [toolsTarget]);
+
+  // The widest tag or button of each column: a column is never narrower than what must not be cut.
+  const [needs, setNeeds] = useState<Record<string, number>>({});
+
   // Настройки сотрудника — только для столбцов, которые есть на экране сейчас (другая вкладка может их не иметь).
   const state = useMemo(() => {
     const known = (id: string) => byId.has(id);
@@ -295,7 +322,18 @@ function TableView<Row extends RowData>({
     const auto = fitColumns
       ? fitHidden(
           fullOrder.filter((id) => !hidden.includes(id)),
-          (id) => saved.sizing?.[id] ?? byId.get(id)?.width ?? flexMin,
+          // a column grown to its content counts by that width, and then the flexible column gives way a little
+          (id) => {
+            const own = saved.sizing?.[id];
+            if (own !== undefined) return Math.max(own, needs[id] ?? 0);
+            const width = byId.get(id)?.width ?? null;
+            if (width !== null) return Math.max(width, needs[id] ?? 0);
+            return Object.keys(needs).some(
+              (key) => (needs[key] ?? 0) > (byId.get(key)?.width ?? flexMin),
+            )
+              ? flexMin - FLEX_GIVE
+              : flexMin;
+          },
           (id) => byId.get(id)?.priority ?? 0,
           avail,
         )
@@ -307,7 +345,7 @@ function TableView<Row extends RowData>({
       columnPinning: { start: pinned, end: [] },
       columnSizing: sizing,
     };
-  }, [saved, byId, columns, firstId, fitColumns, flexMin, avail]);
+  }, [saved, byId, columns, firstId, fitColumns, flexMin, avail, needs]);
 
   // Порядок: столбцы с `sortKey` (на клиенте — ещё и с `sortValue`); значение из адреса — только из этого списка.
   const sortable = (column: DataColumn<Row>): boolean =>
@@ -353,8 +391,13 @@ function TableView<Row extends RowData>({
   ];
   const widthOf = (id: string): number | null => {
     const own = state.columnSizing[id];
-    if (own !== undefined) return own;
-    return byId.get(id)?.width ?? null;
+    const need = needs[id] ?? 0;
+    // the employee's width never goes below what must not be cut: a tag, a button, a word of a name
+    if (own !== undefined) return Math.max(own, need);
+    const width = byId.get(id)?.width ?? null;
+    // a flexible column stays flexible while what it must show whole fits its minimum
+    if (width === null) return need > flexMin ? need : null;
+    return Math.max(width, need);
   };
   const widths = growPeople(
     ordered.map((column) => widthOf(column.id)),
@@ -371,8 +414,49 @@ function TableView<Row extends RowData>({
     flexCount > 0 &&
     (Math.max(avail, fixed + flexCount * flexMin) - fixed) / flexCount < NARROW_NAME;
 
+  // Columns grown to their content take the room from the flexible column before the table starts to scroll.
+  const excess = avail > 0 ? tableMinWidth(widths, flexMin) - avail : 0;
+  const fittedBefore =
+    tableMinWidth(
+      ordered.map((column) => byId.get(column.id)?.width ?? null),
+      flexMin,
+    ) <= avail;
+  const flexFloor =
+    flexCount > 0 && fittedBefore && excess > 0 && excess <= flexCount * FLEX_GIVE
+      ? flexMin - Math.ceil(excess / flexCount)
+      : flexMin;
+
+  // A table wider than its frame keeps its first column in view, unless the employee pinned columns already.
+  const overflows = avail > 0 && tableMinWidth(widths, flexFloor) > avail + 1;
+
   // Смещения закреплённых столбцов (position: sticky) — по фактической ширине заголовков после отрисовки.
   const tableRef = useRef<HTMLTableElement>(null);
+  const idsKey = ordered.map((column) => column.id).join(",");
+  useLayoutEffect(() => {
+    const element = tableRef.current;
+    if (!element) return;
+    const measure = () => {
+      const next = contentWidths(element, idsKey.split(","));
+      setNeeds((prev) => {
+        const merged = { ...prev };
+        let changed = false;
+        for (const [id, width] of Object.entries(next)) {
+          if (width > (prev[id] ?? 0)) {
+            merged[id] = width;
+            changed = true;
+          }
+        }
+        return changed ? merged : prev;
+      });
+    };
+    measure();
+    // a cell may fill in later with its own data (stock, a hint button): measure again when the content changes
+    const observer = new MutationObserver(measure);
+    observer.observe(element, { childList: true, characterData: true, subtree: true });
+    return () => {
+      observer.disconnect();
+    };
+  }, [idsKey, shown]);
   const [offsets, setOffsets] = useState<Record<string, number>>({});
   const pinnedIds = ordered.filter((c) => c.getIsPinned() === "start").map((c) => c.id);
   const pinnedKey = pinnedIds.join(",");
@@ -495,12 +579,27 @@ function TableView<Row extends RowData>({
     setWidth(id, now + delta * KEY_STEP);
   };
 
+  const kept = overflows && pinnedIds.length === 0 ? keptColumn(ordered, byId) : undefined;
   const stick = (column: Column<typeof features, Row>) =>
-    column.getIsPinned() === "start" && column.id in offsets
-      ? { position: "sticky" as const, left: offsets[column.id], zIndex: 1 }
-      : undefined;
+    column.id === kept
+      ? { position: "sticky" as const, left: 0, zIndex: 1 }
+      : column.getIsPinned() === "start" && column.id in offsets
+        ? { position: "sticky" as const, left: offsets[column.id], zIndex: 1 }
+        : undefined;
 
-  const lastPinned = pinnedIds.at(-1);
+  const lastPinned = pinnedIds.at(-1) ?? kept;
+  // On a narrow frame the kept column takes at most half of it, so the others can be reached; a word of a name that is
+  // longer than half takes it up to two thirds rather than break.
+  const keptMax = Math.max(
+    Math.floor(avail / 2),
+    Math.min(needs[kept ?? ""] ?? 0, Math.floor((avail * 2) / 3)),
+  );
+  const shownWidths =
+    kept === undefined
+      ? widths
+      : widths.map((width, index) =>
+          ordered[index]?.id === kept && (width ?? flexMin) > keptMax ? keptMax : width,
+        );
   /** Закрепление ячейки столбца — одно и то же в строках и в итогах. */
   const pinned = (column: Column<typeof features, Row>) => ({
     "data-pinned": column.id === lastPinned ? ("last" as const) : undefined,
@@ -566,9 +665,9 @@ function TableView<Row extends RowData>({
 
   return (
     <div className="pf-dt" ref={rootRef}>
-      {toolsTarget ? (
+      {toolsTarget && !foreignSlot ? (
         createPortal(columnsMenu, toolsTarget)
-      ) : toolsTarget === undefined ? (
+      ) : toolsTarget === undefined || foreignSlot ? (
         <div className="pf-dt-tools">{columnsMenu}</div>
       ) : null}
       <ScrollRegion label={scrollLabel}>
@@ -578,10 +677,10 @@ function TableView<Row extends RowData>({
             className={["pf-fixed-table pf-dt-table", narrow && "pf-dt-narrow", className]
               .filter(Boolean)
               .join(" ")}
-            style={{ minWidth: tableMinWidth(widths, flexMin) }}
+            style={{ minWidth: tableMinWidth(shownWidths, flexFloor) }}
           >
             <caption className="pf-sr-only">{caption}</caption>
-            <TableCols widths={widths} />
+            <TableCols widths={shownWidths} />
             <thead>
               <tr>
                 {ordered.map((column) => {
@@ -640,7 +739,8 @@ function TableView<Row extends RowData>({
                   groupBy !== undefined &&
                   before !== undefined &&
                   groupBy(before) === groupBy(original);
-                return (
+                const note = rowNote?.(original);
+                const line = (
                   <tr
                     key={row.id}
                     {...rowAttrs?.(original)}
@@ -690,6 +790,25 @@ function TableView<Row extends RowData>({
                       );
                     })}
                   </tr>
+                );
+                if (!rowNote) return line;
+                // The same shape with and without a remark: a row must not remount (and drop focus) when one appears.
+                return (
+                  <Fragment key={row.id}>
+                    {line}
+                    {note === null || note === undefined || note === false ? null : (
+                      <tr className="pf-dt-note" data-note-of={row.id}>
+                        <td colSpan={ordered.length}>
+                          <div
+                            className="pf-dt-note-body"
+                            style={{ "--pf-dt-avail": `${String(avail - 32)}px` } as CSSProperties}
+                          >
+                            {note}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>

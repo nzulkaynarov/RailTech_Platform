@@ -1,0 +1,28 @@
+/* A readable line length at every width. */
+.pf-md {
+  max-width: 72ch;
+}
+.pf-md li > :is(ul, ol) {
+  margin: var(--rt-density-spacing-unit) 0 0;
+}
+.pf-md-table {
+  overflow-x: auto;
+  margin: 0 0 calc(var(--rt-density-spacing-unit) * 3);
+}
+.pf-md [role="table"] {
+  display: table;
+  border-collapse: collapse;
+  font-size: var(--rt-font-size-sm);
+}
+.pf-md [role="row"] {
+  display: table-row;
+}
+.pf-md :is([role="columnheader"], [role="cell"]) {
+  display: table-cell;
+  padding: var(--rt-density-spacing-unit) calc(var(--rt-density-spacing-unit) * 2);
+  border: var(--ant-line-width) solid var(--rt-color-surface-split);
+  vertical-align: top;
+}
+.pf-md [role="columnheader"] {
+  font-weight: 600;
+}

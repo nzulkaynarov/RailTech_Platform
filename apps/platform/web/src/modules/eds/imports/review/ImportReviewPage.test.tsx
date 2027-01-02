@@ -81,7 +81,10 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(within(byName("Агрегат насосный 45 м³/ч, 7,5 кВт")).getByText("Новая")).toBeVisible();
     // «проверка не сошлась»: 10 × 118 ≠ 1800
     expect(
-      within(byName("Комплект торцевых уплотнений 45 мм")).getByText("количество × цена ≠ сумма"),
+      // remarks stand in their own row across the table, right under the line they speak about
+      within(
+        byName("Комплект торцевых уплотнений 45 мм").nextElementSibling as HTMLElement,
+      ).getByText("количество × цена ≠ сумма"),
     ).toBeVisible();
     expect(screen.getAllByText("предложено").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Создать карточки и цены" })).toBeVisible();

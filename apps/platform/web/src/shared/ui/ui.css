@@ -713,6 +713,12 @@ tr > td.pf-col-num {
 }
 /* Телефон: статус одной строкой, под ним «Отменить» и главная кнопка на остаток строки — бар в две строки, а не в три */
 @media (max-width: 575px) {
+  /* first run on a phone: the step title has its own row, the status tag and the note stand under it */
+  .pf-setup-step-title.pf-setup-step-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--rt-density-spacing-unit);
+  }
   .pf-save-bar {
     padding: 8px 12px;
   }
@@ -1303,6 +1309,42 @@ h4.pf-ctpl-head {
 /* A line under a radio that says what the choice does: level with the radio's label. */
 .pf-radio-hint {
   padding-inline-start: var(--ant-padding-lg);
+}
+
+/* Drawer header, one layout for all drawers: the title keeps one line; what does not fit beside it goes under it. */
+.ant-drawer .ant-drawer-header-title {
+  min-width: 0;
+}
+.ant-drawer .ant-drawer-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ant-drawer .ant-drawer-header:has(> .ant-drawer-extra) {
+  flex-wrap: wrap;
+  row-gap: var(--rt-density-spacing-unit);
+}
+.ant-drawer .ant-drawer-header:has(> .ant-drawer-extra) > .ant-drawer-header-title {
+  /* the full title first: the extra wraps before the title is cut */
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.ant-drawer .ant-drawer-header > .ant-drawer-extra {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+/* A label and the mark beside it never glue together; the mark wraps under a long label. */
+.pf-cap-row-name.pf-cap-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(var(--rt-density-spacing-unit) * 2);
+}
+.pf-setup-card-head {
+  margin-bottom: calc(var(--rt-density-spacing-unit) * 3);
+  font-weight: 400;
 }
 
 /* A list of ticks whose label is several lines: the box sits at the first line. */

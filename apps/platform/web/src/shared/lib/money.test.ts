@@ -6,6 +6,7 @@ import {
   currencyLabel,
   formatMoney,
   formatNumber,
+  formatRate,
   formatPercent,
   formatQuantity,
 } from "./money";
@@ -106,5 +107,13 @@ describe("formatQuantity (ADR-0027 п. 9)", () => {
     expect(formatQuantity(0.125, { language: "uz" })).toBe("0,125");
     expect(formatQuantity(1234.5, { language: "en" })).toBe("1,234.5");
     expect(formatQuantity(1000, { language: "ru" })).toBe("1 000");
+  });
+});
+
+describe("formatRate", () => {
+  it("shows two decimal places at least and six at most, as entered", () => {
+    expect(formatRate("13840.2")).toBe(`13${NBSP}840,20`);
+    expect(formatRate("12640")).toBe(`12${NBSP}640,00`);
+    expect(formatRate("0.123456789")).toBe("0,123457");
   });
 });

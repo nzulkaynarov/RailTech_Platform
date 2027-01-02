@@ -130,7 +130,7 @@ test.describe("СЦ-11 · Входящее: регистрация и ответ
       ).toBeVisible();
       await shot(page, "rules-banner");
       await openStep(page, "Срок, адресат и резолюция");
-      await expect(page.locator("button[aria-expanded]", { hasText: "Файл письма" })).toContainText(
+      await expect(page.locator(".pf-fstep-head", { hasText: "Файл письма" })).toContainText(
         "Подставлено из текста письма",
       );
       await expect(page.getByLabel("Срок по документу")).not.toHaveValue("");
@@ -157,12 +157,12 @@ test.describe("СЦ-11 · Входящее: регистрация и ответ
     // срок посчитал код, остальные шесть полей предложила модель (у ИНН своей метки на экране нет)
     await expect(page.getByText("Из текста письма", { exact: true })).toHaveCount(1);
     await expect(page.getByText("Предложено ИИ", { exact: true })).toHaveCount(6);
-    await expect(page.locator("button[aria-expanded]", { hasText: "Файл письма" })).toContainText(
+    await expect(page.locator(".pf-fstep-head", { hasText: "Файл письма" })).toContainText(
       "проверьте отмеченные поля",
     );
-    await expect(
-      page.locator("button[aria-expanded]", { hasText: "Файл письма" }),
-    ).not.toContainText("Предложено ИИ");
+    await expect(page.locator(".pf-fstep-head", { hasText: "Файл письма" })).not.toContainText(
+      "Предложено ИИ",
+    );
     await shot(page, "mixed-labels");
     await expectNoViolations(page, "смешанный ответ");
   });

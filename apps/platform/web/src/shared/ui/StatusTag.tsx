@@ -71,7 +71,8 @@ export function StatusTag(props: StatusTagProps) {
     if (full && element.scrollWidth > element.clientWidth) element.title = full;
     else element.removeAttribute("title");
   });
-  // В узкой колонке таблицы тег обрезается многоточием (platform-frontend.md §4.2): полный текст — в подсказке.
+  // Где тегу тесно, он обрезается многоточием (platform-frontend.md §4.2), и полный текст — в подсказке. В `DataTable`
+  // тег не режется: колонка берёт ширину по нему.
   return (
     <Tag
       ref={ref}

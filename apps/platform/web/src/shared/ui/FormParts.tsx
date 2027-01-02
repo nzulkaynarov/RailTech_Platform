@@ -1,3 +1,4 @@
+import { ScrollCue } from "./ScrollCue";
 import { Alert, Button, Form, type FormItemProps, Skeleton } from "antd";
 import {
   cloneElement,
@@ -141,9 +142,11 @@ export function ErrorNote({
 /** Таблица, прокручиваемая по горизонтали на узком экране: область доступна с клавиатуры (WCAG 2.1.1). */
 export function ScrollRegion({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="pf-fp-scroll" role="region" tabIndex={0} aria-label={label}>
-      {children}
-    </div>
+    <ScrollCue>
+      <div className="pf-fp-scroll" role="region" tabIndex={0} aria-label={label}>
+        {children}
+      </div>
+    </ScrollCue>
   );
 }
 

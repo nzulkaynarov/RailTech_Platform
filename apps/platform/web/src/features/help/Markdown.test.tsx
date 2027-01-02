@@ -49,6 +49,22 @@ describe("Markdown: безопасный показ чужого текста", 
     expect(container.querySelector("code")?.textContent).toBe("код");
   });
 
+  it("italic, nested lists, wrapped items and tables are drawn, not shown as signs", () => {
+    const { container } = render(
+      <Markdown
+        source={
+          "- *Устав* и снос*ка\n  продолжение\n   - вложенный\n     хвост\n- второй\n\n| a | b |\n|---|---|\n| 1 | 2 |"
+        }
+      />,
+    );
+    expect(container.querySelector("em")?.textContent).toBe("Устав");
+    expect(container.querySelectorAll(":scope .pf-md > ul > li")).toHaveLength(2);
+    expect(container.querySelector("li > ul > li")?.textContent).toBe("вложенный хвост");
+    expect(container.querySelector("li")?.textContent).toContain("снос*ка продолжение");
+    expect(screen.getAllByRole("cell")).toHaveLength(2);
+    expect(container.textContent).not.toContain("|");
+  });
+
   it("вложенные списки остаются списками: внутри пункта, а не абзацем с дефисами", () => {
     const { container } = render(
       <Markdown

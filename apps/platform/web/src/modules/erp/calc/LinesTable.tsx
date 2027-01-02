@@ -1,3 +1,4 @@
+import { shortPersonName } from "../../../shared/lib/initials";
 import { useReasonOf } from "../../../shared/api/actionError";
 import { App, Button, InputNumber, Popconfirm, Popover, Select } from "antd";
 import { useState } from "react";
@@ -570,7 +571,9 @@ function Visa({ line, actions }: { line: CalcLine; actions: Actions }) {
         <StatusTag kind="visa" status="done">
           {t("lines.signedGroup", { group })}
         </StatusTag>
-        <span className="pf-hint">{line.visa.by}</span>
+        <span className="pf-hint" title={line.visa.by} aria-hidden="true">
+          {shortPersonName(line.visa.by)}
+        </span>
         <span className="pf-sr-only">{t("lines.signed", { group, name: line.visa.by })}</span>
       </span>
     );
@@ -643,7 +646,8 @@ function ClientPrice({ line, actions }: { line: CalcLine; actions: Actions }) {
         }}
       />
       {manual ? (
-        <span className="pf-calc-manual" data-testid="price-manual">
+        // runs on under the empty margin cell by design (calc.css): not a button wider than its cell
+        <span className="pf-calc-manual" data-testid="price-manual" data-spills-right>
           {t("lines.manual")}
           {line.can_edit && target ? (
             <>

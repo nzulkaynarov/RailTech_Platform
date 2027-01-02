@@ -30,11 +30,6 @@ interface Values {
 const RATE = /^[0-9]+(\.[0-9]{1,6})?$/;
 const normalize = (value: string) => value.trim().replace(",", ".");
 
-function decimals(rate: string) {
-  const fraction = rate.split(".")[1];
-  return Math.min(Math.max(fraction?.length ?? 0, 2), 6);
-}
-
 /**
  * Курс валюты к суму на вкладке «Платформа» (W13C-F6; любая включённая валюта — пункт 1.7 плана): текущий курс с датой и источником и ручной ввод курса на дату — на
  * случай, если автозагрузка курса ЦБ (`erp-beat`) не сработала. Ниже — журнал последних записей: кто, когда и что ввёл;
@@ -98,7 +93,7 @@ function CurrentRate({
   maxAgeDays: number;
 }) {
   const { t } = useTranslation("company");
-  const { number, date } = useFormat();
+  const { rate, date } = useFormat();
   if (current === null) {
     return (
       <Alert
@@ -114,7 +109,7 @@ function CurrentRate({
       items={[
         {
           label: t("platform.fx.current"),
-          value: `1 ${currency} = ${number(current.rate_to_uzs, { fractionDigits: decimals(current.rate_to_uzs) })} ${t("platform.currencyUzs")}`,
+          value: `1 ${currency} = ${rate(current.rate_to_uzs)} ${t("platform.currencyUzs")}`,
         },
         { label: t("platform.fx.date"), value: date(current.rate_date) },
         { label: t("platform.fx.source"), value: <SourceTag source={current.source} /> },
@@ -236,25 +231,26 @@ function FxForm({ currency }: { currency: string }) {
 
 function FxJournal({ rows }: { rows: readonly FxRateJournalEntry[] }) {
   const { t } = useTranslation("company");
-  const { number, date } = useFormat();
+  const { rate, date } = useFormat();
   const columns: DataColumn<FxRateJournalEntry>[] = [
     {
       id: "rate_date",
       header: t("platform.fx.journal.date"),
-      width: null,
+      width: 110,
       cell: (row) => date(row.rate_date),
     },
     {
       id: "rate",
       header: t("platform.fx.journal.rate"),
-      width: null,
+      width: 120,
       numeric: true,
-      cell: (row) => number(row.rate_to_uzs, { fractionDigits: decimals(row.rate_to_uzs) }),
+      cell: (row) => rate(row.rate_to_uzs),
     },
     {
       id: "kind",
       header: t("platform.fx.journal.event"),
-      width: null,
+      width: 220,
+      lead: true,
       cell: (row) =>
         row.kind === "manual" ? (
           <StatusTag kind="origin" status="manual">
@@ -267,27 +263,31 @@ function FxJournal({ rows }: { rows: readonly FxRateJournalEntry[] }) {
     {
       id: "before",
       header: t("platform.fx.journal.before"),
-      width: null,
+      width: 200,
+      priority: 1,
+      fold: true,
       cell: (row) =>
         row.previous_rate_to_uzs === null
           ? t("platform.fx.journal.none")
           : t("platform.fx.journal.was", {
-              rate: number(row.previous_rate_to_uzs, {
-                fractionDigits: decimals(row.previous_rate_to_uzs),
-              }),
+              rate: rate(row.previous_rate_to_uzs),
               source: t(`platform.fx.sources.${row.previous_source ?? "auto"}`),
             }),
     },
     {
       id: "who",
       header: t("platform.fx.journal.who"),
-      width: null,
+      width: 170,
+      priority: 2,
+      fold: true,
       cell: (row) => row.entered_by ?? t("platform.fx.journal.system"),
     },
     {
       id: "when",
       header: t("platform.fx.journal.when"),
-      width: null,
+      width: 150,
+      priority: 3,
+      fold: true,
       cell: (row) => date(row.entered_at, "datetime"),
     },
   ];

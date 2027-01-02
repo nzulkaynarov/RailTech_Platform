@@ -178,7 +178,10 @@ describe("Admin · Компания: «нет реквизитов для сче
     });
     signInAs("admin@demo.example");
     renderApp("/admin/company?section=bank");
-    expect(await screen.findByRole("button", { name: section, expanded: true })).toBeVisible();
+    // the open step is not a button: its title stands in the head of the open item
+    await waitFor(() => {
+      expect(document.querySelector("li[data-open] .pf-fstep-title")?.textContent).toMatch(section);
+    });
   });
 });
 
@@ -418,7 +421,11 @@ describe("Реквизиты и логотип", () => {
   it("Х-18: галочка шага «Компания» — только при ИНН из 9 цифр; «Контакты» — только при верной почте", async () => {
     await openTab("details");
     await screen.findByLabelText(/^ИНН/);
-    const head = (name: RegExp) => screen.getByRole("button", { name });
+    // the head of a step: a button while folded, plain text when open
+    const head = (name: RegExp) =>
+      screen
+        .getByText(name, { selector: ".pf-fstep-title" })
+        .closest(".pf-fstep-head") as HTMLElement;
     const ticked = (el: HTMLElement) =>
       el.querySelector(".pf-fstep-badge svg") !== null &&
       el.closest("li")?.getAttribute("data-invalid") === null;

@@ -29,10 +29,9 @@ for (const width of [1512, 390] as const) {
     await expect(form.getByRole("button", { name: /^Запрос/ })).toBeVisible();
     await settledScreenshot(page, "wiz390-wizard");
     await form.getByRole("button", { name: /^Проверка и отправка/, expanded: false }).click();
-    await expect(form.getByRole("button", { name: /^Проверка и отправка/ })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    await expect(
+      form.locator(".pf-fstep-head--open", { hasText: "Проверка и отправка" }),
+    ).toBeVisible();
     await expect(page.getByText("Объект не выбран")).toHaveCount(0);
     await expectNoViolations(page, "wiz390");
     await settledScreenshot(page, "wiz390-review");
