@@ -22,7 +22,10 @@ export type GeometryRule =
   | "chip-ellipsis"
   | "glued-text"
   | "tall-cell"
-  | "hidden-columns";
+  | "hidden-columns"
+  | "word-break"
+  | "chip-at-edge"
+  | "control-on-table";
 
 export interface Violation {
   rule: GeometryRule;
@@ -1039,6 +1042,26 @@ export function collectGeometry(kit: Kit): Geometry {
     }
   }
 
+  /** Every painted text of the box, with what a screen reader is told to skip: the eye reads it all the same. */
+  function drawn(box: Element): { text: Text; holder: Element; rect: DOMRect }[] {
+    const out: { text: Text; holder: Element; rect: DOMRect }[] = [];
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const holder = node.parentElement;
+      if (!holder || (node.textContent ?? "").trim() === "" || !visible(holder)) continue;
+      if (holder.closest(".ant-tooltip, .ant-popover, .ant-dropdown, svg, canvas, .textLayer")) {
+        continue;
+      }
+      if (holder.closest("details:not([open])") && !holder.closest("summary")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        if (rect.width > 1 && rect.height > 1) out.push({ text: node as Text, holder, rect });
+      }
+    }
+    return out;
+  }
+
   // 17. tall-cell: a person or a status does not wrap into a tower
   const STATUS_HEAD = /^(статус|виза|состояние|holat|viza|status|visa)/i;
   for (const cell of shown.filter((el): el is HTMLTableCellElement =>
@@ -1049,8 +1072,9 @@ export function collectGeometry(kit: Kit): Geometry {
     const named = cell.matches(".pf-cell-person") || STATUS_HEAD.test(textOf(header));
     if (!named) continue;
     const lines: number[] = [];
-    for (const { el, rect } of texts) {
-      if (!cell.contains(el)) continue;
+    for (const { holder, rect } of drawn(cell)) {
+      // initials of the picture are a picture, not a line of the name
+      if (holder.closest(".pf-entity__pic, .ant-avatar, [role='img']")) continue;
       const middle = (rect.top + rect.bottom) / 2;
       if (!lines.some((line) => Math.abs(line - middle) < 10)) lines.push(middle);
     }
@@ -1077,6 +1101,62 @@ export function collectGeometry(kit: Kit): Geometry {
     )?.firstElementChild;
     if (vw < 600 && first && getComputedStyle(first).position !== "sticky") {
       report("hidden-columns", `table «${name}»`, "the first column scrolls away");
+    }
+  }
+
+  // 19. word-break: a word of letters is never broken in the middle — lines break between words and at hyphens
+  const seen = new Set<Text>();
+  for (const { text, holder } of drawn(root)) {
+    if (seen.has(text)) continue;
+    seen.add(text);
+    for (const match of text.data.matchAll(/[^\s\-‐–—/]+/gu)) {
+      const word = match[0].replace(/^[«"'([]+|[»"')\].,:;!?…]+$/gu, "");
+      // numbers, codes, addresses and file names break where they must
+      if (word.length < 4 || !/^\p{L}+$/u.test(word)) continue;
+      const start = match.index + match[0].indexOf(word);
+      const range = document.createRange();
+      range.setStart(text, start);
+      range.setEnd(text, start + word.length);
+      const tops = [...range.getClientRects()].filter((r) => r.width > 1).map((r) => r.top);
+      if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 4) {
+        report("word-break", `«${word.slice(0, 28)}»`, `in ${describe(holder)}`);
+      }
+    }
+  }
+
+  // 20. chip-at-edge: on a wide screen no status stands half behind the edge of its scrolling box
+  if (vw >= 1280) {
+    for (const chip of shown.filter((el) => el.matches(".ant-tag, [data-slot='badge']"))) {
+      const rect = chip.getBoundingClientRect();
+      const part = painted(chip, rect);
+      if (part && part.right - part.left < rect.width - 2) {
+        report("chip-at-edge", describe(chip), `${(rect.right - part.right).toFixed(0)} hidden`);
+      }
+    }
+  }
+
+  // 21. control-on-table: a button or a field does not touch the table above or below it
+  for (const table of shown.filter((el) => el.matches("table"))) {
+    const own = table.closest(".pf-dt, .ant-table-wrapper") ?? table;
+    const area = painted(table, table.getBoundingClientRect());
+    if (!area) continue;
+    for (const control of [...fields, ...buttons]) {
+      if (own.contains(control) || control.contains(table) || layer(control) !== layer(table)) {
+        continue;
+      }
+      const r = control.getBoundingClientRect();
+      if (Math.min(r.right, area.right) - Math.max(r.left, area.left) <= 2) continue;
+      const below = r.top - area.bottom;
+      const above = area.top - r.bottom;
+      const gap = below > -3 ? below : above;
+      if (gap > -3 && gap < 7.5) {
+        const name = clean(table.querySelector("caption")?.textContent ?? "") || place(table);
+        report(
+          "control-on-table",
+          `${describe(control)} + table «${name}»`,
+          `gap ${gap.toFixed(0)}`,
+        );
+      }
     }
   }
 

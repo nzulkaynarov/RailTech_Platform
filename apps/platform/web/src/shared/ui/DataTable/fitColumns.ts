@@ -51,15 +51,40 @@ export function growPeople(
   );
 }
 
-/** The widest word of a person's name in the cell, px (0 without a canvas): a name wraps between words only. */
-function longestWord(cell: HTMLElement): number {
-  const name = cell.querySelector<HTMLElement>(".pf-entity__name");
-  if (!name) return 0;
+/**
+ * The width the words of a cell need so that lines break between words and at hyphens only, px (0 without a canvas):
+ * the widest word of letters. What stands beside the text (a picture) is counted, except for a person: there the picture
+ * goes above the name. Numbers, codes and addresses break where they must.
+ */
+function longestWord(cell: HTMLElement, person: boolean): number {
+  if (cell.classList.contains("pf-cell-clip")) return 0;
   const context = document.createElement("canvas").getContext("2d");
   if (!context) return 0;
-  context.font = getComputedStyle(name).font;
-  const words = name.textContent.split(/[\s-]+/);
-  return Math.ceil(Math.max(0, ...words.map((word) => context.measureText(word).width))) + 2;
+  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  let widest = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const holder = node.parentElement;
+    // a folded column shows its value inside another cell: it wraps there and widens nothing
+    if (
+      !holder ||
+      holder.closest(".pf-dt-fold, .pf-sr-only, .pf-entity__pic, .ant-avatar, .ant-tag")
+    )
+      continue;
+    const words = (node.textContent ?? "")
+      .split(/[\s\-‐–—/]+/)
+      .map((word) => word.replace(/^[«"'([]+|[»"')\].,:;!?…]+$/g, ""))
+      .filter((word) => word.length >= 4 && /^\p{L}+$/u.test(word));
+    if (words.length === 0) continue;
+    context.font = getComputedStyle(holder).font;
+    const word = Math.ceil(Math.max(...words.map((w) => context.measureText(w).width))) + 2;
+    // only a picture beside the text: an offset taken from the cell would grow with the column and never settle
+    const entity = person ? null : holder.closest(".pf-entity");
+    const indent = entity
+      ? Math.max(0, holder.getBoundingClientRect().left - entity.getBoundingClientRect().left)
+      : 0;
+    widest = Math.max(widest, Math.ceil(word + indent));
+  }
+  return widest;
 }
 
 /**
@@ -77,7 +102,7 @@ export function contentWidths(
     ids.forEach((id, index) => {
       const cell = row.cells.item(index);
       if (!cell) return;
-      let widest = cell.classList.contains("pf-cell-person") ? longestWord(cell) : 0;
+      let widest = longestWord(cell, cell.classList.contains("pf-cell-person"));
       for (const mark of cell.querySelectorAll<HTMLElement>(
         ".ant-tag, .ant-btn:not(.ant-btn-link, .pf-dt-link, .ant-btn-icon-only)",
       )) {

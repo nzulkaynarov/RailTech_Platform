@@ -19,6 +19,7 @@ import {
   formatNumber,
   formatPercent,
   formatQuantity,
+  formatRate,
 } from "./money";
 
 /** Форматирование чисел, сумм и дат с языком интерфейса (ru, uz, en) и часовым поясом компании. */
@@ -30,6 +31,8 @@ export function useFormat() {
       language,
       number: (value: NumberInput, options?: NumberFormatOptions) =>
         formatNumber(value, { language, ...options }),
+      /** Курс валюты: от двух до шести знаков. */
+      rate: (value: NumberInput) => formatRate(value, { language }),
       /** Количество: до трёх знаков, без хвостовых нулей («12,5 т»). */
       qty: (value: NumberInput) => formatQuantity(value, { language }),
       money: (value: NumberInput, options?: MoneyFormatOptions) =>

@@ -10,6 +10,7 @@ const enc = encodeURIComponent;
 
 const SCREENS: { name: string; path: string }[] = [
   { name: "home", path: "/dashboard/queue" },
+  { name: "projects", path: "/eds/projects" },
   { name: "requests", path: "/erp/requests" },
   { name: "request-card", path: `/erp/requests?request=${enc("ЗВ-2026-120")}&panel=open&tab=task` },
   { name: "calculation", path: `/erp/calc/${enc("ЗВ-2026-097")}` },
@@ -65,6 +66,33 @@ test.describe("UI-GEOM-1 · geometry of the main screens", () => {
         await page.waitForLoadState("networkidle");
         await settledScreenshot(page, `walk-${screen.name}`);
       }
+    });
+  }
+
+  // What a reader does not see: the card while it is being edited, and a calculation line with its visa signed.
+  for (const size of SIZES) {
+    test(`edit mode and a signed visa at ${String(size.width)}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await withLongData(page);
+      await loginAndWait(page, "admin@demo.example");
+      await spaGoto(page, "/admin/org/u-demo-manager");
+      await expect(page.locator(READY).first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await settledScreenshot(page, "walk-person-access-edit");
+    });
+
+    test(`a signed visa at ${String(size.width)}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await withLongData(page);
+      await loginAndWait(page, "supply@demo.example");
+      await spaGoto(page, `/erp/calc/${enc("ЗВ-2026-097")}`);
+      const confirm = page.getByRole("button", { name: /^Подтвердить строку «/ });
+      await expect(confirm.first()).toBeVisible();
+      const before = await confirm.count();
+      await confirm.and(page.locator(":enabled")).first().click();
+      await expect(confirm).toHaveCount(before - 1);
+      await page.waitForLoadState("networkidle");
+      await settledScreenshot(page, "walk-calculation-signed");
     });
   }
 });

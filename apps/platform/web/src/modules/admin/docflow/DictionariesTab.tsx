@@ -303,6 +303,9 @@ function DictionaryTable({ dictionary, readOnly }: { dictionary: Dictionary; rea
               id: attr.key,
               header: localName(attr.name, i18n.language),
               width: null,
+              // a dictionary with many attributes does not push its status out of the frame
+              priority: 1,
+              fold: true,
               cell: (row: DictionaryItem) => attrText(t, attr, row.attrs[attr.key], i18n.language),
             })),
           ...(source
@@ -311,6 +314,8 @@ function DictionaryTable({ dictionary, readOnly }: { dictionary: Dictionary; rea
                   id: "source",
                   header: t("settings.dict.source.column"),
                   width: null,
+                  priority: 2,
+                  fold: true,
                   cell: (row: DictionaryItem) =>
                     row.source?.missing ? (
                       <>

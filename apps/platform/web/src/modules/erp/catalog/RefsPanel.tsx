@@ -71,7 +71,7 @@ export function RefsPanel({ initial = "hs" }: { initial?: Part }) {
 /** Курсы валют: живут в «Настройки · Налоги и валюты». Список отдаёт ERP по разделу склада. */
 export function RatesView() {
   const { t } = useTranslation("catalog");
-  const { date } = useFormat();
+  const { date, rate } = useFormat();
   const [currency, setCurrency] = useState<string | undefined>(undefined);
   const [page, setPage] = useState(1);
   const id = useId();
@@ -85,17 +85,29 @@ export function RatesView() {
     page_size: PAGE_SIZE,
   });
   const columns: Column<ExchangeRateRow>[] = [
-    { key: "currency", title: t("refs.rates.columns.currency"), render: (row) => row.currency },
+    {
+      key: "currency",
+      title: t("refs.rates.columns.currency"),
+      width: 90,
+      render: (row) => row.currency,
+    },
     {
       key: "rate",
       title: t("refs.rates.columns.rate"),
       num: true,
-      render: (row) => row.rate_to_uzs,
+      width: 120,
+      render: (row) => rate(row.rate_to_uzs),
     },
-    { key: "date", title: t("refs.rates.columns.date"), render: (row) => date(row.rate_date) },
+    {
+      key: "date",
+      title: t("refs.rates.columns.date"),
+      width: 110,
+      render: (row) => date(row.rate_date),
+    },
     {
       key: "source",
       title: t("refs.rates.columns.source"),
+      width: 200,
       render: (row) => (
         <StatusTag kind="origin" status={row.source}>
           {t(`refs.rates.source.${row.source}`)}

@@ -130,7 +130,7 @@
 .pf-dt-table .pf-cell-break {
   white-space: normal;
 }
-/* Название (`wrap`): две строки, дальше многоточие */
+/* Название (`wrap`): переносится; сколько строк до многоточия — правило `.pf-entity__name` ниже */
 .pf-dt-table .pf-cell-wrap .pf-entity__name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -201,6 +201,8 @@
 }
 .pf-dt-card-fields > dt {
   grid-column: 1;
+  /* a long label wraps and leaves the value at least half of a phone card */
+  max-width: calc(var(--rt-density-spacing-unit) * 35);
 }
 .pf-dt-card-fields > dd {
   grid-column: 2 / -1;
@@ -331,7 +333,7 @@
   height: auto;
   white-space: normal;
 }
-/* A company or an item name takes two lines before the ellipsis */
+/* A company or an item name takes three lines before the ellipsis */
 .pf-dt-table td:not(.pf-cell-clip) .pf-entity__name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -384,4 +386,12 @@
 .pf-dt-table td [data-spills-right] .ant-btn.ant-btn-link {
   max-width: none;
   white-space: nowrap;
+}
+/* An action under the table («Добавить строку», «Ещё N») keeps its distance from the last row */
+.pf-dt + .ant-btn {
+  margin-top: calc(var(--rt-density-spacing-unit) * 2);
+}
+/* In a card a filter row and the table under it do not touch (a page column has its own gap) */
+.ant-card-body > .pf-filter-bar:not(.pf-filter-bar--inset) + :is(.pf-dt, .pf-data-block) {
+  margin-top: calc(var(--rt-density-spacing-unit) * 3);
 }

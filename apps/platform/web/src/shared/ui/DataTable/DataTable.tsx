@@ -299,6 +299,13 @@ function TableView<Row extends RowData>({
     };
   }, []);
 
+  // A filter row inside a card serves the table of that card: a table of another card keeps «Столбцы» to itself.
+  const [foreignSlot, setForeignSlot] = useState(false);
+  useLayoutEffect(() => {
+    const card = toolsTarget?.closest(".ant-card");
+    setForeignSlot(Boolean(card && rootRef.current && !card.contains(rootRef.current)));
+  }, [toolsTarget]);
+
   // The widest tag or button of each column: a column is never narrower than what must not be cut.
   const [needs, setNeeds] = useState<Record<string, number>>({});
 
@@ -318,7 +325,7 @@ function TableView<Row extends RowData>({
           // a column grown to its content counts by that width, and then the flexible column gives way a little
           (id) => {
             const own = saved.sizing?.[id];
-            if (own !== undefined) return own;
+            if (own !== undefined) return Math.max(own, needs[id] ?? 0);
             const width = byId.get(id)?.width ?? null;
             if (width !== null) return Math.max(width, needs[id] ?? 0);
             return Object.keys(needs).some(
@@ -384,9 +391,10 @@ function TableView<Row extends RowData>({
   ];
   const widthOf = (id: string): number | null => {
     const own = state.columnSizing[id];
-    if (own !== undefined) return own;
-    const width = byId.get(id)?.width ?? null;
     const need = needs[id] ?? 0;
+    // the employee's width never goes below what must not be cut: a tag, a button, a word of a name
+    if (own !== undefined) return Math.max(own, need);
+    const width = byId.get(id)?.width ?? null;
     // a flexible column stays flexible while what it must show whole fits its minimum
     if (width === null) return need > flexMin ? need : null;
     return Math.max(width, need);
@@ -580,14 +588,17 @@ function TableView<Row extends RowData>({
         : undefined;
 
   const lastPinned = pinnedIds.at(-1) ?? kept;
-  // On a narrow frame the kept column takes at most half of it, so the others can be reached.
+  // On a narrow frame the kept column takes at most half of it, so the others can be reached; a word of a name that is
+  // longer than half takes it up to two thirds rather than break.
+  const keptMax = Math.max(
+    Math.floor(avail / 2),
+    Math.min(needs[kept ?? ""] ?? 0, Math.floor((avail * 2) / 3)),
+  );
   const shownWidths =
     kept === undefined
       ? widths
       : widths.map((width, index) =>
-          ordered[index]?.id === kept && (width ?? flexMin) > avail / 2
-            ? Math.floor(avail / 2)
-            : width,
+          ordered[index]?.id === kept && (width ?? flexMin) > keptMax ? keptMax : width,
         );
   /** Закрепление ячейки столбца — одно и то же в строках и в итогах. */
   const pinned = (column: Column<typeof features, Row>) => ({
@@ -654,9 +665,9 @@ function TableView<Row extends RowData>({
 
   return (
     <div className="pf-dt" ref={rootRef}>
-      {toolsTarget ? (
+      {toolsTarget && !foreignSlot ? (
         createPortal(columnsMenu, toolsTarget)
-      ) : toolsTarget === undefined ? (
+      ) : toolsTarget === undefined || foreignSlot ? (
         <div className="pf-dt-tools">{columnsMenu}</div>
       ) : null}
       <ScrollRegion label={scrollLabel}>

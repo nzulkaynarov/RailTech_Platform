@@ -102,6 +102,12 @@ export interface MoneyFormatOptions extends NumberFormatOptions {
   currency?: string | false | null;
 }
 
+/** An exchange rate as it was entered: at least two decimal places, at most six. */
+export function formatRate(value: NumberInput, options: { language?: string } = {}): string {
+  const fraction = typeof value === "string" ? (value.split(".")[1]?.length ?? 0) : 0;
+  return formatNumber(value, { ...options, fractionDigits: Math.min(Math.max(fraction, 2), 6) });
+}
+
 /**
  * Подпись валюты для суммы, поля и заголовка колонки: `UZS` и пустой код — «сум» / «so‘m» / «UZS» (en), другая валюта —
  * код как есть (`USD`). Одно правило для всего интерфейса (UX-2b): модули не подменяют `UZS` сами.
