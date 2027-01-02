@@ -180,7 +180,7 @@ async def test_buyer_registers_a_price_list_by_section_but_not_other_types(
     assert (await web.send("POST", f"{BASE}/{IMPORT_ID}/cancel")).status_code != 403
 
 
-def types_of(*codes: str, any_type: bool = False) -> dict:
+def types_of(*codes: str, any_type: bool = False) -> dict[str, Any]:
     return {"any": any_type, "types": list(codes), "formats": list(IMPORT_FORMATS)}
 
 
