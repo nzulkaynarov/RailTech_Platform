@@ -1,12 +1,17 @@
+import type { Gate } from "../app/routeGates.generated";
 import type { AccessLevel, ModuleCode } from "../shared/api/generated/model";
 
-/**
- * Правило доступа к разделу: ключ ресурса матрицы `platform-rbac.yaml` или «любой из». Уровень берётся из `Me.resources`;
- * `level: "full"` — раздел только для полного доступа (Настройки · Обмен между системами: чтения уровня `read` у него нет).
- */
-export type AccessRule = ({ resource: string } | { anyOf: readonly string[] }) & {
+/** Правило одного уровня: ключ ресурса матрицы `platform-rbac.yaml` или «любой из». Уровень берётся из `Me.resources`;
+ * `level: "full"` — только полный доступ (Настройки · Обмен между системами: чтения уровня `read` у него нет). */
+export type PlainRule = ({ resource: string } | { anyOf: readonly string[] }) & {
   level?: AccessLevel;
 };
+
+/**
+ * Правило доступа к разделу. `gate` — то, что одним уровнем не выразить: «любой из» с разными уровнями или несколько
+ * условий сразу; собирается из правил маршрутов BFF (`app/gateRules.ts`), а не пишется руками (GATES-KNOWN-1).
+ */
+export type AccessRule = PlainRule | { gate: Gate };
 
 export interface PanelTab {
   /** Ключ вкладки в `?tab=` и в `modules:tabs.<key>` */

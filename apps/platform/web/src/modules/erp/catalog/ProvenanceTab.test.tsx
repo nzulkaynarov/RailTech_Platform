@@ -30,6 +30,20 @@ describe("Карточка товара: «Происхождение и ист�
     expect(within(drawer).queryByText("Сотрудник")).toBeNull();
   });
 
+  it("раздел «Импорт» закрыт — начало названо без ссылки в отказ (GATES-KNOWN-1)", async () => {
+    window.localStorage.setItem(
+      "rt-pf-mock-limits",
+      JSON.stringify({ readerResources: { "dashboard.queue": "full", "erp.stock": "read" } }),
+    );
+    signIn("supply@demo.example");
+    renderAt("/erp/catalog?item=1");
+    const drawer = await screen.findByRole("dialog", { name: "Кабель силовой ВВГнг 3×2,5" });
+    fireEvent.click(within(drawer).getByRole("tab", { name: "Происхождение и история" }));
+    const row = await within(drawer).findByRole("row", { name: /Артикул\s*ВВГ-3-2\.5/ });
+    expect(within(row).getByText(/^Импорт/)).toBeVisible();
+    expect(within(row).queryByRole("link", { name: /^Импорт/ })).toBeNull();
+  });
+
   it("нет доступа к происхождению — слова вместо пустой вкладки", async () => {
     server.use(
       http.get("*/erp/catalog/items/:id/provenance", () =>

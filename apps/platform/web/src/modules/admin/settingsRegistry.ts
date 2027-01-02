@@ -1,4 +1,4 @@
-import { readBy } from "../../app/gateRules";
+import { alsoNeeds, readBy } from "../../app/gateRules";
 import { MENU } from "../../app/rbac.generated";
 import type { AccessRule } from "../types";
 
@@ -509,7 +509,8 @@ export const SETTINGS: readonly SettingEntry[] = [
     key: "forms",
     group: "channels",
     path: "/admin/web-forms",
-    access: SYSTEM,
+    // Страница фундамента, а настройки формы сайта BFF отдаёт по `admin` (GATES-KNOWN-1): нужны оба.
+    access: alsoNeeds("admin.system", readBy("getBotSettings")),
     name: { ru: "Формы сайта", uz: "Sayt şakllari", en: "Website forms" },
     description: {
       ru: "Заявка с сайта и защита от спама",

@@ -1,3 +1,4 @@
+import { readBy } from "../../app/gateRules";
 import type { ModuleConfig, SectionConfig } from "../types";
 import { SETTINGS, type SettingEntry } from "./settingsRegistry";
 
@@ -61,7 +62,7 @@ export const admin: ModuleConfig = {
       // «Первый запуск» (W13-A4): мастер; готовность — на «Состоянии», пока шаги не сделаны (ЕВ-2а).
       key: "setup",
       path: "/admin/setup",
-      access: { resource: "admin" },
+      access: readBy("getSetupChecklist"),
       hidden: true,
       parent: "overview",
       tabs: [{ key: "step" }],

@@ -2,8 +2,10 @@ import type { AccessLevel, Me, ModuleCode } from "../shared/api/generated/model"
 import { SETTINGS, settingsInMenuOrder } from "../modules/admin/settingsRegistry";
 import { visibleItems } from "../modules/navigation";
 import { MODULES, matchSection } from "../modules/registry";
-import type { AccessRule, ModuleConfig } from "../modules/types";
+import type { AccessRule, ModuleConfig, PlainRule } from "../modules/types";
 import { DEFAULT_HOME, safeNext } from "./auth/redirect";
+import { clausesOf } from "./gateRules";
+import { passesGate } from "./gates";
 
 const RANK: Record<AccessLevel, number> = { read: 1, full: 2 };
 
@@ -13,7 +15,7 @@ export function levelOf(me: Me, resource: string): AccessLevel | undefined {
 }
 
 /** Для правила «любой из» берётся максимум: full > read > скрыто (как объединение ролей в контракте). */
-export function levelForRule(me: Me, rule: AccessRule): AccessLevel | undefined {
+export function levelForRule(me: Me, rule: PlainRule): AccessLevel | undefined {
   const keys = "resource" in rule ? [rule.resource] : rule.anyOf;
   let best: AccessLevel | undefined;
   for (const key of keys) {
@@ -24,9 +26,29 @@ export function levelForRule(me: Me, rule: AccessRule): AccessLevel | undefined 
 }
 
 export function canSee(me: Me, rule: AccessRule): boolean {
-  const level = levelForRule(me, rule);
-  if (level === undefined) return false;
-  return rule.level === undefined || RANK[level] >= RANK[rule.level];
+  return passesGate(me, clausesOf(rule));
+}
+
+/**
+ * Чего не хватает до раздела: первое невыполненное условие правила (без сотрудника — первое). У «любого из» называются
+ * разделы с самым низким нужным уровнем: это самый короткий путь внутрь.
+ */
+export function unmetOf(
+  me: Me | undefined,
+  rule: AccessRule,
+): { resources: string[]; level: AccessLevel } | null {
+  const clauses = clausesOf(rule);
+  const clause = clauses.find((one) => !me || !passesGate(me, [one])) ?? clauses[0];
+  if (!clause) return null;
+  const [mode, rules] = clause;
+  const level = rules.some(([, need]) => need !== "full") ? "read" : "full";
+  const named = rules.filter(([, need]) => (need === "full") === (level === "full"));
+  if (mode !== "all") {
+    return named.length > 0 ? { resources: named.map(([resource]) => resource), level } : null;
+  }
+  // «Нужны все»: называется одно невыполненное условие
+  const failed = rules.find((one) => !me || !passesGate(me, [["all", [one]]])) ?? rules[0];
+  return failed ? { resources: [failed[0]], level: failed[1] === "full" ? "full" : "read" } : null;
 }
 
 /**

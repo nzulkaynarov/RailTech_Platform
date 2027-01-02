@@ -1,3 +1,4 @@
+import { alsoNeeds, readBy } from "../../app/gateRules";
 import type { ModuleConfig } from "../types";
 
 export const dashboard: ModuleConfig = {
@@ -21,7 +22,8 @@ export const dashboard: ModuleConfig = {
     {
       key: "summary",
       path: "/dashboard/summary",
-      access: { resource: "dashboard.summary" },
+      // Своё право «Сводки» и вдобавок право на её карточки (их сервер отдаёт по «Задачам», GATES-KNOWN-1).
+      access: alsoNeeds("dashboard.summary", readBy("getQueueCards")),
       actionTo: "/dashboard/queue",
     },
   ],

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import type { AccessRule } from "../../modules/types";
 import { AuthContext } from "../../app/auth/useAuth";
+import { unmetOf } from "../../app/access";
 import { grantorsSentence, holdersSentence, useHolders } from "../../features/capabilities/holders";
 import { findMissing } from "../../features/capabilities/model";
 import { WriteToAdminModal } from "../../features/tickets/WriteToAdminModal";
@@ -34,14 +35,10 @@ export function Forbidden({ roles, embedded = false, rule }: ForbiddenProps) {
   const me = useContext(AuthContext)?.me;
   // «Мои возможности» читаются только когда известно, какой раздел закрыт; не пришли — общий текст, а не ошибка.
   const mine = useGetMyCapabilities({ query: { enabled: rule !== undefined, retry: false } });
+  // Что именно не пройдено: у составного правила называется это условие, а не всё сразу
+  const needed = rule ? unmetOf(me, rule) : null;
   const missing =
-    rule && mine.data
-      ? findMissing(
-          mine.data,
-          "resource" in rule ? [rule.resource] : rule.anyOf,
-          rule.level ?? "read",
-        )
-      : null;
+    needed && mine.data ? findMissing(mine.data, needed.resources, needed.level) : null;
   const name = missing ? pickText(missing.name, i18n.language) : "";
   const level = missing ? t(`capabilities:levelVerb.${missing.needed}`) : "";
   const current = missing ? t(`capabilities:levelVerb.${missing.current}`) : "";
@@ -51,11 +48,7 @@ export function Forbidden({ roles, embedded = false, rule }: ForbiddenProps) {
   useDocumentTitle(embedded ? undefined : t("forbidden.heading"));
   const grantors = mine.data?.grantors;
   // ACCESS-HINT: называем тех, кто может это сделать; нет списка — прежние слова про тех, кто выдаёт
-  const holders = useHolders(
-    rule === undefined ? undefined : "resource" in rule ? rule.resource : rule.anyOf,
-    rule?.level ?? "read",
-    rule !== undefined,
-  );
+  const holders = useHolders(needed?.resources, needed?.level ?? "read", rule !== undefined);
   // Кто может: владелец платформы выдаёт себе сам; держатели; иначе выдающие без самого читающего; никого, кроме него —
   // тот, у кого возможность уже есть (ADR-0033 п. 6)
   const owner = me?.is_owner === true;

@@ -4,6 +4,7 @@ import { MODULES } from "../modules/registry";
 import type { AccessRule } from "../modules/types";
 import type { Me } from "../shared/api/generated/model";
 import { canList, canSee } from "./access";
+import { ruleResources } from "./gateRules";
 import { canRead } from "./gates";
 import PAGE_READS from "./pageReads.json";
 import { RESOURCES } from "./rbac.generated";
@@ -26,62 +27,19 @@ const NO_OWN_READ: Readonly<Record<string, string>> = {
 };
 
 /**
- * Расхождения, которые тест нашёл и которые пока оставлены. `wider` — страница открыта тому, кому сервер откажет;
- * `narrower` — сервер отдаёт, а страница закрыта. Новая пара «раздел — сторона» роняет тест.
+ * Страница намеренно уже сервера (`narrower`): сервер отдаёт данные, а раздел этому человеку не открыт. Шире сервера
+ * (`wider`) записать нельзя — это пункт меню или адрес, ведущие в отказ (GATES-KNOWN-1).
  */
-const KNOWN: Readonly<Record<string, { side: readonly ("wider" | "narrower")[]; reason: string }>> =
-  {
-    // Решено намеренно
-    "admin.dictionaries": {
-      side: ["narrower"],
-      reason:
-        "список справочников открыт любому: чей справочник, решает владелец вида (BFF OWNERS)",
-    },
-    "eds.mail": {
-      side: ["narrower"],
-      reason: "входящие письма BFF отдаёт любому, чьи строки видны, решает CRM; ящик — разбирающим",
-    },
-    "eds.mymail": {
-      side: ["narrower"],
-      reason: "свои письма читает каждый (строки решает CRM); страница — у кого есть «Задачи»",
-    },
-    "eds.register": {
-      side: ["narrower"],
-      reason: "виды писем читает и читатель «Входящих»; форма регистрации — только регистрирующим",
-    },
-    // Найдено тестом и пока не исправлено (TEMPLATE-DOOR-1, список в PR)
-    "admin.forms": {
-      side: ["narrower", "wider"],
-      reason: "страница — `admin.system`, а настройки бота BFF отдаёт по `admin`",
-    },
-    "admin.setup": {
-      side: ["wider"],
-      reason: "страница открыта на чтение `admin`, список шагов сервер отдаёт только с полным",
-    },
-    "dashboard.summary": {
-      side: ["narrower", "wider"],
-      reason: "у «Сводки» своё право, а карточки BFF отдаёт по праву «Задач»",
-    },
-    "eds.documents": {
-      side: ["wider"],
-      reason:
-        "menu item leads to a refusal with a personal grant of `eds.inbox.register`; task GATES-KNOWN-1",
-    },
-    "eds.imports": {
-      side: ["narrower", "wider"],
-      reason:
-        "menu item leads to a refusal with a personal grant of `erp.stock: read`; task GATES-KNOWN-1",
-    },
-  };
-
-/** Пункт меню показан, а страница или её список отвечают отказом: раздел → чем это достигается. */
-const MENU_REFUSED: Readonly<Record<string, string>> = {
-  "eds.documents":
-    "menu item leads to a refusal with a personal grant of `eds.inbox.register`; task GATES-KNOWN-1",
-  "eds.imports":
-    "menu item leads to a refusal with a personal grant of `erp.stock: read`; task GATES-KNOWN-1",
-  "admin.forms": "personal grant of `admin.system` without `admin`: bot settings answer 403",
-  "dashboard.summary": "personal grant of `dashboard.summary` without `dashboard.queue`",
+const KNOWN: Readonly<Record<string, string>> = {
+  "admin.dictionaries":
+    "список справочников открыт любому: чей справочник, решает владелец вида (BFF OWNERS)",
+  "admin.forms":
+    "страницы фундамента — только `admin.system`; настройки формы BFF отдаёт по `admin`",
+  "dashboard.summary": "у «Сводки» своё право; карточки BFF отдаёт любому с «Задачами»",
+  "eds.mail": "входящие письма BFF отдаёт любому, чьи строки видны, решает CRM; ящик — разбирающим",
+  "eds.mymail": "свои письма читает каждый (строки решает CRM); страница — у кого есть «Задачи»",
+  "eds.register":
+    "виды писем читает и читатель «Входящих»; форма регистрации — только регистрирующим",
 };
 
 /** Уровни раздела по каталогу: «читать» у раздела только с полным доступом не бывает. */
@@ -91,7 +49,7 @@ function levelsOf(resource: string): (undefined | "read" | "full")[] {
 }
 
 function resourcesOf(rule: AccessRule, operations: readonly string[]): string[] {
-  const own = "resource" in rule ? [rule.resource] : rule.anyOf;
+  const own = ruleResources(rule);
   const server = operations.flatMap((operation) =>
     (ROUTE_GATES[operation as ReadOperation] as Gate).flatMap(([, rules]) => rules.map(([r]) => r)),
   );
@@ -144,14 +102,14 @@ describe("ворота страницы = ворота сервера", () => {
     ).toEqual([]);
   });
 
-  it("страница не уже и не шире сервера, кроме записанных расхождений", () => {
+  it("страница не шире сервера, а уже — только там, где это записано", () => {
     const actual: Record<string, string> = {};
     const expected: Record<string, string> = {};
     for (const { ref, section } of sections) {
       const operations = reads[ref];
       if (!operations) continue;
       const found = [...gateSides(section.access, operations).keys()].sort().join(",");
-      const known = [...(KNOWN[ref]?.side ?? [])].sort().join(",");
+      const known = ref in KNOWN ? "narrower" : "";
       if (found !== known) {
         actual[ref] = `${found} ${[...gateSides(section.access, operations).values()].join(" ")}`;
         expected[ref] = known;
@@ -161,24 +119,24 @@ describe("ворота страницы = ворота сервера", () => {
   });
 
   it("пункт меню показан только тому, у кого страница открывается и первый запрос разрешён", () => {
-    const actual: Record<string, string> = {};
+    const refused: Record<string, string> = {};
     for (const { ref, section } of sections) {
       const operations = reads[ref];
       if (!operations || section.hidden) continue;
       const menu = section.menuAccess ? resourcesOf(section.menuAccess, []) : [];
       const resources = [...new Set([...resourcesOf(section.access, operations), ...menu])];
       for (const me of people(resources)) {
-        if (!canList(me, section)) continue;
-        const opens = canSee(me, section.access);
         const served = operations.some((operation) => canRead(me, operation as ReadOperation));
-        if (opens && served) continue;
-        actual[ref] = JSON.stringify(me.resources);
+        // `menuAccess` сверяется с сервером и там, где меню его пока не спрашивает
+        const listed =
+          canList(me, section) ||
+          (section.menuAccess !== undefined && canSee(me, section.menuAccess));
+        if (!listed || (served && canSee(me, section.access))) continue;
+        refused[ref] = JSON.stringify(me.resources);
         break;
       }
     }
-    expect(Object.keys(actual).sort(), JSON.stringify(actual)).toEqual(
-      Object.keys(MENU_REFUSED).sort(),
-    );
+    expect(refused).toEqual({});
   });
 
   it("прежнее правило «Шаблонов» — только настройки компании — было бы уже сервера", () => {

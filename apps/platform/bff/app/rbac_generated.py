@@ -213,7 +213,6 @@ MENU: Final[dict[ModuleCode, dict[str, tuple[str, ...]]]] = {
     "eds": {
         "documents": (
             "eds.inbox",
-            "eds.inbox.register",
             "eds.drafts",
             "eds.projects",
             "eds.payments",
@@ -235,6 +234,7 @@ MENU: Final[dict[ModuleCode, dict[str, tuple[str, ...]]]] = {
             "erp.stock",
             "erp.calc",
             "company.settings",
+            "admin",
         ),
         "projects": ("eds.projects",),
         "drafts": ("eds.drafts",),

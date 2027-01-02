@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
 import { MODULES as REGISTRY } from "../modules/registry";
+import { clausesOf } from "./gateRules";
 import {
   MENU,
   MODULES,
@@ -156,9 +157,10 @@ describe("rbac.generated: каталог = контракт", () => {
       ).toEqual(Object.keys(items));
       for (const section of module.sections.filter((s) => !s.hidden)) {
         const rule = section.menuAccess ?? section.access;
-        const sections = "resource" in rule ? [rule.resource] : [...rule.anyOf];
+        // У составного правила («Сводка», «Формы сайта») пункт каталога называет своё право раздела — одно из условий
+        const clauses = clausesOf(rule).map(([, rules]) => rules.map(([r]) => r).sort());
         const expected = (items as Record<string, readonly string[]>)[section.key] ?? [];
-        expect([...sections].sort(), `${module.code}.${section.key}`).toEqual([...expected].sort());
+        expect(clauses, `${module.code}.${section.key}`).toContainEqual([...expected].sort());
       }
     }
   });
