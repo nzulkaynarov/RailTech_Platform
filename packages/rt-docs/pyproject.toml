@@ -27,6 +27,8 @@ dev = [
 ]
 
 [tool.uv]
+# Dependency cooldown: versions uploaded less than 7 days ago are invisible to the resolver (docs/systems/infra/ci.md).
+exclude-newer = "7 days"
 # Та же версия движка, что в образе ERP (apps/erp/backend/requirements.txt): одна вёрстка PDF во всём ансамбле.
 constraint-dependencies = ["weasyprint==70.0"]
 
