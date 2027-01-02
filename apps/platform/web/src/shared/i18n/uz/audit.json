@@ -347,6 +347,7 @@
       "imap": "Xatlarni qabul qilişni sozladi",
       "offsite_gdrive": "Zaxira nusxalarining taşqi nusxasini sozladi",
       "offsite_yandex": "Zaxira nusxalarining taşqi nusxasini sozladi",
+      "smtp_missed_cancelled": "Kutayotgan xatlarni bekor qildi",
       "smtp_missed_sent": "Avval ketmagan xatlarni yubordi"
     },
     "export": {

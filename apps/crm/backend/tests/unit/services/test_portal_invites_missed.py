@@ -4,17 +4,28 @@
 from types import SimpleNamespace
 from typing import Any
 
-from app.services.portal_invites import PortalInviteService
+from app.services.portal_invites import MissedInvite, PortalInviteService
 
 
 class Service(PortalInviteService):
-    def __init__(self, pending: list[tuple[int, int | None]], broken: int) -> None:
+    def __init__(self, pending: list[MissedInvite], broken: int) -> None:
         self.pending = pending
         self.broken = broken
         self.calls: list[tuple[int, str, int | None]] = []
+        self.claimed: set[int] = set()
+        self.released: list[int] = []
 
-    async def missed(self) -> list[tuple[int, int | None]]:
+    async def missed(self) -> list[MissedInvite]:
         return self.pending
+
+    async def _claim(self, email_log_id: int) -> bool:
+        if email_log_id in self.claimed:
+            return False
+        self.claimed.add(email_log_id)
+        return True
+
+    async def _release(self, email_log_id: int) -> None:
+        self.released.append(email_log_id)
 
     async def resend(self, who: Any, client_id: int, channel: str, contact_id: int | None) -> Any:
         self.calls.append((client_id, channel, contact_id))
@@ -24,9 +35,17 @@ class Service(PortalInviteService):
 
 
 async def test_send_missed_resends_by_email_and_counts_accepted() -> None:
-    service = Service([(1, 10), (2, None), (3, 30)], broken=2)
+    pending = [
+        MissedInvite(101, 1, 10),
+        MissedInvite(102, 2, None),
+        MissedInvite(103, 3, 30),
+        MissedInvite(104, 4, 40),
+    ]
+    service = Service(pending, broken=2)
 
-    accepted = await service.send_missed(who=object())  # type: ignore[arg-type]
+    # 104 was not named: it stays waiting
+    accepted = await service.send_missed(object(), {101, 102, 103})  # type: ignore[arg-type]
 
     assert service.calls == [(1, "email", 10), (2, "email", None), (3, "email", 30)]
     assert accepted == 1, "второй упал, третьему письмо не ушло"
+    assert service.released == [102, 103], "not taken by ERP: the row waits as before"

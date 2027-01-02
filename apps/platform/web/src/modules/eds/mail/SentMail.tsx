@@ -92,9 +92,13 @@ export function SentMail() {
           <StatusTag
             kind="mail"
             status={row.refusal_reason ? "failed" : row.status}
-            title={row.error ?? undefined}
+            title={row.cancelled_at ? undefined : (row.error ?? undefined)}
           >
-            {row.refusal_reason ? t("mail.sent.refused") : t(`mail.sent.status.${row.status}`)}
+            {row.cancelled_at
+              ? t("mail.sent.cancelled")
+              : row.refusal_reason
+                ? t("mail.sent.refused")
+                : t(`mail.sent.status.${row.status}`)}
           </StatusTag>
           {row.resent ? <div className="pf-hint">{t("mail.sent.sentAgain")}</div> : null}
         </>
@@ -211,6 +215,7 @@ const isResendError = (reason: unknown): reason is (typeof RESEND_ERRORS)[number
 
 function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => void }) {
   const { t } = useTranslation("letters");
+  const { date } = useFormat();
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const body = useGetSentMailBody(Number(row.id));
@@ -267,7 +272,18 @@ function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => voi
     >
       {error ? <Alert type="error" showIcon message={error} /> : null}
       <p className="pf-hint">{t("mail.sent.to", { to: row.to })}</p>
-      {row.error ? <Alert type="error" showIcon message={row.error} /> : null}
+      {row.cancelled_at ? (
+        <Alert
+          type="info"
+          showIcon
+          message={t("mail.sent.cancelledBy", {
+            name: row.cancelled_by ?? "—",
+            at: date(row.cancelled_at, "datetime"),
+          })}
+        />
+      ) : row.error ? (
+        <Alert type="error" showIcon message={row.error} />
+      ) : null}
       {row.refusal_reason ? (
         <Alert
           type="error"

@@ -25,7 +25,7 @@ Procrastinate (`tasks/mail.py` → `deliver()`), чтобы медленный �
 """
 
 import re
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Final
@@ -43,13 +43,16 @@ from app.domain.errors import (
     Reason,
 )
 from app.domain.mail_delivery import (
+    CANCELLED_ERROR,
     LEAD_REPLY,
+    NOT_CONFIGURED_ERROR,
     RESEND_WINDOW,
     RESENDS_PER_HOUR,
     lead_notice_key,
 )
 from app.integrations.mail_attachments import AttachmentError, AttachmentFetcher
 from app.integrations.smtp import SmtpProbeError, SmtpResolution, SmtpTransport, resolve_smtp
+from app.models.auth import User
 from app.models.email import EMAIL_STATUSES, EmailLog
 from app.models.leads import Lead
 from app.security.secrets_store import SecretCipher, SecretsStore
@@ -176,6 +179,8 @@ class EmailLogView:
     bounce: dict[str, object] | None = None
     bounce_address: str | None = None
     refusal_reason: str | None = None
+    cancelled_at: datetime | None = None
+    cancelled_by_name: str | None = None
 
 
 class MailService:
@@ -528,25 +533,38 @@ class MailService:
             await staff_notifications.resolve_in(session, notice_keys=[key])
             return _view(copy)
 
-    async def _missed(self, session: AsyncSession, *, documents: bool = False) -> list[EmailLog]:
+    async def _missed(
+        self,
+        session: AsyncSession,
+        *,
+        documents: bool = False,
+        only: Collection[int] | None = None,
+    ) -> list[EmailLog]:
         """Письма, не ушедшие, пока почта не была настроена, и которые можно отправить сейчас
         (СЦ-3): текст хранится, секрета нет, ссылки живы. Письма EDS — из документа; письма
         документов ERP (КП, письма с вложением) в пачку не входят (`documents=True` — только они,
         для строки «Документы отправьте из их карточек»)."""
         now = datetime.now(UTC)
-        rows = (
-            await session.scalars(
-                select(EmailLog)
-                .where(
-                    EmailLog.status == "skipped_no_smtp",
-                    EmailLog.error == "smtp_not_configured",
-                    EmailLog.source.is_distinct_from("eds"),
-                    EmailLog.body_ciphertext.is_not(None),
-                )
-                .order_by(EmailLog.id)
+        stmt = (
+            select(EmailLog)
+            .where(
+                EmailLog.status == "skipped_no_smtp",
+                EmailLog.error == NOT_CONFIGURED_ERROR,
+                EmailLog.source.is_distinct_from("eds"),
+                EmailLog.body_ciphertext.is_not(None),
             )
-        ).all()
+            .order_by(EmailLog.id)
+        )
+        if only is not None:
+            # «Отправить» and «Не отправлять» lock their rows: a second press, or the other button,
+            # waits and then no longer sees a row that left the batch.
+            stmt = stmt.where(EmailLog.id.in_(only)).with_for_update()
+        rows = (await session.scalars(stmt)).all()
         return [row for row in rows if is_document_mail(row) is documents and can_resend(row, now)]
+
+    async def missed_rows(self, session: AsyncSession) -> list[EmailLog]:
+        """The letters «Отправить» would take, oldest first."""
+        return await self._missed(session)
 
     async def missed_count(self) -> int:
         async with self._sessions() as session:
@@ -557,12 +575,23 @@ class MailService:
         async with self._sessions() as session:
             return len(await self._missed(session, documents=True))
 
-    async def send_missed(self, requested_by: int | None) -> int:
-        """«Отправить» пропущенные письма: та же строка журнала снова в очереди — итог уйдёт в шину
-        с исходным ключом запроса. На паузе почты строки ждут `resume_queued`, как у `resend`."""
+    async def cancel_missed(self, ids: Collection[int], cancelled_by: int | None) -> list[int]:
+        """«Не отправлять»: the letters leave the batch; the text stays, so that a person can still
+        send one of them from «Отправленные». Returns the ids that were dropped."""
+        async with self._sessions() as session, session.begin():
+            rows = await self._missed(session, only=ids)
+            for row in rows:
+                row.error = CANCELLED_ERROR
+                row.cancelled_at, row.cancelled_by = datetime.now(UTC), cancelled_by
+            return [row.id for row in rows]
+
+    async def send_missed(self, ids: Collection[int], requested_by: int | None) -> int:
+        """«Отправить» названные пропущенные письма (только из пачки): та же строка журнала снова в
+        очереди — итог уйдёт в шину с исходным ключом запроса. На паузе почты строки ждут
+        `resume_queued`, как у `resend`."""
         await self.ensure_configured()
         async with self._sessions() as session, session.begin():
-            rows = await self._missed(session)
+            rows = await self._missed(session, only=ids)
             for row in rows:
                 row.status, row.error, row.attempts = "queued", None, 0
                 row.requested_by = requested_by
@@ -598,7 +627,8 @@ class MailService:
             stmt = stmt.where(EmailLog.status == status)
         async with self._sessions() as session:
             rows = (await session.scalars(stmt)).all()
-        return [_view(row) for row in rows]
+            names = await user_names(session, {row.cancelled_by for row in rows})
+        return [_view(row, names.get(row.cancelled_by or 0)) for row in rows]
 
     async def _insert(self, row: EmailLog) -> EmailLogView:
         async with self._sessions() as session, session.begin():
@@ -639,7 +669,15 @@ class MailService:
                 await mail_delivery.refused(session, row)
 
 
-def _view(row: EmailLog) -> EmailLogView:
+async def user_names(session: AsyncSession, ids: Collection[int | None]) -> dict[int, str]:
+    wanted = {i for i in ids if i is not None}
+    if not wanted:
+        return {}
+    found = await session.execute(select(User.id, User.full_name).where(User.id.in_(wanted)))
+    return {int(user_id): str(name) for user_id, name in found.all()}
+
+
+def _view(row: EmailLog, cancelled_by_name: str | None = None) -> EmailLogView:
     return EmailLogView(
         id=row.id,
         to_email=row.to_email,
@@ -661,4 +699,6 @@ def _view(row: EmailLog) -> EmailLogView:
         else None,
         bounce_address=row.bounce_address,
         refusal_reason=row.refusal_reason,
+        cancelled_at=row.cancelled_at,
+        cancelled_by_name=cancelled_by_name,
     )

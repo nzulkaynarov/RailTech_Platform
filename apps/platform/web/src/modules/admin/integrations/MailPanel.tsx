@@ -5,7 +5,6 @@ import { Link } from "react-router";
 
 import type {
   ListMailLogStatus,
-  MailLogItem,
   MailLogItemStatus,
   SmtpCheck,
   SmtpConnector,
@@ -15,7 +14,6 @@ import {
   useGetSmtpConnector,
   useListMailLog,
   useSaveSmtpConnector,
-  useSendMissedMail,
   useSendSmtpTest,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -32,6 +30,8 @@ import {
   PanelTitle,
 } from "./parts";
 import { InboundMailBlock } from "./InboundMailBlock";
+import { MissedMail } from "./MissedMail";
+import { usePurposeWords } from "./purpose";
 import { useRefreshIntegrations } from "./refresh";
 import { ExternalLinks } from "./OpenLinks";
 import { mailLinks } from "./serviceLinks";
@@ -52,16 +52,6 @@ function useReason() {
     // «SMTP 550» → «ответ сервера 550»: код ответа остаётся, технического слова нет
     const reply = /\b(\d{3})\b/.exec(rest.join(":"))?.[1];
     return reply ? `${t(key)} (${t("mail.reason.detail", { code: reply })})` : t(key);
-  };
-}
-
-/** Назначение письма: код шаблона системы-источника → словами; неизвестный — «Письмо», не код. */
-function usePurpose() {
-  const { t, i18n } = useTranslation("integrations");
-  return (row: MailLogItem) => {
-    const code = row.purpose ?? row.template;
-    const key = `mail.purpose.${code}`;
-    return i18n.exists(key, { ns: "integrations" }) ? t(key) : t("mail.purpose.other");
   };
 }
 
@@ -225,7 +215,7 @@ function MailLog() {
   const { t } = useTranslation("integrations");
   const { date } = useFormat();
   const reason = useReason();
-  const purpose = usePurpose();
+  const purpose = usePurposeWords();
   const [status, setStatus] = useState<ListMailLogStatus | "all">("all");
   const log = useListMailLog({ limit: 20, ...(status === "all" ? {} : { status }) });
   return (
@@ -256,13 +246,15 @@ function MailLog() {
                   <div className="pf-int-item-head">
                     <span className="pf-int-item-title">{row.subject}</span>
                     <StatusTag kind="mail" status={row.refusal_reason ? "failed" : row.status}>
-                      {row.refusal_reason
-                        ? t("mail.log.notReached")
-                        : t(`mail.log.status.${row.status}`)}
+                      {row.cancelled_at
+                        ? t("mail.log.cancelled")
+                        : row.refusal_reason
+                          ? t("mail.log.notReached")
+                          : t(`mail.log.status.${row.status}`)}
                     </StatusTag>
                   </div>
                   <p className="pf-int-sub">
-                    {t(`mail.log.source.${row.source}`)} · {purpose(row)}
+                    {t(`mail.log.source.${row.source}`)} · {purpose(row.purpose ?? row.template)}
                     {row.attachments > 0
                       ? ` · ${t("mail.log.attachments", { count: row.attachments })}`
                       : ""}
@@ -270,7 +262,14 @@ function MailLog() {
                   <p className="pf-int-sub">
                     {row.to_email} · {date(row.sent_at ?? row.created_at, "datetime")}
                   </p>
-                  {row.error ? (
+                  {row.cancelled_at ? (
+                    <p className="pf-int-sub">
+                      {t("mail.log.cancelledBy", {
+                        name: row.cancelled_by_name ?? "—",
+                        at: date(row.cancelled_at, "datetime"),
+                      })}
+                    </p>
+                  ) : row.error ? (
                     <p className="pf-int-sub">
                       {t("mail.log.error", { error: reason(row.error) })}
                     </p>
@@ -361,16 +360,8 @@ function MailBody({ smtp, editable }: { smtp: SmtpConnector; editable: boolean }
       },
     },
   });
-  const { message } = App.useApp();
-  // СЦ-3: письма, не ушедшие, пока почта не была настроена, — отправить одной кнопкой
-  const missed = useSendMissedMail({
-    mutation: {
-      onSuccess: (out) => {
-        void message.success(t("mail.missedQueued", { count: out.queued }));
-        refresh();
-      },
-    },
-  });
+  // СЦ-3: письма, не ушедшие, пока почта не была настроена, — сначала список, что и кому уйдёт
+  const [waiting, setWaiting] = useState(false);
   const missedCount = smtp.missed ?? 0;
   // Письма документов (КП, с вложением) пачкой не уходят — документ отправляют из его карточки через окно
   const documentsCount = smtp.documents_missed ?? 0;
@@ -411,12 +402,11 @@ function MailBody({ smtp, editable }: { smtp: SmtpConnector; editable: boolean }
           action={
             <Button
               size="small"
-              loading={missed.isPending}
               onClick={() => {
-                missed.mutate();
+                setWaiting(true);
               }}
             >
-              {t("mail.missedSend")}
+              {t("mail.missedShow")}
             </Button>
           }
         />
@@ -434,7 +424,14 @@ function MailBody({ smtp, editable }: { smtp: SmtpConnector; editable: boolean }
           }
         />
       ) : null}
-      <ErrorNote error={missed.error} />
+      {waiting ? (
+        <MissedMail
+          from={smtp.from_email}
+          onClose={() => {
+            setWaiting(false);
+          }}
+        />
+      ) : null}
       {editable ? (
         <>
           <div className="pf-int-row">

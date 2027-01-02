@@ -19,12 +19,13 @@ Q-FIX23-1).
 новых событий и полей не нужно. Строка попытки без ключа (до B-MAIL-1) показывается как раньше.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -35,6 +36,7 @@ from app.domain.errors import (
     Reason,
     UpstreamUnavailableError,
 )
+from app.domain.mail_delivery import CANCELLED_ERROR, NOT_CONFIGURED_ERROR, REISSUED_ERROR
 from app.domain.notice_errors import error_text
 from app.integrations.erp import ErpClient, HandoffResult
 from app.models.clients import Client, ClientContact
@@ -171,6 +173,15 @@ def _notice(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class MissedInvite:
+    """An invitation whose letter waits for mail settings; the journal row is that letter."""
+
+    email_log_id: int
+    client_id: int
+    contact_id: int | None
+
+
 class PortalInviteService:
     def __init__(self, sessions: async_sessionmaker[AsyncSession], erp_client: ErpClient) -> None:
         self._sessions = sessions
@@ -305,9 +316,9 @@ class PortalInviteService:
             .limit(1)
         )
 
-    async def missed(self) -> list[tuple[int, int | None]]:
+    async def missed(self) -> list[MissedInvite]:
         """Приглашения, письмо которых не ушло, пока почта не была настроена (СЦ-3): последняя
-        попытка клиента с письмом ERP `skipped_no_smtp`. Пары (клиент, контакт)."""
+        попытка клиента с письмом ERP `skipped_no_smtp`, по строке журнала этого письма."""
         async with self._sessions() as session:
             latest = (
                 await session.scalars(
@@ -324,34 +335,82 @@ class PortalInviteService:
             }
             if not keys:
                 return []
-            skipped = set(
-                (
-                    await session.scalars(
-                        select(EmailLog.request_key).where(
-                            EmailLog.source == "erp",
-                            EmailLog.request_key.in_(keys),
-                            EmailLog.status == "skipped_no_smtp",
-                            EmailLog.error == "smtp_not_configured",
-                        )
+            skipped = (
+                await session.execute(
+                    select(EmailLog.id, EmailLog.request_key)
+                    .where(
+                        EmailLog.source == "erp",
+                        EmailLog.request_key.in_(keys),
+                        EmailLog.status == "skipped_no_smtp",
+                        EmailLog.error == NOT_CONFIGURED_ERROR,
                     )
-                ).all()
-            )
-        notices = [keys[k] for k in sorted(k for k in skipped if k is not None)]
-        return [(n.client_id, n.contact_id) for n in notices if n.client_id is not None]
+                    .order_by(EmailLog.id)
+                )
+            ).all()
+        found: list[MissedInvite] = []
+        for log_id, key in skipped:
+            notice = keys.get(key or "")
+            if notice is not None and notice.client_id is not None:
+                found.append(MissedInvite(int(log_id), notice.client_id, notice.contact_id))
+        return found
 
-    async def send_missed(self, who: Principal) -> int:
-        """Перевыпустить пропущенные приглашения письмом; сбой одного не останавливает остальных.
-        Считаются принятые ERP (письмо ушло в очередь)."""
+    async def send_missed(self, who: Principal, ids: Collection[int]) -> int:
+        """Перевыпустить названные пропущенные приглашения письмом; сбой одного не останавливает
+        остальных. Считаются принятые ERP (письмо ушло в очередь)."""
         accepted = 0
-        for client_id, contact_id in await self.missed():
+        for pending in await self.missed():
+            # Claimed before the call: a second press must not issue a second invitation.
+            if pending.email_log_id not in ids or not await self._claim(pending.email_log_id):
+                continue
             try:
-                out = await self.resend(who, client_id, "email", contact_id)
+                out = await self.resend(who, pending.client_id, "email", pending.contact_id)
             except Exception:
-                logger.warning("portal_invite_missed_failed", client_id=client_id, exc_info=True)
+                logger.warning(
+                    "portal_invite_missed_failed", client_id=pending.client_id, exc_info=True
+                )
+                await self._release(pending.email_log_id)
                 continue
             if "email" in out.sent_via:
                 accepted += 1
+            else:
+                await self._release(pending.email_log_id)
         return accepted
+
+    async def cancel_missed(self, ids: Collection[int], cancelled_by: int | None) -> list[int]:
+        """«Не отправлять»: приглашения уходят из пачки. Returns the ids that were dropped."""
+        wanted = [p.email_log_id for p in await self.missed() if p.email_log_id in ids]
+        if not wanted:
+            return []
+        async with self._sessions() as session, session.begin():
+            dropped = await session.scalars(
+                update(EmailLog)
+                .where(EmailLog.id.in_(wanted), EmailLog.error == NOT_CONFIGURED_ERROR)
+                .values(
+                    error=CANCELLED_ERROR,
+                    cancelled_at=datetime.now(UTC),
+                    cancelled_by=cancelled_by,
+                )
+                .returning(EmailLog.id)
+            )
+            return [int(i) for i in dropped.all()]
+
+    async def _claim(self, email_log_id: int) -> bool:
+        async with self._sessions() as session, session.begin():
+            claimed = await session.scalar(
+                update(EmailLog)
+                .where(EmailLog.id == email_log_id, EmailLog.error == NOT_CONFIGURED_ERROR)
+                .values(error=REISSUED_ERROR)
+                .returning(EmailLog.id)
+            )
+        return claimed is not None
+
+    async def _release(self, email_log_id: int) -> None:
+        async with self._sessions() as session, session.begin():
+            await session.execute(
+                update(EmailLog)
+                .where(EmailLog.id == email_log_id, EmailLog.error == REISSUED_ERROR)
+                .values(error=NOT_CONFIGURED_ERROR)
+            )
 
     async def _ask_erp(
         self, client_id: int, channel: str, contact: ClientContact | None

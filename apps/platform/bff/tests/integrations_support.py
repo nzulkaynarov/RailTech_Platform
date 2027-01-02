@@ -546,7 +546,21 @@ class CrmIntegrationsFake:
                 "authenticated": True,
                 "latency_ms": 85,
             },
+            ("GET", "integrations/smtp/missed"): {
+                "items": [
+                    {
+                        "id": 7,
+                        "kind": "payment_reminder",
+                        "to_email": "buyer@demo.example",
+                        "to_name": "Buyer Demo",
+                        "subject": "Reminder",
+                        "created_at": "2026-01-10T09:00:00Z",
+                    }
+                ],
+                "kinds": [{"kind": "payment_reminder", "count": 1}],
+            },
             ("POST", "integrations/smtp/missed"): {"queued": 4},
+            ("POST", "integrations/smtp/missed/cancel"): {"cancelled": 1},
             ("POST", "integrations/smtp/test-send"): {
                 "email_log_id": 31,
                 "to_email": "admin@demo.example",

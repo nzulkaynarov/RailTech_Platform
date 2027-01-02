@@ -70,6 +70,8 @@ ROOTS = (
     "OffsiteCheckOut",
     "SmtpCheckOut",
     "SmtpMissedOut",
+    "SmtpMissedListOut",
+    "SmtpMissedCancelledOut",
     "EmailLogItem",
     "EmailQueuedOut",
     "ExternalServicesOut",

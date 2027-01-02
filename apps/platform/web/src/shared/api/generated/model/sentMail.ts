@@ -26,6 +26,16 @@ export interface SentMail {
   /** Ответ лиду уже отправлен ещё раз новым письмом */
   resent?: boolean;
   /**
+   * Когда письмо, ждавшее настройки почты, отменили; `null` — не отменяли
+   * @nullable
+   */
+  cancelled_at?: string | null;
+  /**
+   * Кто отменил
+   * @nullable
+   */
+  cancelled_by?: string | null;
+  /**
    * Кто отправил
    * @nullable
    */

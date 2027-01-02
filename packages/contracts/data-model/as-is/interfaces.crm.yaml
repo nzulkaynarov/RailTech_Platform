@@ -1301,6 +1301,8 @@ schemas:
       "attempts": {"required": true, "type": "integer"}
       "bounce": {"nullable": true, "ref": "EmailBounceOut", "required": false}
       "bounce_address": {"nullable": true, "required": false, "type": "string"}
+      "cancelled_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "cancelled_by_name": {"nullable": true, "required": false, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "error": {"nullable": true, "required": true, "type": "string"}
       "id": {"required": true, "type": "integer"}
@@ -1489,6 +1491,7 @@ schemas:
       - "busRetryDelivery"
       - "busRetryInbox"
       - "calendar_link_issue"
+      - "cancel_missed_mail"
       - "change_model"
       - "change_password"
       - "change_provider_key"
@@ -1624,6 +1627,7 @@ schemas:
       - "list_kb_gaps"
       - "list_leads"
       - "list_mail_sender_rules"
+      - "list_missed_mail"
       - "list_models"
       - "list_my_tickets"
       - "list_notifications"
@@ -1789,6 +1793,7 @@ schemas:
       - "busRetryDelivery"
       - "busRetryInbox"
       - "calendar_link_issue"
+      - "cancel_missed_mail"
       - "change_model"
       - "change_password"
       - "change_provider_key"
@@ -1924,6 +1929,7 @@ schemas:
       - "list_kb_gaps"
       - "list_leads"
       - "list_mail_sender_rules"
+      - "list_missed_mail"
       - "list_models"
       - "list_my_tickets"
       - "list_notifications"
@@ -4035,6 +4041,7 @@ schemas:
       - "busRetryDelivery"
       - "busRetryInbox"
       - "calendar_link_issue"
+      - "cancel_missed_mail"
       - "change_model"
       - "change_password"
       - "change_provider_key"
@@ -4170,6 +4177,7 @@ schemas:
       - "list_kb_gaps"
       - "list_leads"
       - "list_mail_sender_rules"
+      - "list_missed_mail"
       - "list_models"
       - "list_my_tickets"
       - "list_notifications"
@@ -4711,6 +4719,8 @@ schemas:
     meta: {"type": "object"}
     properties:
       "attachments": {"required": true, "type": "integer"}
+      "cancelled_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}
+      "cancelled_by_name": {"nullable": true, "required": false, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "error": {"nullable": true, "required": true, "type": "string"}
       "id": {"required": true, "type": "integer"}
@@ -5033,6 +5043,54 @@ schemas:
       "security": {"default": "starttls", "enum": ["starttls", "ssl", "none"], "required": false, "type": "string"}
       "smtp_password": {"format": "password", "max_length": 512, "min_length": 1, "nullable": true, "required": false, "type": "string", "writeOnly": true}
       "username": {"max_length": 255, "nullable": true, "required": false, "type": "string"}
+  "SmtpMissedCancelledOut":
+    used_by:
+      request: []
+      response:
+      - "cancel_missed_mail"
+    meta: {"type": "object"}
+    properties:
+      "cancelled": {"minimum": 0.0, "required": true, "type": "integer"}
+  "SmtpMissedIn":
+    used_by:
+      request:
+      - "cancel_missed_mail"
+      - "send_missed_mail"
+      response: []
+    meta: {"description": "The letters the person saw and chose: journal ids of the batch.", "type": "object"}
+    properties:
+      "ids": {"items": {"type": "integer"}, "required": true, "type": "array"}
+  "SmtpMissedItem":
+    used_by:
+      request: []
+      response:
+      - "list_missed_mail"
+    meta: {"description": "A letter or a portal invitation that waits for «Отправить»; `id` is its journal row.", "type": "object"}
+    properties:
+      "created_at": {"format": "date-time", "required": true, "type": "string"}
+      "id": {"required": true, "type": "integer"}
+      "kind": {"description": "Purpose code, the same as in the delivery journal", "required": true, "type": "string"}
+      "subject": {"required": true, "type": "string"}
+      "to_email": {"required": true, "type": "string"}
+      "to_name": {"nullable": true, "required": true, "type": "string"}
+  "SmtpMissedKind":
+    used_by:
+      request: []
+      response:
+      - "list_missed_mail"
+    meta: {"type": "object"}
+    properties:
+      "count": {"minimum": 1.0, "required": true, "type": "integer"}
+      "kind": {"required": true, "type": "string"}
+  "SmtpMissedListOut":
+    used_by:
+      request: []
+      response:
+      - "list_missed_mail"
+    meta: {"description": "The waiting batch (MAIL-MISSED-LIST-1): what «Отправить» can take, and the count by kind.", "type": "object"}
+    properties:
+      "items": {"items": {"ref": "SmtpMissedItem"}, "required": true, "type": "array"}
+      "kinds": {"items": {"ref": "SmtpMissedKind"}, "required": true, "type": "array"}
   "SmtpMissedOut":
     used_by:
       request: []

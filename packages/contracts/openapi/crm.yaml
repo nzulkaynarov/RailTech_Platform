@@ -3264,6 +3264,17 @@ components:
           - type: string
           - type: 'null'
           title: Bounce Address
+        cancelled_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Cancelled At
+        cancelled_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cancelled By Name
         created_at:
           format: date-time
           title: Created At
@@ -10498,6 +10509,17 @@ components:
         attachments:
           title: Attachments
           type: integer
+        cancelled_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          title: Cancelled At
+        cancelled_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cancelled By Name
         created_at:
           format: date-time
           title: Created At
@@ -11424,6 +11446,96 @@ components:
       - host
       - password
       title: SmtpConnectorIn
+      type: object
+    SmtpMissedCancelledOut:
+      properties:
+        cancelled:
+          minimum: 0.0
+          title: Cancelled
+          type: integer
+      required:
+      - cancelled
+      title: SmtpMissedCancelledOut
+      type: object
+    SmtpMissedIn:
+      description: 'The letters the person saw and chose: journal ids of the batch.'
+      properties:
+        ids:
+          items:
+            type: integer
+          maxItems: 5000
+          minItems: 1
+          title: Ids
+          type: array
+      required:
+      - ids
+      title: SmtpMissedIn
+      type: object
+    SmtpMissedItem:
+      description: A letter or a portal invitation that waits for «Отправить»; `id` is its journal row.
+      properties:
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        id:
+          title: Id
+          type: integer
+        kind:
+          description: Purpose code, the same as in the delivery journal
+          title: Kind
+          type: string
+        subject:
+          title: Subject
+          type: string
+        to_email:
+          title: To Email
+          type: string
+        to_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: To Name
+      required:
+      - id
+      - kind
+      - to_email
+      - to_name
+      - subject
+      - created_at
+      title: SmtpMissedItem
+      type: object
+    SmtpMissedKind:
+      properties:
+        count:
+          minimum: 1.0
+          title: Count
+          type: integer
+        kind:
+          title: Kind
+          type: string
+      required:
+      - kind
+      - count
+      title: SmtpMissedKind
+      type: object
+    SmtpMissedListOut:
+      description: 'The waiting batch (MAIL-MISSED-LIST-1): what «Отправить» can take, and the count by kind.'
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SmtpMissedItem'
+          title: Items
+          type: array
+        kinds:
+          items:
+            $ref: '#/components/schemas/SmtpMissedKind'
+          title: Kinds
+          type: array
+      required:
+      - items
+      - kinds
+      title: SmtpMissedListOut
       type: object
     SmtpMissedOut:
       description: 'Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято.'
@@ -17582,13 +17694,46 @@ paths:
       tags:
       - integrations
   /api/v1/integrations/smtp/missed:
+    get:
+      description: 'Что ждёт «Отправить» (СЦ-3): письма и приглашения, не ушедшие без почты, — кому, о чём и с
+
+        какого дня. Письма документов в пачку не входят.'
+      operationId: list_missed_mail
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmtpMissedListOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: List Missed Mail
+      tags:
+      - integrations
     post:
-      description: '«Отправить» письма, не ушедшие, пока почта не была настроена (СЦ-3): свои письма и письма
+      description: '«Отправить» названные письма, не ушедшие, пока почта не была настроена (СЦ-3): свои письма и
 
-        ERP — той же строкой журнала (итог уйдёт в шину с исходным ключом), приглашения в кабинет —
+        письма ERP — той же строкой журнала (итог уйдёт в шину с исходным ключом), приглашения в
 
-        перевыпуском в ERP. Ошибки: `smtp_not_configured` (409).'
+        кабинет — перевыпуском в ERP. Отправленного или отменённого `ids` повторно не берут. Ошибки:
+
+        `smtp_not_configured` (409), `validation_failed` (422, писем не названо).'
       operationId: send_missed_mail
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/SmtpMissedIn'
+              - type: 'null'
+              title: Body
       responses:
         '200':
           content:
@@ -17605,6 +17750,36 @@ paths:
       security:
       - HTTPBearer: []
       summary: Send Missed Mail
+      tags:
+      - integrations
+  /api/v1/integrations/smtp/missed/cancel:
+    post:
+      description: '«Не отправлять»: названные письма и приглашения уходят из пачки; в журнале — «не отправлено»,
+
+        кто и когда.'
+      operationId: cancel_missed_mail
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SmtpMissedIn'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmtpMissedCancelledOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Cancel Missed Mail
       tags:
       - integrations
   /api/v1/integrations/smtp/ready:

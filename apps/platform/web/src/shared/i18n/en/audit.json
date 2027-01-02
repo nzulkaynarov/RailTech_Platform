@@ -347,6 +347,7 @@
       "imap": "Configured incoming mail",
       "offsite_gdrive": "Configured the off-site copy of backups",
       "offsite_yandex": "Configured the off-site copy of backups",
+      "smtp_missed_cancelled": "Cancelled the waiting e-mails",
       "smtp_missed_sent": "Sent the e-mails that had not gone out"
     },
     "export": {

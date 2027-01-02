@@ -54,6 +54,12 @@ class Delivery:
     reason: Reason | None = None
 
 
+#: `email_log.error` of a letter that waited for mail settings and left the batch: an employee
+#: dropped it («Не отправлять»), or the invitation was issued again by «Отправить».
+NOT_CONFIGURED_ERROR: Final = "smtp_not_configured"
+CANCELLED_ERROR: Final = "cancelled_by_staff"
+REISSUED_ERROR: Final = "reissued"
+
 #: Resends of lead replies to one address within `RESEND_WINDOW`.
 RESENDS_PER_HOUR: Final = 3
 RESEND_WINDOW: Final = timedelta(hours=1)

@@ -180,6 +180,7 @@ export const AUDIT_ACTIONS = [
   "integrations.imap",
   "integrations.offsite_gdrive",
   "integrations.offsite_yandex",
+  "integrations.smtp.missed_cancelled",
   "integrations.smtp.missed_sent",
   "lead.bot_link",
   "lead.create_mail",

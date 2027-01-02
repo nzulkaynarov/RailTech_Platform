@@ -308,6 +308,7 @@
         "skipped_no_smtp": "Skipped: mail not configured"
       },
       "empty": "No emails in the log yet.",
+      "emptyText": "Everything is already sent or removed",
       "error": "Reason: {{error}}",
       "source": {
         "crm": "CRM",
@@ -319,7 +320,9 @@
       "notReached": "Not delivered",
       "reportFor": "Mail server report for {{address}}: {{reason}}",
       "report": "Mail server report: {{reason}}",
-      "bounce": "Not delivered: {{reason}}"
+      "bounce": "Not delivered: {{reason}}",
+      "cancelled": "Not sent",
+      "cancelledBy": "Cancelled by {{name}}, {{at}}"
     },
     "reason": {
       "smtp_not_configured": "Mail is not configured — Settings · Connections · Mail",
@@ -371,7 +374,16 @@
       "supplier_order": "Supplier order",
       "price_request": "Price request",
       "document_link_code": "Document access code",
-      "other": "Email"
+      "other": "Email",
+      "lead_reply": "Reply to a lead",
+      "inbound_reply": "Reply to a letter",
+      "phone_request": "Request for a phone number",
+      "access_changed": "Access changed",
+      "web_lead": "New website request",
+      "web_lead_repeat": "Repeat website request",
+      "web_lead_overdue": "Request without an answer",
+      "portal_notice": "Cabinet notification",
+      "login": "Sign-in code"
     },
     "inbound": {
       "title": "Receiving: shared mailbox (IMAP)",
@@ -443,10 +455,24 @@
       "trustedExplicit": "Set manually: {{list}}"
     },
     "missed": "Not sent while mail was not set up: {{count}}",
-    "missedSend": "Send",
     "missedQueued": "Queued: {{count}}",
     "documents": "Send documents from their cards: {{count}}",
-    "documentsLink": "Sent mail"
+    "documentsLink": "Sent mail",
+    "missedShow": "Review",
+    "waiting": {
+      "title": "Letters waiting to be sent",
+      "channel": "Goes by e-mail from {{from}}",
+      "send": "Send: {{count}}",
+      "cancel": "Do not send: {{count}}",
+      "cancelled": "Removed from the queue: {{count}}",
+      "empty": "No letters are waiting",
+      "age": "waiting, days: {{count}}",
+      "confirm": {
+        "title": "Do not send the selected: {{count}}?",
+        "ok": "Do not send",
+        "text": "They leave this list. A letter with text can be sent later from «Sent», an invitation from the client card."
+      }
+    }
   },
   "services": {
     "summary": "Working: {{ok}} · attention: {{warn}} · failure: {{fail}} · no data: {{unknown}} · not connected: {{off}}",

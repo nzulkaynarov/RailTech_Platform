@@ -308,6 +308,7 @@
         "skipped_no_smtp": "Ötkazib yuborilgan: poçta sozlanmagan"
       },
       "empty": "Jurnalda hozirça xatlar yöq.",
+      "emptyText": "Hammasi yuborilgan yoki röyxatdan olingan",
       "error": "Sabab: {{error}}",
       "source": {
         "crm": "CRM",
@@ -319,7 +320,9 @@
       "notReached": "Yetib bormadi",
       "reportFor": "{{address}} manzili böyiça poçta serveri hisoboti: {{reason}}",
       "report": "Poçta serveri hisoboti: {{reason}}",
-      "bounce": "Yetib bormadi: {{reason}}"
+      "bounce": "Yetib bormadi: {{reason}}",
+      "cancelled": "Yuborilmadi",
+      "cancelledBy": "Bekor qilgan: {{name}}, {{at}}"
     },
     "reason": {
       "smtp_not_configured": "Poçta sozlanmagan — Sozlamalar · Ulanişlar · Poçta",
@@ -371,7 +374,16 @@
       "supplier_order": "Yetkazib beruvçiga buyurtma",
       "price_request": "Narx sörovi",
       "document_link_code": "Hujjatni oçiş kodi",
-      "other": "Xat"
+      "other": "Xat",
+      "lead_reply": "Lidga javob",
+      "inbound_reply": "Xatga javob",
+      "phone_request": "Telefon raqamini sörov",
+      "access_changed": "Kiriş huquqi özgardi",
+      "web_lead": "Saytdan yangi sörov",
+      "web_lead_repeat": "Saytdan takroriy sörov",
+      "web_lead_overdue": "Javobsiz sörov",
+      "portal_notice": "Kabinetdan bildirişnoma",
+      "login": "Kiriş kodi"
     },
     "inbound": {
       "title": "Qabul: umumiy poçta qutisi (IMAP)",
@@ -443,10 +455,24 @@
       "trustedExplicit": "Qölda kiritilgan: {{list}}"
     },
     "missed": "Poçta sozlanmaganida ketmagan: {{count}}",
-    "missedSend": "Yuboriş",
     "missedQueued": "Navbatga yuborildi: {{count}}",
     "documents": "Hujjatlarni ularning kartoçkalaridan yuboring: {{count}}",
-    "documentsLink": "Yuborilganlar"
+    "documentsLink": "Yuborilganlar",
+    "missedShow": "Körish",
+    "waiting": {
+      "title": "Yuborilişini kutayotgan xatlar",
+      "channel": "Poçta orqali {{from}} manzilidan ketadi",
+      "send": "Yuboriş: {{count}}",
+      "cancel": "Yubormaslik: {{count}}",
+      "cancelled": "Navbatdan olindi: {{count}}",
+      "empty": "Kutayotgan xat yöq",
+      "age": "{{count}} kundan beri kutmoqda",
+      "confirm": {
+        "title": "Tanlanganlar yuborilmasinmi: {{count}}?",
+        "ok": "Yubormaslik",
+        "text": "Ular şu röyxatdan çiqadi. Matni bor xatni keyin «Yuborilgan»dan, taklifni esa mijoz kartoçkasidan yuboriş mumkin."
+      }
+    }
   },
   "services": {
     "summary": "Işlayapti: {{ok}} · diqqat: {{warn}} · nosozlik: {{fail}} · maʼlumot yöq: {{unknown}} · ulanmagan: {{off}}",

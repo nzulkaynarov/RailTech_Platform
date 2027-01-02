@@ -40,6 +40,8 @@ class _CrmItem(BaseModel):
     resendable: bool = False
     refusal_reason: BounceReason | None = None
     resent: bool = False
+    cancelled_at: datetime | None = None
+    cancelled_by_name: str | None = None
     requested_by: int | None
     requested_by_name: str | None
     created_at: datetime
@@ -62,6 +64,8 @@ class SentMail(BaseModel):
     resendable: bool
     refusal_reason: BounceReason | None = None
     resent: bool = False
+    cancelled_at: datetime | None = None
+    cancelled_by: str | None = None
     requested_by: str | None
     created_at: datetime
     sent_at: datetime | None
@@ -98,6 +102,8 @@ def _mail(i: _CrmItem) -> SentMail:
         resendable=i.resendable,
         refusal_reason=i.refusal_reason,
         resent=i.resent,
+        cancelled_at=i.cancelled_at,
+        cancelled_by=i.cancelled_by_name,
         requested_by=i.requested_by_name,
         created_at=i.created_at,
         sent_at=i.sent_at,

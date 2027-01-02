@@ -1,8 +1,10 @@
 """Коннектор «Почта» (M3-CRM-08) на реальном Postgres: роли, секреты, журнал `email_log`,
 приглашение без SMTP (409 и `skipped_no_smtp`, пароль цел) и с SMTP (письмо через очередь)."""
 
+import asyncio
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -17,10 +19,13 @@ from app.domain.password_reset import hash_token
 from app.integrations.smtp import SmtpCheck, SmtpConnection, SmtpProbeError
 from app.main import create_app
 from app.models.auth import AuditLog, PasswordResetToken
+from app.models.clients import Client
 from app.models.email import EmailLog
 from app.models.integrations import IntegrationSecret
+from app.models.notices import ClientNotice
 from app.security.secrets_store import SecretCipher
 from app.services.mail import MailService
+from app.services.portal_invites import PortalInviteService
 from tests.integration.crm_helpers import PASSWORD, login, make_user
 
 pytestmark = pytest.mark.integration
@@ -87,6 +92,169 @@ def client(
             enqueue,
         )
         yield test_client
+
+
+def waiting_ids(client: TestClient, auth: dict[str, str]) -> list[int]:
+    listed = client.get(f"{URL}/missed", headers=auth)
+    assert listed.status_code == 200, listed.text
+    return [item["id"] for item in listed.json()["items"]]
+
+
+# --- MAIL-MISSED-LIST-1: the person sees what waits and names what goes -------------------------
+
+
+async def _skipped_invitation(
+    sessions: async_sessionmaker[AsyncSession], key: str, company: str
+) -> tuple[int, int]:
+    """A portal invitation ERP asked to mail while mail was not set up: (journal row, client)."""
+    async with sessions() as session, session.begin():
+        row = EmailLog(
+            to_email="buyer@example.test",
+            subject="Приглашение в кабинет",
+            template="portal_invitation",
+            lang="ru",
+            status="skipped_no_smtp",
+            error="smtp_not_configured",
+            attempts=0,
+            source="erp",
+            purpose="portal_invitation",
+            request_key=key,
+        )
+        client_row = Client(name=company)
+        session.add_all([row, client_row])
+        await session.flush()
+        session.add(
+            ClientNotice(
+                kind="portal_invite",
+                client_id=client_row.id,
+                channel="email",
+                status="sent",
+                detail={"sent_via": ["email"], "email_key": key},
+            )
+        )
+        return row.id, client_row.id
+
+
+async def test_the_waiting_batch_is_listed_and_only_the_named_letters_go(
+    sessions: async_sessionmaker[AsyncSession],
+    client: TestClient,
+    harness: Harness,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    auth = await headers(sessions, client, "admin")
+    first = await _skipped_bus_row(sessions, "erp", "payment_received", "erp-w-1")
+    second = await _skipped_bus_row(sessions, "erp", "payment_reminder", "erp-w-2")
+    third = await _skipped_bus_row(sessions, "erp", "payment_reminder", "erp-w-3")
+    invite, client_id = await _skipped_invitation(sessions, "erp-w-invite", "Buyer Demo")
+    invited: list[int] = []
+
+    async def resend(_: Any, __: Any, cid: int, channel: str, contact: int | None) -> Any:
+        invited.append(cid)
+        return SimpleNamespace(sent_via=["email"])
+
+    monkeypatch.setattr(PortalInviteService, "resend", resend)
+    saved = client.put(URL, json=connector_body(), headers=auth).json()
+
+    listed = client.get(f"{URL}/missed", headers=auth).json()
+    assert saved["missed"] == len(listed["items"]) == 4, "the count is the length of the list"
+    assert [i["id"] for i in listed["items"]] == [first, second, third, invite]
+    assert listed["kinds"] == [
+        {"kind": "payment_received", "count": 1},
+        {"kind": "payment_reminder", "count": 2},
+        {"kind": "portal_invitation", "count": 1},
+    ]
+    assert listed["items"][3]["to_email"] == "buyer@example.test"
+    assert listed["items"][3]["to_name"] == "Buyer Demo"
+    assert listed["items"][0]["subject"] == "Счёт"
+    assert listed["items"][0]["created_at"]
+
+    # nothing goes without names: no body, an empty list
+    assert client.post(f"{URL}/missed", headers=auth).status_code == 422
+    assert client.post(f"{URL}/missed", json={"ids": []}, headers=auth).status_code == 422
+    assert harness.queued == []
+    assert invited == []
+
+    sent = client.post(f"{URL}/missed", json={"ids": [second, invite]}, headers=auth)
+    assert sent.json() == {"queued": 2}
+    assert harness.queued == [second]
+    assert invited == [client_id]
+    assert waiting_ids(client, auth) == [first, third], "the rest still waits"
+
+    again = client.post(f"{URL}/missed", json={"ids": [second, invite]}, headers=auth)
+    assert again.json() == {"queued": 0}
+    assert (harness.queued, invited) == ([second], [client_id]), "a second press sends nothing"
+
+
+async def test_a_dropped_letter_never_goes_and_the_journal_says_who_dropped_it(
+    sessions: async_sessionmaker[AsyncSession],
+    client: TestClient,
+    harness: Harness,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    auth = await headers(sessions, client, "admin")
+    dropped = await _skipped_bus_row(sessions, "erp", "payment_received", "erp-c-1")
+    kept = await _skipped_bus_row(sessions, "erp", "payment_reminder", "erp-c-2")
+    invite, _ = await _skipped_invitation(sessions, "erp-c-invite", "Buyer Demo")
+    invited: list[int] = []
+
+    async def resend(_: Any, __: Any, cid: int, channel: str, contact: int | None) -> Any:
+        invited.append(cid)
+        return SimpleNamespace(sent_via=["email"])
+
+    monkeypatch.setattr(PortalInviteService, "resend", resend)
+    client.put(URL, json=connector_body(), headers=auth)
+
+    out = client.post(f"{URL}/missed/cancel", json={"ids": [dropped, invite]}, headers=auth)
+    assert out.status_code == 200, out.text
+    assert out.json() == {"cancelled": 2}
+    assert waiting_ids(client, auth) == [kept]
+    assert client.get(URL, headers=auth).json()["missed"] == 1
+    again = client.post(f"{URL}/missed/cancel", json={"ids": [dropped, invite]}, headers=auth)
+    assert again.json() == {"cancelled": 0}
+
+    sent = client.post(f"{URL}/missed", json={"ids": [dropped, kept, invite]}, headers=auth)
+    assert sent.json() == {"queued": 1}
+    assert (harness.queued, invited) == ([kept], [])
+
+    log = {row["id"]: row for row in client.get(f"{URL}/log", headers=auth).json()}
+    for row_id in (dropped, invite):
+        assert log[row_id]["status"] == "skipped_no_smtp"
+        assert log[row_id]["cancelled_at"]
+        assert log[row_id]["cancelled_by_name"]
+    assert log[kept]["cancelled_at"] is None
+    journal = client.get("/api/v1/mail/sent", headers=auth).json()["items"]
+    by_id = {row["id"]: row for row in journal}
+    assert by_id[dropped]["cancelled_by_name"] == log[dropped]["cancelled_by_name"]
+    assert by_id[dropped]["cancelled_at"]
+    async with sessions() as session:
+        actions = [a.action for a in (await session.scalars(select(AuditLog))).all()]
+    assert "integrations.smtp.missed_cancelled" in actions
+
+
+async def test_two_presses_at_once_send_each_letter_once(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient, harness: Harness
+) -> None:
+    auth = await headers(sessions, client, "admin")
+    container = client.app.state.container  # type: ignore[attr-defined]
+    ids = [
+        await _skipped_bus_row(sessions, "erp", "payment_received", f"erp-p-{n}") for n in range(3)
+    ]
+    client.put(URL, json=connector_body(), headers=auth)
+    mail: MailService = container.mail_service
+
+    first, second = await asyncio.gather(mail.send_missed(ids, None), mail.send_missed(ids, None))
+
+    assert first + second == 3
+    assert sorted(harness.queued) == ids
+
+
+async def test_the_batch_is_for_the_administrator_only(
+    sessions: async_sessionmaker[AsyncSession], client: TestClient
+) -> None:
+    auth = await headers(sessions, client, "manager")
+    assert client.get(f"{URL}/missed", headers=auth).status_code == 403
+    assert client.post(f"{URL}/missed", json={"ids": [1]}, headers=auth).status_code == 403
+    assert client.post(f"{URL}/missed/cancel", json={"ids": [1]}, headers=auth).status_code == 403
 
 
 async def headers(
@@ -324,7 +492,8 @@ async def test_missed_letters_go_out_after_mail_is_connected(
         "своё письмо и письмо ERP; EDS и приглашение со входом — нет"
     )
 
-    sent = client.post(f"{URL}/missed", headers=auth)
+    assert waiting_ids(client, auth) == [own_id, erp_id]
+    sent = client.post(f"{URL}/missed", json={"ids": [own_id, erp_id, eds_id]}, headers=auth)
     assert sent.status_code == 200, sent.text
     assert sent.json() == {"queued": 2}
     assert sorted(harness.queued) == sorted([own_id, erp_id]), "та же строка журнала, не копия"
@@ -390,7 +559,9 @@ async def test_document_letters_are_left_out_of_the_missed_batch(
     assert saved["missed"] == 2
     assert saved["documents_missed"] == 4
 
-    sent = client.post(f"{URL}/missed", headers=auth)
+    assert waiting_ids(client, auth) == [plain_id, invitation_id]
+    every = [plain_id, quote_id, link_id, order_id, invitation_id, attached_id]
+    sent = client.post(f"{URL}/missed", json={"ids": every}, headers=auth)
     assert sent.json() == {"queued": 2}
     assert sorted(harness.queued) == sorted([plain_id, invitation_id]), (
         "в пачке письма без документа"
@@ -413,7 +584,7 @@ async def test_missed_letters_wait_while_mail_is_paused(
         return True
 
     container.mail_service._paused = paused  # пауза почты: строки ждут `resume_queued`
-    assert await container.mail_service.send_missed(None) == 1
+    assert await container.mail_service.send_missed([erp_id], None) == 1
     assert harness.queued == []
     async with sessions() as session:
         row = await session.get(EmailLog, erp_id)

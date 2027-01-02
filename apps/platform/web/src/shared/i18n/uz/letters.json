@@ -1132,7 +1132,9 @@
         "subject": "Mavzu",
         "attachments": "Ilovalar",
         "ok": "Yuboriş"
-      }
+      },
+      "cancelled": "Yuborilmadi",
+      "cancelledBy": "Yuborilmadi: {{name}} bekor qildi, {{at}}"
     },
     "import": {
       "title": "Import",
