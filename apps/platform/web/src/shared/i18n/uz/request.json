@@ -89,8 +89,7 @@
   },
   "consequence": {
     "lead": "Lid mijozga aylanadi, siz yozişma uçun masʼul bölasiz; bot bu mijoz böyiça javob berişda davom etadi.",
-    "request": "Hisobga oliş bölimida raqamli ariza paydo böladi.",
-    "chat": "Loyiha çati yaratiladi."
+    "request": "Hisobga oliş bölimida raqamli ariza paydo böladi."
   },
   "clientGets": "Mijoz oladi: «№ … arizasi qabul qilindi, hisoblayapmiz» va «Kabinetni oçiş» tugmasi — Telegramda yoki xat orqali.",
   "clientGetsNothing": "Mijozga xabar bormaydi: kontaktda poçta va messenjer yöq.",

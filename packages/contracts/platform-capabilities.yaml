@@ -45,9 +45,9 @@ owner_erp:
 
 # Что каждому доступно без выдачи (в таблицу не попадает).
 free_for_all:
-  ru: "Свои задачи, чаты с коллегами, служебная записка, профиль и помощь"
-  uz: "Öz vazifalari, hamkasblar bilan çatlar, xizmat xati, profil va yordam"
-  en: "Own tasks, chats with colleagues, an internal memo, profile and help"
+  ru: "Свои задачи, список коллег, служебная записка, профиль и помощь"
+  uz: "Öz vazifalari, hamkasblar röyxati, xizmat xati, profil va yordam"
+  en: "Own tasks, a list of colleagues, an internal memo, profile and help"
 
 groups:
   - key: leads_clients
@@ -762,7 +762,7 @@ flags:
 
 outside:
   - dashboard.queue   # «Моя очередь» — у каждого сотрудника, выдачей не правится
-  - chats.internal    # чаты с коллегами — у каждого сотрудника
+  - chats.internal    # список коллег и календарь — у каждого сотрудника
   - admin.system      # служебная панель и принудительные действия — только владелец платформы (строка `exceptional`)
 
 couplings:

@@ -113,6 +113,12 @@ class PlatformCopyGuard(unittest.TestCase):
         def classes(text: str, lang: str = "ru", **kw) -> set[str]:
             return {f.cls for f in guard.check_row(_row(text, lang, **kw), rules, None)}
 
+        # PROMISES-1: there is no Chats screen
+        for text, lang in (("Ответьте в «Чатах».", "ru"), ("Фото видят в чатах.", "ru"), ("Чаты с коллегами", "ru"),
+                           ("Создастся чат проекта.", "ru"), ("Reply in Chats.", "en"), ("A project chat is created.", "en"),
+                           ("Mijozga «Çatlar»da yuboring.", "uz"), ("Menyuda va çatlarda.", "uz")):
+            self.assertIn("promise", classes(text, lang), text)
+        self.assertNotIn("promise", classes("Добавьте бота в чат команды."))
         self.assertIn("jargon", classes("Нет доступа к ERP."))
         self.assertIn("jargon", classes("CRM недоступна, повторите позже."))
         self.assertIn("jargon", classes("Время на ответ (SLA)"))

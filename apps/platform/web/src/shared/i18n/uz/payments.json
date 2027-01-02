@@ -263,7 +263,7 @@
     "label": "Xabar matni",
     "template": "Assalomu alaykum! Iltimos, {{number}} hisob böyiça {{amount}} summadagi tölov topşiriqnomasini yuboring. Tölov muddati — {{due}}. Rahmat!",
     "templateNoDue": "Assalomu alaykum! Iltimos, {{number}} hisob böyiça {{amount}} summadagi tölov topşiriqnomasini yuboring. Rahmat!",
-    "note": "Matnni nusxalang, mijozga «Çatlar»da yuboring va sörovni belgilang.",
+    "note": "Matnni nusxalang, mijozga yuboring va sörovni belgilang.",
     "copy": "Matnni nusxalaş",
     "copied": "Matn nusxalandi",
     "copyFailed": "Nusxalab bölmadi — matnni qölda belgilang.",

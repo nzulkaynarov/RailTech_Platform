@@ -5,7 +5,7 @@
   "retry": "Retry",
   "photo": {
     "title": "Photo",
-    "hint": "Colleagues see your photo in menus and chats. PNG, JPEG or WebP, up to 1\u00a0MB.",
+    "hint": "Colleagues see your photo in menus and in the People list. PNG, JPEG or WebP, up to 1\u00a0MB.",
     "alt": "Your photo",
     "choose": "Upload photo",
     "change": "Change photo",
