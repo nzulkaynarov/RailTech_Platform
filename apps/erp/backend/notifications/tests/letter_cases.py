@@ -32,6 +32,10 @@ def _notice_variants() -> list[dict]:
     return [{"kind": kind, **({"stage": stage} if stage else {})} for kind, stage in found]
 
 
+#: Names a template shows that the preview samples lack: without them the guard would measure empty «».
+FILLED = {"company_name": LONG_COMPANY, "product_name": LONG_ARTICLE, "quote_number": "QT-2026-000118"}
+
+
 def _long_values(context: dict) -> dict:
     out = {}
     for name, value in context.items():
@@ -78,7 +82,7 @@ def _variants(key: str) -> list[tuple[str, dict]]:
 def cases() -> list[tuple[str, str, dict]]:
     """`(case name, letter key, context)` for every file letter."""
     return [
-        (name, key, {**COMMON, "staff_mail": key in STAFF_MAIL_TEMPLATES, **_long_values(context)})
+        (name, key, {**COMMON, **FILLED, "staff_mail": key in STAFF_MAIL_TEMPLATES, **_long_values(context)})
         for key in KEYS
         for name, context in _variants(key)
     ]
