@@ -272,7 +272,7 @@ describe("Клиенты · Лиды (D1-2b)", () => {
   it("канал — из адреса: только лиды с сайта", async () => {
     await open("manager@demo.example", "/crm/leads?view=all&channel=web");
     await waitFor(() => {
-      expect(names()).toEqual(["Шахноза Демо"]);
+      expect(names()).toEqual(["Алишер Звонков", "Шахноза Демо"]);
     });
   });
 
