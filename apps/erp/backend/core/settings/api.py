@@ -41,10 +41,10 @@ REST_FRAMEWORK = {
         "password_reset": "5/hour",  # forgot-password, per IP
         "password_reset_email": "3/hour",  # forgot-password, per TARGET email (cross-IP victim shield)
         "password_set": "20/hour",  # setup/reset-password token submission, per IP (brute-force)
-        # FIX-64 (N-2): обновление сессии (refresh, HttpOnly-cookie) — свой счётчик по IP: общий анонимный 20/мин
-        # его съедал (серия переходов с одного адреса/NAT → 429 → выход на форму входа). Подбор тут не выгоден:
-        # нужен действующий refresh-токен.
+        # Обновление сессии (refresh, HttpOnly-cookie), свой счётчик вне общего анонимного (FIX-64): на человека по
+        # действующему refresh-токену; без такого токена — на адрес.
         "token_refresh": os.environ.get("TOKEN_REFRESH_RATE", "60/minute"),
+        "token_refresh_unverified": "20/minute",
         # Обмен SSO-токена (вызывает BFF Платформы): на человека по проверенному токену; без такого токена — на адрес.
         "sso_exchange": os.environ.get("SSO_EXCHANGE_RATE", "20/minute"),
         "sso_exchange_unverified": "20/minute",

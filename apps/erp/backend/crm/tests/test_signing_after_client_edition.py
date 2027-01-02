@@ -428,3 +428,62 @@ def test_sending_the_draft_to_the_client_takes_nothing_back_and_it_is_still_sign
     CrmUserMapping.objects.filter(user=world.director).update(crm_user_id=SIGNED["signer"]["crm_user_id"])
     assert _answer(world).reason == "contract_signed"
     assert _fresh(world).manager_signed_at is not None
+
+
+def _agreed(world) -> None:  # noqa: F811
+    _, error = contract_flow.apply_transition(
+        world.contract.pk, "client_agreed", world.accountant, channel="phone", counterparty_person="Ш. Юсупов"
+    )
+    assert error is None, error
+
+
+def _agreed_and_signed(world) -> None:  # noqa: F811
+    _agreed(world)
+    _sign_by_route(world)
+
+
+def _remarked(world) -> None:  # noqa: F811
+    _remark(world, with_file=False)
+
+
+def _accepted(world) -> None:  # noqa: F811
+    _remarked(world)
+    _accept(world, "director")
+
+
+def _accepted_with_our_signature_kept(world) -> None:  # noqa: F811
+    """A contract that took the client's edition before acceptance took our signature off: signed and agreed."""
+    _sign_by_route(world)
+    _remarked(world)
+    with patch("crm.services.contract_flow.drop_company_signature", return_value=[]):
+        _accept(world, "director")
+
+
+def _accepted_then_edited(world) -> None:  # noqa: F811
+    _accepted(world)
+    _new_edition(world)
+
+
+@pytest.mark.parametrize(
+    ("make", "turn", "waits_for"),
+    [
+        (lambda _world: None, None, "client"),
+        (_remarked, "answer_remarks", "answer_remarks"),
+        (_agreed, None, "request_signing"),
+        (_agreed_and_signed, None, "mark_signed"),
+        (_accepted, "new_edition", "new_edition"),
+        (_accepted_with_our_signature_kept, "new_edition", "new_edition"),
+        (_accepted_then_edited, None, "request_signing"),
+    ],
+    ids=["at_client", "remarks", "agreed", "agreed_signed", "accepted", "accepted_still_signed", "new_edition"],
+)
+def test_one_turn_for_the_contract_block_the_header_and_the_list(world, make, turn, waits_for):  # noqa: F811
+    make(world)
+
+    card = _card(world)
+
+    assert card["contract"]["our_turn"] == turn
+    assert _row(world)["documents"]["contract"]["our_turn"] == turn
+    assert card["awaiting"]["waits_for"] == waits_for
+    # the block says «wait for the client's signature» by this fact, and only when the header waits for the same
+    assert (card["contract"]["signed_by_us"] and turn is None) == (waits_for == "mark_signed")

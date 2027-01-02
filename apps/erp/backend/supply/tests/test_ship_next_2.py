@@ -12,6 +12,7 @@ import pytest
 from integration.tests.world import add_act, lookup
 from inventory.models import Reservation
 from inventory.tests.support import api, staff
+from parties.models import Contact
 from sales.models import Deal, DeliveryLine, DeliveryLineStatus, Fulfillment, QuoteItem
 from supply.tests.test_delivery_next import _card, _invoice, _received_order
 from supply.tests.test_orders import _create, _line, locmem_mail  # noqa: F401
@@ -21,6 +22,7 @@ from supply.tests.test_supply_shortage_tasks import _approved
 
 from crm.constants import ActStatusCode, DealStageCode, FulfillmentStatusCode, InvoiceStatusCode
 from crm.models import DealStage, InvoiceStatus
+from crm.services.fulfillment import update_fulfillment_status
 
 pytestmark = pytest.mark.django_db
 
@@ -153,37 +155,23 @@ def test_received_order_of_a_request_does_not_point_at_a_project_that_does_not_e
 def test_goods_that_have_not_left_are_neither_accepted_nor_disputed(world, status):
     deal, _quote, _items = _approved(world, [(world["rail"], 3)])
     _no_documents(deal)
-    admin = world["supply"]
-    admin.is_superuser = True
-    admin.save(update_fields=["is_superuser"])
 
-    refused = api(admin).post(UPDATE_STATUS, {"deal_id": deal.pk, "status": status}, format="json")
-
-    assert refused.status_code == 409, refused.content
-    assert refused.json()["detail"] == "CONTRACT_NOT_SIGNED"
+    assert _client_decides(deal, status) == (None, "CONTRACT_NOT_SIGNED")
     fulfillment = Fulfillment.objects.get(deal=deal)
     assert (fulfillment.status.code, fulfillment.shipped_at) == (FulfillmentStatusCode.PENDING, None)
 
 
-def _superuser(world):
-    admin = world["supply"]
-    admin.is_superuser = True
-    admin.save(update_fields=["is_superuser"])
-    return admin
-
-
-def _set_status(account, deal, status):
-    return api(account).post(UPDATE_STATUS, {"deal_id": deal.pk, "status": status}, format="json")
+def _client_decides(deal, status):
+    """The only path to a buyer status from outside a line: the client's own contact (FIX-24, RESP-OWNER-2)."""
+    contact = Contact.objects.create(company=deal.company, name="Demo Buyer", can_act=True)
+    return update_fulfillment_status(deal.pk, None, status, client_contact=contact)
 
 
 @pytest.mark.parametrize("status", [FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED])
 def test_reserved_goods_on_the_shelf_are_neither_accepted_nor_disputed(world, status):
     deal, _reservation = _reserved(world)  # signed, invoiced, 10 reserved, nothing shipped
 
-    refused = _set_status(_superuser(world), deal, status)
-
-    assert refused.status_code == 409, refused.content
-    assert refused.json()["detail"] == "GOODS_NOT_SHIPPED"
+    assert _client_decides(deal, status) == (None, "GOODS_NOT_SHIPPED")
     fulfillment = Fulfillment.objects.get(deal=deal)
     assert (fulfillment.status.code, fulfillment.shipped_at) == (FulfillmentStatusCode.PENDING, None)
     deal.refresh_from_db()
@@ -197,9 +185,9 @@ def test_delivered_goods_are_still_decided_when_a_document_changes_later(world, 
     _mark(world["shipper"], deal, "delivered", "")
     spoil(deal)
 
-    decided = _set_status(_superuser(world), deal, status)
+    _, error = _client_decides(deal, status)
 
-    assert decided.status_code == 200, decided.content
+    assert error is None
     assert Fulfillment.objects.get(deal=deal).status.code == status
 
 
@@ -209,9 +197,9 @@ def test_lines_without_a_catalog_card_are_marked_and_then_accepted(world):
 
     _mark(world["shipper"], deal, "in_transit", "")
     _mark(world["shipper"], deal, "delivered", "")
-    accepted = _set_status(_superuser(world), deal, FulfillmentStatusCode.ACCEPTED)
+    _, error = _client_decides(deal, FulfillmentStatusCode.ACCEPTED)
 
-    assert accepted.status_code == 200, accepted.content
+    assert error is None
 
 
 def _delivered(world):

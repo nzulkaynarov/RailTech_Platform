@@ -1248,6 +1248,8 @@ function stepAwaited(c: MutableContract | null): ProjectAwaiting | null {
   if (!c) return null;
   if (c.mock_awaiting) return c.mock_awaiting;
   const holders = c.awaiting_who ?? [ACCOUNTANT, DIRECTOR];
+  // CONTRACT-TURN-1: as ERP, whose turn it is comes before the status
+  if (c.our_turn) return { waits_for: c.our_turn, who: holders };
   if (c.status === "project" && c.sent_to_client) return { waits_for: "client", who: [] };
   if (c.status === "project") {
     // черновик: шаг из той же проверки отправки, что и кнопка «Отправить клиенту» (`projects._draft_step` ERP)
@@ -1571,6 +1573,37 @@ function supplyStage(source: ProjectState): ProjectState {
   if (window.localStorage.getItem("rt-pf-mock-signed-by-us") && p.contract) {
     p = { ...p, contract: { ...p.contract, visas: "signed" } };
   }
+  // CONTRACT-TURN-1, снимки: редакцию клиента приняли до того, как принятие стало снимать нашу подпись
+  if (window.localStorage.getItem("rt-pf-mock-agreed-still-signed") && p.contract) {
+    p = {
+      ...p,
+      contract: {
+        ...p.contract,
+        status: "client_agreed",
+        sent_to_client: true,
+        visas: "signed",
+        client_agreed_at: "2026-11-26T11:20:00+05:00",
+        signed_at: null,
+        our_turn: "new_edition",
+        agreed_remark: {
+          id: 1,
+          edition: 1,
+          received_at: "2026-11-26T09:00:00+05:00",
+          author_name: "Каримов А.",
+          comment: "Замените пункт 2.2: срок поставки 45 дней.",
+          file_name: "",
+          has_file: false,
+          summary: { changed: [], added: [], removed: [], total: 0, comparable: false },
+          items: [],
+          votes: [],
+          awaiting: [],
+          deciders: [],
+          dispute: false,
+          actions: [],
+        },
+      },
+    };
+  }
   // WAY-3, снимки: товар проекта принят и лежит в резерве — отгрузки со склада ещё не было
   if (window.localStorage.getItem("rt-pf-mock-goods-reserved") && p.fulfillment) {
     p = {
@@ -1738,11 +1771,11 @@ export function toCard(
           our_turn: c.our_turn ?? null,
           agreed_remark: c.agreed_remark ?? null,
           ...signing(
-            c.agreed_remark
+            c.agreed_remark && !signedByUs(c)
               ? "AGREED_EDITION_OUTSIDE"
               : c.status === "cancelled"
                 ? "DOCUMENT_CLOSED"
-                : c.status === "signed" || c.status === "rejected"
+                : c.status === "signed" || c.status === "rejected" || c.agreed_remark
                   ? "ALREADY_SIGNED"
                   : "",
           ),

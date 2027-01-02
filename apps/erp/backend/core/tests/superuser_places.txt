@@ -122,12 +122,10 @@ crm/services/deal_recipients.py :: _role_holder_ids :: members = CompanyMember.o
 crm/services/deals.py :: user_can_access_deal :: if sees_all_deals(user)
 crm/services/document_search.py :: _search_generated :: if not getattr(user, 'is_superuser', False)
 crm/services/document_search.py :: _search_quotes :: if not sees_all_deals(user)
-crm/services/fulfillment.py :: update_fulfillment_status :: if status_code in buyer_statuses and getattr(actor, 'is_superuser', False)
 crm/services/generated_documents.py :: _user_can_access_contact :: if getattr(user, 'is_superuser', False)
 crm/services/generated_documents.py :: _user_can_access_deal :: if sees_all_deals(user)
 crm/services/projects.py :: is_staff_reader :: return bool(user and user.is_authenticated and sees_all_deals(user))
 crm/services/quotes/lifecycle.py :: QuoteLifecycleService.force_approve_quote :: if not getattr(admin_user, 'is_superuser', False)
-crm/services/quotes/lifecycle_gates.py :: assert_sendable :: if seller_company is None and (not getattr(sent_by_user, 'is_superuser', False))
 crm/services/recent_documents.py :: _recent_generated :: if not getattr(user, 'is_superuser', False)
 crm/services/recent_documents.py :: _recent_quotes :: if not sees_all_deals(user)
 crm/services/recent_documents.py :: _sees_all :: return sees_all_deals(user)
@@ -140,7 +138,6 @@ crm/views/billing.py :: ContractViewSet.cancel :: header of cancel: IsPlatformAd
 crm/views/billing.py :: ContractViewSet.force_cancel :: header of force_cancel: IsPlatformAdmin
 crm/views/billing.py :: _sees_all_billing :: return sees_all_deals(user)
 crm/views/deals/core.py :: DealViewSet :: 'force_change_stage': ADMIN_ONLY
-crm/views/deals/core.py :: DealViewSet.destroy :: if not request.user.is_superuser
 crm/views/deals/core.py :: DealViewSet.get_queryset :: if sees_all_deals(user)
 crm/views/deals/workflow.py :: DealWorkflowActionsMixin.force_change_stage :: header of force_change_stage: IsPlatformAdmin
 crm/views/documents.py :: DocumentTemplateViewSet._owner_company :: if not (getattr(user, 'is_superuser', False) or member_has_permission(user, company_id, 'settings.edit'))
@@ -148,14 +145,12 @@ crm/views/documents.py :: DocumentTemplateViewSet._owner_company_for_word :: if 
 crm/views/documents.py :: DocumentTemplateViewSet.offered :: if not (sees_all_deals(request.user) or is_seller(request.user))
 crm/views/documents.py :: GeneratedDocumentViewSet.get_queryset :: if not getattr(user, 'is_superuser', False)
 crm/views/quotes/approval.py :: QuoteApprovalMixin.force_approve :: header of force_approve: IsPlatformAdmin
-crm/views/quotes/charges.py :: ChargeTemplateViewSet._assert_company_admin :: if getattr(user, 'is_superuser', False)
 crm/views/quotes/charges.py :: QuoteChargeViewSet.get_queryset :: if sees_all_deals(self.request.user)
 crm/views/quotes/items.py :: QuoteItemViewSet.get_queryset :: if sees_all_deals(user)
 crm/views/quotes/quotes.py :: QuoteViewSet :: 'force_approve': ADMIN_ONLY
 crm/views/quotes/quotes.py :: QuoteViewSet.get_queryset :: if sees_all_deals(user)
 crm/views/timeline.py :: TimelineView._company_scope :: if sees_all_deals(user)
 crm/views/wording.py :: WordingVariantViewSet._owner_company :: if not (getattr(user, 'is_superuser', False) or member_has_permission(user, company_id, 'settings.edit'))
-finance/views_receivables.py :: CanReadReceivables.has_permission :: if user.is_superuser
 integration/bus_journal_views.py :: CanManageBus.has_permission :: if user.is_superuser
 integration/services/provision.py :: attach_provisioned_users :: role = snapshot.get('role') or ('admin' if user.is_superuser else 'backoffice')
 integration/services/provision.py :: provision_crm_user :: update_fields = ['email', 'is_active', 'is_superuser', 'is_staff']

@@ -14,6 +14,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from core.audit import log_admin_action
 from core.permissions import ADMIN_ONLY, IsCompanyMemberOrPlatformAdmin, RoleGatedViewMixin
 from crm.constants import DealStageCode
 from crm.models import Act, Deal, DealStage, Invoice, Quote, QuoteCharge, QuoteItem
@@ -155,19 +156,29 @@ class DealViewSet(
         return queryset.filter(company_id__in=user_company_ids)
 
     def destroy(self, request, *args, **kwargs):
-        """Members may delete only their own DRAFT deals; once a deal enters the
-        workflow (RFQ_OPEN and beyond) it carries bids/quotes/contracts and must
-        not be silently dropped — only a platform admin can remove it then
-        (checkup 2026-06-10: destroy was open to any member at any stage)."""
+        """Only a DRAFT request is deleted, by anyone including the platform owner (RESP-OWNER-2): from then on it
+        carries quotes and contracts and is closed with a reason (`close_request`). Every deletion is journaled."""
         deal = self.get_object()
-        if not request.user.is_superuser:
-            stage_code = deal.stage.code if deal.stage_id else None
-            if stage_code and stage_code != DealStageCode.DRAFT:
-                return Response(
-                    {"detail": "DEAL_DELETE_ONLY_DRAFT"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        stage_code = deal.stage.code if deal.stage_id else None
+        if stage_code and stage_code != DealStageCode.DRAFT:
+            return Response({"detail": "DEAL_DELETE_ONLY_DRAFT"}, status=status.HTTP_403_FORBIDDEN)
         return super().destroy(request, *args, **kwargs)
+
+    def perform_destroy(self, instance):
+        with transaction.atomic():  # the deletion and its journal entry stand or fall together
+            log_admin_action(
+                entity_type="deal",
+                entity_id=instance.pk,
+                action="Заявка удалена",
+                detail=f"{instance.number or instance.pk}: {instance.title}",
+                actor=self.request.user,
+                event_code="deal.deleted",
+                event_params={"deal_id": instance.pk, "number": instance.number},
+                before={"number": instance.number, "title": instance.title, "quotes": instance.quotes.count()},
+                company_id=instance.company_id,
+                contact_id=instance.contact_id,
+            )
+            instance.delete()
 
     def perform_update(self, serializer):
         """A PATCH that gives a calculator draft (or a deal) a client is told to the client's manager (RESP-3)."""

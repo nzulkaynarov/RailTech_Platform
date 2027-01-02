@@ -2,6 +2,7 @@
 
 EVENT_TEXTS_EN: dict[str, str] = {
     "deal.created": "Request created",
+    "deal.deleted": "Request deleted",
     "deal.stage_changed": "Request stage changed",
     "deal.stage_changed_force": "Request stage changed by an administrator",
     "deal.claimed": "Request taken into work",
@@ -115,6 +116,7 @@ EVENT_TEXTS_EN: dict[str, str] = {
 
 EVENT_TEXTS_UZ: dict[str, str] = {
     "deal.created": "Ariza yaratildi",
+    "deal.deleted": "Ariza öçirildi",
     "deal.stage_changed": "Ariza bosqiçi özgardi",
     "deal.stage_changed_force": "Ariza bosqiçini administrator özgartirdi",
     "deal.claimed": "Ariza işga olindi",
