@@ -72,7 +72,15 @@ def eds(be: Backends, access: Any) -> EdsFake:
         "GET",
         "imports/counts",
         httpx.Response(
-            200, json={"all": 128, "waiting": 2, "mine": 14, "partners": 1, "unread": 1}
+            200,
+            json={
+                "all": 128,
+                "waiting": 2,
+                "mine": 14,
+                "mine_waiting": 1,
+                "partners": 1,
+                "unread": 1,
+            },
         ),
     )
     fake.answer("GET", f"imports/{IMPORT_ID}", httpx.Response(200, json=EDS_IMPORT))
@@ -300,6 +308,7 @@ async def test_eds_refusal_reaches_the_screen_with_its_text(web: Web, eds: EdsFa
         ("all", {}),
         ("waiting", {"state": ["awaiting_review", "awaiting_decision"]}),
         ("mine", {"author": ["7"]}),
+        ("mine_waiting", {"state": ["awaiting_review", "awaiting_decision"], "author": ["7"]}),
         ("partners", {"source": ["cabinet"]}),
         ("unread", {"state": ["unreadable"]}),
     ],
@@ -337,7 +346,14 @@ async def test_counts_and_card_with_parts_links_and_cancel_right(
     assert (await web.login(["MANAGER"])).status_code == 200
     counts = await web.client.get(f"{BASE}/counts")
     check(counts, "/eds/imports/counts", "get")
-    assert counts.json() == {"all": 128, "waiting": 2, "mine": 14, "partners": 1, "unread": 1}
+    assert counts.json() == {
+        "all": 128,
+        "waiting": 2,
+        "mine": 14,
+        "mine_waiting": 1,
+        "partners": 1,
+        "unread": 1,
+    }
 
     own = await web.client.get(f"{BASE}/{IMPORT_ID}")
     assert own.status_code == 200, own.text

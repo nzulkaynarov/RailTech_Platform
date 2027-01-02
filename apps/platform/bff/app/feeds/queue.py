@@ -1615,66 +1615,85 @@ def build_cards(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[Queu
     return list(cards.values())[:MAX_CARDS]
 
 
+#: The link between a menu number and the screen view whose rows it counts (OWN-COUNTERS-1): the
+#: menu item opens this address and the number is the row count of that view for this employee. One
+#: counter, one view; a counter without a view has no screen listing exactly its rows (own approval
+#: steps are listed only in «Задачи») and the menu shows no number for it.
+MENU_VIEWS = {
+    "queue": "/dashboard/queue",
+    "leads_waiting": "/crm/leads?view=waiting",
+    "leads_unassigned": "/crm/leads?view=unassigned",
+    "letters": "/eds/inbox",
+    "mail_new": "/eds/mail?tab=new",
+    "mail_mine": "/eds/mail?tab=mine",
+    "overdue_orders": "/erp/stock?view=orders&overdue=1",
+    "my_requests": "/erp/requests?mine=1",
+    "payment_proofs": "/eds/payments?show=proofs",
+    "invoices_to_issue": "/eds/payments?show=to_issue",
+    "my_projects": "/eds/projects?scope=mine",
+}
+
+
+def _counter(
+    module: str, section: str, count: int, view: str | None = None, *, attention: bool = True
+) -> MenuCounter:
+    return MenuCounter(
+        module=module,
+        section=section,
+        count=count,
+        attention=attention and count > 0,
+        view=MENU_VIEWS[view] if view else None,
+    )
+
+
 def build_counters(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[MenuCounter]:
     """Бейджи подменю: красный — требует действия, серый — счётчик. Пункты вне ролей «вида» не
-    перечисляются."""
+    перечисляются. Число и вид, строки которого оно считает, — `MENU_VIEWS`."""
     # Бейдж «Задачи» равен числу строк списка, включая «за {имя}» (замещение); остальные бейджи и
     # карточки считают только свои дела
-    items = [
-        MenuCounter(module="dashboard", section="queue", count=len(queue), attention=bool(queue))
-    ]
+    items = [_counter("dashboard", "queue", len(queue), "queue")]
     if wants_inbox(view) and snap.lead_counts is not None:
         # LID-1: тот же вид CRM, что в списке лидов; первая линия — свободные лиды
-        waiting = snap.lead_counts["unassigned" if _triage_only(view) else "waiting"]
-        items.append(
-            MenuCounter(module="crm", section="messages", count=waiting, attention=waiting > 0)
-        )
-    if wants_letters(view) and snap.letters is not None:
-        total = len(snap.letters)
-        items.append(MenuCounter(module="eds", section="inbox", count=total, attention=total > 0))
+        tab = "unassigned" if _triage_only(view) else "waiting"
+        items.append(_counter("crm", "messages", snap.lead_counts[tab], f"leads_{tab}"))
+    if wants_letters(view) and snap.letters_total is not None:
+        # the service's total, not the length of the first page
+        items.append(_counter("eds", "inbox", snap.letters_total, "letters"))
     if wants_approvals(view) and snap.quotes is not None:
         total = sum(1 for i in queue if i.kind == "approve_quote" and i.on_behalf_of is None)
-        items.append(MenuCounter(module="eds", section="drafts", count=total, attention=total > 0))
+        items.append(_counter("eds", "drafts", total))
     if wants_memos(view) and snap.memos is not None:
-        total = _own_count(snap.memos)
-        items.append(
-            MenuCounter(module="eds", section="approvals", count=total, attention=total > 0)
-        )
-    if wants_mail(view) and snap.mail is not None:
-        items.append(
-            MenuCounter(
-                module="eds", section="mail", count=snap.mail_total, attention=snap.mail_total > 0
-            )
-        )
+        items.append(_counter("eds", "approvals", _own_count(snap.memos)))
+    if wants_mail(view) and snap.mail_counts is not None:
+        # one tab, not the sum of two: «Новые» while there are new letters, then «Мои»
+        tab = "new" if snap.mail_counts.get("new") else "mine"
+        # receiving is off: the screen shows «приём не настроен» instead of the list
+        count = snap.mail_counts.get(tab, 0) if snap.mail_configured else 0
+        items.append(_counter("eds", "mail", count, f"mail_{tab}"))
     if wants_tickets(view):
-        items.append(
-            MenuCounter(
-                module="admin",
-                section="tickets",
-                count=snap.tickets_total,
-                attention=snap.tickets_total > 0,
-            )
-        )
-    if wants_supplier_overdue(view):
-        late = sum(1 for i in queue if i.kind == "supplier_overdue")
-        items.append(MenuCounter(module="erp", section="stock", count=late, attention=late > 0))
-    if wants_calc_tasks(view) and snap.calc_tasks is not None:
-        calc = sum(1 for i in queue if i.kind == "calc_task")
-        items.append(MenuCounter(module="erp", section="calc", count=calc, attention=calc > 0))
+        # no screen lists exactly the new tickets (they are rows of «Задачи»): no view
+        items.append(_counter("admin", "tickets", snap.tickets_total))
+    if wants_supplier_overdue(view) and snap.overdue_rows is not None:
+        items.append(_counter("erp", "purchases", snap.overdue_rows, "overdue_orders"))
+    if wants_calc_tasks(view) and snap.my_requests is not None:
+        items.append(_counter("erp", "calc", snap.my_requests, "my_requests"))
     if wants_invoices(view) and snap.invoice_counts is not None:
         counts = snap.invoice_counts
-        waiting = (counts["proofs"] if wants_work(view, "confirm_payment") else 0) + (
-            counts["to_issue"] if wants_work(view, "issue_invoice") else 0
+        # one tab, not the sum of two: the proofs to confirm first, then the invoices to issue
+        proofs = counts["proofs"] if wants_work(view, "confirm_payment") else 0
+        to_issue = counts["to_issue"] if wants_work(view, "issue_invoice") else 0
+        tab, waiting = (
+            ("payment_proofs", proofs)
+            if proofs or not to_issue
+            else ("invoices_to_issue", to_issue)
         )
-        items.append(
-            MenuCounter(module="eds", section="payments", count=waiting, attention=waiting > 0)
-        )
+        items.append(_counter("eds", "payments", waiting, tab))
     if wants_projects(view):
-        total = projects_in_work(snap)
-        items.append(
-            MenuCounter(module="dashboard", section="projects", count=total, attention=False)
-        )
-        items.append(MenuCounter(module="eds", section="projects", count=total, attention=False))
+        items.append(_counter("dashboard", "projects", projects_in_work(snap), attention=False))
+        if snap.my_projects is not None:
+            items.append(
+                _counter("eds", "projects", snap.my_projects, "my_projects", attention=False)
+            )
     return items
 
 
