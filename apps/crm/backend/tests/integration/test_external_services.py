@@ -6,6 +6,7 @@ import json
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -31,6 +32,7 @@ from app.models.external_services import (
     ExternalServiceSwitch,
 )
 from app.models.leads import Conversation, Lead, Message
+from app.models.system import SystemAlert
 from app.security.secrets_store import SecretCipher
 from app.services.external_services.wiring import build_checks
 from app.services.mail import MailService
@@ -39,6 +41,8 @@ from tests.integration.crm_helpers import PASSWORD, login, make_user
 pytestmark = pytest.mark.integration
 
 URL = "/api/v1/admin/external-services"
+# Тот же файл ролей, что монтируется на сервере.
+SEED = Path(__file__).resolve().parents[5] / "infra" / "ai" / "litellm.models.yaml"
 MODEL_INFO = {
     "data": [
         {
@@ -1661,3 +1665,70 @@ async def test_minute_passes_with_a_flapping_service_send_nothing_for_a_long_str
             route.mock(return_value=httpx.Response(200, json={"status": "ok"}))
         await container.external_checks.run("cheap", at(minute))
     assert [m for m, key, _ in clock.sent if key.startswith("docling")] == []
+
+
+async def test_rejected_key_marks_every_role_and_one_new_key_fixes_them_all(
+    sessions: async_sessionmaker[AsyncSession],
+    client: TestClient,
+    gateway: respx.MockRouter,
+    base: str,
+) -> None:
+    """AI-KEY-ONE-1: проба одной роли нашла отклонённый ключ — ни одна роль провайдера не
+    «работает»; один ключ и один пароль на всех, прежний результат пробы снят, ключа нет в ответах
+    и журнале."""
+    auth = await headers(sessions, client, "admin")
+    client.app.state.container.settings.litellm_models_path = SEED  # type: ignore[attr-defined]
+    qualifier = {
+        "model_name": "qualifier-model",
+        "litellm_params": {"model": "anthropic/claude-haiku-5-5"},
+        "model_info": {"id": "rt-qualifier", "db_model": True},
+    }
+    gateway.get(f"{base}/model/info").mock(
+        return_value=httpx.Response(200, json={"data": [*MODEL_INFO["data"], qualifier]})
+    )
+    now = datetime.now(UTC)
+    async with sessions() as session, session.begin():
+        session.add(
+            SystemAlert(
+                key="model:dialog-model",
+                active=True,
+                detail="провайдер отклонил ключ — нужен новый ключ провайдера; бот не отвечает",
+                updated_at=now,
+            )
+        )
+        session.add(
+            SystemAlert(key="model:qualifier-model", active=False, updated_at=now - timedelta(66))
+        )
+    await run_at(client, now, "vendor.anthropic")
+
+    def roles() -> dict[str, Any]:
+        response = client.get("/api/v1/models", headers=auth)
+        assert response.status_code == 200, response.text
+        return {r["alias"]: r for r in response.json() if r["provider"] == "anthropic"}
+
+    before = roles()
+    assert len(before) >= 2
+    assert {(r["health"], r["provider_problem"]) for r in before.values()} == {
+        ("problem", "key_rejected")
+    }
+    assert before["qualifier-model"]["check_stale"] is True
+
+    gateway.post(f"{base}/model/new").mock(return_value=httpx.Response(200, json={}))
+    gateway.post(f"{base}/model/delete").mock(return_value=httpx.Response(200, json={}))
+    key = "sk-fake-provider-key-0000"
+    response = client.put(
+        "/api/v1/models/providers/anthropic/key",
+        headers=auth,
+        json={"api_key": key, "password": PASSWORD},
+    )
+    assert response.status_code == 200, response.text
+    assert sorted(r["alias"] for r in response.json()["roles"]) == sorted(before)
+    assert key not in response.text
+
+    after = roles()
+    assert {r["provider_problem"] for r in after.values()} == {None}
+    assert {r["health"] for r in after.values()} == {"unknown"}  # новым ключом ещё не проверяли
+    async with sessions() as session:
+        entries = list(await session.scalars(select(AuditLog)))
+    assert [e.action for e in entries if e.action.startswith("model.")] == ["model.provider_key"]
+    assert key not in str([(e.before, e.after) for e in entries])

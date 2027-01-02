@@ -100,6 +100,20 @@ class VendorStats:
     last_success_at: datetime | None = None
 
 
+def without_replaced_key(rows: Iterable[CallRow], changed: Mapping[str, datetime]) -> list[CallRow]:
+    """Без отказов в доступе, случившихся до смены ключа провайдера: они про прежний ключ."""
+    return [
+        row
+        for row in rows
+        if not (
+            row.error_kind == "auth"
+            and row.vendor is not None
+            and row.vendor in changed
+            and row.at < changed[row.vendor]
+        )
+    ]
+
+
 def stats(rows: Iterable[CallRow], since: datetime) -> dict[str, VendorStats]:
     """Вызовы с `since` по вендорам; вызовы, ушедшие с вендора на запасную модель, — `diverted`."""
     out: dict[str, VendorStats] = {}
@@ -160,7 +174,9 @@ class VendorFacts:
 
 _CAUSES: Final = {"auth": "key_rejected", "quota": "quota", "other": "provider_errors"}
 _HINTS: Final = {
-    "auth": "Ключ провайдера отклонён — введите новый ключ в «Модели ИИ»",
+    "auth": (
+        "Ключ провайдера отклонён — нажмите «Сменить ключ»: один ключ для всех ролей провайдера"
+    ),
     "quota": "У провайдера кончились кредиты или квота — пополните баланс в его консоли",
     "other": (
         "Сбой на стороне провайдера: бот переходит на запасную модель. Если сбой затянулся — "

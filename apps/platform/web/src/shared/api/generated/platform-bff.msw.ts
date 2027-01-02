@@ -34536,6 +34536,11 @@ export const getListAiModelsResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    provider_problem: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["key_rejected", "unavailable"] as const),
+      null,
+    ]),
+    check_stale: faker.datatype.boolean(),
     today_usd: faker.number.float({ fractionDigits: 2 }),
   })),
   ...overrideResponse,

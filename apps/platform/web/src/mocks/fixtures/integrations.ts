@@ -147,7 +147,7 @@ function seedServices(): ExternalService[] {
       since: "2026-10-26T08:40:00Z",
       summary: "Ключ отклонён провайдером (401)",
       error: "401: Error code: 401 - invalid_api_key (demo-key-0000)",
-      hint: "Ключ доступа отклонён — введите новый ключ в «Модели ИИ».",
+      hint: "Ключ доступа отклонён — нажмите «Сменить ключ»: он один для всех ролей провайдера.",
       fix_card: "models",
       incident: {
         id: 7,
@@ -391,7 +391,9 @@ function seedMailLog(): MailLogItem[] {
 }
 
 function seedModels(): AiModel[] {
-  const base = { checked_at: EARLIER, health_detail: null };
+  const provider = { provider_problem: null, check_stale: false } as const;
+  const base = { checked_at: EARLIER, health_detail: null, ...provider };
+  const rejected = { provider_problem: "key_rejected", check_stale: false } as const;
   const crmKey = { key_source: "crm", key_last4: "77aa" } as const;
   const envKey = { key_source: "env", key_last4: null } as const;
   return [
@@ -431,6 +433,7 @@ function seedModels(): AiModel[] {
       health: "problem",
       health_detail: "401: ключ отклонён провайдером",
       checked_at: EARLIER,
+      ...rejected,
       today_usd: 0.04,
       ...crmKey,
     },
@@ -441,6 +444,7 @@ function seedModels(): AiModel[] {
       health: "problem",
       health_detail: "401: ключ отклонён провайдером",
       checked_at: EARLIER,
+      ...rejected,
       today_usd: 0,
       ...crmKey,
     },

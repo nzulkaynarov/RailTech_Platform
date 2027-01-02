@@ -91,9 +91,9 @@ async def change_provider_key(
         who, provider, body.api_key.get_secret_value().strip(), body.password.get_secret_value()
     )
     async with container.session_factory() as session, session.begin():
-        # Ключ сменили: прежняя проблема часовой пробы снимается, иначе строка провайдера в центре
+        # Ключ сменили: прежний результат часовой пробы снимается, иначе строка провайдера в центре
         # висела бы «Сломано» до следующей пробы; плохой новый ключ найдёт проба или трафик.
-        await resolve_model_probes(session, [o.alias for o in outcomes], datetime.now(UTC))
+        await resolve_model_probes(session, [o.alias for o in outcomes])
     checked = True
     try:
         await container.external_checks.run(

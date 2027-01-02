@@ -986,9 +986,12 @@ export const adminIntegrationsHandlers = [
     const roles: AiModelChange[] = [];
     update((s) => {
       for (const model of s.models.filter((m) => m.provider === provider)) {
-        model.health = "ok";
+        // Как CRM: прежний результат пробы снят, новым ключом роль ещё не проверяли
+        model.health = "unknown";
         model.health_detail = null;
-        model.checked_at = MOCK_NOW;
+        model.checked_at = null;
+        model.provider_problem = null;
+        model.check_stale = false;
         model.key_source = "crm";
         model.key_last4 = last4(body.api_key);
         roles.push({
@@ -1026,16 +1029,24 @@ export const adminIntegrationsHandlers = [
       });
     }
     let changed: AiModel | undefined;
+    let source: "crm" | "env" = "env";
     update((s) => {
       const model = s.models.find((m) => m.alias === alias);
       if (!model) return;
+      // Как CRM: без ключа у того же провайдера ключ роли остаётся прежним
+      const kept = !body.api_key && model.provider === body.provider;
+      if (!kept) {
+        model.key_source = body.api_key ? "crm" : "env";
+        model.key_last4 = body.api_key ? last4(body.api_key) : null;
+      }
+      source = model.key_source ?? "env";
       model.provider = body.provider;
       model.model = `${body.provider}/${name}`;
       model.health = "ok";
       model.health_detail = null;
       model.checked_at = MOCK_NOW;
-      model.key_source = body.api_key ? "crm" : "env";
-      model.key_last4 = body.api_key ? last4(body.api_key) : null;
+      model.provider_problem = null;
+      model.check_stale = false;
       changed = model;
       const vendor = findService(s, `vendor.${body.provider}`);
       if (vendor && !s.models.some((m) => m.provider === body.provider && m.health === "problem")) {
@@ -1047,7 +1058,7 @@ export const adminIntegrationsHandlers = [
       alias,
       provider: body.provider,
       model: name,
-      key_source: body.api_key ? "crm" : "env",
+      key_source: source,
       reindex_required: alias === "embed-model",
       quality_check_recommended: true,
     });

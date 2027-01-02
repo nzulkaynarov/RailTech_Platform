@@ -152,6 +152,9 @@ class _Settings:
         self.writes: list[tuple[str, str, dict[str, Any]]] = []
         self.broken = broken
 
+    async def get(self) -> AppSettings:
+        return self.current
+
     async def merge_map(
         self, key: str, field: str, entries: dict[str, Any], user_id: int | None
     ) -> None:
@@ -357,7 +360,8 @@ async def test_change_remembers_key_mask_but_never_the_key(monkeypatch: pytest.M
     ] * 1
     assert FAKE_KEY not in settings.current.model_dump_json()
 
-    await service.change(ADMIN, "dialog-model", ModelChange("anthropic", "claude-x"), "pw")
+    # смена провайдера без ключа — новая запись с ключом из env (у того же провайдера ключ остаётся)
+    await service.change(ADMIN, "dialog-model", ModelChange("gemini", "gemini-x"), "pw")
     env_mask = settings.current.integrations.model_keys["dialog-model"]
     assert (env_mask.source, env_mask.last4) == ("env", None)
 
@@ -573,3 +577,110 @@ async def test_provider_key_delete_failure_does_not_stop_the_other_roles_and_sti
     assert [e["ids"] for e in left] == [["rt-dialog"]]
     assert FAKE_KEY not in str(logs)
     assert len(rec.audits) == 1
+
+
+# --- смена модели без ввода ключа: ключ роли не меняется (AI-KEY-ONE-1) ---
+
+
+@respx.mock
+async def test_change_without_key_keeps_the_key_the_role_already_has(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ключ провайдера сменили в Платформе, потом сменили имя модели: роль не должна молча уйти
+    на старый ключ из настроек сервера. Шлюз правит запись на месте, ключ не читается.
+    """
+    rec = _Recorder()
+    settings = _Settings()
+    service = _service(rec, monkeypatch, settings)
+    await service._remember_key(ADMIN, "dialog-model", "crm", FAKE_KEY)
+    respx.get(f"{BASE}/model/info").mock(
+        httpx.Response(
+            200, json=_info(("rt-crm", "dialog-model", "anthropic/claude-sonnet-5-5", True))
+        )
+    )
+    new = respx.post(f"{BASE}/model/new").mock(httpx.Response(200, json={}))
+    delete = respx.post(f"{BASE}/model/delete").mock(httpx.Response(200, json={}))
+    patch = respx.patch(f"{BASE}/model/rt-crm/update").mock(httpx.Response(200, json={}))
+
+    out = await service.change(
+        ADMIN, "dialog-model", ModelChange("anthropic", "claude-haiku-5-5"), "pw"
+    )
+
+    assert (new.call_count, delete.call_count) == (0, 0)
+    sent = json.loads(patch.calls.last.request.content)
+    assert sent["litellm_params"] == {"model": "anthropic/claude-haiku-5-5"}  # ни ключа, ни env
+    assert sent["model_info"]["id"] == "rt-crm"  # без id LiteLLM выдал бы записи новый
+    assert sent["model_info"]["input_cost_per_token"] == 0.0000001  # цена новой модели
+    assert (out.model, out.key_source) == ("claude-haiku-5-5", "crm")
+    assert settings.current.integrations.model_keys["dialog-model"].last4 == FAKE_KEY[-4:]
+    assert rec.invalidated == 1
+    assert len(rec.audits) == 1
+
+
+@respx.mock
+async def test_change_without_key_to_unknown_model_drops_the_old_price(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    service = _service(_Recorder(), monkeypatch)
+    respx.get(f"{BASE}/model/info").mock(
+        httpx.Response(200, json=_info(("rt-1", "dialog-model", "openai/gpt-old", True)))
+    )
+    patch = respx.patch(f"{BASE}/model/rt-1/update").mock(httpx.Response(200, json={}))
+
+    out = await service.change(
+        ADMIN,
+        "dialog-model",
+        ModelChange("openai", "gpt-new", api_base="https://example.invalid/v1"),
+        "pw",
+    )
+
+    sent = json.loads(patch.calls.last.request.content)
+    assert sent["litellm_params"] == {
+        "model": "openai/gpt-new",
+        "api_base": "https://example.invalid/v1",
+    }
+    assert sent["model_info"] == {
+        "id": "rt-1",
+        "input_cost_per_token": None,
+        "output_cost_per_token": None,
+    }
+    assert out.key_source == "env"  # из Платформы ключ роли не меняли
+
+
+@respx.mock
+async def test_change_to_another_provider_without_key_takes_the_server_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ключ чужого провайдера взять неоткуда: как раньше, новая запись с ключом из env."""
+    service = _service(_Recorder(), monkeypatch)
+    respx.get(f"{BASE}/model/info").mock(
+        httpx.Response(
+            200, json=_info(("rt-old", "dialog-model", "anthropic/claude-sonnet-5-5", True))
+        )
+    )
+    new = respx.post(f"{BASE}/model/new").mock(httpx.Response(200, json={}))
+    respx.post(f"{BASE}/model/delete").mock(httpx.Response(200, json={}))
+
+    out = await service.change(
+        ADMIN, "dialog-model", ModelChange("gemini", "gemini-3.8-flash"), "pw"
+    )
+
+    sent = json.loads(new.calls.last.request.content)
+    assert sent["litellm_params"]["api_key"] == "os.environ/GEMINI_API_KEY"
+    assert out.key_source == "env"
+
+
+@respx.mock
+async def test_change_without_key_refuses_a_role_defined_in_litellm_config(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    service = _service(_Recorder(), monkeypatch)
+    respx.get(f"{BASE}/model/info").mock(
+        httpx.Response(
+            200, json=_info(("cfg", "dialog-model", "anthropic/claude-sonnet-5-5", False))
+        )
+    )
+    with pytest.raises(ConflictError):
+        await service.change(
+            ADMIN, "dialog-model", ModelChange("anthropic", "claude-haiku-5-5"), "pw"
+        )

@@ -162,7 +162,7 @@ def test_vendor_rules(facts: VendorFacts, status: str, words: str) -> None:
 
 @pytest.mark.parametrize(
     ("kind", "hint"),
-    [("auth", "«Модели ИИ»"), ("quota", "пополните баланс"), ("other", "запасную модель")],
+    [("auth", "«Сменить ключ»"), ("quota", "пополните баланс"), ("other", "запасную модель")],
 )
 def test_vendor_hint_by_error_kind(kind: str, hint: str) -> None:
     result = v.vendor(VendorFacts("anthropic", True, window(10, 9, kind=kind)))
@@ -178,3 +178,16 @@ def test_vendor_metrics_include_window_budget_and_day() -> None:
         "budget_limit_usd": 1.0,
         "calls_24h": 40,
     }
+
+
+def test_failures_of_the_replaced_key_do_not_count_after_the_change() -> None:
+    """Ключ сменили — отказы старого из журнала за 15 минут больше не «ключ отклонён»."""
+    changed = NOW - timedelta(minutes=2)
+    old = CallRow("anthropic", NOW - timedelta(minutes=5), None, True, 0.0, error_kind="auth")
+    new = CallRow("anthropic", NOW - timedelta(minutes=1), None, True, 0.0, error_kind="auth")
+    other = CallRow("anthropic", NOW - timedelta(minutes=5), None, True, 0.0, error_kind="other")
+    gemini = CallRow("gemini", NOW - timedelta(minutes=5), None, True, 0.0, error_kind="auth")
+
+    left = v.without_replaced_key([old, new, other, gemini], {"anthropic": changed})
+
+    assert left == [new, other, gemini]

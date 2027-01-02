@@ -41,13 +41,22 @@ async def list_models(
     _: Annotated[Principal, Depends(require("models", "read"))], container: ContainerDep
 ) -> list[ModelStatus]:
     cfg = await container.settings_service.get()
-    since = day_start(datetime.now(UTC), cfg.business_hours.timezone)
+    now = datetime.now(UTC)
+    since = day_start(now, cfg.business_hours.timezone)
+    services = (await container.external_view.list(now)).services
     entries = await container.model_catalog.entries()
     async with container.session_factory() as session:
         rows = await session.scalars(select(SystemAlert).where(SystemAlert.key.like("model:%")))
         alerts = {row.key: row for row in rows}
         today = {alias: usd for alias, usd, _ in await spend_repo.grouped(session, since, "alias")}
-    return models_status.statuses(entries, alerts, today, cfg.integrations.model_keys)
+    return models_status.statuses(
+        entries,
+        alerts,
+        today,
+        cfg.integrations.model_keys,
+        now=now,
+        provider_problems=models_status.provider_problems(services),
+    )
 
 
 @router.post("/models/{alias}/test", response_model=ModelTestResult)

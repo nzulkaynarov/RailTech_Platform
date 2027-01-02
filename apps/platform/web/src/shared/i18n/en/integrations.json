@@ -491,7 +491,8 @@
     "health": {
       "ok": "Working",
       "problem": "Failure",
-      "unknown": "No data"
+      "unknown": "No data",
+      "stale": "Not checked for a while"
     },
     "provider": {
       "anthropic": "Anthropic (Claude)",
@@ -537,18 +538,22 @@
         "gemini": "gemini-3.8-flash, gemini-embedding-2",
         "openai": "the ID from the OpenAI console"
       },
-      "key": "Provider key",
-      "keyHint": "Empty — the key from the server settings. The key you enter is not shown.",
+      "key": "Separate key for the role",
+      "keyHint": "Empty — the role keeps its key. An entered key is never shown.",
       "base": "API address (optional)",
       "baseHint": "Needed for the provider's own gateway.",
       "submit": "Change model",
       "step1": "The model gateway applies the change without a restart; dialogues in progress finish on the old model.",
       "step2Key": "The key is stored encrypted and will not be shown again.",
-      "step2Env": "No key entered — the provider key from the server settings will be used.",
       "step3": "The action is logged without the key.",
       "done": "Model changed: {{model}}",
       "reindex": "Knowledge base search needs the documents to be reindexed.",
-      "quality": "Check the answer quality on a few examples."
+      "quality": "Check the answer quality on a few examples.",
+      "keyAbove": "The provider key is changed above with “Change key” — for all roles at once.",
+      "ownKey": "A separate key for this role",
+      "keyHintMoved": "Empty — the key from the server settings. An entered key is never shown.",
+      "step2Keep": "The role keeps its key.",
+      "step2Moved": "The provider is different: the role gets the key from the server settings. If the {{vendor}} key was entered in the Platform, enter it again with “Change key” afterwards."
     },
     "reset": {
       "button": "Reset",
@@ -558,6 +563,25 @@
       "step1": "The role returns to the model from the server configuration.",
       "step2": "The key entered earlier stops being used — the key from the server settings is taken.",
       "step3": "The action is logged."
+    },
+    "rolesTitle": "Roles",
+    "providers": {
+      "title": "Provider keys",
+      "hint": "A key belongs to the provider: enter it once and it applies to all of its roles.",
+      "change": "Change key",
+      "changeAria": "Change key: {{provider}}",
+      "roles": "Roles: {{roles}}",
+      "mixed": "the roles use different keys",
+      "state": {
+        "key_rejected": "Key rejected",
+        "problem": "Failing",
+        "ok": "Working",
+        "unknown": "Not checked"
+      }
+    },
+    "problem": {
+      "key_rejected": "The provider key is rejected — press “Change key” at the provider above.",
+      "unavailable": "The provider is not working right now — the reason is under “Needs attention”."
     }
   },
   "spend": {
@@ -869,8 +893,8 @@
     "flaps": "Failures in 24\u00a0hours: {{count}}",
     "ownerLabel": "Who fixes it",
     "owner": {
-      "ownerKey": "You (administrator) enter the key; the key and payment are with the company owner",
-      "admin": "You (administrator)",
+      "ownerKey": "You enter the key; the key and the payment belong to the company owner",
+      "admin": "You",
       "owner": "Company owner — provider key and payment",
       "hosting": "Hosting — the server",
       "provider": "Provider — an outage on their side, waiting"
@@ -882,7 +906,7 @@
     },
     "expectedNote": "Test stand: this is expected here, no alerts are sent.",
     "action": {
-      "enter_key": "Enter a new key",
+      "enter_key": "Change key",
       "enter_token": "Enter a new token",
       "recheck": "Check again",
       "reconnect": "Reconnect",
@@ -926,7 +950,7 @@
       "step1": "The key is stored encrypted and never shown again.",
       "step2": "The model gateway applies it without a restart; then the provider is checked right away.",
       "step3": "The action is logged without the key.",
-      "done": "Key accepted for roles: {{roles}}. Checking the provider.",
+      "done": "Key accepted for the roles: {{roles}}. To check a model’s answer, press “Check” at the role.",
       "noRoles": "This provider has no roles to apply a key to.",
       "failed": "Could not apply the key for the “{{alias}}” role."
     },

@@ -24387,8 +24387,15 @@ components:
           description: Откуда ключ роли — `crm` (введён в Платформе), `env` (из настроек сервера); `null` — роль не менялась из Платформы
         model: {type: [string, 'null']}
         provider: {type: [string, 'null']}
+        provider_problem:
+          type: [string, 'null']
+          enum: [key_rejected, unavailable, null]
+          description: Провайдер роли сейчас не работает (то же состояние, что в «Требует внимания»); при нём `health` — `problem`
+        check_stale:
+          type: boolean
+          description: Последняя проверка роли старше периода пробы — `health` не `ok`, дата `checked_at` остаётся
         today_usd: {type: number}
-      required: [alias, checked_at, health, health_detail, key_last4, key_source, model, provider, today_usd]
+      required: [alias, check_stale, checked_at, health, health_detail, key_last4, key_source, model, provider, provider_problem, today_usd]
       type: object
       additionalProperties: false
     ProviderKeyIn:

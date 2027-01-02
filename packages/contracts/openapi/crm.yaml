@@ -8257,6 +8257,10 @@ components:
         alias:
           title: Alias
           type: string
+        check_stale:
+          default: false
+          title: Check Stale
+          type: boolean
         checked_at:
           anyOf:
           - format: date-time
@@ -8298,6 +8302,14 @@ components:
           - type: string
           - type: 'null'
           title: Provider
+        provider_problem:
+          anyOf:
+          - enum:
+            - key_rejected
+            - unavailable
+            type: string
+          - type: 'null'
+          title: Provider Problem
         today_usd:
           title: Today Usd
           type: number

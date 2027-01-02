@@ -1,5 +1,8 @@
 """Смена провайдера, модели и ключа роли из CRM (ADR-0020) — обёртка над API моделей LiteLLM.
 
+Смена модели роли без ввода ключа у того же провайдера ключ не трогает: прежняя deployment
+правится на месте (`PATCH`), потому что прочитать ключ из шлюза нельзя (AI-KEY-ONE-1).
+
 Ключ провайдера уходит только в LiteLLM (шифруется там `LITELLM_SALT_KEY`); в нашу БД, аудит и
 логи попадают лишь последние 4 символа. Замена = создать новую deployment алиаса, затем удалить
 старые: запись с тем же алиасом в LiteLLM — вторая deployment группы, не замена (проверено).
@@ -157,8 +160,58 @@ class ModelsAdminService:
         self._known(alias)
         change = validate(change)
         await self._reauth(who.user_id, password)
+        if change.api_key is None:
+            old = await self._deployments_of(alias)
+            if old and all(_split(d.model or "")[0] == change.provider for d in old):
+                return await self._repoint(who, alias, change, old)
         params, info, source = build_params(alias, change, self._defaults)
         return await self._replace(who, alias, params, info, source, "model.update")
+
+    async def _deployments_of(self, alias: str) -> list[Deployment]:
+        """Deployment алиаса в БД шлюза; заданный конфигом прокси из CRM не меняется."""
+        found = [d for d in await self._admin_call(self._admin.deployments) if d.alias == alias]
+        if any(not d.in_db for d in found):
+            raise ConflictError("alias is defined in litellm config", reason=Reason.MODEL_IN_CONFIG)
+        return found
+
+    async def _repoint(
+        self, who: Principal, alias: str, change: ModelChange, old: list[Deployment]
+    ) -> ChangeOutcome:
+        """Другая модель (или адрес API) того же провайдера: ключ роли остаётся тем, что есть.
+
+        Пустой `api_base` оставляет прежний адрес.
+        """
+        full_model = f"{change.provider}/{change.model}"
+        params = {"model": full_model}
+        if change.api_base:
+            params["api_base"] = change.api_base
+        info = next(
+            (dict(d.model_info) for d in self._defaults.values() if d.model == full_model), {}
+        )
+        old_models = {d.model for d in old}
+        if old_models != {full_model}:
+            # Цена прежней модели к новой не относится: неизвестная — берётся из карты шлюза.
+            for price in ("input_cost_per_token", "output_cost_per_token"):
+                info.setdefault(price, None)
+        for dep in old:
+            await self._admin_call(partial(self._admin.update, dep.id, params, info))
+        self._invalidate()
+        source = "env"
+        if self._settings is not None:
+            mask = (await self._settings.get()).integrations.model_keys.get(alias)
+            source = mask.source if mask else "env"
+        await self._audit(who, alias, old, params, "kept", "model.update")
+        logger.info(
+            "model_changed", alias=alias, provider=change.provider, model=change.model, key="kept"
+        )
+        return ChangeOutcome(
+            alias=alias,
+            provider=change.provider,
+            model=change.model,
+            key_source=source,
+            reindex_required=alias == EMBED_ALIAS and old_models != {full_model},
+            quality_check_recommended=alias == DIALOG_ALIAS,
+        )
 
     async def change_provider_key(
         self, who: Principal, provider: str, api_key: str, password: str
@@ -287,9 +340,7 @@ class ModelsAdminService:
         action: str,
     ) -> ChangeOutcome:
         key = params.get("api_key")
-        old = [d for d in await self._admin_call(self._admin.deployments) if d.alias == alias]
-        if any(not d.in_db for d in old):
-            raise ConflictError("alias is defined in litellm config", reason=Reason.MODEL_IN_CONFIG)
+        old = await self._deployments_of(alias)
         await self._admin_call(
             lambda: self._admin.create(self._new_id(alias), alias, params, info), secret=key
         )
@@ -363,7 +414,7 @@ class ModelsAdminService:
         after = {
             "model": params["model"],
             "api_base": params.get("api_base"),
-            "key": f"…{last4(key)}" if source == "crm" else "env",
+            "key": f"…{last4(key)}" if source == "crm" else source,
         }
         async with self._sessions() as session, session.begin():
             await audit.record(
