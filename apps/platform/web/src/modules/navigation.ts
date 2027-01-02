@@ -123,7 +123,6 @@ export const NAVIGATION: Readonly<Record<ModuleCode, readonly NavItem[]>> = {
   ],
   chats: [
     { key: "calendar", targets: [{ section: "chats.calendar" }] },
-    // ЕВ-3а (q.2): «Чаты» — макет без сообщений, пункта в меню нет, пока их нет; адрес `/chats` остаётся.
     { key: "people", targets: [{ section: "chats.contacts" }] },
   ],
   admin: [

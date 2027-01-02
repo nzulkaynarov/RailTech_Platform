@@ -39,6 +39,7 @@ import { DictionaryReview } from "./DictionaryReview";
 import { OriginalPane } from "./OriginalPane";
 import { ReviewHeader } from "./ReviewHeader";
 import { ReviewRows } from "./ReviewRows";
+import { UnknownType } from "./UnknownType";
 import { DICTIONARY, LINKS_POLL_LIMIT, PRICE_LIST, REQUEST, nextLinksPoll } from "./reviewModel";
 
 import "./review.css";
@@ -692,7 +693,9 @@ export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => v
         ) : (
           <QueryState query={query} labels={labels}>
             {(data) =>
-              data.type.code === DICTIONARY ? (
+              data.type.code === null && data.editable ? (
+                <UnknownType key={data.import_id} review={data} />
+              ) : data.type.code === DICTIONARY ? (
                 <DictionaryReview key={data.import_id} review={data} />
               ) : (
                 <ReviewBody

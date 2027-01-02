@@ -39,11 +39,11 @@
     "notFoundText": "Maqola qayta nomlangan yoki öçirilgan. Maqolalar röyxatini oçing."
   },
   "start": {
-    "intro": "Ertalab «Vazifalar»ni oçing: har bir qator sizning rolingiz uçun bitta iş. Qönğiroqça yangilikni bildiradi, qidiruv (Ctrl K) xat, ariza, mijoz yoki hisobni raqami böyiça topadi.",
-    "others": "Boşqa rollar uçun",
+    "intro": "Ertalab «Vazifalar»ni oçing: har bir qator — sizning bitta işingiz. Qönğiroqça yangilikni bildiradi, qidiruv (Ctrl K) xat, ariza, mijoz yoki hisobni raqami böyiça topadi.",
+    "others": "Boşqa vazifalar",
     "kinds": {
       "director": {
-        "title": "Direktor",
+        "title": "Siz qaror qilasiz va tasdiqlaysiz",
         "steps": [
           "«Vazifalar»ni oçing: rezolyutsiyasiz xatlar, tasdiqlaş uçun TT va xizmat yozuvlari sizni kutmoqda.",
           "Kiruvçi xatlar: rezolyutsiya qöying — ijroçilarni va hisob-kitob muddatini tanlang.",
@@ -53,7 +53,7 @@
         ]
       },
       "manager": {
-        "title": "Menejer",
+        "title": "Siz mijozlar va arizalarni yuritasiz",
         "steps": [
           "«Javob kutmoqda»: botdan ötkazmalar va mijoz xabarlari — javob bering yoki işga oling.",
           "Lidan ariza yarating: mijoz va ariza raqami paydo böladi.",
@@ -62,7 +62,7 @@
         ]
       },
       "supply": {
-        "title": "Taʼminotçi",
+        "title": "Siz tovarlarni hisoblaysiz",
         "steps": [
           "«Vazifalar»: hisob-kitob topşiriqlari rezolyutsiyadan keyin keladi.",
           "Pozitsiyalarni tanlang: ombor, hamkorlar, yetkaziş muddati.",
@@ -70,7 +70,7 @@
         ]
       },
       "engineer": {
-        "title": "Boş muhandis",
+        "title": "Siz xizmatlarni hisoblaysiz",
         "steps": [
           "«Vazifalar»: xizmatlar böyiça topşiriqlar rezolyutsiyadan keyin keladi.",
           "Xizmatlarni hisoblang: texnik topşiriq, brigada, muddatlar.",
@@ -78,7 +78,7 @@
         ]
       },
       "accountant": {
-        "title": "Buxgalter",
+        "title": "Siz hisob va tölovlarni yuritasiz",
         "steps": [
           "«Vazifalar»: tasdiqlanadigan tölov topşiriqnomalari va çiqariladigan hisoblar.",
           "Tölovni köçirma böyiça tasdiqlang: hisob töliq yoki qisman yopiladi.",
@@ -87,41 +87,41 @@
         ]
       },
       "admin": {
-        "title": "Administrator",
+        "title": "Siz Platformani sozlaysiz",
         "steps": [
-          "«Sozlamalar»: rollar, xodimlar, ulanişlar va jurnal.",
-          "Yangi xodim uçun: «Xodimni taklif qiliş» va rol bering.",
+          "«Sozlamalar»: kiriş, xodimlar, ulanişlar va jurnal.",
+          "Yangi xodim uçun: «Xodim qöşiş» va imkoniyatlar bering.",
           "Ulanişlarda «Eʼtibor talab qiladi»: nima buzilgan va kim tuzatmoqda.",
           "«Xodimlar murojaatlari»: hamkasblar savollariga javob bering."
         ]
       },
       "default": {
-        "title": "Istalgan rol",
+        "title": "Hamma uçun",
         "steps": [
-          "«Vazifalar» — rolingiz uçun işlar. Bitta qator — bitta harakat.",
+          "«Vazifalar» — sizning işlaringiz. Bitta qator — bitta harakat.",
           "Qidiruv (Ctrl K) va qönğiroqça kerakli narsani yöqotmaslikka yordam beradi.",
           "Biror narsa yetişmasa — «Yoziş»."
         ]
       },
       "registrar": {
-        "title": "Iş yurituvçi",
+        "title": "Siz xatlarni röyxatga olasiz",
         "steps": [
           "«Hujjatlar · Kiruvçi»: kelgan xatni röyxatga oling — raqam va qabul qiluvçi; rezolyutsiyani qabul qiluvçi yoki xat topşirilgan xodim qöyadi.",
           "«Poçta»: umumiy qutidagi röyxatga olinmagan xatlar — saralang, röyxatga oling yoki takror deb belgilang.",
-          "«Kontaktlar · Lidlar»: yangi lidning mohiyatini yozing va menejerga izoh bilan uzating.",
+          "«Kontaktlar · Lidlar»: yangi lidning mohiyatini yozing va uni yuritadigan xodimga izoh bilan uzating.",
           "Qoğozdagi çiquvçi xat: xat kartoçkasida yuborilganini belgilang."
         ]
       },
       "lawyer": {
-        "title": "Yurist",
+        "title": "Siz şartnomalarni tekşirasiz",
         "steps": [
           "«Vazifalar»: şartnomalar vizangizni kutmoqda — ularni imzo marşruti keltiradi.",
           "Şartnomani oçing, şartlarni tekşiring va viza qöying yoki sabab bilan rad eting: rad etiş imzolaşni töxtatadi.",
-          "Vizangizsiz şartnoma marşruti işga tuşmaydi — siz bölmasangiz, administrator boşqa xodimni tayinlaydi."
+          "Vizangizsiz şartnoma marşruti işga tuşmaydi: siz bölmasangiz, viza boşqa xodimga topşiriladi."
         ]
       },
       "signer": {
-        "title": "Imzo huquqlari",
+        "title": "Siz imzo huquqlarini yuritasiz",
         "steps": [
           "«Sozlamalar · Imzo huquqlari»: vakolatlar reyestri — kim, nimani va qança summagaça imzolaşi mumkin.",
           "Vakolatni muddati tugagunça uzaytiring yoki odam endi imzolay olmasa, bekor qiling.",
@@ -136,32 +136,32 @@
     "steps": [
       {
         "title": "Ariza",
-        "who": "menejer",
-        "text": "Menejer lidan ariza yaratadi: matn, qatorlar, mijoz xati. Xat kiruvçi sifatida raqam bilan röyxatga olinadi."
+        "who": "ariza uçun masʼul",
+        "text": "Ariza lidan yaratiladi: matn, qatorlar, mijoz xati. Xat kiruvçi sifatida raqam bilan röyxatga olinadi."
       },
       {
         "title": "Rezolyutsiya",
-        "who": "direktor",
-        "text": "Rezolyutsiya: qaror, ijroçilar, hisob-kitob muddati. Ariza menejerga qaytariladi yoki rad etiladi."
+        "who": "rezolyutsiya qöyuvçi",
+        "text": "Rezolyutsiya: qaror, ijroçilar, hisob-kitob muddati. Ariza uni yurituvçiga qaytariladi yoki rad etiladi."
       },
       {
         "title": "Hisob-kitob",
-        "who": "taʼminotçi va boş muhandis",
-        "text": "Mutaxassislar narxlar, ombor va xizmatlarni hisoblab, viza qöyadi. Vizalar yiğilgaç, hisob-kitob tayyor."
+        "who": "tovar va xizmatni hisoblovçilar",
+        "text": "Narxlar, ombor va xizmatlar hisoblanib, viza qöyiladi. Vizalar yiğilgaç, hisob-kitob tayyor."
       },
       {
         "title": "TT",
-        "who": "direktor",
+        "who": "TT ni tasdiqlovçi",
         "text": "TT tasdiqlanadi; mijoz uni öz kanali orqali oladi va qabul qiladi yoki rad etadi."
       },
       {
         "title": "Şartnoma",
-        "who": "buxgalter",
+        "who": "şartnoma uçun masʼul",
         "text": "Mijoz tahrirni kelişadi, şartnoma Platformadan taşqarida imzolaşga qöyiladi va imzolanadi; skaner qölda biriktiriladi."
       },
       {
         "title": "Tölov",
-        "who": "buxgalter",
+        "who": "tölovlar uçun masʼul",
         "text": "Hisob çiqariladi, mijoz tölov topşiriqnomasini biriktiradi, tölov köçirma böyiça tasdiqlanadi. Bajariş parallel ketadi."
       },
       {
@@ -181,7 +181,7 @@
       },
       {
         "term": "Mijoz",
-        "text": "Kontaktlari bor kompaniya. Menejer lidan ariza yaratganda paydo böladi."
+        "text": "Kontaktlari bor kompaniya. Lidan ariza yaratilganda paydo böladi."
       },
       {
         "term": "Ariza",
@@ -343,6 +343,7 @@
   "write": {
     "title": "Yoziş",
     "lead": "Nima bölganini yozing. Xabar Platforma sozlamalarini yuritadigan odamga boradi. Javob — Platformada va Telegramda.",
+    "leadPlatform": "Nima bölganini yozing. Xabar Platforma sozlamalarini yuritadigan odamga boradi. Javob — Platformada.",
     "subject": "Mavzu",
     "subjectPlaceholder": "Mavzuni tanlang",
     "body": "Nima böldi",
@@ -355,6 +356,7 @@
     "sending": "Yuborilmoqda…",
     "doneTitle": "{{number}}-murojaat yuborildi",
     "doneText": "Javob qönğiroqçada va Telegramda keladi. Holat — «Mening murojaatlarim»da.",
+    "donePlatform": "Javob qönğiroqçaga keladi. Holat — «Mening murojaatlarim»da.",
     "open": "Murojaatni oçiş",
     "close": "Yopiş",
     "subjectRequired": "Mavzuni tanlang",
@@ -387,7 +389,7 @@
     "page": "Sahifa",
     "yourText": "Sizning matningiz",
     "answers": "Javoblar",
-    "noAnswers": "Javob hali yöq. U qönğiroqçaga va Telegramga keladi.",
+    "noAnswers": "Javob hali yöq. U qönğiroqçaga keladi; Telegramni bağlagan bölsangiz, u yerga ham.",
     "answerFrom": "{{name}}, {{when}}",
     "notFound": "Bunday murojaat yöq",
     "notFoundText": "Raqam notöğri yoki bu boşqa xodimning murojaati.",
@@ -497,7 +499,7 @@
     "steps": {
       "rail": {
         "title": "Modullar",
-        "text": "Çapda (telefonda — pastda) faqat rolingizga tegişli modullar körinadi. Qolganlari yaşirilgan, kiriş mumkin bölmagan bölim buni özi aytadi."
+        "text": "Çapda (telefonda — pastda) faqat sizning bölimlaringiz körinadi. Qolganlari yaşirilgan, kiriş mumkin bölmagan bölim buni özi aytadi."
       },
       "menu": {
         "title": "«Vazifalar»",

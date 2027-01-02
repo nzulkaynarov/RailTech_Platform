@@ -1,15 +1,19 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.170.0
+  version: 0.171.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
-    **0.170.0 (LEADS-WAIT-1) — добавление: `LeadRow.waiting_since`** — с какого момента клиент ждёт нашего ответа (первое
+    **0.171.0 (LEADS-WAIT-1) — добавление: `LeadRow.waiting_since`** — с какого момента клиент ждёт нашего ответа (первое
     входящее без ответа), null — не ждёт; `GET /crm/leads?sort=` принимает `waiting` — порядок по этому значению.
+
+    **0.170.0 (IMPORT-TRUE-1) — добавление: `ImportTypes.formats`** (расширения файлов, которые принимает импорт) и
+    `ImportReviewTypeInfo.who_can`. `types` — только то, что обрабатывает общее окно «Импорт» (прайс и заявка);
+    справочник грузят со страницы справочников.
 
     **0.168.0 (TEMPLATE-DOOR-1) — добавление: отзыв шаблона договора с утверждения** (`recallContractTemplate`) и строка
     «Задач» `approve_contract_template` у того, кто может утвердить.
@@ -13845,8 +13849,9 @@ paths:
       summary: 'Импорт · Какие типы документов окно предлагает сотруднику'
       description: >-
         Одна карта «тип документа → возможность раздела» (BFF `import_types`): держатель «Импорт» (`eds.inbox.register`) —
-        `any = true`, любой тип; остальные — только типы, чей раздел им полностью открыт (`price_list` — `erp.stock`, `request` —
-        `erp.calc`). Нет ни того, ни другого — 403.
+        `any = true`, `types` — все типы импорта; остальные — только типы, чей раздел им полностью открыт (`price_list` —
+        `erp.stock`, `request` — `erp.calc`, `dictionary` — настройки). Нет ни того, ни другого — 403. `types` и `formats`
+        окно «Импорт» называет словами и в отказе по файлу; дверь «Импорт» на экранах открывается этим же ответом.
       responses:
         '200':
           description: Доступные типы
@@ -33749,7 +33754,14 @@ components:
         code: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
         proposed: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
         confirmed: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
-        options: {type: array, items: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}}
+        options:
+          type: array
+          description: Типы, которые спросивший может назвать этому импорту (и текущий) — по правам ERP
+          items: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}
+        who_can:
+          type: array
+          description: Тип не назван и спросивший назвать его не может — кто может; иначе пусто
+          items: {$ref: '#/components/schemas/RefusalPerson'}
     ImportReviewHeader:
       type: object
       additionalProperties: false
@@ -33963,12 +33975,16 @@ components:
     ImportTypes:
       type: object
       additionalProperties: false
-      required: [any, types]
+      required: [any, types, formats]
       properties:
         any: {type: boolean}
         types:
           type: array
           items: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}
+        formats:
+          type: array
+          description: Расширения файлов, которые импорт принимает и читает (строчными, без точки)
+          items: {type: string, pattern: '^[a-z]{2,8}$'}
     ImportCheckRow:
       type: object
       additionalProperties: false

@@ -30,7 +30,8 @@ export const CREATE_KINDS: readonly CreateKind[] = [
     // ИМП-1г (ADR-0034): окно «Импорт» — первым в «Документах»; поиск ⌘K ведёт в архив, где то же окно открывает `?import=new`
     key: "import",
     group: "documents",
-    resources: ["eds.inbox.register"],
+    // тот же круг, что регистрирует на сервере: «Импорт» или свой раздел (прайс — снабжение, заявка — расчёт)
+    resources: ["eds.inbox.register", "erp.stock", "erp.calc"],
     to: "/eds/imports?import=new",
     window: "import",
     keywords: ["импорт", "загрузить файл", "прайс", "import", "upload", "file", "yuklash"],

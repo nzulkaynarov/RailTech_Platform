@@ -13,9 +13,9 @@ DATA: Final[dict[str, Any]] = json.loads(
     """{
  "version": 2,
  "free_for_all": {
-  "ru": "Свои задачи, чаты с коллегами, служебная записка, профиль и помощь",
-  "uz": "Öz vazifalari, hamkasblar bilan çatlar, xizmat xati, profil va yordam",
-  "en": "Own tasks, chats with colleagues, an internal memo, profile and help"
+  "ru": "Свои задачи, список коллег, служебная записка, профиль и помощь",
+  "uz": "Öz vazifalari, hamkasblar röyxati, xizmat xati, profil va yordam",
+  "en": "Own tasks, a list of colleagues, an internal memo, profile and help"
  },
  "groups": [
   {
