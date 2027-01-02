@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ApiError } from "../api/errors";
 import { useRetryAfterWait, useThrottleWait } from "../api/throttle";
 import { EmptyState } from "./EmptyState";
+import "./throttle.css";
 
 /** The page's main request was put off: the reason, the wait, and the repeat happens by itself. */
 export function ThrottledState({
@@ -35,18 +36,7 @@ export function ThrottleNotice() {
   const seconds = useThrottleWait();
   if (seconds === 0) return null;
   return (
-    <div
-      role="status"
-      style={{
-        position: "fixed",
-        top: 8,
-        left: 8,
-        right: 8,
-        maxWidth: 560,
-        margin: "0 auto",
-        zIndex: 2000,
-      }}
-    >
+    <div role="status" className="pf-throttle">
       <Alert
         type="warning"
         showIcon

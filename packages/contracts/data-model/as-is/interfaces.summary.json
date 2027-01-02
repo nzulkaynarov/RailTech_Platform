@@ -60,6 +60,7 @@
         "margin_target_pct",
         "min_margin_pct",
         "min_margin_percent",
+        "mine_total",
         "offer_price",
         "ordered_amount",
         "ordered_total",
