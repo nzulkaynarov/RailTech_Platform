@@ -47,7 +47,8 @@ for (const width of WIDTHS) {
         .filter({ hasText: TASK })
         .getByRole("link", { name: /^Утвердить/ })
         .click();
-      const card = page.getByRole("dialog", { name: new RegExp(`^${ROW}, ред`) });
+      // решающий читает образец там же, где решает (TEMPLATE-SAMPLE-1)
+      const card = page.getByRole("dialog", { name: new RegExp(`^Образец: ${ROW}, ред`) });
       await expect(card.getByRole("button", { name: "Утвердить", exact: true })).toBeVisible();
       await shot(page, "approve-card");
       await card.getByRole("button", { name: "Утвердить", exact: true }).click();

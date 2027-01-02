@@ -4,17 +4,22 @@ Thin wrappers (Rule 8): the work is `crm.services.documents.sample`. The sample 
 for it once, polls the state and downloads the PDF into its viewer.
 """
 
+from django.db.models import Q
 from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
 from rest_framework import serializers as drf_serializers
 from rest_framework import viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
+from accounts.models import Company
+from accounts.services.permissions import member_has_permission
 from core.permissions import RoleGatedViewMixin
 from crm import services as crm_services
+from crm.models import DocumentTemplate
+from crm.services import contract_templates
 from crm.services.documents import sample as sample_service
 
 
@@ -42,13 +47,15 @@ def _state_body(sample_id: str, state: dict) -> dict:
 
 
 class DocumentSampleViewSet(RoleGatedViewMixin, viewsets.ViewSet):
-    """Sample document of the settings screens: queue, state, PDF.
+    """Sample document of the settings screens and of the contract template card: queue, state, PDF.
 
-    `settings.edit` is checked explicitly on every action: the role gate lets safe methods (GET) through. A sample is
-    visible only to the user who asked for it.
+    The right is checked explicitly on every action: the role gate lets safe methods (GET) through. Whoever edits the
+    settings asks for any sample; whoever only decides on contract templates asks for the sample of a stored contract
+    template of the own company, by its id and language alone. A sample is visible only to the user who asked for it.
     """
 
-    required_permissions = {"create": "settings.edit", "retrieve": "settings.edit", "pdf": "settings.edit"}
+    _RIGHTS = ("settings.edit", contract_templates.APPROVE_PERMISSION)
+    required_permissions = {"create": _RIGHTS, "retrieve": _RIGHTS, "pdf": _RIGHTS}
     lookup_value_regex = "[0-9a-f]{32}"
 
     def get_throttles(self):
@@ -59,19 +66,29 @@ class DocumentSampleViewSet(RoleGatedViewMixin, viewsets.ViewSet):
         return crm_services.resolve_owner_company_id(request.user)
 
     def _allowed_company(self, request):
-        """The company of the caller when the caller may edit its settings, else None."""
-        from accounts.services.permissions import member_has_permission
-
+        """The company of the caller when the caller may read its samples, else None."""
         company_id = self._company_id(request)
-        if company_id and member_has_permission(request.user, company_id, "settings.edit"):
+        if contract_templates.may_read_sample(request.user, company_id):
             return company_id
         return None
+
+    def _stored_template(self, company_id, template_id, edits_settings):
+        """The saved template a sample is asked for by id; for a decider — contract templates of the company only."""
+        if edits_settings:
+            rows = DocumentTemplate.objects.select_related("kind").filter(
+                Q(company_id=company_id) | Q(company__isnull=True, is_sample=True, is_active=True)
+            )
+        else:
+            rows = contract_templates.contract_templates_of(company_id)
+        return rows.filter(pk=template_id).first()
 
     @extend_schema(
         summary="Queue a sample document made by the real generator",
         description="Образец документа строит тот же генератор и та же нумерация, что и рабочий документ: бланк компании "
         "(или несохранённый черновик `draft`), действующий шаблон (или несохранённый текст `body_html`), номер — тот, "
-        "что получил бы следующий документ, счётчик не занимается. PDF рендерит воркер.",
+        "что получил бы следующий документ, счётчик не занимается. PDF рендерит воркер. Только `template_id` (без `kind`, "
+        "`template_kind` и `body_html`) — образец сохранённого шаблона: вид и текст берутся у него. Право — "
+        "`settings.edit`; держателю `contract.approve_template` — только такой образец шаблона договора своей компании.",
         request=inline_serializer(
             "DocumentSampleRequest",
             fields={
@@ -108,6 +125,24 @@ class DocumentSampleViewSet(RoleGatedViewMixin, viewsets.ViewSet):
         if self._allowed_company(request) is None:
             raise PermissionDenied()
         data = request.data
+        edits_settings = member_has_permission(request.user, company_id, "settings.edit")
+        template_id = data.get("template_id") if isinstance(data.get("template_id"), int) else None
+        by_template = template_id is not None and all(
+            data.get(key) is None for key in ("kind", "template_kind", "body_html")
+        )
+        if not edits_settings and not (by_template and data.get("draft") is None):
+            raise PermissionDenied()
+        if by_template:
+            language = data.get("language")
+            if language is not None and not isinstance(language, str):
+                return Response({"detail": "INVALID_SAMPLE_KIND"}, status=400)
+            template = self._stored_template(company_id, template_id, edits_settings)
+            if template is None:
+                if not edits_settings:
+                    raise PermissionDenied()
+                raise NotFound()
+            stored = sample_service.stored_request(template, language)
+            return self._queue(request, company_id, {**stored, "draft": data.get("draft")})
         kind = data.get("kind")
         if kind is None and data.get("template_kind") is not None:
             template_kind = data.get("template_kind")
@@ -125,20 +160,21 @@ class DocumentSampleViewSet(RoleGatedViewMixin, viewsets.ViewSet):
             or (language is not None and not isinstance(language, str))
         ):
             return Response({"detail": "INVALID_SAMPLE_KIND"}, status=400)
-        from accounts.models import Company
+        return self._queue(
+            request,
+            company_id,
+            {
+                "kind": kind,
+                "body_html": body_html,
+                "template_id": template_id,
+                "draft": draft,
+                "language": language,
+            },
+        )
 
+    def _queue(self, request, company_id, sample_request):
         try:
-            sample_id = sample_service.queue_sample(
-                Company.objects.get(pk=company_id),
-                request.user,
-                {
-                    "kind": kind,
-                    "body_html": body_html,
-                    "template_id": data.get("template_id") if isinstance(data.get("template_id"), int) else None,
-                    "draft": draft,
-                    "language": language,
-                },
-            )
+            sample_id = sample_service.queue_sample(Company.objects.get(pk=company_id), request.user, sample_request)
         except sample_service.SampleError as exc:
             return Response({"detail": exc.code}, status=400)
         return Response(_state_body(sample_id, {"status": "pending"}), status=202)

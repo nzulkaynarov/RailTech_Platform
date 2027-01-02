@@ -10131,6 +10131,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "can_approve": {"description": "Читающий может «Утвердить» и «Вернуть в черновик» (возможность «Шаблоны договоров: решать»)", "required": true, "type": "boolean"}
+      "can_sample": {"description": "Читающий может открыть образец (PDF) шаблона: правит настройки компании или решает по шаблону", "required": true, "type": "boolean"}
       "items": {"items": {"ref": "ContractTemplate"}, "required": true, "type": "array"}
   "ContractTemplateIn":
     used_by:

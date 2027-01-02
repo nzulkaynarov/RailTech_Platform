@@ -62,9 +62,8 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
   // ШАБЛ-1: язык файла Word и образца PDF для всех строк (RU / UZ / EN)
   const [language, setLanguage] = useState<DocumentTemplateLanguage>("ru");
   const word = useTemplateWord(language);
-  const mayPdf = canEdit(me, "company.settings");
-  // Карточка шаблона: строка, пункт «Открыть» или адрес `?template=` из «Задач» (TEMPLATE-DOOR-1). Образец (настоящий
-  // PDF) строит ERP по праву «Настройки»; без него в карточке — файл Word и решение.
+  // Карточка шаблона: строка, пункт «Открыть» или адрес `?template=` из «Задач» (TEMPLATE-DOOR-1). Кому открыт образец
+  // (настоящий PDF), говорит сервер: ведущему настройки и решающему (TEMPLATE-SAMPLE-1); остальным — файл Word.
   const [params, setParams] = useSearchParams();
   const [picked, setPicked] = useState<string | null>(null);
   const openedId = picked ?? params.get("template");
@@ -87,6 +86,7 @@ export function ContractTemplates({ titled = true }: { titled?: boolean }) {
   const [marking, setMarking] = useState<ContractTemplate | null>(null);
   const [markRole, setMarkRole] = useState<(typeof BASE_ROLES)[number] | null>(null);
   const [form] = Form.useForm<ContractTemplateIn>();
+  const mayPdf = query.data?.can_sample === true;
   // Утвердить и вернуть в черновик — только когда это разрешил сервер (ответ списка)
   const mayApprove = query.data?.can_approve === true;
   // Готовят шаблоны те, кто ведёт договоры или настройки; юрист без этих разделов только утверждает.
