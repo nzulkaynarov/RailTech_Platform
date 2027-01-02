@@ -19446,7 +19446,7 @@ export interface components {
     /** @enum {string} */
     ImportSource: "platform" | "cabinet" | "mail";
     /** @enum {string} */
-    ImportView: "all" | "waiting" | "mine" | "partners" | "unread";
+    ImportView: "all" | "waiting" | "mine" | "mine_waiting" | "partners" | "unread";
     ImportRegisterIn: {
       /** Format: binary */
       file?: string;
@@ -19534,6 +19534,8 @@ export interface components {
       all: number;
       waiting: number;
       mine: number;
+      /** @description Свои импорты, которые ждут проверки */
+      mine_waiting: number;
       partners: number;
       unread: number;
     };

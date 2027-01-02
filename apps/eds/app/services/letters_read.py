@@ -4,7 +4,7 @@ import uuid
 from datetime import date
 from typing import Any
 
-from sqlalchemy import String, cast, or_, select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
@@ -333,6 +333,7 @@ async def list_page(
                 cast(Letter.erp_request_id, String).ilike(like, escape="\\"),
             )
         )
+    total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     stmt = paging.apply(stmt, Letter.registered_at, Letter.id, decode_cursor(cursor), limit)
     rows = list((await session.execute(stmt)).scalars().all())
     page, next_cursor = paging.cut(rows, limit, lambda r: r.registered_at, lambda r: r.id)
@@ -371,4 +372,4 @@ async def list_page(
         )
         for r in page
     ]
-    return LetterPage(items=items, next_cursor=next_cursor)
+    return LetterPage(items=items, next_cursor=next_cursor, total=total)

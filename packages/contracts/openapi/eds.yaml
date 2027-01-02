@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — EDS API (электронный документооборот)
-  version: 0.35.0
+  version: 0.36.0
   summary: Пространство `/api/v1/` сервиса EDS — вызывает BFF Платформы от имени сотрудника.
   description: |
     Контракт сервиса EDS (`apps/eds`, ADR-0015; `docs/history/runbooks/wave12-eds-c1.md` §2). EDS — владелец реестра документов и
@@ -5200,11 +5200,12 @@ components:
     ImportCounts:
       type: object
       additionalProperties: false
-      required: [all, waiting, mine, partners, unread]
+      required: [all, waiting, mine, mine_waiting, partners, unread]
       properties:
         all: { type: integer, minimum: 0 }
         waiting: { type: integer, minimum: 0 }
         mine: { type: integer, minimum: 0 }
+        mine_waiting: { type: integer, minimum: 0, description: 'Свои импорты, которые ждут проверки' }
         partners: { type: integer, minimum: 0 }
         unread: { type: integer, minimum: 0 }
     ImportPage:
@@ -5721,7 +5722,7 @@ components:
     LetterPage:
       type: object
       additionalProperties: false
-      required: [items, next_cursor]
+      required: [items, next_cursor, total]
       properties:
         items:
           type: array
@@ -5729,6 +5730,10 @@ components:
             $ref: '#/components/schemas/LetterListItem'
         next_cursor:
           type: [string, 'null']
+        total:
+          type: integer
+          minimum: 0
+          description: Всего писем по фильтрам запроса, на всех страницах
     Letter:
       type: object
       additionalProperties: false

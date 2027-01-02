@@ -146,14 +146,19 @@ function nextNumber(): string {
   return `IN-${String(max + 1).padStart(3, "0")}/26`;
 }
 
+/** Роль «вида» с видом работы `resolve_letter`: её письма ждут резолюции (BFF `wants_letters`). */
+export function resolverOf(view: readonly MockRole[]): MockRole | undefined {
+  return view.find((r) =>
+    allows(r.access, QUEUE.resolve_letter.resource, QUEUE.resolve_letter.level),
+  );
+}
+
 /**
  * Строки «Наложить резолюцию» по письмам, зарегистрированным делопроизводителем (P8): у кого вид работы `resolve_letter`.
  * Демо-строка ВХ-104/26 директора — в `fixtures/feeds.ts`.
  */
 export function registeredQueueItems(view: readonly MockRole[]): QueueItem[] {
-  const role = view.find((r) =>
-    allows(r.access, QUEUE.resolve_letter.resource, QUEUE.resolve_letter.level),
-  );
+  const role = resolverOf(view);
   if (!role) return [];
   return readLetters()
     .filter((l) => l.kind && l.status === "awaiting_resolution")

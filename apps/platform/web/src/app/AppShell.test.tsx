@@ -176,12 +176,39 @@ describe("каркас на 1440", () => {
     expect(rail).toBeVisible();
   });
 
-  it("«Импорт»: число — только у тех, кто проверяет чужие черновики (снабжение, расчёт)", async () => {
-    signIn("accountant@demo.example");
+  it("«Импорт»: первая линия видит число своих импортов на проверке и открывает этот вид", async () => {
+    signIn("registrar@demo.example");
     renderAt("/eds/documents");
     const menu = await screen.findByRole("navigation", { name: "Разделы модуля" });
     await waitFor(() => {
-      expect(within(menu).getByRole("link", { name: /^Входящие/ })).toHaveTextContent(/\d/);
+      expect(within(menu).getByRole("link", { name: /^Импорт/ })).toHaveTextContent("1");
+    });
+    expect(within(menu).getByRole("link", { name: /^Импорт/ })).toHaveAttribute(
+      "href",
+      "/eds/imports?view=mine_waiting",
+    );
+  });
+
+  it("«Импорт»: без своих импортов на проверке и без права проверять чужие числа нет", async () => {
+    // чужие ждут проверки (3), своих нет
+    server.use(
+      http.get("*/eds/imports/counts", () =>
+        HttpResponse.json({
+          all: 8,
+          waiting: 3,
+          mine: 0,
+          mine_waiting: 0,
+          partners: 1,
+          unread: 0,
+        }),
+      ),
+    );
+    signIn("accountant@demo.example");
+    renderAt("/eds/documents");
+    const menu = await screen.findByRole("navigation", { name: "Разделы модуля" });
+    // числа меню пришли: на значке «Главной» уже есть очередь
+    await waitFor(() => {
+      expect(screen.getByTestId("rail-count-dashboard")).toBeInTheDocument();
     });
     const imports = within(menu).getByRole("link", { name: /^Импорт/ });
     expect(imports).toHaveTextContent(/^Импорт$/);

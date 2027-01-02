@@ -14,7 +14,7 @@ import {
 import { reworkQueueItems } from "./edsRework";
 import { isMockNotificationClosed, resetClosedMockNotifications } from "./bellClosed";
 import { signingQueueItems } from "./edsSigning";
-import { awaitingResolutionCount, registeredQueueItems } from "./edsLetters";
+import { awaitingResolutionCount, registeredQueueItems, resolverOf } from "./edsLetters";
 import { letterNotificationsOf, letterTaskQueueItems, markLetterNoteRead } from "./edsInstructions";
 import { computeAccess, type MockRole } from "./fixtures/roles";
 import { readSession, sessionRoles } from "./mockSession";
@@ -323,7 +323,7 @@ export const feedHandlers = [
           {
             triageOnly: holds("crm.leads.triage") && !holds("crm.leads"),
             projects: myProjectsCount(),
-            letters: awaitingResolutionCount(),
+            letters: resolverOf(roles.view) ? awaitingResolutionCount() : 0,
           },
         )
           .filter((c) => !erpDown() || c.module === "crm" || c.section === "queue")

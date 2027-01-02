@@ -47920,6 +47920,7 @@ export const getGetEdsImportCountsResponseMock = (
   all: faker.number.int({ min: 0 }),
   waiting: faker.number.int({ min: 0 }),
   mine: faker.number.int({ min: 0 }),
+  mine_waiting: faker.number.int({ min: 0 }),
   partners: faker.number.int({ min: 0 }),
   unread: faker.number.int({ min: 0 }),
   ...overrideResponse,

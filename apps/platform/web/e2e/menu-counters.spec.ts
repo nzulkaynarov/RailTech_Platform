@@ -86,19 +86,22 @@ const OPENED = [
   { role: "registrar", home: "/eds/documents", item: "Почта", tab: /^Новые[^\d]*6$/ },
   { role: "manager", home: "/eds/documents", item: "Импорт", tab: /^Ждут проверки\s*2$/ },
   { role: "supply", home: "/erp/catalog", item: "Заявки", tab: /^Мои$/ },
+  { role: "director", home: "/eds/documents", item: "Входящие", tab: /^Ждёт резолюции$/ },
+  { role: "registrar", home: "/eds/documents", item: "Импорт", tab: /^Мои на проверке\s*1$/ },
 ] as const;
 
 test.describe("the item with a number opens the tab the number counts", () => {
   test.skip(({ isMobile }) => isMobile, "the widths are set by the scenario");
 
   for (const { role, home, item, tab } of OPENED) {
-    for (const width of [1512, 390] as const) {
+    for (const width of [1512, 1280, 390] as const) {
       test(`${role} «${item}» ${String(width)}`, async ({ page }) => {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
         await login(page, `${role}@demo.example`);
         await page.goto(home);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        if (width === 390) await page.getByRole("button", { name: "Меню", exact: true }).click();
+        // below 1440 the submenu is collapsed until opened
+        if (width < 1440) await page.getByRole("button", { name: /^Меню/ }).click();
         const menu = page.getByRole("navigation", { name: "Разделы модуля" });
         const link = menu.getByRole("link", { name: new RegExp(`^${item}`) });
         const badge = link.locator(".pf-badge");

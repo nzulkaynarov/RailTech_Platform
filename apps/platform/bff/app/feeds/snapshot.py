@@ -87,6 +87,8 @@ class Snapshot:
     memos: list[dict[str, Any]] | None = None
     # Есть следующая страница EDS: число в карточке — «не меньше», а не точное
     letters_more: bool = False
+    # all letters awaiting a resolution, on every page; `None` — unknown, the menu shows no number
+    letters_total: int | None = None
     memos_more: bool = False
     # Новые обращения сотрудников (CRM `staff-tickets?status=new`): админу — «Мои задачи» (W15-H7).
     tickets: list[dict[str, Any]] = field(default_factory=list)
@@ -380,6 +382,11 @@ async def load_snapshot(
             if payload is not None:
                 snap.letters = rows(payload)
                 snap.letters_more = _has_more(payload)
+                total = payload.get("total") if isinstance(payload, dict) else None
+                if isinstance(total, int):
+                    snap.letters_total = total
+                elif not snap.letters_more:
+                    snap.letters_total = len(snap.letters)
 
     async def load_memos() -> None:
         if eds and (wants_memos(view) or wants_memo_addressee(view) or snap.deputy):

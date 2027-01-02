@@ -33477,7 +33477,7 @@ components:
       enum: [platform, cabinet, mail]
     ImportView:
       type: string
-      enum: [all, waiting, mine, partners, unread]
+      enum: [all, waiting, mine, mine_waiting, partners, unread]
     ImportRegisterIn:
       type: object
       properties:
@@ -33585,11 +33585,12 @@ components:
     ImportCounts:
       type: object
       additionalProperties: false
-      required: [all, waiting, mine, partners, unread]
+      required: [all, waiting, mine, mine_waiting, partners, unread]
       properties:
         all: {type: integer, minimum: 0}
         waiting: {type: integer, minimum: 0}
         mine: {type: integer, minimum: 0}
+        mine_waiting: {type: integer, minimum: 0, description: 'Свои импорты, которые ждут проверки'}
         partners: {type: integer, minimum: 0}
         unread: {type: integer, minimum: 0}
     ImportCardRef:

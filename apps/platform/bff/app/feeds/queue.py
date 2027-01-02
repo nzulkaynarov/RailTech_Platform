@@ -1656,8 +1656,9 @@ def build_counters(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[M
         # LID-1: тот же вид CRM, что в списке лидов; первая линия — свободные лиды
         tab = "unassigned" if _triage_only(view) else "waiting"
         items.append(_counter("crm", "messages", snap.lead_counts[tab], f"leads_{tab}"))
-    if wants_letters(view) and snap.letters is not None:
-        items.append(_counter("eds", "inbox", len(snap.letters), "letters"))
+    if wants_letters(view) and snap.letters_total is not None:
+        # the service's total, not the length of the first page
+        items.append(_counter("eds", "inbox", snap.letters_total, "letters"))
     if wants_approvals(view) and snap.quotes is not None:
         total = sum(1 for i in queue if i.kind == "approve_quote" and i.on_behalf_of is None)
         items.append(_counter("eds", "drafts", total))
@@ -1666,7 +1667,9 @@ def build_counters(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[M
     if wants_mail(view) and snap.mail_counts is not None:
         # one tab, not the sum of two: «Новые» while there are new letters, then «Мои»
         tab = "new" if snap.mail_counts.get("new") else "mine"
-        items.append(_counter("eds", "mail", snap.mail_counts.get(tab, 0), f"mail_{tab}"))
+        # receiving is off: the screen shows «приём не настроен» instead of the list
+        count = snap.mail_counts.get(tab, 0) if snap.mail_configured else 0
+        items.append(_counter("eds", "mail", count, f"mail_{tab}"))
     if wants_tickets(view):
         # no screen lists exactly the new tickets (they are rows of «Задачи»): no view
         items.append(_counter("admin", "tickets", snap.tickets_total))

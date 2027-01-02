@@ -14,6 +14,7 @@ import pytest
 
 from tests.conftest import ContractChecker, Web
 from tests.consts import ERP_URL
+from tests.eds_letters_support import row as letter_row
 from tests.feeds_support import FeedBackends, Moments, deal, lead
 from tests.test_erp_stock import order_row
 from tests.test_queue_erp_work import receivable, task
@@ -26,12 +27,15 @@ ITEM_ADDRESS = {
     ("dashboard", "queue"): "/dashboard/queue",
     ("crm", "messages"): "/crm/leads",
     ("eds", "projects"): "/eds/projects",
+    ("eds", "inbox"): "/eds/inbox",
     ("eds", "mail"): "/eds/mail",
     ("eds", "payments"): "/eds/payments",
     ("erp", "calc"): "/erp/requests",
     ("erp", "stock"): "/erp/catalog",
 }
 CATALOG_ROWS = 10
+#: more letters than one page of the list holds
+LETTERS = 73
 
 
 @pytest.fixture
@@ -76,6 +80,21 @@ def _mail(request: httpx.Request) -> httpx.Response:
     )
 
 
+def _letters(request: httpx.Request) -> httpx.Response:
+    params = request.url.params
+    limit = int(params.get("limit", 50))
+    start = int(params.get("cursor", 0))
+    rows = [letter_row(number=f"ВХ-{n}/27") for n in range(start, min(start + limit, LETTERS))]
+    return httpx.Response(
+        200,
+        json={
+            "items": rows,
+            "next_cursor": str(start + limit) if start + limit < LETTERS else None,
+            "total": LETTERS,
+        },
+    )
+
+
 def company(web: Web, fb: FeedBackends) -> None:
     fb.state["lead_view_counts"].update(waiting=6, unassigned=2, overdue=2, all=9)
     fb.state["inbox"]["mine"] = [lead(1, "А", unread=True)]
@@ -89,6 +108,7 @@ def company(web: Web, fb: FeedBackends) -> None:
     fb.erp["calc_tasks"].mock(side_effect=_calc)
     fb.erp["projects"].mock(side_effect=_projects)
     fb.crm["mail"].mock(side_effect=_mail)
+    fb.eds["letters"].mock(side_effect=_letters)
     web.be.router.get(f"{ERP_URL}/api/v1/stock/orders/").mock(side_effect=_orders)
 
 
@@ -108,6 +128,15 @@ async def rows_of(web: Web, address: str) -> int:
             return len((await get("/queue"))["items"])
         case "/crm/leads":
             return int((await get("/crm/leads/view-counts"))[query.get("view", "waiting")])
+        case "/eds/inbox":
+            page = await get("/eds/letters", status="awaiting_resolution")
+            shown = len(page["items"])
+            while page["next_cursor"]:
+                page = await get(
+                    "/eds/letters", status="awaiting_resolution", cursor=page["next_cursor"]
+                )
+                shown += len(page["items"])
+            return shown
         case "/eds/projects":
             mine = {"mine": "true"} if query.get("scope") == "mine" else {}
             return int((await get("/eds/projects", **mine))["total"])
@@ -150,3 +179,20 @@ async def test_every_menu_number_equals_the_rows_of_the_view_it_opens(
             wrong.append(f"{key} shows {counter['count']}, {address} has {rows} rows")
     assert shown, "the walk saw no number at all"
     assert not wrong, "; ".join(wrong)
+
+
+async def test_mail_number_is_absent_while_receiving_is_off(web: Web, fb: FeedBackends) -> None:
+    company(web, fb)
+    off = {
+        "items": [],
+        "total": 40,
+        "mailbox": {"configured": False},
+        "counts": {"new": 40, "mine": 3},
+    }
+    fb.crm["mail"].mock(side_effect=None, return_value=httpx.Response(200, json=off))
+    await web.login(["REGISTRAR"])
+
+    response = await web.client.get("/api/v1/menu-counters")
+
+    mail = [c for c in response.json()["items"] if c["section"] == "mail"]
+    assert [c["count"] for c in mail] == [0], mail
