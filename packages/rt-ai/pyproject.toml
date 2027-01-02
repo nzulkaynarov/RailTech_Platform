@@ -23,6 +23,10 @@ dev = [
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
+[tool.uv]
+# Dependency cooldown: versions uploaded less than 7 days ago are invisible to the resolver (docs/systems/infra/ci.md).
+exclude-newer = "7 days"
+
 [tool.hatch.build.targets.wheel]
 packages = ["rt_ai"]
 

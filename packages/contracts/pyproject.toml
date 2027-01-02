@@ -17,6 +17,8 @@ dev = [
 ]
 
 [tool.uv]
+# Dependency cooldown: versions uploaded less than 7 days ago are invisible to the resolver (docs/systems/infra/ci.md).
+exclude-newer = "7 days"
 package = false
 
 [tool.uv.sources]

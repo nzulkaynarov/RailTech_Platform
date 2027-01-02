@@ -1,0 +1,3 @@
+# Settings only, no sub-packages. Dependency cooldown (docs/systems/infra/ci.md): versions published
+# less than 7 days ago are refused. The value is in minutes.
+minimumReleaseAge: 10080

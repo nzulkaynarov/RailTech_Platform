@@ -17,3 +17,6 @@ overrides:
   minimatch@11: 11.0.26
   path-scurry@4: 4.1.6
   '@isaacs/nonrecursive-glob-match@1': 1.1.13
+
+# Dependency cooldown (docs/systems/infra/ci.md): versions published less than 7 days ago are refused. Minutes.
+minimumReleaseAge: 10080

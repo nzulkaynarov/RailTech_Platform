@@ -117,6 +117,8 @@ module = ["docling_core.*"]
 implicit_reexport = true
 
 [tool.uv]
+# Dependency cooldown: versions uploaded less than 7 days ago are invisible to the resolver (docs/systems/infra/ci.md).
+exclude-newer = "7 days"
 # pip-audit: pillow 12.x уязвим (8 CVE, фикс в 13.0.0), а docling-core (даже 2.103.1) пинит
 # pillow<13. CRM берёт из docling-core только чанкинг текста (HybridChunker) — картинки не
 # разбираются, поэтому 13.x безопасен. Снять переопределение, когда docling-core разрешит 13.
