@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
@@ -205,24 +205,31 @@ async def test_an_unanswered_site_request_is_where_the_wait_starts(
     assert at(rows(client, headers, "waiting")[lead_id]["waiting_since"]) == came
 
 
+@pytest.mark.parametrize("old", [False, True])
 async def test_site_request_is_the_first_inbound_item_of_the_conversation(
-    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    old: bool,
 ) -> None:
     _, headers = await headers_of(sessions, client)
     lead_id = post_web(client, live_settings, text="Нужны крепежные изделия")
     client.post(f"/api/v1/leads/{lead_id}/actions/take", headers=headers)
+    if old:  # a lead from before the request was written as a message
+        await keep_only_the_summary(sessions, lead_id)
 
     row = rows(client, headers, "mine")[lead_id]
     assert row["unread"] is True
     assert row["waiting_since"] is not None
     items = conversation(client, headers, lead_id)
-    assert [(m["id"], m["role"], m["channel"], m["text"]) for m in items] == [
-        (WEB_REQUEST_ITEM_ID, "lead", "web", "Нужны крепежные изделия")
+    assert [(m["role"], m["channel"], m["text"]) for m in items] == [
+        ("lead", "web", "Нужны крепежные изделия")
     ]
-    assert items[0]["meta"]["web_request"] is True
+    assert (items[0]["id"] == WEB_REQUEST_ITEM_ID) is old
+    assert items[0]["meta"]["web_request" if old else "site_request"] is True
     assert WEB_REQUEST_ITEM_ID == MAIL_ITEM_BASE  # never a real message nor a letter
-    # «show earlier» with the item as the cursor brings nothing again
-    assert conversation(client, headers, lead_id, before_id=WEB_REQUEST_ITEM_ID) == []
+    # «show earlier» from the oldest item brings nothing again
+    assert conversation(client, headers, lead_id, before_id=items[0]["id"]) == []
 
     # a repeat request is a real message: the first request stays above it, once
     post_web(client, live_settings, text="Уточняю количество")
@@ -271,18 +278,47 @@ async def test_a_repeat_that_starts_the_same_way_keeps_both_requests(
     assert at(items[0]["created_at"]) < at(items[1]["created_at"])
 
 
-async def test_only_a_successful_qualifier_run_hides_the_request(
+async def keep_only_the_summary(sessions: async_sessionmaker[AsyncSession], lead_id: int) -> None:
+    """A lead of the site form created before the request was written as a message."""
+    async with sessions() as session, session.begin():
+        await session.execute(delete(Conversation).where(Conversation.lead_id == lead_id))
+
+
+async def test_the_site_request_outlives_the_clients_first_telegram_message(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
 ) -> None:
     _, headers = await headers_of(sessions, client)
     lead_id = post_web(client, live_settings, text="Нужны трубы")
+    asked = at(conversation(client, headers, lead_id)[0]["created_at"])
+    # a manager took it, the client opened the bot by the link and wrote; the qualifier ran
+    await add_message(sessions, lead_id, "Здравствуйте", "telegram")
+    async with sessions() as session, session.begin():
+        lead = await session.get(Lead, lead_id)
+        assert lead is not None
+        lead.need_summary = "Клиенту нужны трубы"
+        session.add(QualifierRun(lead_id=lead_id, score_before=0, score_after=0))
+
+    items = conversation(client, headers, lead_id)
+
+    assert [m["text"] for m in items] == ["Нужны трубы", "Здравствуйте"]
+    assert at(items[0]["created_at"]) == asked
+    assert items[0]["channel"] == "web"
+
+
+async def test_an_old_lead_draws_the_request_until_the_summary_is_rewritten(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    _, headers = await headers_of(sessions, client)
+    lead_id = post_web(client, live_settings, text="Нужны трубы")
+    await keep_only_the_summary(sessions, lead_id)
     async with sessions() as session, session.begin():
         session.add(QualifierRun(lead_id=lead_id, score_before=0, score_after=0, error="timeout"))
-    assert [m["text"] for m in conversation(client, headers, lead_id)] == ["Нужны трубы"]
+    (item,) = conversation(client, headers, lead_id)
+    assert (item["id"], item["text"]) == (WEB_REQUEST_ITEM_ID, "Нужны трубы")
 
     async with sessions() as session, session.begin():
         session.add(QualifierRun(lead_id=lead_id, score_before=0, score_after=0))
-    assert conversation(client, headers, lead_id) == []
+    assert conversation(client, headers, lead_id) == []  # no original is left to show
 
 
 async def test_nothing_is_drawn_when_there_is_no_site_request_to_add(

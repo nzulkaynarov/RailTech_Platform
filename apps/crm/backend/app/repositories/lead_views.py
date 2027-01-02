@@ -17,7 +17,6 @@ from sqlalchemy import ColumnElement, String, and_, case, cast, desc, exists, fu
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.auth import AuditLog
-from app.models.inbound_mail import InboundMail
 from app.models.leads import Conversation, Lead, Message
 from app.models.qualification import StageTransition
 from app.repositories import lead_mail, lead_status, lead_team, lead_visibility
@@ -97,26 +96,58 @@ def came_by_site_form() -> ColumnElement[bool]:
     """The lead was created by the site form, so its first request is the client's first message
     although it is stored only on the card. The audit record of the creation is the one durable
     mark: the source, the consent version and the deadline all change later."""
-    return exists().where(
-        AuditLog.entity_type == "lead",
-        AuditLog.entity_id == cast(Lead.id, String),
-        AuditLog.action == "lead.create_web",
+    return (
+        exists()
+        .where(
+            AuditLog.entity_type == "lead",
+            AuditLog.entity_id == cast(Lead.id, String),
+            AuditLog.action == "lead.create_web",
+        )
+        # explicit: nested two subqueries deep it would otherwise ask about any lead
+        .correlate(Lead)
     )
+
+
+def _bot_answered_at() -> ColumnElement[datetime | None]:
+    """The latest moment the bot answered the client, as an answer counts.
+
+    While the bot leads and no manager's clock runs - its last reply. After the hand-over - what it
+    said before the client was told a manager takes over: not the turn that handed over, not a
+    service notice («ждите менеджера») and not a failure reply. A lead of the site form counts no
+    bot reply until a person has answered: the request waits for the manager."""
+    handed_at = case(
+        (
+            or_(
+                Lead.last_human_msg_at.is_(None),
+                Lead.handoff_notice_sent_at > Lead.last_human_msg_at,
+            ),
+            Lead.handoff_notice_sent_at,
+        )
+    )
+    said = (
+        select(func.max(Message.created_at))
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.lead_id == Lead.id,
+            Message.role == "bot",
+            Message.meta["notice"].astext.is_(None),
+            Message.meta["error"].astext.is_(None),
+            or_(handed_at.is_(None), Message.created_at < handed_at),
+            or_(Message.created_at > Lead.last_human_msg_at, ~came_by_site_form()),
+        )
+        .correlate(Lead)
+        .scalar_subquery()
+    )
+    bot_leads = and_(Lead.owner_mode == "bot", Lead.first_response_due_at.is_(None))
+    return case((bot_leads, Lead.last_bot_msg_at), else_=said)
 
 
 def _unanswered_since() -> ColumnElement[datetime]:
     """The moment of the first inbound (message, letter, site request) left without our answer:
-    a client who writes again does not become the freshest one. The bot's reply is an answer only
-    in a conversation the bot leads and no manager's deadline is running on (`waits_for_reply`)."""
-    answered = func.greatest(
-        Lead.last_human_msg_at,
-        case(
-            (
-                and_(Lead.owner_mode == "bot", Lead.first_response_due_at.is_(None)),
-                Lead.last_bot_msg_at,
-            )
-        ),
-    )
+    a client who writes again does not become the freshest one. «Answered» is what really went
+    out: a person's reply (`last_human_msg_at`, returned when its letter is refused) or the bot's
+    (`_bot_answered_at`)."""
+    answered = func.greatest(Lead.last_human_msg_at, _bot_answered_at())
 
     def after(at: ColumnElement[datetime]) -> ColumnElement[bool]:
         return or_(answered.is_(None), at > answered)
@@ -134,35 +165,34 @@ def _unanswered_since() -> ColumnElement[datetime]:
         .correlate(Lead)
         .scalar_subquery()
     )
-    letter = (
-        select(func.min(InboundMail.received_at))
-        .where(
-            lead_mail.of_lead(Lead.id),
-            InboundMail.status != "spam",
-            after(InboundMail.received_at.expression),
-        )
-        .correlate(Lead)
-        .scalar_subquery()
-    )
+    own_letter, thread_letter = lead_mail.first_received(after)
+    # Leads of the site form created before the request was written as a message
     site = case((and_(came_by_site_form(), after(Lead.created_at.expression)), Lead.created_at))
-    return func.coalesce(func.least(message, letter, site), Lead.last_lead_msg_at, Lead.created_at)
+    return func.coalesce(
+        func.least(message, own_letter, thread_letter, site),
+        Lead.last_lead_msg_at,
+        Lead.created_at,
+    )
+
+
+def _waits() -> ColumnElement[bool]:
+    """«Waits» is exactly the rule of the «Ждут ответа» and «Просроченные» views."""
+    return or_(predicate("waiting", 0), predicate("overdue", 0))
 
 
 def waiting_since_value() -> ColumnElement[datetime | None]:
-    """The column «Ждёт»: since when the client waits for our answer, null - does not wait.
-    «Waits» is exactly the rule of the «Ждут ответа» and «Просроченные» views. The field of the
-    lead row and the sort of the column are this one expression."""
-    waits = or_(predicate("waiting", 0), predicate("overdue", 0))
-    return case((waits, _unanswered_since()))
+    """The column «Ждёт»: since when the client waits for our answer, null - does not wait. The
+    sort of the column is this expression, the field of the row - `waiting_since`."""
+    return case((_waits(), _unanswered_since()))
 
 
 async def waiting_since(session: AsyncSession, lead_ids: Sequence[int]) -> dict[int, datetime]:
-    """`waiting_since_value` of these leads in one query; a lead that does not wait is absent."""
+    """The value of `waiting_since_value` for these leads in one query, computed once per waiting
+    lead; a lead that does not wait is absent."""
     if not lead_ids:
         return {}
-    value = waiting_since_value()
-    stmt = select(Lead.id, value).where(Lead.id.in_(lead_ids), value.is_not(None))
-    return {row[0]: row[1] for row in await session.execute(stmt) if row[1] is not None}
+    stmt = select(Lead.id, _unanswered_since()).where(Lead.id.in_(lead_ids), _waits())
+    return {row[0]: row[1] for row in await session.execute(stmt)}
 
 
 async def counts(session: AsyncSession, me: int) -> dict[str, int | None]:

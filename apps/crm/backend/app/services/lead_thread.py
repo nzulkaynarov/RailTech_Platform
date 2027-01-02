@@ -12,7 +12,7 @@ migration: the items come from `inbound_mail.lead_id` and from the thread roots.
 from collections.abc import Callable
 from typing import Any
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.email import EmailLog
@@ -89,15 +89,15 @@ def item_of(row: InboundMail) -> MessageOut:
 async def web_request_item(session: AsyncSession, lead_id: int) -> MessageOut | None:
     """The request of the site form as the client's first message (LEADS-WAIT-1).
 
-    The first request of a lead created by the form is stored only in `need_summary`, yet it
-    raises «Новое сообщение» and «Ждут ответа», so the conversation draws it from the lead's fields
-    (old leads need no data migration). A repeat request is a message of its own, whatever its
-    words. Not drawn when the request was saved as a message for the bot, or a successful
-    qualifier run has rewritten the summary in its own words."""
+    The form writes the request as a message. Leads created before that keep it only in
+    `need_summary`, so for them the conversation draws it from the lead's fields (no data
+    migration). A repeat request is a message of its own, whatever its words. Not drawn when the
+    request is a message already (the original or the bot's copy), or a successful qualifier run
+    has rewritten the summary in its own words."""
     saved = exists().where(
         Message.conversation_id == Conversation.id,
         Conversation.lead_id == lead_id,
-        Message.meta["saved_request"].is_not(None),
+        or_(Message.meta["saved_request"].is_not(None), Message.meta["site_request"].is_not(None)),
     )
     rewritten = exists().where(QualifierRun.lead_id == lead_id, QualifierRun.error.is_(None))
     stmt = select(Lead).where(

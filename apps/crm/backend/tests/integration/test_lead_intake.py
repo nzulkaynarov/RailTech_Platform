@@ -282,7 +282,9 @@ async def test_telegram_lead_merges_into_web_lead_by_phone(
     async with sessions() as session:
         leads = (await session.scalars(select(Lead).order_by(Lead.id))).all()
         identity = (await session.scalars(select(TelegramIdentity))).one()
-        conversation = (await session.scalars(select(Conversation))).one()
+        conversation = (
+            await session.scalars(select(Conversation).where(Conversation.channel == "telegram"))
+        ).one()
         escalation = (await session.scalars(select(Escalation))).one()
         moves = (await session.scalars(select(StageTransition))).all()
         merge_audit = (
