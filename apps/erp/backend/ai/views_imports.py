@@ -15,7 +15,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.services.permissions import staff_has_permission
+from accounts.services.permissions import staff_has_permission, staff_permissions
 from catalog.desk.access import can_view_supplier_prices
 from core.permissions import SELF_SERVICE, RoleGatedViewMixin
 from crm.serializers.projects import RefusalPersonSerializer
@@ -66,12 +66,35 @@ def _holds(user, permissions: tuple[str, ...]) -> bool:
     return staff_has_permission(user, permissions)
 
 
+def _granted(user) -> frozenset:
+    """Права сотрудника одним чтением — чтобы спросить про все типы сразу."""
+    return staff_permissions(user)
+
+
 def _type_denied(user, type_code: str | None) -> Response | None:
     """Смена типа (в том числе «ввести строки вручную»): нужно право на ЦЕЛЕВОЙ тип, иначе тип чужого права не открыть."""
     needed = TYPE_PERMISSIONS.get(type_code or "")
     if needed is not None and not _holds(user, needed):
         return _refuse("ROLE_NOT_PERMITTED")
     return None
+
+
+def _for_user(user, data):
+    """Окно проверки предлагает только те типы, которые ERP этому сотруднику разрешит (`_type_denied`); тип не назван и
+    назвать его нельзя — кто может."""
+    kind = data.get("type") if isinstance(data, dict) else None
+    if not isinstance(kind, dict):
+        return data
+    granted = _granted(user)
+    allowed = [code for code in kind["options"] if granted & set(TYPE_PERMISSIONS.get(code, ()))]
+    who_can: list[dict] = []
+    if kind["code"] is None and not {review.PRICE_LIST_TYPE, review.REQUEST_TYPE} & set(allowed):
+        needed = (*TYPE_PERMISSIONS[review.PRICE_LIST_TYPE], *TYPE_PERMISSIONS[review.REQUEST_TYPE])
+        found = {held.pk: held for perm in needed for held in holders_of(perm)}
+        who_can = people(list(found.values())) if found else people(assigners(), assign=True)
+    kind["options"] = [code for code in kind["options"] if code in allowed or code == kind["code"]]
+    kind["who_can"] = who_can
+    return data
 
 
 def _gate(user, draft: ImportDraft, *, applying: bool = False, writes: bool = False) -> Response | None:
@@ -123,7 +146,8 @@ class _ImportView(RoleGatedViewMixin, APIView):
             # Идёт запись прайса: правка ждала бы блокировку черновика минутами — отказ сразу (окно в это время не правят).
             if request.method != "GET" and not applying and import_jobs.apply_in_progress(import_id):
                 raise ReviewError("import_applying", 409)
-            return Response(action(draft), status=status_code)
+            result = action(draft)
+            return Response(_for_user(request.user, result), status=status_code)
         except ReviewError as exc:
             return _fail(exc)
 

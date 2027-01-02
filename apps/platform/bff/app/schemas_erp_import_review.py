@@ -11,6 +11,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.refusal import RefusalPerson
+
 Cell = str | int | float
 TypeCode = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 ReviewState = Literal["parsing", "awaiting_review", "unreadable", "applied", "cancelled"]
@@ -59,6 +61,10 @@ class ImportReviewTypeInfo(Strict):
     proposed: TypeCode | None
     confirmed: TypeCode | None
     options: list[TypeCode]
+    who_can: list[RefusalPerson] = Field(
+        default_factory=list,
+        description="Тип не назван и спросивший назвать его не может — кто может; иначе пусто",
+    )
 
 
 class ImportReviewHeader(Strict):

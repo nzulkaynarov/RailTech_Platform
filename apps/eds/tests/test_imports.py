@@ -1033,6 +1033,16 @@ async def test_parsed_event_unreadable_keeps_reason_and_never_confirms_or_overwr
     assert (got["state"], got["type_code"], got["type_confirmed"]) == ("awaiting_review", "catalog", True)
 
 
+async def test_parsed_event_unknown_type_drops_an_unconfirmed_hint(
+    client: httpx.AsyncClient, staff: dict[str, Person], container: Container
+) -> None:
+    created = (await register(client, staff["manager"], type_hint="price_list")).json()
+    import_id = created["import_id"]
+    await _deliver_parsed(client, container, import_id, proposed_type_code=None, reason="type_unknown")
+    got = await _read(client, staff["manager"], import_id)
+    assert (got["state"], got["type_code"]) == ("awaiting_review", None)
+
+
 async def test_parsed_event_does_not_reopen_a_cancelled_import_and_unknown_id_is_skipped(
     client: httpx.AsyncClient, staff: dict[str, Person], container: Container
 ) -> None:

@@ -637,8 +637,11 @@ async def apply_parsed(
         return False
     row.state = state
     row.unread_reason = reason if state == "unreadable" else None
-    if proposed_type_code and not row.type_confirmed:
-        row.type_code = proposed_type_code
+    if not row.type_confirmed:
+        if proposed_type_code:
+            row.type_code = proposed_type_code
+        elif reason == "type_unknown":  # чтение не подтвердило подсказку точки входа: в реестре тип не назван
+            row.type_code = None
     row.updated_at = clock.now()
     await session.flush()
     return True

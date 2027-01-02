@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from app.cookies import CSRF_HEADER
+from app.import_types import IMPORT_FORMATS
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
 from tests.consts import ERP_URL
@@ -170,7 +171,7 @@ async def test_buyer_registers_a_price_list_by_section_but_not_other_types(
         await web.login(["MANAGER"])
     ).status_code == 200  # `erp.stock` только чтение: прайс — не его раздел
     assert (await go("price_list")).status_code == 403
-    assert (await web.client.get(f"{BASE}/types")).json() == {"any": False, "types": ["request"]}
+    assert (await web.client.get(f"{BASE}/types")).json() == types_of("request")
     assert (await web.login(["SUPPLY"])).status_code == 200
     assert eds.made("POST", "imports") == []
     ok = await go("price_list")
@@ -183,13 +184,18 @@ async def test_buyer_registers_a_price_list_by_section_but_not_other_types(
     assert b"section:price_list" in out
     assert b"legacy:price" not in out
     types = (await web.client.get(f"{BASE}/types")).json()
-    assert types == {"any": False, "types": ["price_list", "request"]}
+    assert types == types_of("price_list", "request")
     assert (await web.send("POST", f"{BASE}/{IMPORT_ID}/cancel")).status_code != 403
 
 
-async def test_import_holder_gets_any_type_without_section_key(web: Web, eds: EdsFake) -> None:
+def types_of(*codes: str, any_type: bool = False) -> dict[str, Any]:
+    return {"any": any_type, "types": list(codes), "formats": list(IMPORT_FORMATS)}
+
+
+async def test_import_holder_registers_any_type_offered_window_ones(web: Web, eds: EdsFake) -> None:
     assert (await web.login(["REGISTRAR"])).status_code == 200
-    assert (await web.client.get(f"{BASE}/types")).json()["any"] is True
+    offered = (await web.client.get(f"{BASE}/types")).json()
+    assert offered == types_of("price_list", "request", any_type=True)  # не справочник
     body, content_type = form(("file", "a.xlsx", b"x", "application/octet-stream"))
     response = await web.client.post(
         f"{BASE}?type=price_list",
@@ -589,7 +595,7 @@ async def test_dictionary_editor_registers_a_dictionary_import_by_section(
     editor = custom(41, "Справочники", {"company.settings": "full"})
     assert (await web.login([editor])).status_code == 200
     types = (await web.client.get(f"{BASE}/types")).json()
-    assert types == {"any": False, "types": ["dictionary"]}
+    assert types == types_of()  # общее окно справочник не называет
     body, content_type = form(("file", "countries.xlsx", b"x", "application/octet-stream"))
 
     async def go(kind: str) -> httpx.Response:
