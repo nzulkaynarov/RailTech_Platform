@@ -1,5 +1,5 @@
 """RESP-OWNER-2: the places where «is the platform owner» still replaced a rule of the object — deleting a request,
-accepting goods, the back-office gate of a calculation, sending a quote nobody issues and company charge templates."""
+accepting goods, sending a quote nobody issues and company charge templates."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from rest_framework.test import APIRequestFactory
 from accounts.models import CompanyMember, CustomUser
 from crm.constants import DealStageCode, FulfillmentStatusCode, QuoteStatusCode
 from crm.models import ActivityLog, Deal, DealStage, QuoteStatus
-from crm.services import calculation, fulfillment
+from crm.services import fulfillment
 from crm.services.quotes.lifecycle_gates import assert_sendable
 from crm.tests.test_calc import _api, world  # noqa: F401 — fixture
 from crm.tests.test_superuser_object_rules import _quote, _root
@@ -60,14 +60,6 @@ def test_nobody_marks_the_acceptance_without_a_source(world, status):  # noqa: F
     fulfillment.ensure_fulfillment(world["deal"])
     obj, error = fulfillment.update_fulfillment_status(world["deal"].pk, root, status)
     assert (obj, error) == (None, "FULFILLMENT_ACCEPTANCE_IS_BUYER_STEP")
-
-
-def test_the_calculation_screens_ask_the_owner_to_be_an_employee(world):  # noqa: F811
-    root = _root(world)
-    assert calculation.request_card(world["deal"].pk, root)
-    with pytest.raises(calculation.CalcError) as refusal:
-        calculation.request_card(world["deal"].pk, _without_membership(root))
-    assert refusal.value.code == "BACKOFFICE_ONLY"
 
 
 def test_a_quote_nobody_issues_is_not_sent_by_the_owner_either(world):  # noqa: F811

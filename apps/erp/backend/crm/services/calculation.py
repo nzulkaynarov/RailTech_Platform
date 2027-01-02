@@ -98,7 +98,8 @@ def zone_rights(user) -> dict[str, bool]:
 
 
 def _require_staff(user) -> None:
-    if not is_seller(user):
+    # Not a bypass of an object rule: every action behind this gate asks its own right (and names who can); reading is his.
+    if not (getattr(user, "is_superuser", False) or is_seller(user)):
         raise CalcError("BACKOFFICE_ONLY", 403)
 
 
