@@ -11,9 +11,11 @@ import {
 } from "react";
 
 import { ApiError } from "../api/errors";
+import { isThrottled } from "../api/throttle";
 import { useShownKey } from "../lib/useShownKey";
 import { DataBlock, ListSkeleton } from "./DataBlock";
 import { EmptyState } from "./EmptyState";
+import { ThrottledState } from "./ThrottleState";
 
 import "./form-parts.css";
 
@@ -412,8 +414,13 @@ function queryContent<T>({
       <ListSkeleton rows={rows} />
     );
   }
+  // put off on a re-read: what is already shown stays as it was (the shell says the wait)
+  if (query.data !== undefined && isThrottled(query.error)) return children(query.data);
   if (query.isError || query.data === undefined) {
     const error = query.error;
+    if (isThrottled(error)) {
+      return <ThrottledState error={error} retry={query.refetch} level={level} compact={compact} />;
+    }
     const text =
       error instanceof ApiError && error.status === 403
         ? labels.forbidden

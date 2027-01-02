@@ -243,7 +243,12 @@ async def test_costing_row_says_what_the_executor_does_now(
     items = [i for i in await queue_of(web) if i["kind"] == "calc_task"]
 
     assert [i["title"] for i in items] == [f"{title} {NUMBER}"]
-    assert fb.query(fb.erp["calc_tasks"]) == {"mine": "1"}  # «мои» решает ERP по резолюции
+    sent = fb.query(fb.erp["calc_tasks"])
+    assert (sent["mine"], sent["state"], sent["with"]) == (
+        "1",
+        "open",
+        "orphans",
+    )  # «мои» решает ERP
 
 
 async def test_request_waiting_for_resolution_is_not_a_start_action(
@@ -964,8 +969,7 @@ async def test_an_open_claim_is_a_row_of_whoever_erp_names_even_on_a_completed_p
         )
     ]
     assert rows_[0]["reason"] == "по поставке открыта претензия клиента"
-    asked = [dict(call.request.url.params).get("open_claim") for call in fb.erp["projects"].calls]
-    assert "true" in asked
+    assert fb.calls(fb.erp["projects"]) >= 1
     for language, label in (("uz", "Körib çiqiş"), ("en", "Handle")):
         response = await web.client.get("/api/v1/queue", headers={"Accept-Language": language})
         items = response.json()["items"]
@@ -988,13 +992,11 @@ async def test_the_claim_row_reaches_a_closer_who_only_reads_projects(
 
 async def test_a_director_who_leads_the_deal_gets_no_claim_row(web: Web, fb: FeedBackends) -> None:
     """У директора в «Задачах» только решения, в том числе по своей сделке: о претензии ему говорит
-    колокольчик (`sales/tests/test_claim_after_completion.py`), ERP о претензиях не спрошен."""
+    колокольчик (`sales/tests/test_claim_after_completion.py`)."""
     fb.state["projects"] = {"open_claim": [project(111, step="DONE", client_status="done")]}
     await web.login(["DIRECTOR"])
 
     assert not [i for i in await queue_of(web) if i["kind"] == "problem_project"]
-    asked = [call.request.url.params for call in fb.erp["projects"].calls]
-    assert [dict(p).get("step") for p in asked] == ["CONTRACT"]
 
 
 async def test_free_zone_row_offers_take_only_where_erp_and_the_section_allow(

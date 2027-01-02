@@ -162,9 +162,11 @@ async def create_first_admin(
     response_model_exclude_unset=True,
     operation_id="getSetupChecklist",
 )
-async def get_setup_checklist(authed: Admin, response: Response) -> SetupChecklist:
+async def get_setup_checklist(
+    authed: Admin, response: Response, public: PublicDep
+) -> SetupChecklist:
     response.headers["Cache-Control"] = "no-store"
-    facts = await crm_setup.build_checklist(authed.call)
+    facts = await crm_setup.build_checklist(authed.call, public.erp_setup_status)
     return SetupChecklist(
         steps=facts.steps,
         done=sum(1 for s in facts.steps if s.state == "done"),

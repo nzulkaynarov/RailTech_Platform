@@ -208,6 +208,14 @@ class Feed:
     async def peek(self, backend: Backend, path: str, *, ttl: int = 0) -> Any | None:
         """GET дополнительной подробности (подпись к строке): как `get`, но состояние источника не
         меняет — сбой такой подробности не делает ответ неполным. Нет ответа — None."""
+        try:
+            return await self._peek(backend, path, ttl)
+        except PlatformError as exc:
+            if exc.status_code == 429:  # a caption is not worth the whole answer
+                return None
+            raise
+
+    async def _peek(self, backend: Backend, path: str, ttl: int) -> Any | None:
         if not self.usable(backend):
             return None
         data_key = self._key("data", backend, path, None)

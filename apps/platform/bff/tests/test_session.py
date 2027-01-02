@@ -244,11 +244,11 @@ async def test_stuck_session_lock_gives_503_not_a_hang(
     assert web.be.crm_refresh.call_count == 0  # без блокировки токены не трогаем
 
 
-@pytest.mark.parametrize("status", [400, 404, 422, 429, 500, 503])
+@pytest.mark.parametrize("status", [400, 404, 422, 500, 503])
 async def test_refresh_failure_other_than_401_403_keeps_the_session(
     web: Web, check: ContractChecker, status: int
 ) -> None:
-    """Только 401/403 убивают сессию; остальное — сбой бэкенда, 503, сессия жива."""
+    """Только 401/403 убивают сессию; остальное — сбой бэкенда, 503 (429 — ниже), сессия жива."""
     await web.login()
     web.clock.advance(601)
     web.be.refresh_status = status
@@ -260,6 +260,20 @@ async def test_refresh_failure_other_than_401_403_keeps_the_session(
     assert caught.value.status_code == 503
     assert caught.value.body.code == "BACKEND_UNAVAILABLE"
     assert caught.value.body.source == "crm"
+    assert len(web.redis.session_keys()) == 1
+
+
+async def test_refresh_put_off_says_so_and_keeps_the_session(web: Web) -> None:
+    await web.login()
+    web.clock.advance(601)
+    web.be.refresh_status = 429
+
+    with pytest.raises(PlatformError) as caught:
+        await service(web).call(web.sid, "crm", "GET", "/api/v1/me")
+
+    assert (caught.value.status_code, caught.value.body.source) == (429, "crm")
+    assert (caught.value.body.details or {})["reason"] == "user_throttled"
+    assert int((caught.value.headers or {})["Retry-After"]) > 0
     assert len(web.redis.session_keys()) == 1
 
 

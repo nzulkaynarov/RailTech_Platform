@@ -617,7 +617,13 @@ export function RequestsScreen() {
           </DataBlock>
         )}
       </Card>
-      {selected && tab !== "drafts" ? <TaskSlot number={selected} brief /> : null}
+      {selected && tab !== "drafts" && !query.isPending ? (
+        <TaskSlot
+          number={selected}
+          brief
+          waiting={query.data?.items.some((row) => row.number === selected && row.due === null)}
+        />
+      ) : null}
     </div>
   );
 }

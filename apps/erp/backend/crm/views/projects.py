@@ -18,6 +18,7 @@ from crm.serializers.projects import (
     DeliveryMarkInSerializer,
     ProjectCardSerializer,
     ProjectPageSerializer,
+    ProjectWorkSerializer,
 )
 from crm.services import projects
 
@@ -106,6 +107,27 @@ class ProjectListView(APIView):
             ordering=params.get("ordering", "")[:32],
         )
         return Response(ProjectPageSerializer({"count": total, "results": rows}).data)
+
+
+class ProjectWorkView(APIView):
+    """SRV-LIMITS-2: what «Задачи» of the Platform needs about projects — one request instead of one per step."""
+
+    permission_classes = [IsAuthenticated, IsProjectReader]
+
+    @extend_schema(
+        operation_id="crm_projects_work",
+        summary="Проекты: что ждёт действия",
+        description=(
+            "Те же строки, что у списка проектов: шаги «Договор» и «Оплата», открытые претензии, которые разбирает этот "
+            "сотрудник, и число его проектов. Читает сотрудник компании-владельца."
+        ),
+        parameters=[OpenApiParameter("limit", int, description="Строк в каждой части, 1–100 (по умолчанию 100)")],
+        responses={200: ProjectWorkSerializer, 403: OpenApiResponse(description="PROJECT_STAFF_ONLY")},
+        tags=["CRM"],
+    )
+    def get(self, request):
+        limit = _int(request.query_params.get("limit"), PAGE_MAX, low=1, high=PAGE_MAX)
+        return Response(ProjectWorkSerializer(projects.work_projects(request.user, limit=limit)).data)
 
 
 class ProjectDetailView(APIView):

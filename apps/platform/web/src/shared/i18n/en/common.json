@@ -3,7 +3,12 @@
   "app": {
     "title": "Platform"
   },
+  "throttled": {
+    "title": "Too many requests in a minute",
+    "wait": "Wait {{seconds}} s — the screen will refresh by itself."
+  },
   "actionError": {
+    "user_throttled": "Too many requests in a minute. Wait {{seconds}} s and try again.",
     "already_decided": "Already decided.",
     "failed": "Failed: {{reason}}",
     "unknown": "Failed. Try again.",

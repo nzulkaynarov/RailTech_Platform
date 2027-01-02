@@ -513,7 +513,13 @@ class SupplyTaskListView(APIView):
                 int,
                 many=True,
                 description="CRM-id сотрудников, которых смотрящий сегодня замещает (BFF берёт их из CRM)",
-            )
+            ),
+            OpenApiParameter(
+                "with",
+                str,
+                enum=["overdue"],
+                description="Добавить просроченные заказы (`/stock/overdue/`) тем же запросом",
+            ),
         ],
         responses={200: SupplyTaskListSerializer, 403: ERRORS[403]},
     )
@@ -521,9 +527,15 @@ class SupplyTaskListView(APIView):
         try:
             asked = request.query_params.getlist("covering")
             covering = tuple(int(v) for v in asked if v.isdecimal() and len(v) < 19)
-            return Response({"results": tasks.supply_tasks(request.user, covering)})
+            body = {"results": tasks.supply_tasks(request.user, covering)}
         except StockError as exc:
             return fail(exc)
+        if request.query_params.get("with") == "overdue":
+            try:
+                body["overdue"] = orders.overdue_orders(request.user)
+            except StockError:
+                body["overdue"] = None
+        return Response(body)
 
 
 def _partner_names(data) -> dict:

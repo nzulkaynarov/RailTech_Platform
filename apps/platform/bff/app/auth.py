@@ -37,7 +37,9 @@ from app.errors import (
     backend_unavailable,
     from_backend,
     session_expired,
+    throttled,
 )
+from app.kept_documents import drop_kept_documents
 from app.session import (
     BackendTokens,
     Language,
@@ -668,6 +670,8 @@ class AuthService:
             log.info("session_refresh_rejected", backend=backend, status=resp.status_code)
             await self.store.delete(sid)
             raise session_expired()
+        if resp.status_code == 429:
+            raise throttled(backend, resp)
         if resp.status_code != 200:
             raise backend_unavailable(backend, f"HTTP {resp.status_code}")
         try:
@@ -768,6 +772,7 @@ class AuthService:
             wait_seconds,
         )
         if resp.status_code != 401:
+            await self._after_call(sid, method, resp, backend, stream)
             return resp
         if stream:
             await resp.aclose()
@@ -798,7 +803,20 @@ class AuthService:
                 raise backend_unavailable("eds", "access_rejected")
             await self.store.delete(sid)
             raise session_expired()
+        await self._after_call(sid, method, resp, backend, stream)
         return resp
+
+    async def _after_call(
+        self, sid: str, method: str, resp: httpx.Response, backend: Backend, stream: bool
+    ) -> None:
+        """A read the backend put off is an error with the wait (a write keeps its own 429: those
+        are limits of the action itself). A write makes the kept project documents stale."""
+        if method != "GET":
+            await drop_kept_documents(self.redis, sid)
+        elif resp.status_code == 429:
+            if stream:
+                await resp.aclose()
+            raise throttled(backend, resp)
 
     # --- профиль и пароль -------------------------------------------------------------------------
 

@@ -218,3 +218,15 @@ def test_an_object_whose_person_is_gone_can_be_handed_over_from_the_list_at_ever
 ):
     target = _staff(world["seller"], "target@demo.test", SELLER, 59)
     _hand_from_the_list(world, target, stage, project=project)
+
+
+def test_the_request_list_can_carry_the_unowned_requests(world):  # noqa: F811
+    """SRV-LIMITS-2: `with=orphans` is `/calc/orphans/` in the same answer."""
+    from crm.tests.test_calc import _api
+
+    assert revoke_crm_user_sessions(11)
+    who = _staff(world["seller"], "lister@demo.test", SELLER, 90)
+    alone = _listed(world, who)
+    body = _api(who).get("/api/v1/calc/tasks/", {"mine": 1, "state": "open", "with": "orphans"}).json()
+    assert alone and body["orphans"] == alone
+    assert "orphans" not in _api(who).get("/api/v1/calc/tasks/", {"mine": 1}).json()

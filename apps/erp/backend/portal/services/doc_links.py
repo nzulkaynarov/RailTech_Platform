@@ -1074,3 +1074,17 @@ def auto_created_document_contacts() -> list[dict]:
         for pk in deal_contacts:
             rows[pk]["assigned_in_deal"] = True
     return [row for row in rows.values() if not row["assigned_in_deal"]]
+
+
+#: The right to send a document of this kind; reading and revoking its recipient links asks the same one.
+SEND_RIGHT = {"contract": "contract.manage", "invoice": "finance.invoice", "act": "fulfillment.act"}
+
+
+def client_links_block(kind: str, doc) -> dict:
+    """The «client link» block of one document: recipients, and what can still be done with their links."""
+    links = document_link_rows(kind, doc)
+    return {
+        "links": links,
+        "can_revoke": any(row["state"] == "active" for row in links),
+        "new_link_possible": new_link_possible(kind, doc),
+    }

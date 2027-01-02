@@ -9,6 +9,7 @@ import { I18nextProvider, useTranslation } from "react-i18next";
 
 import i18n from "../shared/i18n";
 import { NotifyProvider } from "../shared/notify/NotifyProvider";
+import { ThrottleNotice } from "../shared/ui/ThrottleState";
 import { createQueryClient } from "./queryClient";
 import { appTheme } from "./theme";
 
@@ -46,6 +47,7 @@ function ThemedApp({ children }: { children: ReactNode }) {
     >
       <AntApp notification={{ maxCount: 3, placement: "bottomRight", bottom: 24 }}>
         <NotifyProvider>{children}</NotifyProvider>
+        <ThrottleNotice />
       </AntApp>
     </ConfigProvider>
   );

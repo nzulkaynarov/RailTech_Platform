@@ -3,7 +3,12 @@
   "app": {
     "title": "Platforma"
   },
+  "throttled": {
+    "title": "Bir daqiqada sörovlar juda köp",
+    "wait": "{{seconds}} soniya kuting — ekran özi yangilanadi."
+  },
   "actionError": {
+    "user_throttled": "Bir daqiqada sörovlar juda köp. {{seconds}} soniya kutib, qayta urinib köring.",
     "already_decided": "Allaqaçon hal qilingan.",
     "failed": "Bajarilmadi: {{reason}}",
     "unknown": "Bajarilmadi. Qayta uriniş.",

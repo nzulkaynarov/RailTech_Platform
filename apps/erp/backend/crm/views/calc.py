@@ -94,6 +94,12 @@ class CalcTaskListView(APIView):
             OpenApiParameter("q", str, description="Поиск: номер, клиент, тема, письмо, текст заявки"),
             OpenApiParameter("limit", int, description="Размер страницы (до 200); с `state`"),
             OpenApiParameter("offset", int, description="Сколько строк пропустить; с `state`"),
+            OpenApiParameter(
+                "with",
+                str,
+                enum=["orphans"],
+                description="Добавить заявки без действующего ответственного (`/calc/orphans/`) тем же запросом",
+            ),
         ],
         responses={200: CalcTaskListSerializer, 403: ERRORS[403]},
     )
@@ -102,8 +108,11 @@ class CalcTaskListView(APIView):
         scope = "all" if request.query_params.get("scope") == "all" else "open"
         state = request.query_params.get("state")
         try:
+            extra = {}
+            if request.query_params.get("with") == "orphans":
+                extra["orphans"] = list_orphans(request.user)
             if state is None:
-                return Response({"results": calc.list_tasks(request.user, mine=mine, scope=scope)})
+                return Response({"results": calc.list_tasks(request.user, mine=mine, scope=scope), **extra})
             params = request.query_params
             limit = int(params["limit"]) if str(params.get("limit", "")).isdigit() else calc.MAX_ROWS
             offset = int(params["offset"]) if str(params.get("offset", "")).isdigit() else 0
@@ -112,7 +121,7 @@ class CalcTaskListView(APIView):
             )
         except CalcError as exc:
             return _fail(exc)
-        return Response({"results": rows, "count": total})
+        return Response({"results": rows, "count": total, **extra})
 
 
 class RequestIntakeView(APIView):

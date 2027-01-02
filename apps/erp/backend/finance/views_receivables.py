@@ -100,6 +100,12 @@ class ReceivableBoardView(APIView):
         operation_id="finance_receivables_board",
         parameters=[
             OpenApiParameter("tab", str, enum=list(receivables.TABS), description="Вкладка; по умолчанию `awaiting`."),
+            OpenApiParameter(
+                "also",
+                str,
+                enum=list(receivables.TABS),
+                description="Ещё одна вкладка тем же запросом: её строки и число — в `also`, с тем же поиском и пределом.",
+            ),
             OpenApiParameter("q", str, description="Поиск по номеру счёта и названию клиента."),
             OpenApiParameter("limit", int, description="Строк на странице, 1–100 (по умолчанию 50)."),
             OpenApiParameter("offset", int, description="Сколько строк пропустить."),
@@ -124,7 +130,8 @@ class ReceivableBoardView(APIView):
         from crm.services.invoice_lifecycle import own_company_bank_details_ready
 
         tab = request.query_params.get("tab") or "awaiting"
-        if tab not in receivables.TABS:
+        also = request.query_params.get("also") or ""
+        if tab not in receivables.TABS or (also and also not in receivables.TABS):
             return _error("TAB_INVALID")
         try:
             limit = int(request.query_params.get("limit", 50))
@@ -148,6 +155,9 @@ class ReceivableBoardView(APIView):
             "seller_bank_details_ready": own_company_bank_details_ready(),
             "can_confirm": _can_pay(request.user),
         }
+        if also:
+            more, more_total = receivables.board(tab=also, day=day, q=request.query_params.get("q", ""), limit=limit)
+            data["also"] = {"tab": also, "count": more_total, "results": [row(invoice, day) for invoice in more]}
         return Response(ReceivableBoardSerializer(data).data)
 
 

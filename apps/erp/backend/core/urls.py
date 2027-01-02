@@ -164,6 +164,7 @@ from crm.views import (
     ProjectDeliveryView,
     ProjectDetailView,
     ProjectListView,
+    ProjectWorkView,
     QuoteChargeViewSet,
     QuoteItemViewSet,
     QuoteRequestDiffView,
@@ -320,6 +321,7 @@ urlpatterns = (
         path("api/v1/dictionaries/<slug:kind>/order", DictionaryOrderView.as_view(), name="dictionary-order"),
         path("api/v1/dictionaries/<slug:kind>/sync", DictionarySyncView.as_view(), name="dictionary-sync"),
         path("api/v1/dictionaries/<slug:kind>/<str:code>", DictionaryItemView.as_view(), name="dictionary-item"),
+        path("api/v1/crm/projects/work/", ProjectWorkView.as_view(), name="project-work"),
         path("api/v1/crm/projects/<int:deal_id>/", ProjectDetailView.as_view(), name="project-detail"),
         path("api/v1/crm/projects/<int:deal_id>/delivery/", ProjectDeliveryView.as_view(), name="project-delivery"),
         path(

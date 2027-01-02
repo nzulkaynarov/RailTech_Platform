@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { setDraftCrmWait } from "../../../mocks/erpCalc";
+import { server } from "../../../test/server";
 import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
 
 setupCalcTests();
@@ -13,6 +14,25 @@ async function openCalc(email: string, number: string) {
     await screen.findByRole("heading", { level: 1, name: `Расчёт по заявке ${number}` }),
   ).toBeVisible();
 }
+
+// first in the file: a request still in flight from an earlier test would be counted
+describe("Заявки · панель заявки без расчёта (SRV-LIMITS-2)", () => {
+  it("расчёт не спрашивает: список уже сказал, что его нет", async () => {
+    const asked: string[] = [];
+    const listen = ({ request }: { request: Request }) => {
+      asked.push(new URL(request.url).pathname);
+    };
+    server.events.on("request:start", listen);
+    signIn("universal@demo.example");
+    renderAt(`/erp/requests?request=${encodeURIComponent("ЗВ-2026-120")}&panel=open&tab=task`);
+    expect(await screen.findByText(/Клиент просит цену на 40 т насосов/)).toBeVisible();
+    server.events.removeListener("request:start", listen);
+    const sheet = `/api/v1/erp/calc/${encodeURIComponent("ЗВ-2026-120")}`;
+    expect(asked).toContain(`/api/v1/erp/calc-request/${encodeURIComponent("ЗВ-2026-120")}`);
+    expect(asked).toContain("/api/v1/erp/calc/requests");
+    expect(asked).not.toContain(sheet);
+  });
+});
 
 describe("Заявка без расчёта ждёт клиента CRM (IMP-2E)", () => {
   it.each([

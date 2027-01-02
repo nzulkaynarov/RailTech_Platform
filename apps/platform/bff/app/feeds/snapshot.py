@@ -235,8 +235,17 @@ def wants_supply_tasks(view: View) -> bool:
 INVOICE_KINDS: tuple[QueueItemKind, ...] = ("confirm_payment", "issue_invoice")
 PROJECT_KINDS: tuple[QueueItemKind, ...] = ("issue_contract", "attach_scan", "issue_act")
 CALC_TASKS_PATH = "/api/v1/calc/tasks/"
+# SRV-LIMITS-2: one read serves the queue rows, the menu number and «без ответственного»
+# (`with=orphans`); the rows of `state=open` are those of the list without `state`.
+CALC_TASKS_PARAMS: dict[str, Any] = {
+    "mine": 1,
+    "state": "open",
+    "limit": 200,
+    "with": "orphans",
+}
 RECEIVABLES_PATH = "/api/v1/finance/receivables/"
-PROJECTS_PATH = "/api/v1/crm/projects/"
+# SRV-LIMITS-2: the steps, the open claims and «Мои» in one ERP answer
+PROJECT_WORK_PATH = "/api/v1/crm/projects/work/"
 WORK_PAGE_SIZE = 50
 PROJECTS_PAGE_SIZE = 100
 
@@ -255,6 +264,42 @@ def wants_project_work(view: View) -> bool:
 
 def wants_projects(view: View) -> bool:
     return allows(view.access, "eds.projects", "read")
+
+
+async def _project_work(feed: Feed) -> dict[str, Any]:
+    payload = await feed.get(
+        "erp", PROJECT_WORK_PATH, {"limit": PROJECTS_PAGE_SIZE}, ttl=SNAPSHOT_TTL_SECONDS
+    )
+    return payload if isinstance(payload, dict) else {}
+
+
+async def _calc_tasks(feed: Feed) -> Any:
+    return await feed.get("erp", CALC_TASKS_PATH, CALC_TASKS_PARAMS, ttl=SNAPSHOT_TTL_SECONDS)
+
+
+async def _supply_tasks(feed: Feed, view: View, snap: "Snapshot") -> Any:
+    params: dict[str, Any] = {"with": "overdue"}
+    if snap.covering:
+        params["covering"] = sorted(snap.covering)
+    # the deputy without the section of their own: ERP decides by the token (403 — no rows)
+    return await feed.get(
+        "erp",
+        SUPPLY_TASKS_PATH,
+        params,
+        ttl=SNAPSHOT_TTL_SECONDS,
+        remember_refusal=not wants_supply_tasks(view),
+    )
+
+
+async def _overdue_orders(feed: Feed, view: View, snap: "Snapshot") -> list[Any] | None:
+    """Overdue supplier orders: with the supply tasks when those are read anyway."""
+    if wants_supply_tasks(view) or snap.deputy:
+        tasks = await _supply_tasks(feed, view, snap)
+        if isinstance(tasks, dict) and "overdue" in tasks:
+            found = tasks["overdue"]
+            return None if found is None else rows(found)
+    payload = await feed.get("erp", OVERDUE_PATH, ttl=SNAPSHOT_TTL_SECONDS)
+    return None if payload is None else rows(payload)
 
 
 def _has_more(payload: Any) -> bool:
@@ -447,9 +492,15 @@ async def load_snapshot(
     async def load_unowned() -> None:
         if not zones:
             return
-        from app.unowned import collect_with
+        from app.unowned import ERP_PATH, collect_with
 
         async def read(backend: Backend, path: str) -> tuple[Any | None, bool]:
+            if path == ERP_PATH and work and wants_calc_tasks(view):
+                tasks = await _calc_tasks(feed)
+                if tasks is None:
+                    return None, False
+                if "orphans" in tasks:
+                    return {"results": tasks["orphans"]}, False
             payload = await feed.get(backend, path, ttl=SNAPSHOT_TTL_SECONDS, remember_refusal=True)
             return payload, False
 
@@ -477,18 +528,9 @@ async def load_snapshot(
     async def load_stock() -> None:
         if stock and wants_supplier_overdue(view):
             # ERP не ответил — очередь без просроченных заказов, `sources.erp = unavailable`.
-            payload = await feed.get("erp", OVERDUE_PATH, ttl=SNAPSHOT_TTL_SECONDS)
-            snap.overdue_orders = rows(payload)
+            snap.overdue_orders = await _overdue_orders(feed, view, snap) or []
         if stock and (wants_supply_tasks(view) or snap.deputy):
-            # the deputy without the section of their own: ERP decides by the token (403 — no rows)
-            payload = await feed.get(
-                "erp",
-                SUPPLY_TASKS_PATH,
-                {"covering": sorted(snap.covering)} if snap.covering else None,
-                ttl=SNAPSHOT_TTL_SECONDS,
-                remember_refusal=not wants_supply_tasks(view),
-            )
-            snap.supply_tasks = rows(payload)
+            snap.supply_tasks = rows(await _supply_tasks(feed, view, snap))
 
     async def load_contract_templates() -> None:
         if work and view.wants("approve_contract_template"):
@@ -501,14 +543,11 @@ async def load_snapshot(
         # CLAIM-LATE-1: претензия подаётся и по выполненному проекту, поэтому без фильтра по шагу
         if not (work and wants_work(view, "problem_project")):
             return
-        params = {"open_claim": "true", "limit": PROJECTS_PAGE_SIZE}
-        snap.projects_claim = rows(
-            await feed.get("erp", PROJECTS_PATH, params, ttl=SNAPSHOT_TTL_SECONDS)
-        )
+        snap.projects_claim = rows((await _project_work(feed)).get("claim"))
 
     async def load_calc() -> None:
         if work and wants_calc_tasks(view):
-            payload = await feed.get("erp", CALC_TASKS_PATH, {"mine": 1}, ttl=SNAPSHOT_TTL_SECONDS)
+            payload = await _calc_tasks(feed)
             if isinstance(payload, dict):
                 snap.calc_tasks = rows(payload)
 
@@ -516,11 +555,14 @@ async def load_snapshot(
         if not (work and wants_invoices(view)):
             return
 
-        async def tab(name: str) -> Any:
-            params = {"tab": name, "limit": WORK_PAGE_SIZE}
+        async def tab(params: dict[str, Any]) -> Any:
+            params = {**params, "limit": WORK_PAGE_SIZE}
             return await feed.get("erp", RECEIVABLES_PATH, params, ttl=SNAPSHOT_TTL_SECONDS)
 
-        proofs, drafts = await asyncio.gather(tab("proofs"), tab("to_issue"))
+        proofs = await tab({"tab": "proofs", "also": "to_issue"})
+        drafts = proofs.get("also") if isinstance(proofs, dict) else None
+        if drafts is None and proofs is not None:
+            drafts = await tab({"tab": "to_issue"})
         snap.invoices_with_proofs = rows(proofs)
         snap.invoices_to_issue = rows(drafts)
         for payload in (proofs, drafts):
@@ -535,40 +577,34 @@ async def load_snapshot(
         if not (work and (wants_project_work(view) or wants_projects(view))):
             return
 
-        async def step(name: str) -> list[dict[str, Any]]:
-            params = {"step": name, "limit": PROJECTS_PAGE_SIZE}
-            return rows(await feed.get("erp", PROJECTS_PATH, params, ttl=SNAPSHOT_TTL_SECONDS))
-
-        if not wants_project_work(view):
-            snap.projects_contract = await step("CONTRACT")
-            return
-        snap.projects_contract, snap.projects_payment = await asyncio.gather(
-            step("CONTRACT"), step("PAYMENT")
-        )
+        found = await _project_work(feed)
+        snap.projects_contract = rows(found.get("contract"))
+        if wants_project_work(view):
+            snap.projects_payment = rows(found.get("payment"))
 
     async def load_menu_views() -> None:
         """The rows of the views behind «Заявки», «Проекты» and overdue orders."""
         if not menu:
             return
 
-        async def count(path: str, params: dict[str, Any]) -> int | None:
-            payload = await feed.get("erp", path, params, ttl=SNAPSHOT_TTL_SECONDS)
-            total = payload.get("count") if isinstance(payload, dict) else None
-            return total if isinstance(total, int) else None
-
         if wants_calc_tasks(view):
             # «Заявки» · «В работе» · «Мои» (`api/erp_calc.list_requests`)
-            snap.my_requests = await count(
-                CALC_TASKS_PATH, {"mine": 1, "state": "open", "q": "", "limit": 1, "offset": 0}
-            )
+            payload = await _calc_tasks(feed)
+            total = payload.get("count") if isinstance(payload, dict) else None
+            snap.my_requests = total if isinstance(total, int) else None
         if wants_projects(view):
             # «Проекты» · «Мои» (`api/eds_projects.list_projects`)
-            snap.my_projects = await count(PROJECTS_PATH, {"mine": "true", "limit": 1})
+            total = (await _project_work(feed)).get("mine_total")
+            snap.my_projects = total if isinstance(total, int) else None
         if wants_supplier_overdue(view):
             # «Закупки» · «Только просроченные» (`api/erp_stock.list_orders`)
-            payload = await feed.get("erp", ORDERS_PATH, {"overdue": 1}, ttl=SNAPSHOT_TTL_SECONDS)
-            if isinstance(payload, dict):
-                snap.overdue_rows = len(rows(payload))
+            found = await _overdue_orders(feed, view, snap)
+            if found is None:  # the reader of the list without the right to the queue
+                payload = await feed.get(
+                    "erp", ORDERS_PATH, {"overdue": 1}, ttl=SNAPSHOT_TTL_SECONDS
+                )
+                found = rows(payload) if isinstance(payload, dict) else None
+            snap.overdue_rows = None if found is None else len(found)
 
     await asyncio.gather(
         load_menu_views(),
