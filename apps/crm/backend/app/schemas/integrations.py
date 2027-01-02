@@ -198,10 +198,57 @@ class SmtpStatusOut(BaseModel):
     documents_missed: int = Field(default=0, ge=0)
 
 
+class SmtpMissedItem(BaseModel):
+    """A letter or a portal invitation that waits for «Отправить»; `id` is its journal row."""
+
+    id: int
+    kind: str = Field(description="Purpose code, the same as in the delivery journal")
+    to_email: str = Field(description="Where it goes now; empty - the contact has no e-mail")
+    to_name: str | None
+    subject: str
+    created_at: datetime
+    previous_email: str | None = Field(
+        description="The address of the old letter, when the contact's one changed"
+    )
+    link_expired: bool = Field(description="The link in the letter no longer works")
+    unreadable: bool = Field(description="The kept text does not open: it can only be dropped")
+
+
+class SmtpMissedKind(BaseModel):
+    kind: str
+    count: int = Field(ge=1)
+
+
+class SmtpMissedListOut(BaseModel):
+    """The waiting batch (MAIL-MISSED-LIST-1): what «Отправить» can take, and the count by kind."""
+
+    items: list[SmtpMissedItem]
+    kinds: list[SmtpMissedKind]
+
+
+class SmtpMissedIn(BaseModel):
+    """The letters the person saw and chose: journal ids of the batch."""
+
+    ids: list[int] = Field(min_length=1, max_length=5000)
+
+
+class SmtpMissedCancelledOut(BaseModel):
+    cancelled: int = Field(ge=0)
+
+
+class SmtpMissedFailure(BaseModel):
+    id: int
+    to_email: str
+    reason: str = Field(description="Code: why it was not issued")
+
+
 class SmtpMissedOut(BaseModel):
     """Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято."""
 
     queued: int = Field(ge=0)
+    failed: list[SmtpMissedFailure] = Field(
+        description="Invitations that were not issued: they keep waiting"
+    )
 
 
 class SmtpConnectorIn(BaseModel):
@@ -255,6 +302,9 @@ class EmailLogItem(BaseModel):
     bounce_address: str | None = None
     # Set when the report is final for the recipient: the letter did not reach them.
     refusal_reason: BounceReason | None = None
+    # An employee dropped the waiting letter («Не отправлять»): it was not sent.
+    cancelled_at: datetime | None = None
+    cancelled_by_name: str | None = None
 
 
 class EmailQueuedOut(BaseModel):

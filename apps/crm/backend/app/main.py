@@ -149,7 +149,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # 0.38.0 (RESP-1 + OUT-A1): `LeadMyAccess` (что можно с лидом), `LeadOut.take_notice` и
         # `can_take` — новые поля ответа; новые подкоды отказа (`take_first`, `not_lead_owner`).
         # 0.39.0 (SEC-CRM-4): `LeadOut.unconfirmed_company` — названная, не подтверждённая компания.
-        version="0.39.0",
+        # 0.40.0 (MAIL-MISSED-LIST-1): подкод отказа `invite_in_progress`.
+        version="0.40.0",
         lifespan=lifespan,
         # operationId = имя функции роута → читаемые имена в клиенте orval.
         generate_unique_id_function=lambda route: route.name,

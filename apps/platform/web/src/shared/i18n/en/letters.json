@@ -1132,7 +1132,9 @@
         "subject": "Subject",
         "attachments": "Attachments",
         "ok": "Send"
-      }
+      },
+      "cancelled": "Not sent",
+      "cancelledBy": "Not sent: cancelled by {{name}}, {{at}}"
     },
     "import": {
       "title": "Import",

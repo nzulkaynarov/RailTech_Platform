@@ -493,6 +493,8 @@ class EmailLogItem(BaseModel):
     attempts: Annotated[int, Field(title="Attempts")]
     bounce: EmailBounceOut | None = None
     bounce_address: Annotated[str | None, Field(title="Bounce Address")] = None
+    cancelled_at: Annotated[AwareDatetime | None, Field(title="Cancelled At")] = None
+    cancelled_by_name: Annotated[str | None, Field(title="Cancelled By Name")] = None
     created_at: Annotated[AwareDatetime, Field(title="Created At")]
     error: Annotated[str | None, Field(title="Error")]
     id: Annotated[int, Field(title="Id")]
@@ -2356,11 +2358,73 @@ class SmtpCheckOut(BaseModel):
     server: Annotated[str, Field(title="Server")]
 
 
+class SmtpMissedCancelledOut(BaseModel):
+    cancelled: Annotated[int, Field(ge=0, title="Cancelled")]
+
+
+class SmtpMissedFailure(BaseModel):
+    id: Annotated[int, Field(title="Id")]
+    reason: Annotated[str, Field(title="Reason")]
+    """
+    Code: why it was not issued
+    """
+    to_email: Annotated[str, Field(title="To Email")]
+
+
+class SmtpMissedItem(BaseModel):
+    """
+    A letter or a portal invitation that waits for «Отправить»; `id` is its journal row.
+    """
+
+    created_at: Annotated[AwareDatetime, Field(title="Created At")]
+    id: Annotated[int, Field(title="Id")]
+    kind: Annotated[str, Field(title="Kind")]
+    """
+    Purpose code, the same as in the delivery journal
+    """
+    link_expired: Annotated[bool, Field(title="Link Expired")]
+    """
+    The link in the letter no longer works
+    """
+    previous_email: Annotated[str | None, Field(title="Previous Email")]
+    """
+    The address of the old letter, when the contact's one changed
+    """
+    subject: Annotated[str, Field(title="Subject")]
+    to_email: Annotated[str, Field(title="To Email")]
+    """
+    Where it goes now; empty - the contact has no e-mail
+    """
+    to_name: Annotated[str | None, Field(title="To Name")]
+    unreadable: Annotated[bool, Field(title="Unreadable")]
+    """
+    The kept text does not open: it can only be dropped
+    """
+
+
+class SmtpMissedKind(BaseModel):
+    count: Annotated[int, Field(ge=1, title="Count")]
+    kind: Annotated[str, Field(title="Kind")]
+
+
+class SmtpMissedListOut(BaseModel):
+    """
+    The waiting batch (MAIL-MISSED-LIST-1): what «Отправить» can take, and the count by kind.
+    """
+
+    items: Annotated[list[SmtpMissedItem], Field(title="Items")]
+    kinds: Annotated[list[SmtpMissedKind], Field(title="Kinds")]
+
+
 class SmtpMissedOut(BaseModel):
     """
     Пропущенные письма снова в очереди (СЦ-3): сколько писем и приглашений принято.
     """
 
+    failed: Annotated[list[SmtpMissedFailure], Field(title="Failed")]
+    """
+    Invitations that were not issued: they keep waiting
+    """
     queued: Annotated[int, Field(ge=0, title="Queued")]
 
 

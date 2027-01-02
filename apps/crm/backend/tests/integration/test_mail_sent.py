@@ -45,7 +45,7 @@ async def test_employee_sees_own_admin_sees_all_body_is_audited(
                 EmailLog(
                     to_email=f"client{n}@example.uz",
                     subject=f"Письмо {n}" if ref is None else "Ответ на требование",
-                    template="eds_letter",
+                    template="outgoing_letter",
                     lang="ru",
                     status="sent",
                     source="eds",
@@ -102,9 +102,9 @@ async def test_resend_is_offered_only_for_kept_text_and_own_mail(
     cipher = SecretCipher(SECRETS_KEY)
     async with sessions() as session, session.begin():
         for to, template, purpose, who in (
-            ("letter@example.uz", "eds_letter", "eds_letter", manager.id),
+            ("letter@example.uz", "outgoing_letter", "outgoing_letter", manager.id),
             ("login@example.uz", "erp_mail", "portal_magic_link", manager.id),
-            ("foreign@example.uz", "eds_letter", "eds_letter", other.id),
+            ("foreign@example.uz", "outgoing_letter", "outgoing_letter", other.id),
         ):
             session.add(
                 EmailLog(

@@ -1346,3 +1346,24 @@ h4.pf-ctpl-head {
   margin-bottom: calc(var(--rt-density-spacing-unit) * 3);
   font-weight: 400;
 }
+
+/* A list of ticks whose label is several lines: the box sits at the first line. */
+.pf-check-lines .ant-checkbox-wrapper {
+  align-items: flex-start;
+  width: 100%;
+}
+.pf-check-lines .ant-checkbox {
+  align-self: flex-start;
+  margin-top: var(--rt-density-spacing-unit);
+}
+.pf-check-lines .ant-checkbox-label {
+  min-width: 0;
+}
+.pf-check-lines .ant-checkbox-label > span {
+  display: block;
+}
+
+/* A paragraph inside a column that already has its gap. */
+.pf-flush {
+  margin: 0;
+}
