@@ -353,7 +353,7 @@
 .pf-dt-note-body {
   /* stays in view while the table scrolls sideways */
   position: sticky;
-  left: 16px;
+  left: calc(var(--rt-density-spacing-unit) * 4);
   max-width: var(--pf-dt-avail, 100%);
 }
 /* The table stands on white wherever it is: a kept column must not differ from the others. */

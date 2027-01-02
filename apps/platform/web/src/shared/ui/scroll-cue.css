@@ -10,7 +10,7 @@
   top: 0;
   bottom: 0;
   z-index: 3;
-  width: 16px;
+  width: calc(var(--rt-density-spacing-unit) * 4);
   pointer-events: none;
   opacity: 0;
 }

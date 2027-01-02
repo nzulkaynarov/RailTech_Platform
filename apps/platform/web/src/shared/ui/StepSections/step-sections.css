@@ -45,8 +45,8 @@
   outline: none;
 }
 .pf-fstep-head--open:focus-visible {
-  outline: 2px solid var(--rt-color-primary-default);
-  outline-offset: -2px;
+  outline: var(--ant-line-width-focus) solid var(--rt-color-primary-default);
+  outline-offset: calc(-1 * var(--ant-line-width-focus));
 }
 .pf-fstep-badge {
   width: 24px;

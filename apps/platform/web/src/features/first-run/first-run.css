@@ -91,17 +91,3 @@
   line-height: 24px;
   font-weight: 600;
 }
-
-.pf-setup-card-head {
-  margin-bottom: 12px;
-  font-weight: 400;
-}
-
-/* A phone: the step title has its own row, the status tag and the note stand under it. */
-@media (max-width: 575px) {
-  .pf-setup-step-title {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-}

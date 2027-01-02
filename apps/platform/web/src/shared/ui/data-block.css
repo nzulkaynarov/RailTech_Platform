@@ -152,7 +152,7 @@ table.pf-fixed-table > * > tr > :is(th, td):last-child {
 .pf-fixed-table:not(.pf-dt-table) td .ant-btn:not(.ant-btn-icon-only) {
   max-width: 100%;
   height: auto;
-  min-height: var(--ant-control-height-sm, 24px);
+  min-height: var(--ant-control-height-sm);
   white-space: normal;
 }
 /* Одна строка с многоточием; полный текст — в `title`. */
