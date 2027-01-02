@@ -532,7 +532,8 @@
       "text": "Choose what this file is: it is read again and the rows appear.",
       "register": "A letter or another document is registered in Incoming; attach the file there.",
       "registerAction": "Register as incoming",
-      "notProcessed": "Import does not process other documents."
+      "notProcessed": "Import does not process other documents.",
+      "choosers": "The type of this file is chosen by: {{names}}."
     }
   },
   "dictionary": {

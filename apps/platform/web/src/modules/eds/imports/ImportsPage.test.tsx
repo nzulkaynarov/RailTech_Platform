@@ -355,3 +355,19 @@ describe("«Документы → Импорт»: архив (доска 150)",
     cleanup();
   });
 });
+
+describe("«Документы → Импорт»: вид «Мои на проверке» (OWN-COUNTERS-1)", () => {
+  it("есть у того, кто чужие черновики не проверяет и имеет свои на проверке", async () => {
+    await openArchive("registrar@demo.example");
+    expect(await screen.findByRole("tab", { name: /^Мои на проверке \d+$/ })).toBeVisible();
+  });
+
+  it("нет у проверяющего чужие черновики: его число — «Ждут проверки»", async () => {
+    signIn("supply@demo.example");
+    await registerLegacyImport(null, "legacy:price", "Насос, 120");
+    renderAt("/eds/imports");
+    expect(await screen.findByRole("tab", { name: /^Ждут проверки/ })).toBeVisible();
+    await screen.findByRole("link", { name: /Открыть импорт/ });
+    expect(screen.queryByRole("tab", { name: /^Мои на проверке/ })).toBeNull();
+  });
+});

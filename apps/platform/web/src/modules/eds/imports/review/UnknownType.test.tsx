@@ -15,12 +15,15 @@ beforeEach(() => {
 const PAGE = "/eds/imports?review=c0000000-0000-4000-8000-000000000170";
 
 describe("проверка импорта: тип не определён (IMPORT-TRUE-1)", () => {
-  it("сначала выбор типа: ни строк, ни «Создать…»; у регистратора — выход во «Входящие»", async () => {
+  it("у кого нет права на тип — ни строк, ни кнопок: кто выбирает; регистратору — выход во «Входящие»", async () => {
     signIn("registrar@demo.example");
     renderAt(PAGE);
-    expect(await screen.findByText("Тип файла не определён")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Прайс" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Заявка клиента" })).toBeEnabled();
+    expect(await screen.findByText("Тип файла не определён", {}, SLOW)).toBeVisible();
+    expect(screen.getByTestId("unknown-type-who")).toHaveTextContent(
+      "Тип этого файла выбирают: Снабжение Демо.",
+    );
+    expect(screen.queryByRole("button", { name: "Прайс" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Заявка клиента" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Создать (карточки|заявку)/ })).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByRole("link", { name: "Открыть регистрацию входящего" })).toHaveAttribute(
@@ -28,19 +31,21 @@ describe("проверка импорта: тип не определён (IMPOR
       "/eds/register",
     );
     expect(await screen.findByRole("button", { name: "Отменить импорт" })).toBeVisible();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Прайс" }));
+  it("снабжению — его типы без «Справочника»; выбор читает файл; другое не загружается", async () => {
+    signIn("supply@demo.example");
+    renderAt(PAGE);
+    const price = await screen.findByRole("button", { name: "Прайс" }, SLOW);
+    expect(screen.getByRole("button", { name: "Заявка клиента" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Справочник/ })).toBeNull();
+    expect(screen.queryByTestId("unknown-type-who")).toBeNull();
+    expect(screen.getByText("Другие документы через импорт не загружаются.")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Открыть регистрацию входящего" })).toBeNull();
+
+    fireEvent.click(price);
     await waitFor(() => {
       expect(screen.queryByText("Тип файла не определён")).toBeNull();
     });
-  });
-
-  it("без права регистрировать входящие — прямо сказано, что другое не обрабатывается", async () => {
-    signIn("supply@demo.example");
-    renderAt(PAGE);
-    expect(
-      await screen.findByText("Другие документы через импорт не загружаются.", {}, SLOW),
-    ).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Открыть регистрацию входящего" })).toBeNull();
   });
 });

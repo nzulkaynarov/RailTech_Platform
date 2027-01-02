@@ -209,7 +209,10 @@ export function ImportWindow({
             {types.data ? (
               <p className="pf-hint pf-import-drop-text">
                 {t("window.dropText", {
-                  types: types.data.types.map((code) => typeLabel(t, code)).join(", "),
+                  // тип, выбранный экраном-источником, называется сам: справочник в общем списке сервера не значится
+                  types: (type ? [type] : types.data.types)
+                    .map((code) => typeLabel(t, code))
+                    .join(", "),
                   formats,
                 })}
               </p>

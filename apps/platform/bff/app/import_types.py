@@ -38,9 +38,16 @@ def can_register_any(authed: Authed) -> bool:
     return allows(authed.access, IMPORT_CAPABILITY, "full")
 
 
+#: Что обрабатывает общее окно «Импорт»: тип узнаётся по файлу или называется на проверке.
+#: Справочник по файлу не узнаётся — его грузят со страницы справочников, окно его не называет.
+WINDOW_TYPES: Final = (PRICE_LIST, REQUEST)
+
+
 def offered_types(authed: Authed) -> list[str]:
-    """Типы, которые окно «Импорт» называет этому сотруднику: держателю «Импорта» — все."""
-    return list(TYPE_CAPABILITY) if can_register_any(authed) else registrable_types(authed)
+    """Типы, которые общее окно «Импорт» называет этому сотруднику."""
+    if can_register_any(authed):
+        return list(WINDOW_TYPES)
+    return [code for code in registrable_types(authed) if code in WINDOW_TYPES]
 
 
 def registrable_types(authed: Authed) -> list[str]:

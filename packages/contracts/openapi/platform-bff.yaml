@@ -8,8 +8,9 @@ info:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
-    **0.170.0 (IMPORT-TRUE-1) — добавление: `ImportTypes.formats`** (расширения файлов, которые принимает импорт);
-    у того, кто может загружать любой файл, `types` — все типы импорта.
+    **0.170.0 (IMPORT-TRUE-1) — добавление: `ImportTypes.formats`** (расширения файлов, которые принимает импорт) и
+    `ImportReviewTypeInfo.who_can`. `types` — только то, что обрабатывает общее окно «Импорт» (прайс и заявка);
+    справочник грузят со страницы справочников.
 
     **0.168.0 (TEMPLATE-DOOR-1) — добавление: отзыв шаблона договора с утверждения** (`recallContractTemplate`) и строка
     «Задач» `approve_contract_template` у того, кто может утвердить.
@@ -33739,7 +33740,14 @@ components:
         code: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
         proposed: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
         confirmed: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
-        options: {type: array, items: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}}
+        options:
+          type: array
+          description: Типы, которые спросивший может назвать этому импорту (и текущий) — по правам ERP
+          items: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}
+        who_can:
+          type: array
+          description: Тип не назван и спросивший назвать его не может — кто может; иначе пусто
+          items: {$ref: '#/components/schemas/RefusalPerson'}
     ImportReviewHeader:
       type: object
       additionalProperties: false

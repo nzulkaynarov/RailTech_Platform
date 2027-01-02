@@ -123,6 +123,12 @@ def _rows(items: list[dict], origin: str) -> list[dict]:
     ]
 
 
+def hint_rejected(rows: list[dict], *, by_model: bool, chosen: bool) -> bool:
+    """Не подтверждает ли прочитанное подсказку «прайс»: строки разобрала модель, человек тип не называл, а цен мало.
+    Одно правило и для свежего чтения, и для взятого у другого импорта того же файла."""
+    return by_model and not chosen and not _priced(rows)
+
+
 def _priced(items: list[dict]) -> bool:
     """Похоже ли прочитанное моделью на прайс: цена читается хотя бы у половины строк."""
     from sourcing.price_values import parse_price
@@ -183,7 +189,7 @@ def recognize(
     try:
         if type_code == TYPE_PRICE_LIST:
             rows, used_ai = price_list.extract_price_rows(content, filename)
-            if used_ai and not chosen and not _priced(rows):
+            if hint_rejected(rows, by_model=used_ai, chosen=chosen):
                 return Recognition(STATE_REVIEW, reason=REASON_TYPE_UNKNOWN)
             return Recognition(
                 STATE_REVIEW,

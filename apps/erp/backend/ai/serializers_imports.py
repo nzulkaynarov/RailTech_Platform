@@ -2,6 +2,8 @@
 
 from rest_framework import serializers
 
+from crm.serializers.projects import RefusalPersonSerializer
+
 
 class ProductRefSerializer(serializers.Serializer):
     id = serializers.IntegerField()
@@ -45,7 +47,12 @@ class ReviewTypeSerializer(serializers.Serializer):
     code = serializers.CharField(allow_null=True)
     proposed = serializers.CharField(allow_null=True)
     confirmed = serializers.CharField(allow_null=True)
-    options = serializers.ListField(child=serializers.CharField())
+    options = serializers.ListField(
+        child=serializers.CharField(), help_text="Типы, которые спросивший может назвать этому импорту (и текущий)"
+    )
+    who_can = RefusalPersonSerializer(
+        many=True, help_text="Тип не назван и спросивший назвать его не может — кто может; иначе пусто"
+    )
 
 
 class ReviewHeaderSerializer(serializers.Serializer):

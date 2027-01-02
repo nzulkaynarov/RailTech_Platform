@@ -6,10 +6,13 @@
 
 from __future__ import annotations
 
+import uuid
+
 import pytest
+from ai.models import ImportDraft
 from ai.services import imports, recognition, review
 
-from .test_import_recognition import IMPORT_ID, enqueued, file_of, parsed_events, run  # noqa: F401
+from .test_import_recognition import IMPORT_ID, enqueued, file_of, parsed_events, registered, run  # noqa: F401
 
 LETTER = "Уважаемые партнёры! Сообщаем о переносе нашего офиса.".encode()
 
@@ -51,16 +54,19 @@ def test_rows_with_prices_confirm_the_hint(model_rows, file_of):  # noqa: F811
     assert (draft.proposed_type_code, draft.rows.count(), draft.reason) == ("price_list", 3, "")
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 @pytest.mark.parametrize("way", ["review", "card"])
-def test_a_type_chosen_by_a_person_is_not_second_guessed(way, model_rows, file_of, enqueued):  # noqa: F811
+def test_a_type_chosen_by_a_person_is_not_second_guessed(
+    way, model_rows, file_of, enqueued, django_capture_on_commit_callbacks  # noqa: F811
+):
     model_rows["rows"] = goods("", "")
     run("catalogue.txt", LETTER, file_of, type_hint="price_list")
     enqueued.clear()
-    if way == "review":
-        review.confirm_type(IMPORT_ID, "price_list")
-    else:
-        assert imports.apply_reread({"import_id": str(IMPORT_ID), "type_code": "price_list"}) is True
+    with django_capture_on_commit_callbacks(execute=True):
+        if way == "review":
+            review.confirm_type(IMPORT_ID, "price_list")
+        else:
+            assert imports.apply_reread({"import_id": str(IMPORT_ID), "type_code": "price_list"}) is True
     assert enqueued == [IMPORT_ID]
     assert imports.run_parse(IMPORT_ID) is True
     draft = review.load(IMPORT_ID)
@@ -74,3 +80,58 @@ def test_a_table_read_by_code_keeps_the_hint(file_of):  # noqa: F811
 
     draft = run("catalogue.xlsx", xlsx([{"Наименование": "Задвижка"}]), file_of, type_hint="price_list")
     assert (draft.proposed_type_code, draft.rows.count()) == ("price_list", 1)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("way", ["review", "card"])
+def test_a_chosen_type_survives_a_failed_reading_and_a_reread(
+    way, model_rows, file_of, enqueued, monkeypatch, django_capture_on_commit_callbacks  # noqa: F811
+):
+    model_rows["rows"] = goods("", "")
+    run("catalogue.txt", LETTER, file_of, type_hint="price_list")
+    monkeypatch.setattr(recognition, "_ai_ready", lambda: False)
+    with django_capture_on_commit_callbacks(execute=True):
+        if way == "review":
+            review.confirm_type(IMPORT_ID, "price_list")
+        else:
+            assert imports.apply_reread({"import_id": str(IMPORT_ID), "type_code": "price_list"}) is True
+    assert imports.run_parse(IMPORT_ID) is True
+    assert review.load(IMPORT_ID).reason == "ai_unavailable"
+
+    monkeypatch.setattr(recognition, "_ai_ready", lambda: True)
+    # «Прочитать заново» не называет тип
+    with django_capture_on_commit_callbacks(execute=True):
+        assert imports.apply_reread({"import_id": str(IMPORT_ID)}) is True
+    assert imports.run_parse(IMPORT_ID) is True
+    draft = review.load(IMPORT_ID)
+    assert (draft.reason, draft.proposed_type_code, draft.rows.count()) == ("", "price_list", 2)
+
+
+def _donor(rows: list[dict], origin: str) -> None:
+    ImportDraft.objects.create(
+        import_id=uuid.uuid4(),
+        number="IMPORT-1",
+        file_name="letter.txt",
+        file_sha256=registered()["file"]["sha256"],
+        source_kind="platform",
+        author_kind="employee",
+        author_ref=1,
+        state="awaiting_review",
+        proposed_type_code="price_list",
+        recognized_rows=[{"origin": origin, "values": row} for row in rows],
+    )
+
+
+@pytest.mark.django_db
+def test_rows_taken_from_another_import_of_the_file_pass_the_same_check(model_rows, file_of):  # noqa: F811
+    _donor(goods("", ""), "proposed")
+    draft = run("letter.txt", LETTER, file_of, type_hint="price_list")
+    assert (draft.reason, draft.proposed_type_code, draft.rows.count()) == ("type_unknown", None, 0)
+
+
+@pytest.mark.django_db
+def test_priced_rows_of_another_import_are_taken(model_rows, file_of):  # noqa: F811
+    _donor(goods("10", "20"), "proposed")
+    model_rows["rows"] = []
+    draft = run("letter.txt", LETTER, file_of, type_hint="price_list")
+    assert (draft.reason, draft.proposed_type_code, draft.rows.count()) == ("", "price_list", 2)

@@ -19645,7 +19645,10 @@ export interface components {
       code: string | null;
       proposed: string | null;
       confirmed: string | null;
+      /** @description Типы, которые спросивший может назвать этому импорту (и текущий) — по правам ERP */
       options: string[];
+      /** @description Тип не назван и спросивший назвать его не может — кто может; иначе пусто */
+      who_can?: components["schemas"]["RefusalPerson"][];
     };
     ImportReviewHeader: {
       supplier_company_id?: number | null;

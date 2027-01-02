@@ -25,7 +25,17 @@ from integration.services import eds_files
 from ..models import ImportDraft, ImportDraftRow
 from .ai_policy import current_policy
 from .context import trace_scope
-from .recognition import REASON_TYPE_UNKNOWN, STATE_REVIEW, STATE_UNREADABLE, TYPE_DICTIONARY, Recognition, recognize
+from .recognition import (
+    ORIGIN_PROPOSED,
+    REASON_TYPE_UNKNOWN,
+    STATE_REVIEW,
+    STATE_UNREADABLE,
+    TYPE_DICTIONARY,
+    TYPE_PRICE_LIST,
+    Recognition,
+    hint_rejected,
+    recognize,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -160,13 +170,16 @@ def apply_reread(data: dict) -> bool:
             logger.info("import %s: reread with the same type skipped, already read", import_id)
             return False
         draft.rows.all().delete()
-        if chosen:
-            draft.type_hint = chosen
+        # Выбор человека переживает неудачное чтение и «Прочитать заново» без типа: `type_code` пишет только человек
+        # (окно проверки, ручной ввод), отметка в шапке — выбор из карточки.
+        person_chose = bool(chosen or draft.type_code or draft.recognized_header.get(TYPE_CHOSEN))
+        if chosen or draft.type_code:
+            draft.type_hint = chosen or draft.type_code
         draft.state = ImportDraft.STATE_PARSING
         draft.proposed_type_code = draft.type_code = None
-        # выбранный человеком тип чтение не перепроверяет; отметка живёт до `finish`, который пишет прочитанное
+        # выбранный человеком тип чтение не перепроверяет
         draft.header, draft.recognized_rows = {}, []
-        draft.recognized_header = {TYPE_CHOSEN: True} if chosen else {}
+        draft.recognized_header = {TYPE_CHOSEN: True} if person_chose else {}
         draft.rows_count = draft.proposals_count = 0
         draft.reason = ""
         draft.save()
@@ -217,7 +230,7 @@ def run_parse(import_id: uuid.UUID) -> bool:
             record_kind="import",
             record_id=str(import_id),
         ):
-            result = cached_result(import_id, draft.file_sha256, hint) or no_dead_end(
+            result = cached_result(import_id, draft.file_sha256, hint, chosen=chosen) or no_dead_end(
                 recognize(content, draft.file_name, type_hint=hint, policy=policy, chosen=chosen)
             )
     except Exception:  # noqa: BLE001 — любой сбой чтения не должен оставлять импорт «Разбирается» навсегда
@@ -240,7 +253,9 @@ def fill_matches_safely(import_id: uuid.UUID) -> None:
         logger.exception("import %s: matching failed", import_id)
 
 
-def cached_result(import_id: uuid.UUID, sha256: str, type_code: str | None) -> Recognition | None:
+def cached_result(
+    import_id: uuid.UUID, sha256: str, type_code: str | None, *, chosen: bool = False
+) -> Recognition | None:
     """Тот же файл уже прочитан другим импортом с тем же типом: берём **снимок прочитанного** (`recognized_rows` — итог
     чтения до окна проверки), платный вызов модели не повторяется. Строки донора (`ImportDraftRow`) не копируются: в них
     правки, принятия, добавленные и удалённые человеком строки — это решения проверяющего своего импорта, и в другой
@@ -256,6 +271,14 @@ def cached_result(import_id: uuid.UUID, sha256: str, type_code: str | None) -> R
     )
     if donor is None:
         return None
+    rows = donor.recognized_rows
+    if type_code == TYPE_PRICE_LIST and hint_rejected(
+        [row.get("values", {}) for row in rows],
+        by_model=any(row.get("origin") == ORIGIN_PROPOSED for row in rows),
+        chosen=chosen,
+    ):
+        # тот же файл у другого импорта цен не показал: платный вызов не повторяется, тип называет человек
+        return Recognition(STATE_REVIEW, reason=REASON_TYPE_UNKNOWN)
     return Recognition(
         STATE_REVIEW, type_code, copy.deepcopy(donor.recognized_rows), header=copy.deepcopy(donor.recognized_header)
     )
@@ -281,12 +304,16 @@ def finish(import_id: uuid.UUID, result: Recognition, *, hint: object = _ANY_HIN
             ImportDraftRow(draft=draft, position=position, data=row)
             for position, row in enumerate(result.rows, start=1)
         )
+        # прочитать не удалось — выбор человека остаётся на черновике для следующего чтения
+        keep_choice = not result.rows and bool(
+            draft.recognized_header.get(TYPE_CHOSEN) or (draft.type_code and draft.type_code == draft.type_hint)
+        )
         draft.state = result.state
         draft.proposed_type_code = result.type_code
         draft.rows_count = len(result.rows)
         draft.proposals_count = result.proposals_count
         draft.reason = result.reason or ""
-        draft.recognized_header = result.header or {}
+        draft.recognized_header = {**(result.header or {}), **({TYPE_CHOSEN: True} if keep_choice else {})}
         draft.recognized_rows = copy.deepcopy(result.rows)
         draft.save()
         get_bus().publish(

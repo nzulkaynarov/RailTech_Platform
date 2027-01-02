@@ -376,6 +376,11 @@ function who() {
   };
 }
 
+/** Типы, которые ERP разрешит назвать этому сотруднику (окно проверки); `null` — сессии нет. */
+export function settableTypes(): string[] | null {
+  return who()?.types ?? null;
+}
+
 const failure = (
   status: number,
   code: string,
@@ -535,7 +540,8 @@ export const edsImportsHandlers = [
     if (!me.importer && me.types.length === 0) return forbidden();
     return HttpResponse.json({
       any: me.importer,
-      types: me.importer ? ["price_list", "request", "dictionary"] : me.types,
+      // общее окно называет только то, что само обрабатывает: справочник — со своей страницы
+      types: me.importer ? ["price_list", "request"] : me.types.filter((t) => t !== "dictionary"),
       formats: ["pdf", "docx", "xlsx", "xls", "jpg", "png", "webp", "gif"],
     });
   }),

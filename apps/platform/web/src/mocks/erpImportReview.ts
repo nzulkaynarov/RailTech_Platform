@@ -15,6 +15,7 @@ import {
   reopenImportForReview,
   setDictionaryUploadHook,
   clerkReviewer,
+  settableTypes,
 } from "./edsImports";
 import { readCompanyMock } from "./fixtures/company";
 import { readSession } from "./mockSession";
@@ -312,6 +313,19 @@ function dictionaryReport(draft: Draft): Record<string, unknown> {
   return { kind: draft.review.header.dictionary_kind, added, updated, unchanged, failed, rows };
 }
 
+/** Как ERP: предлагаются только типы, которые спросивший может назвать (и текущий); некому — кто может. */
+function typeFor(type: ImportReview["type"]): ImportReview["type"] {
+  const allowed = settableTypes();
+  if (allowed === null) return type;
+  const options = type.options.filter((code) => code === type.code || allowed.includes(code));
+  const nobody = type.code === null && !options.some((code) => code !== "dictionary");
+  return {
+    ...type,
+    options,
+    who_can: nobody ? [{ name: "Снабжение Демо", position: "Снабжение" }] : [],
+  };
+}
+
 function render(draft: Draft, offset = 0, limit = PAGE): ImportReview {
   const type = draft.review.type.code;
   const all: ImportReviewRow[] = draft.raw.map((row, index) => ({
@@ -329,6 +343,7 @@ function render(draft: Draft, offset = 0, limit = PAGE): ImportReview {
   const open = draft.review.state === "awaiting_review";
   return {
     ...draft.review,
+    type: typeFor(draft.review.type),
     rows,
     offset,
     revision: revisionOf(draft),
@@ -1078,6 +1093,10 @@ export const erpImportReviewHandlers = [
     const draft = editable(String(params["id"]));
     if (draft instanceof Response) return draft;
     const body = (await request.json()) as { type_code: string };
+    const allowed = settableTypes();
+    if (allowed !== null && !allowed.includes(body.type_code)) {
+      return failure(403, "FORBIDDEN", "Нет доступа.");
+    }
     draft.review = {
       ...draft.review,
       reason: null,

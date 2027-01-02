@@ -11,9 +11,9 @@ beforeEach(() => {
   resetImports();
 });
 
-async function openWindow() {
+async function openWindow(path = "/dashboard/queue") {
   signIn("registrar@demo.example");
-  const view = renderAt("/dashboard/queue");
+  const view = renderAt(path);
   const rail = await screen.findByRole("navigation", { name: "Модули" });
   fireEvent.click(within(rail).getByRole("button", { name: "Создать" }));
   const create = await screen.findByRole("dialog", { name: "Создать" });
@@ -153,6 +153,40 @@ describe("«+» → «Импорт документа»: окно «Импорт
     await waitFor(() => {
       expect(asked).toBe("request");
     });
+  });
+
+  it("число у пункта меню «Импорт» растёт, когда файл прочитан", async () => {
+    let own = 1;
+    const counts = http.get("*/eds/imports/counts", () =>
+      HttpResponse.json({ all: 8, waiting: 3, mine: 5, mine_waiting: own, partners: 0, unread: 2 }),
+    );
+    server.use(counts);
+    const { dialog } = await openWindow("/eds/documents");
+    const item = screen.getByRole("link", { name: /^Импорт/, hidden: true });
+    await waitFor(() => {
+      expect(item).toHaveTextContent("Импорт11, требует действия");
+    });
+    server.use(
+      counts,
+      http.get("*/eds/imports/:id", ({ params }) => {
+        own = 2;
+        return HttpResponse.json({
+          id: params["id"],
+          number: "IMP-2026-0145",
+          state: "awaiting_review",
+          file: { name: "Прайс.pdf" },
+          created_at: "2026-12-03T09:00:00Z",
+          updated_at: "2026-12-03T09:00:05Z",
+        });
+      }),
+    );
+    fireEvent.change(within(dialog).getByLabelText("Выбрать файл"), { target: { files: [pdf()] } });
+    await waitFor(
+      () => {
+        expect(item).toHaveTextContent("Импорт22, требует действия");
+      },
+      { timeout: 8000 },
+    );
   });
 
   it("«Ждут проверки» растёт, когда файл прочитан, без перезагрузки окна", async () => {

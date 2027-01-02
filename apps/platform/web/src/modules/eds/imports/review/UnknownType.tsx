@@ -6,6 +6,8 @@ import { Link, useNavigate } from "react-router";
 
 import { canEdit } from "../../../../app/access";
 import { useAuth } from "../../../../app/auth/useAuth";
+import { AskAdminLink } from "../../../../features/capabilities/AskAdminLink";
+import { doersSentence } from "../../../../features/capabilities/holders";
 import { actionReason } from "../../../../shared/api/actionError";
 import type { ImportReview } from "../../../../shared/api/generated/model";
 import {
@@ -26,6 +28,7 @@ import { OriginalPane } from "./OriginalPane";
  */
 export function UnknownType({ review }: { review: ImportReview }) {
   const { t } = useTranslation("imports");
+  const { t: tc } = useTranslation("capabilities");
   const { me } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -44,9 +47,9 @@ export function UnknownType({ review }: { review: ImportReview }) {
         predicate: (q) => String(q.queryKey[0]).startsWith("/api/v1/eds/imports"),
       }),
     ]);
-  // Справочник записывает тот, кто правит справочники: остальным выбор не предлагаем
-  const dictionaries = canEdit(me, "company.settings") || canEdit(me, "admin");
-  const options = review.type.options.filter((code) => code !== DICTIONARY || dictionaries);
+  // Список даёт сервер по правам спросившего; справочник по файлу не узнаётся — его грузят со страницы справочников
+  const options = review.type.options.filter((code) => code !== DICTIONARY);
+  const choosers = review.type.who_can ?? [];
 
   return (
     <div className="pf-rv-split">
@@ -55,8 +58,14 @@ export function UnknownType({ review }: { review: ImportReview }) {
           type="info"
           showIcon={false}
           message={t("review.unknownType.title")}
-          description={t("review.unknownType.text")}
+          description={options.length > 0 ? t("review.unknownType.text") : undefined}
         />
+        {options.length === 0 ? (
+          <p data-testid="unknown-type-who">
+            {doersSentence(tc, choosers, "imports:review.unknownType.choosers")}
+            {choosers.length === 0 ? <AskAdminLink /> : null}
+          </p>
+        ) : null}
         <div className="pf-import-actions">
           {options.map((code) => (
             <Button
@@ -98,9 +107,11 @@ export function UnknownType({ review }: { review: ImportReview }) {
               {t("panel.cancel")}
             </Button>
           ) : null}
-          <Link className="pf-focusable" to={importPath(review.import_id)}>
-            {t("review.openCard")}
-          </Link>
+          {card.data ? (
+            <Link className="pf-focusable" to={importPath(review.import_id)}>
+              {t("review.openCard")}
+            </Link>
+          ) : null}
         </div>
         {problem ? <Alert type="error" showIcon={false} message={problem} role="alert" /> : null}
       </div>

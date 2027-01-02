@@ -192,10 +192,10 @@ def types_of(*codes: str, any_type: bool = False) -> dict[str, Any]:
     return {"any": any_type, "types": list(codes), "formats": list(IMPORT_FORMATS)}
 
 
-async def test_import_holder_gets_any_type_without_section_key(web: Web, eds: EdsFake) -> None:
+async def test_import_holder_registers_any_type_offered_window_ones(web: Web, eds: EdsFake) -> None:
     assert (await web.login(["REGISTRAR"])).status_code == 200
     offered = (await web.client.get(f"{BASE}/types")).json()
-    assert offered == types_of("price_list", "request", "dictionary", any_type=True)
+    assert offered == types_of("price_list", "request", any_type=True)  # не справочник
     body, content_type = form(("file", "a.xlsx", b"x", "application/octet-stream"))
     response = await web.client.post(
         f"{BASE}?type=price_list",
@@ -595,7 +595,7 @@ async def test_dictionary_editor_registers_a_dictionary_import_by_section(
     editor = custom(41, "Справочники", {"company.settings": "full"})
     assert (await web.login([editor])).status_code == 200
     types = (await web.client.get(f"{BASE}/types")).json()
-    assert types == types_of("dictionary")
+    assert types == types_of()  # общее окно справочник не называет
     body, content_type = form(("file", "countries.xlsx", b"x", "application/octet-stream"))
 
     async def go(kind: str) -> httpx.Response:

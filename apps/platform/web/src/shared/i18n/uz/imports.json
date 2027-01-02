@@ -532,7 +532,8 @@
       "text": "Bu qanday fayl ekanini tanlang: u qayta öqiladi va satrlar paydo böladi.",
       "register": "Xat yoki boşqa hujjat «Kiruvçi»da röyxatga olinadi, faylni özida biriktiring.",
       "registerAction": "Kiruvçi sifatida röyxatga oliş",
-      "notProcessed": "Import boşqa hujjatlarni qayta işlamaydi."
+      "notProcessed": "Import boşqa hujjatlarni qayta işlamaydi.",
+      "choosers": "Bu fayl turini tanlaydiganlar: {{names}}."
     }
   },
   "dictionary": {
