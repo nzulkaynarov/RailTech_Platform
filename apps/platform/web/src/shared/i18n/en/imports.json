@@ -226,7 +226,7 @@
     "counterparty_required": "Choose the request company.",
     "unit_required": "Every row needs a unit from the dictionary.",
     "proposals_unaccepted": "Accept the proposed rows.",
-    "apply_not_supported": "Creating from this document type is not available yet.",
+    "apply_not_supported": "No records are created from this document type. Press “Change type” and choose “Price list”, “Client request” or “Reference list”.",
     "IMPORT_FAILED": "Could not finish. Run it again.",
     "JOB_LOST": "Could not finish. Run it again.",
     "import_applying": "Saving is in progress: editing is available when it ends.",

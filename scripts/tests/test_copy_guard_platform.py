@@ -24,7 +24,10 @@ ALLOW = GUARD / "allow.tsv"
 # 598 -> 704 -> 761 on 2026-11-30 (ФРОНТ-0, then the uz words of the same classes): new classes «path», «tone» and the promise words «получит/свяжется/мы сообщим» start with their present findings, then only down
 # 754 -> 762 on 2026-12-11 (TG-STAFF-STEP): the owner-approved words of the Telegram step (the brand name «Telegram» in its title, hint and link, «доставлено» after a real delivery check) enter as eleven low findings, then only down
 # 762 -> 765 on 2026-12-11 (TG-STAFF-VISIBLE): twelve owner-approved findings of the staff Telegram column, filter, check result and admin Home line (the brand name «Telegram», «доставлено» after a confirmed delivery) enter, nine findings of the replaced old Telegram tag and its texts leave, then only down
-BASELINE_CEILING = 765
+# 765 -> 736 on 2027-01-02 (PROMISES-1): the chats mock screen is gone, the help start screen names duties, fixed findings left the list
+# 736 -> 718 on 2027-01-02 (PROMISES-1 merged with WHO-CAN-TRUE-2): the merged tree has fewer findings
+# 718 -> 714 on 2027-01-02 (PROMISES-1 merged with AI-KEY-ONE-1): main removed four findings
+BASELINE_CEILING = 714
 ALLOW_CEILING = 1
 
 
@@ -111,6 +114,12 @@ class PlatformCopyGuard(unittest.TestCase):
         def classes(text: str, lang: str = "ru", **kw) -> set[str]:
             return {f.cls for f in guard.check_row(_row(text, lang, **kw), rules, None)}
 
+        # PROMISES-1: there is no Chats screen
+        for text, lang in (("Ответьте в «Чатах».", "ru"), ("Фото видят в чатах.", "ru"), ("Чаты с коллегами", "ru"),
+                           ("Создастся чат проекта.", "ru"), ("Reply in Chats.", "en"), ("A project chat is created.", "en"),
+                           ("Mijozga «Çatlar»da yuboring.", "uz"), ("Menyuda va çatlarda.", "uz")):
+            self.assertIn("promise", classes(text, lang), text)
+        self.assertNotIn("promise", classes("Добавьте бота в чат команды."))
         self.assertIn("jargon", classes("Нет доступа к ERP."))
         self.assertIn("jargon", classes("CRM недоступна, повторите позже."))
         self.assertIn("jargon", classes("Время на ответ (SLA)"))

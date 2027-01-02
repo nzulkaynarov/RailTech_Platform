@@ -374,7 +374,7 @@ resources:
       erp: { read: [deal.read, catalog.read], full: [deal.read, catalog.read, catalog.manage, catalog.publish, supply.manage, fulfillment.manage] }
   - key: chats.internal
     module: chats
-    label: { ru: "Органайзер · Чаты и Люди", uz: "Organayzer · Çatlar va odamlar", en: "Organizer · Chats and people" }
+    label: { ru: "Органайзер · Люди", uz: "Organayzer · Odamlar", en: "Organizer · People" }
   - key: chats.external
     module: chats
     label: { ru: "Контакты · Переписка с клиентами", uz: "Kontaktlar · Mijozlar bilan yozişma", en: "Contacts · Client conversations" }
@@ -482,7 +482,6 @@ menu:
     catalog: [erp.stock]
     docs: [erp.stock]
   chats:
-    all: [chats.internal, chats.external]
     contacts: [chats.internal]
   admin:
     # ЕВ-2а (отчёт 2026-11-22 §8.1, DECISIONS q.5 и q.29): «Состояние» первым экраном, затем пять групп — Люди и доступ ·
