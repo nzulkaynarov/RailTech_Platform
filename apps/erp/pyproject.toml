@@ -2,6 +2,10 @@
 requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
+[tool.uv]
+# Dependency cooldown: versions uploaded less than 7 days ago are invisible to the resolver (docs/systems/infra/ci.md).
+exclude-newer = "7 days"
+
 [tool.black]
 line-length = 120
 target-version = ['py312']

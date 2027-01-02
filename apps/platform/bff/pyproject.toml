@@ -62,6 +62,10 @@ plugins = ["pydantic.mypy"]
 mypy_path = "."
 explicit_package_bases = true
 
+[tool.uv]
+# Dependency cooldown: versions uploaded less than 7 days ago are invisible to the resolver (docs/systems/infra/ci.md).
+exclude-newer = "7 days"
+
 # Шина событий rt_bus (ADR-0014, L14): библиотека по пути; в образе пакет приходит именованным контекстом `rtbus`.
 [tool.uv.sources]
 rt-bus = { path = "../../../packages/rt-bus", editable = true }

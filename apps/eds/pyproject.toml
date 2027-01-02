@@ -73,6 +73,10 @@ explicit_package_bases = true
 module = ["procrastinate.*", "aiobotocore.*", "botocore.*", "jsonschema.*"]
 ignore_missing_imports = true
 
+[tool.uv]
+# Dependency cooldown: versions uploaded less than 7 days ago are invisible to the resolver (docs/systems/infra/ci.md).
+exclude-newer = "7 days"
+
 # Шина событий rt_bus (ADR-0014, L14) и модели контракта: библиотеки по пути; в образе приходят именованными контекстами.
 [tool.uv.sources]
 rt-bus = { path = "../../packages/rt-bus", editable = true }
