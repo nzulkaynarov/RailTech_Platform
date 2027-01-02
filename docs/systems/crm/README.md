@@ -106,7 +106,7 @@ make load-test          # 50 параллельных диалогов на dev:
 
 ```bash
 make install    # uv sync + pnpm install (нужны uv и pnpm 10: pip install uv; npm i -g pnpm@10)
-make check      # ruff, mypy, eslint, prettier, tsc, pytest (unit), vitest — перед каждым коммитом
+make check      # ruff, mypy, eslint, prettier, tsc, pytest (unit), vitest; что запускать перед PR — CLAUDE.md корня, «Рабочий цикл»
 make openapi    # экспорт packages/contracts/openapi/crm.yaml (CI проверяет актуальность)
 uv tool install pre-commit && pre-commit install   # хуки: ruff, gitleaks, prettier, eslint
 ```
