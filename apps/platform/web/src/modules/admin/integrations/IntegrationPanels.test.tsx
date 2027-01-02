@@ -478,7 +478,9 @@ describe("карточка «Почта»", () => {
   it("пустое окно говорит словами, а не ключом перевода", async () => {
     waitingAre([]);
     const drawer = await openList(1);
-    expect(await within(drawer).findByText("Всё уже отправлено или убрано из списка")).toBeVisible();
+    expect(
+      await within(drawer).findByText("Всё уже отправлено или убрано из списка"),
+    ).toBeVisible();
     expect(drawer.textContent).not.toContain("mail.waiting");
   });
 

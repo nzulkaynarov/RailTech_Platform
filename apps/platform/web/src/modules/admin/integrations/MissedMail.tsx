@@ -122,7 +122,9 @@ export function MissedMail({ from, onClose }: { from: string; onClose: () => voi
           />
         ) : (
           <>
-            {ids.length === 0 ? <p className="pf-hint pf-flush">{t("mail.waiting.noTick")}</p> : null}
+            {ids.length === 0 ? (
+              <p className="pf-hint pf-flush">{t("mail.waiting.noTick")}</p>
+            ) : null}
             <Groups data={list.data} ticked={ticked} tick={tick} now={now} />
           </>
         )}
