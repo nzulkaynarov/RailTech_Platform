@@ -458,7 +458,7 @@
     "missedQueued": "Navbatga yuborildi: {{count}}",
     "documents": "Hujjatlarni ularning kartoçkalaridan yuboring: {{count}}",
     "documentsLink": "Yuborilganlar",
-    "missedShow": "Körish",
+    "missedShow": "Köriş",
     "waiting": {
       "title": "Yuborilişini kutayotgan xatlar",
       "channel": "Poçta orqali {{from}} manzilidan ketadi",

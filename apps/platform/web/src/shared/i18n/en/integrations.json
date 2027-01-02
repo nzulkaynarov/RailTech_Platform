@@ -382,7 +382,7 @@
       "web_lead": "New website request",
       "web_lead_repeat": "Repeat website request",
       "web_lead_overdue": "Request without an answer",
-      "portal_notice": "Cabinet notification",
+      "portal_notice": "Client account notification",
       "login": "Sign-in code"
     },
     "inbound": {
