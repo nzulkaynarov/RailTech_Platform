@@ -5,7 +5,7 @@
   <p style="margin:0 0 16px 0;">{% blocktranslate %}Здравствуйте, {{ supplier_name }}!{% endblocktranslate %}</p>
       <p style="margin:0 0 16px 0;">{% blocktranslate %}Направляем заказ <strong>{{ number }}</strong>.{% endblocktranslate %}{% if expected_date %} {% blocktranslate %}Ожидаемая дата поставки: <strong>{{ expected_date }}</strong>.{% endblocktranslate %}{% endif %}</p>
       {# table-layout:fixed держит ширину письма: таблице шире экрана остаётся прокрутка внутри себя, а не всей страницы #}
-      <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="table-layout:fixed;"><tr><td><div style="overflow-x:auto;">
+      <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="table-layout:fixed;"><tr><td><div style="overflow-x:auto; overflow-wrap:normal; word-break:normal;">
       <table role="presentation" cellpadding="4" cellspacing="0" width="100%" style="border-collapse:collapse; margin:0 0 16px 0; font-size:12px;">
         <tr style="background-color:#f3f4f6; text-align:left;">
           <th style="border:1px solid #e5e7eb;">№</th>
@@ -20,12 +20,16 @@
           <td style="border:1px solid #e5e7eb;">{{ line.name }}</td>
           <td style="border:1px solid #e5e7eb; word-break:break-word;">{{ line.article }}</td>
           <td style="border:1px solid #e5e7eb;">{{ line.quantity }}{% if line.unit %} {{ line.unit }}{% endif %}</td>
-          {% if with_prices %}<td style="border:1px solid #e5e7eb;">{{ line.unit_price }}{% if currency %} {{ currency }}{% endif %}</td>{% endif %}
+          {% if with_prices %}<td style="border:1px solid #e5e7eb;"><span class="rt-number" style="white-space:nowrap;">{{ line.unit_price }}</span>{% if currency %} {{ currency }}{% endif %}</td>{% endif %}
         </tr>
         {% endfor %}
       </table>
       </div></td></tr></table>
       {% if note %}<p style="margin:0 0 16px 0;">{{ note|linebreaksbr }}</p>{% endif %}
       <p style="margin:0 0 16px 0;">{% if confirm_in_cabinet %}{% translate "Заказ подтверждается в личном кабинете партнёра." %}{% else %}{% translate "Просим подтвердить заказ и срок поставки ответом на это письмо." %}{% endif %}</p>
-      {% if cabinet_link %}<p style="margin:0 0 16px 0;"><a href="{{ cabinet_link }}" style="display:inline-block; padding:10px 20px; font-size:14px; font-weight:600; color:#ffffff; background-color:#0F172A; text-decoration:none; border-radius:8px;">{% translate "Открыть заказ в личном кабинете" %}</a></p>{% endif %}
+      {% if cabinet_link %}<table role="presentation" cellpadding="0" cellspacing="0" class="rt-btn" style="margin:0 0 16px 0;">
+        <tr><td style="border-radius:8px; background-color:#0F172A;">
+          <a href="{{ cabinet_link }}" style="display:inline-block; padding:10px 20px; font-size:14px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">{% translate "Открыть заказ в личном кабинете" %}</a>
+        </td></tr>
+      </table>{% endif %}
 {% endblock %}
