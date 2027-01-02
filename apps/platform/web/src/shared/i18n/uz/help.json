@@ -7,14 +7,14 @@
     "title": "Yordam",
     "close": "Yordamni yopiş",
     "forSection": "Uşbu bölim haqida",
-    "noArticle": "Bu bölim uçun alohida maqola hali yöq. «Barça maqolalar»ni köring yoki administratorga yozing.",
+    "noArticle": "Bu bölim uçun alohida maqola hali yöq. «Barça maqolalar»ni köring yoki Platforma sozlamalarini yuritadigan odamga yozing.",
     "searchLabel": "Maqolalardan qidiriş",
     "searchPlaceholder": "Masalan: rezolyutsiya, TT, hisob-faktura",
     "found": "Topilgan maqolalar: {{count}}",
-    "noResults": "«{{query}}» böyiça maqola yöq. Boşqa sözni sinab köring yoki administratorga yozing.",
+    "noResults": "«{{query}}» böyiça maqola yöq. Boşqa sözni sinab köring yoki Platforma sozlamalarini yuritadigan odamga yozing.",
     "readFull": "«Yordam» sahifasida oçiş",
     "all": "Barça maqolalar",
-    "write": "Administratorga yoziş",
+    "write": "Yoziş",
     "myRequests": "Mening murojaatlarim",
     "onlyRussian": "Maqolalar hozirça rus tilida yozilgan.",
     "articlesLabel": "Maqolalar"
@@ -33,7 +33,7 @@
       "about": "Tizim haqida",
       "requests": "Mening murojaatlarim"
     },
-    "write": "Administratorga yoziş",
+    "write": "Yoziş",
     "back": "Barça maqolalar",
     "notFoundTitle": "Bunday maqola yöq",
     "notFoundText": "Maqola qayta nomlangan yoki öçirilgan. Maqolalar röyxatini oçing."
@@ -100,7 +100,7 @@
         "steps": [
           "«Vazifalar» — rolingiz uçun işlar. Bitta qator — bitta harakat.",
           "Qidiruv (Ctrl K) va qönğiroqça kerakli narsani yöqotmaslikka yordam beradi.",
-          "Biror narsa yetişmasa — «Administratorga yoziş»."
+          "Biror narsa yetişmasa — «Yoziş»."
         ]
       },
       "registrar": {
@@ -233,7 +233,7 @@
       },
       {
         "term": "Murojaat (TK-0012)",
-        "text": "Administratorga savolingiz: kiriş, bildirişnomalar, şablon, xato. Mijozning loyiha böyiça murojaati bilan adaştirmang."
+        "text": "Platforma sozlamalarini yuritadigan odamga savolingiz: kiriş, bildirişnomalar, şablon, xato. Mijozning loyiha böyiça murojaati bilan adaştirmang."
       }
     ]
   },
@@ -285,7 +285,7 @@
     "serviceVersion": "versiya {{version}}",
     "noVersion": "versiyani bildirmaydi",
     "copy": "Qöllab-quvvatlaş uçun maʼlumotlarni nusxalaş",
-    "copied": "Nusxalandi. Murojaat yoki administratorga xabarga qöying.",
+    "copied": "Nusxalandi. Murojaat yoki xabarga qöying.",
     "copyFailed": "Brauzer nusxalaşga ruxsat bermadi. Yuqoridagi matnni belgilab, qölda nusxalang.",
     "supportLabel": "Qöllab-quvvatlaş uçun maʼlumotlar",
     "supportHint": "Ism, poçta va telefonsiz: versiya, rol, til, brauzer, ekran va vaqt.",
@@ -315,8 +315,8 @@
     "yes": "Ha",
     "no": "Yöq",
     "thanks": "Rahmat! Yordam berganidan xursandmiz.",
-    "sorry": "Afsus. Nima yetişmaganini yozing — administrator maqolani tuzatadi.",
-    "write": "Administratorga yoziş",
+    "sorry": "Afsus. Nima yetişmaganini yozing — maqola tuzatiladi.",
+    "write": "Yoziş",
     "outdated": "Bu yer eskirgan",
     "outdatedBody": "Yordam maqolasi «{{title}}» eskirgan: {{link}}\nNima özgardi: ",
     "missingBody": "Yordam maqolasi «{{title}}» yordam bermadi: {{link}}\nNima yetişmadi: "
@@ -341,8 +341,8 @@
     }
   },
   "write": {
-    "title": "Administratorga yoziş",
-    "lead": "Nima bölganini yozing. Administrator Platformada va Telegramda javob beradi.",
+    "title": "Yoziş",
+    "lead": "Nima bölganini yozing. Xabar Platforma sozlamalarini yuritadigan odamga boradi. Javob — Platformada va Telegramda.",
     "subject": "Mavzu",
     "subjectPlaceholder": "Mavzuni tanlang",
     "body": "Nima böldi",
@@ -354,7 +354,7 @@
     "cancel": "Bekor qiliş",
     "sending": "Yuborilmoqda…",
     "doneTitle": "{{number}}-murojaat yuborildi",
-    "doneText": "Administrator qönğiroqçada va Telegramda javob beradi. Holat — «Mening murojaatlarim»da.",
+    "doneText": "Javob qönğiroqçada va Telegramda keladi. Holat — «Mening murojaatlarim»da.",
     "open": "Murojaatni oçiş",
     "close": "Yopiş",
     "subjectRequired": "Mavzuni tanlang",
@@ -368,10 +368,10 @@
   },
   "requests": {
     "title": "Mening murojaatlarim",
-    "intro": "Administratorga murojaatlaringiz va uning javoblari. Boşqa xodimlar ularni körmaydi.",
-    "write": "Administratorga yoziş",
+    "intro": "Murojaatlaringiz va ularga javoblar. Boşqa xodimlar ularni körmaydi.",
+    "write": "Yoziş",
     "empty": "Murojaatlar yöq",
-    "emptyText": "Bölimga kiriş bölmasa, bildirişnoma kelmasa yoki biror narsa buzilgan bölsa, administratorga yozing.",
+    "emptyText": "Bölimga kiriş bölmasa, bildirişnoma kelmasa yoki biror narsa buzilgan bölsa, Platforma sozlamalarini yuritadigan odamga yozing.",
     "loadError": "Murojaatlarni yuklab bölmadi",
     "loadErrorText": "Server javob bermadi. Birozdan keyin qayta urinib köring.",
     "retry": "Qayta uriniş",
@@ -386,7 +386,7 @@
     "back": "Barça murojaatlarim",
     "page": "Sahifa",
     "yourText": "Sizning matningiz",
-    "answers": "Administrator javoblari",
+    "answers": "Javoblar",
     "noAnswers": "Javob hali yöq. U qönğiroqçaga va Telegramga keladi.",
     "answerFrom": "{{name}}, {{when}}",
     "notFound": "Bunday murojaat yöq",
@@ -505,11 +505,11 @@
       },
       "bell": {
         "title": "Qönğiroqça",
-        "text": "Qarorlar, mijoz xabarlari va administrator javoblari. Telegram ulangan bölsa, ular u yerga ham keladi."
+        "text": "Qarorlar, mijoz xabarlari va murojaatlaringizga javoblar. Telegram ulangan bölsa, ular u yerga ham keladi."
       },
       "help": {
         "title": "Yordam",
-        "text": "«?» tugmasi joriy ekran uçun maqolani oçadi. U yerdan administratorga yoziş mumkin."
+        "text": "«?» tugmasi joriy ekran uçun maqolani oçadi. U yerdan Platforma sozlamalarini yuritadigan odamga yoziş mumkin."
       }
     }
   }

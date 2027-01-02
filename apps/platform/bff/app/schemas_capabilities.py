@@ -31,6 +31,8 @@ class CapabilityPerson(BaseModel):
     initials: str = Field(max_length=3)
     position: str | None = None
     avatar_url: str | None = None
+    #: only when true: a holder whose record has no name; the screen words it
+    nameless: bool | None = None
 
 
 class CapabilityHolders(BaseModel):
