@@ -483,9 +483,11 @@
     "notifications": {
       "title": "Notifications",
       "linked": "Telegram connected",
-      "linkedText": "Notifications about quotes, invoices, acts and manager replies arrive in Telegram. Your account opens right in the bot.",
+      "linkedText": "Telegram gets notifications ({{groups}}). The rest comes to your account and by e-mail. Your account opens right in the bot.",
+      "linkedTextPlain": "Your account opens right in the bot.",
       "notLinked": "Telegram not connected",
-      "notLinkedText": "Connect Telegram to get notifications in the bot and open your account there. Until then, notifications come by e-mail.",
+      "notLinkedText": "Connect Telegram: the bot will get notifications ({{groups}}), and your account opens right in it.",
+      "notLinkedTextPlain": "Connect Telegram to open your account right in the bot.",
       "connect": "Connect Telegram",
       "preparing": "Preparing the link…",
       "scanQr": "Scan the QR code with your phone camera or press the button — the bot will open. Press “Start” in the bot.",
@@ -517,6 +519,9 @@
       "channelEmail": "E-mail",
       "channelTelegram": "Telegram",
       "telegramNotConnected": "Telegram is not connected. Connect the bot above to get notifications there.",
+      "alwaysByEmail": "Documents from your manager and payment reminders come by e-mail; this cannot be turned off.",
+      "channelAlways": "Cannot be turned off",
+      "channelNone": "Not sent",
       "alwaysOn": "Mandatory",
       "saved": "Notification settings updated",
       "groups": {
@@ -526,23 +531,23 @@
         },
         "money": {
           "title": "Finance",
-          "desc": "Issued invoices, payment reminders, and confirmations"
+          "desc": "Issued invoices, payment reminders and payment of an invoice in full"
         },
         "deliveries": {
           "title": "Deliveries",
-          "desc": "Shipment status updates, tracking numbers, and warehouse arrival"
+          "desc": "Shipment, delivery and delivery date changes"
         },
         "messages": {
           "title": "Messages",
-          "desc": "Manager replies and new chat messages"
+          "desc": "Manager replies in the chat"
         },
         "partner_products": {
           "title": "My Products",
-          "desc": "Product card review and catalog publishing statuses"
+          "desc": "Orders, price requests and goods acceptance. Product card reviews are always e-mailed"
         },
         "security": {
           "title": "Security",
-          "desc": "New device logins, session revocations, and banking detail changes"
+          "desc": "New device logins and banking detail changes"
         }
       },
       "telegramUnavailable": "Notifications arrive by e-mail. You can connect Telegram once your manager gives you access — write to them."
@@ -1313,27 +1318,21 @@
       "invitedAt": "Invited {{date}}, not signed in yet",
       "neverLoggedIn": "Not signed in yet",
       "inviteTitle": "Invite a colleague",
-      "inviteText": "Your colleague will get an invitation to your account through the selected channels.",
+      "inviteText": "Your colleague will get an invitation letter at the address you enter.",
       "inviteConfirm": "Send invitation",
       "invited": "Invitation for {{name}} sent",
       "fields": {
         "name": "Full name",
         "email": "E-mail",
         "phone": "Phone",
-        "channels": "Where to send the invitation",
         "language": "Invitation language",
         "canAct": "Can approve",
         "canActHint": "Accept quotes, agree contracts, accept acts, create requests. Without it — view only.",
         "roleAdmin": "Company administrator",
         "roleAdminHint": "Can manage company team members, assign permissions, and terminate sessions."
       },
-      "channels": {
-        "email": "By e-mail",
-        "telegram": "In Telegram (by phone number)"
-      },
       "problems": {
         "name": "Enter a name.",
-        "channels": "Choose at least one channel.",
         "email": "Enter a valid e-mail.",
         "phone": "Enter the phone number in international format."
       }
@@ -2014,6 +2013,7 @@
     "text": {
       "quote_sent": "New offer {{number}} is awaiting your decision",
       "invoice_issued": "Invoice {{number}} issued for {{amount}}",
+      "invoice_paid": "Invoice {{number}} is paid: we have confirmed the payment",
       "payment_overdue": "Invoice {{number}} is overdue, {{amount}} to pay",
       "act_issued": "Act {{number}} is awaiting acceptance",
       "act_issued_reminder": "Reminder: act {{number}} is awaiting acceptance",
@@ -2118,7 +2118,7 @@
     "companyRequisites": "Company details",
     "companyRequisitesDesc": "Verify Tax ID/Reg number, phone and bank",
     "telegramNotif": "Telegram notifications",
-    "telegramNotifDesc": "Document and invoice notifications in the bot",
+    "telegramNotifDesc": "Your account and notifications right in the bot",
     "firstRequest": "Create first request",
     "firstRequestDesc": "Describe what you need — we’ll send a quote",
     "uploadPriceList": "Upload price list",

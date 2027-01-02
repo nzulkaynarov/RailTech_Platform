@@ -6,7 +6,13 @@ import { QRCodeSVG } from 'qrcode.react';
 import { apiErrorKey } from '@/api/errors';
 import { isPortalApiError } from '@/api/portal';
 import type { TelegramLink } from '@/api/portal';
-import { useCreateTelegramLink, useSendTelegramTest, useTelegramStatus, useUnlinkTelegram } from '@/api/queries';
+import {
+  useCreateTelegramLink,
+  useNotificationSettings,
+  useSendTelegramTest,
+  useTelegramStatus,
+  useUnlinkTelegram,
+} from '@/api/queries';
 import { ConsequenceCallout } from '@/components/ConsequenceCallout';
 import { TelegramLinkButton } from '@/components/TelegramLinkButton';
 import { Button } from '@/components/ui/button';
@@ -164,6 +170,12 @@ export function TelegramNotifications({ autoStart = false }: { autoStart?: boole
 
 function StatusLine({ linked }: { linked: boolean }) {
   const { t } = useTranslation();
+  // Что придёт в бот, называет сервер: разделы, чьи события доходят до этой сессии в Telegram.
+  const settings = useNotificationSettings().data;
+  const groups = Object.entries(settings?.groups ?? {})
+    .filter(([, item]) => item.channels.includes('telegram'))
+    .map(([group]) => t(`profile.notifications.groups.${group}.title`))
+    .join(', ');
   return (
     <div className="flex items-start gap-3">
       <div
@@ -180,7 +192,9 @@ function StatusLine({ linked }: { linked: boolean }) {
           {linked ? t('profile.notifications.linked') : t('profile.notifications.notLinked')}
         </p>
         <p className="text-sm text-muted-foreground">
-          {linked ? t('profile.notifications.linkedText') : t('profile.notifications.notLinkedText')}
+          {groups
+            ? t(`profile.notifications.${linked ? 'linkedText' : 'notLinkedText'}`, { groups })
+            : t(`profile.notifications.${linked ? 'linkedTextPlain' : 'notLinkedTextPlain'}`)}
         </p>
       </div>
     </div>
