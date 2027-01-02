@@ -253,12 +253,24 @@ stage_cpu-baseline() {
 # Общая очередь машины (scripts/heavy-queue.sh, DECISIONS 2026-12-26): прогон, запущенный напрямую, сам встаёт в неё с заявкой
 # RT_HEAVY_MEM ГБ (10) и перезапускается, когда память свободна; запущенный уже через `heavy` второй раз не ждёт. Только
 # лёгкие задания (gitleaks, tokens, infra) очереди не ждут. В CI очереди нет.
+# Лёгкий набор (DECISIONS 2027-01-02) — только contracts, gitleaks, tokens, infra: замер 2027-01-02 — меньше одного ядра и
+# 0,5 ГБ на прогон, а заявка 10 ГБ и слот тяжёлых проверок на 11 минут ставили в очередь всю машину. Для него заявка 3 ГБ
+# и своя полоса слотов (RT_HEAVY_LANE=light, scripts/heavy-lock.sh); слоты тяжёлых проверок он не занимает.
 . "$ROOT/scripts/heavy-queue.sh"
 needs_queue=0
+light_only=1
 for s in "${STAGES[@]}"; do
   case "$s" in gitleaks | tokens | infra) ;; *) needs_queue=1 ;; esac
+  case "$s" in contracts | gitleaks | tokens | infra) ;; *) light_only=0 ;; esac
 done
-[ "$needs_queue" = 0 ] || rt_heavy_queue_enter "${RT_HEAVY_MEM:-10}" "$0" "$@"
+queue_mem=10
+if [ "$light_only" = 1 ]; then
+  queue_mem=3
+  export RT_HEAVY_LANE=light
+else
+  unset RT_HEAVY_LANE
+fi
+[ "$needs_queue" = 0 ] || rt_heavy_queue_enter "${RT_HEAVY_MEM:-$queue_mem}" "$0" "$@"
 # Свой предел тяжёлых проверок (два слота, scripts/heavy-lock.sh): весь прогон — один слот; задания внутри его не берут.
 . "$ROOT/scripts/heavy-lock.sh"
 
