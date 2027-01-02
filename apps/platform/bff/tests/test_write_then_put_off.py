@@ -223,7 +223,8 @@ async def test_a_cancelled_old_import_is_not_the_parsing(
 
 def _service(web: Web) -> AuthService:
     state = web.app.state
-    return AuthService(web.redis, state.crm, state.erp, state.settings, getattr(state, "eds", None))
+    eds = getattr(state, "eds", None)
+    return AuthService(web.redis, state.crm, state.erp, state.settings, eds)  # type: ignore[arg-type]
 
 
 @pytest.fixture
