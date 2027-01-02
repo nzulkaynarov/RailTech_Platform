@@ -12223,6 +12223,19 @@ export interface components {
       attachments: number;
       /** @description Можно «Отправить ещё раз»: текст хранится и письмо без секрета (MAIL-2) */
       resendable: boolean;
+      /**
+       * @description Отчёт о доставке окончательно вернул письмо адресату; `null` — нет
+       * @enum {string|null}
+       */
+      refusal_reason?:
+        | "domain_not_found"
+        | "mailbox_not_found"
+        | "mailbox_full"
+        | "rejected"
+        | "other"
+        | null;
+      /** @description Ответ лиду уже отправлен ещё раз новым письмом */
+      resent?: boolean;
       /** @description Кто отправил */
       requested_by: string | null;
       /** Format: date-time */
@@ -13274,6 +13287,19 @@ export interface components {
       attempts: number;
       /** @description Отчёт о недоставке этого письма — сервер принял его, затем вернул; `null` или нет поля — не возвращали */
       bounce?: components["schemas"]["EmailProblem"] | null;
+      /** @description Адрес, о котором этот отчёт (получатель или копия) */
+      bounce_address?: string | null;
+      /**
+       * @description Отчёт окончателен для получателя — письмо не дошло; `null` — нет
+       * @enum {string|null}
+       */
+      refusal_reason?:
+        | "domain_not_found"
+        | "mailbox_not_found"
+        | "mailbox_full"
+        | "rejected"
+        | "other"
+        | null;
       /** Format: date-time */
       created_at: string;
       error: string | null;
