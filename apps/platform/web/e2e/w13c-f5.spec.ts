@@ -72,7 +72,7 @@ test.describe("Мелкие дефекты гейта C2a: G-5 и G-6", () => {
       await page.getByRole("button", { name: "Найти" }).click();
       await expect(
         page.getByText(
-          "Модель поиска недоступна: в «Настройки · Сервисы · Модели ИИ» нажмите «Сменить ключ» у провайдера и повторите.",
+          "Модель поиска недоступна: нажмите «Сменить ключ» в карточке «Модели ИИ» и повторите.",
         ),
       ).toBeVisible();
       await expectNoViolations(page, `kb search without key ${String(width)}`);

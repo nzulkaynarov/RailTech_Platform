@@ -549,7 +549,7 @@
       "done": "Model almaştirildi: {{model}}",
       "reindex": "Bilimlar bazasidan qidiruv uçun hujjatlarni qayta indekslaş kerak.",
       "quality": "Javoblar sifatini bir neça misolda tekşiring.",
-      "keyAbove": "Provayder kaliti yuqorida «Kalitni almaştiriş» tugmasi bilan almaştiriladi — barcha rollar uçun birdaniga.",
+      "keyAbove": "Provayder kaliti yuqorida «Kalitni almaştiriş» tugmasi bilan almaştiriladi — barça rollar uçun birdaniga.",
       "ownKey": "Şu rol uçun alohida kalit",
       "keyHintMoved": "Böş — server sozlamalaridagi kalit. Kiritilgan kalit körsatilmaydi.",
       "step2Keep": "Rol kaliti özgarmaydi.",
@@ -567,7 +567,7 @@
     "rolesTitle": "Rollar",
     "providers": {
       "title": "Provayder kalitlari",
-      "hint": "Kalit provayderga tegişli: uni bir marta kiriting — u barcha rollarga qöllanadi.",
+      "hint": "Kalit provayderga tegişli: uni bir marta kiriting — u barça rollarga qöllanadi.",
       "change": "Kalitni almaştiriş",
       "changeAria": "Kalitni almaştiriş: {{provider}}",
       "roles": "Rollar: {{roles}}",
@@ -581,7 +581,7 @@
     },
     "problem": {
       "key_rejected": "Provayder kaliti rad etilgan — yuqorida provayder yonidagi «Kalitni almaştiriş» tugmasini bosing.",
-      "unavailable": "Provayder hozir işlamayapti — sababi «Eʼtibor talab qiladi» bölimida."
+      "unavailable": "Provayder hozir javob bermayapti — rolni keyinroq tekşiring."
     }
   },
   "spend": {

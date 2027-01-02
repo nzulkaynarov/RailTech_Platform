@@ -581,7 +581,7 @@
     },
     "problem": {
       "key_rejected": "The provider key is rejected — press “Change key” at the provider above.",
-      "unavailable": "The provider is not working right now — the reason is under “Needs attention”."
+      "unavailable": "The provider is not answering right now — check the role later."
     }
   },
   "spend": {

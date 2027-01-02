@@ -317,7 +317,7 @@
       "multipart_required": "Fayl yuklaş formasi orqali yuborilişi kerak.",
       "document_indexing": "Hujjat allaqaçon indekslaş navbatida yoki indekslanmoqda. Bir daqiqa kutib, qayta urinib köring.",
       "unknown_product": "Bunday mahsulot röyxatda yöq.",
-      "model_key_required": "Qidiruv modeli mavjud emas: «Sozlamalar · Xizmatlar · AI modellari» bölimida provayder yonidagi «Kalitni almaştiriş» tugmasini bosing va qayta urinib köring.",
+      "model_key_required": "Qidiruv modeli mavjud emas: «AI modellari» kartasida «Kalitni almaştiriş» tugmasini bosing va qayta urinib köring.",
       "litellm_unavailable": "Modellar şlyuzi javob bermayapti: bot javob şakllantira olmaydi. Keyinroq qayta urinib köring.",
       "storage_unavailable": "Fayllar ombori javob bermayapti. Keyinroq qayta urinib köring."
     }
