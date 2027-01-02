@@ -4,6 +4,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { downloadFile } from "../../../shared/api/download";
+import { useFileDownload } from "../../../shared/api/useFileDownload";
 import type { EdsDocumentPdf } from "../../../shared/api/generated/model";
 import {
   getDownloadEdsDocumentPdfQueryKey,
@@ -72,6 +73,7 @@ export function LetterPdfPanel({
   const [id, setId] = useState<string | null>(documentId);
   const [requesting, setRequesting] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
+  const download = useFileDownload();
   // Причина, по которой не удался сам запрос построения (не скачивание).
   const [buildReason, setBuildReason] = useState<string | null>(null);
   // Уже запрошенный PDF опрашивается и после перерисовки панели (смена ширины окна), даже если карточка его ещё не знает.
@@ -291,9 +293,8 @@ export function LetterPdfPanel({
               name={name}
               panelDownload={false}
               onDownload={() => {
-                void downloadFile(getDownloadEdsDocumentPdfUrl(current ?? ""), `${name}.pdf`).catch(
-                  () => undefined,
-                );
+                // a toast, not the line above the pages: this button also lives in the viewer's full-screen window
+                download(getDownloadEdsDocumentPdfUrl(current ?? ""), `${name}.pdf`);
               }}
             />
           </Suspense>

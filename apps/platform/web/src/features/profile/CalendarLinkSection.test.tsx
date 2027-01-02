@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { endSession } from "../../mocks/mockSession";
 import i18n from "../../shared/i18n";
@@ -16,6 +16,36 @@ afterEach(() => {
 });
 
 describe("Профиль · ссылка для календаря", () => {
+  it("браузер не дал скопировать — ссылка выделена, «скопирована» нет", async () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      signInAs("manager@demo.example");
+      renderApp("/me?part=notifications");
+      const block = await screen.findByTestId("profile-calendar-link");
+      const get = await within(block).findByRole("button", { name: "Получить ссылку" });
+      await waitFor(() => {
+        expect(get).toBeEnabled();
+      });
+      fireEvent.click(get);
+      const field = await within(block).findByLabelText<HTMLInputElement>("Ссылка для календаря");
+
+      fireEvent.click(within(block).getByRole("button", { name: "Копировать" }));
+
+      expect(
+        await screen.findByText("Не удалось скопировать — выделите и скопируйте вручную"),
+      ).toBeInTheDocument();
+      expect(writeText).toHaveBeenCalledWith(field.value);
+      expect(field.selectionStart).toBe(0);
+      expect(field.selectionEnd).toBe(field.value.length);
+      expect(screen.queryByText("Ссылка скопирована")).toBeNull();
+    } finally {
+      if (original) Object.defineProperty(navigator, "clipboard", original);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
   it("выдаёт ссылку один раз, потом показывает только дату выдачи и даёт сменить", async () => {
     signInAs("manager@demo.example");
     renderApp("/me?part=notifications");

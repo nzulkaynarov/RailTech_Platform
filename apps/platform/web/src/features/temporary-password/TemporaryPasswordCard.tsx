@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Employee } from "../../shared/api/generated/model";
+import { copyText } from "../../shared/lib/clipboard";
 
 import "../first-run/first-run.css";
 
@@ -30,14 +31,8 @@ export function TemporaryPasswordCard({ employee, password, onDone }: TemporaryP
   }, []);
 
   const copyPassword = async () => {
-    try {
-      await navigator.clipboard.writeText(password);
-      setCopy("done");
-    } catch {
-      // Буфер недоступен (http, запрет браузера): выделяем пароль, чтобы скопировать вручную.
-      input.current?.select();
-      setCopy("failed");
-    }
+    // Буфер недоступен (http, запрет браузера) — пароль выделен, чтобы скопировать вручную.
+    setCopy((await copyText(password, input.current)) ? "done" : "failed");
   };
 
   return (

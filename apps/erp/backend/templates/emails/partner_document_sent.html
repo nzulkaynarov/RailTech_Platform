@@ -17,7 +17,7 @@
   </table>
   {% endif %}
   <p style="margin:0 0 16px 0;">{% translate "PDF документа приложен к этому письму." %}</p>
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
+  <table role="presentation" cellpadding="0" cellspacing="0" class="rt-btn" style="margin:24px 0;">
     <tr><td style="border-radius:8px; background-color:#0F172A;">
       <a href="{{ public_link }}" style="display:inline-block; padding:10px 20px; font-size:14px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">{% if kind == 'supplier_order' %}{% translate "Открыть заказ" %}{% else %}{% translate "Ответить на запрос" %}{% endif %}</a>
     </td></tr>
