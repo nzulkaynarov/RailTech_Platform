@@ -26,6 +26,11 @@ export interface LeadRow {
   need: string | null;
   /** @nullable */
   last_message_at: string | null;
+  /**
+   * LEADS-WAIT-1: с какого момента клиент ждёт нашего ответа (правило CRM видов «Ждут ответа» и «Просроченные», один факт во всех видах); null — не ждёт
+   * @nullable
+   */
+  waiting_since: string | null;
   /** Лид написал после последнего ответа менеджера */
   unread: boolean;
   /** Открытая передача от бота ждёт «Забрать» */

@@ -171,6 +171,7 @@ async def apply(
         await bus_events.mail_result(session, row, bounce_reason=bounce.reason)
         # SEND-TRUE-1: the person who sent the letter learns it came back
         await mail_delivery.refused(session, row)
+        await mail_delivery.recount_after_refusal(session, row)
     await audit.record(
         session,
         audit.Actor.system(),

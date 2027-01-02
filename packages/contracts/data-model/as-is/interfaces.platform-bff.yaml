@@ -17072,6 +17072,7 @@ schemas:
       "assigned": {"nullable": true, "ref": "PersonRef", "required": true}
       "need": {"description": "Суть запроса от бота", "nullable": true, "required": true, "type": "string"}
       "last_message_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "waiting_since": {"description": "LEADS-WAIT-1: с какого момента клиент ждёт нашего ответа (правило CRM видов «Ждут ответа» и «Просроченные», один факт во всех видах); null — не ждёт", "format": "date-time", "nullable": true, "required": true, "type": "string"}
       "unread": {"description": "Лид написал после последнего ответа менеджера", "required": true, "type": "boolean"}
       "handoff_open": {"description": "Открытая передача от бота ждёт «Забрать»", "required": true, "type": "boolean"}
       "take": {"default": false, "description": "RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает", "required": false, "type": "boolean"}

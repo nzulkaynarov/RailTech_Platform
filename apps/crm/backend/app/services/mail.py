@@ -524,6 +524,9 @@ class MailService:
             await session.flush()
             await session.refresh(copy)
             message.meta = {**message.meta, "email_log_id": copy.id}
+            lead = await session.get(Lead, int(original.ref_id or 0), with_for_update=True)
+            if lead is not None:  # the answer is on its way again
+                lead.last_human_msg_at = datetime.now(UTC)
             key = lead_notice_key(original.ref_id or "", original.id)
             await staff_notifications.resolve_in(session, notice_keys=[key])
             return _view(copy)
@@ -637,6 +640,8 @@ class MailService:
                 await bus_events.mail_result(session, row)
             if status == "failed" and notify:
                 await mail_delivery.refused(session, row)
+                # A reply the queue did not take is rolled back with its message (`notify` off)
+                await mail_delivery.recount_after_refusal(session, row)
 
 
 def _view(row: EmailLog) -> EmailLogView:

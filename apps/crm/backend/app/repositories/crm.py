@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import test_scope
@@ -128,6 +128,12 @@ async def list_leads(
         "score": Lead.score.asc() if ascending else Lead.score.desc(),
         "created": Lead.created_at.asc() if ascending else Lead.created_at.desc(),
     }
+    if sort == "waiting":  # the shown value of «Ждёт»; who does not wait goes last
+        # Per-lead subqueries inflate the estimate and the JIT compiles for seconds a query that
+        # runs in tenths of one
+        await session.execute(text("SET LOCAL jit = off"))
+        since = lead_views.waiting_since_value()
+        orders["waiting"] = since.asc().nulls_last() if ascending else since.desc().nulls_last()
     order = orders.get(sort, last.asc().nulls_last() if ascending else last.desc().nulls_last())
     tie = Lead.id.asc() if ascending else Lead.id.desc()
     rows = (await session.scalars(stmt.order_by(order, tie).limit(limit).offset(offset))).all()
@@ -229,11 +235,21 @@ async def messages(
     skip_mail_ids: Sequence[int] = (),
 ) -> list[Message]:
     """`skip_mail_ids`: the subject-only messages of these letters are not the conversation (the
-    letter item replaces them)."""
+    letter item replaces them). The bot's copy of the site request is skipped when the request
+    itself is a message of the conversation."""
+    original = (
+        select(Message.id)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(Conversation.lead_id == lead_id, Message.meta["site_request"].is_not(None))
+        .correlate(None)
+    )
     stmt = (
         select(Message)
         .join(Conversation, Conversation.id == Message.conversation_id)
-        .where(Conversation.lead_id == lead_id)
+        .where(
+            Conversation.lead_id == lead_id,
+            or_(Message.meta["saved_request"].is_(None), ~original.exists()),
+        )
     )
     if before_id is not None:
         stmt = stmt.where(Message.id < before_id)

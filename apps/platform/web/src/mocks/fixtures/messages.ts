@@ -604,6 +604,23 @@ function channelLeads(base: number): LeadMock[] {
       }),
     ),
   ];
+  // LEADS-WAIT-1: the request of the site form is the first item of the conversation
+  const called = leads[0];
+  if (called) {
+    called.messages = [
+      {
+        id: 2_000_000_000,
+        author: "lead",
+        author_name: "Алишер Звонков",
+        text: "Нужны кабели силовые, 200 шт",
+        created_at: ago(base, 25),
+        attachments: [],
+        delivery: null,
+        channel: "web",
+        context: null,
+      },
+    ];
+  }
   // A repeat request from the site form is an incoming message of the feed (channel `web`).
   const post = leads[1];
   if (post) {
