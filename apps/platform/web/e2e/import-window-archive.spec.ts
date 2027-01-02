@@ -80,14 +80,14 @@ test.describe("Импорт документа", () => {
       if (width === 390) {
         await page.goto("/eds/imports");
       } else {
-        // пункт «Импорт» подменю «Документов» со счётчиком «ждут проверки»
+        // пункт «Импорт» подменю «Документов»: первая линия чужие черновики не проверяет — числа нет
         await page
           .getByRole("link", { name: /^Документы/ })
           .first()
           .click();
         // Только панель разделов: всплывающее меню под курсором живёт доли секунды и называет пункт иначе
         const sections = page.getByRole("navigation", { name: "Разделы модуля" });
-        const imports = sections.getByRole("link", { name: "Импорт 2, требует действия" });
+        const imports = sections.getByRole("link", { name: "Импорт", exact: true });
         await expect(imports).toBeVisible();
         await imports.click();
       }
