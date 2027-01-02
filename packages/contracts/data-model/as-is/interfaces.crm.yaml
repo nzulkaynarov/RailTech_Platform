@@ -3549,6 +3549,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "alias": {"required": true, "type": "string"}
+      "check_stale": {"default": false, "required": false, "type": "boolean"}
       "checked_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "health": {"enum": ["ok", "problem", "unknown"], "required": true, "type": "string"}
       "health_detail": {"nullable": true, "required": true, "type": "string"}
@@ -3556,6 +3557,7 @@ schemas:
       "key_source": {"enum": ["crm", "env"], "nullable": true, "required": false, "type": "string"}
       "model": {"nullable": true, "required": true, "type": "string"}
       "provider": {"nullable": true, "required": true, "type": "string"}
+      "provider_problem": {"enum": ["key_rejected", "unavailable"], "nullable": true, "required": false, "type": "string"}
       "today_usd": {"required": true, "type": "number"}
   "ModelTestResult":
     used_by:

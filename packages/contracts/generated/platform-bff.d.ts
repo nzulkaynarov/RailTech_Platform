@@ -13461,6 +13461,13 @@ export interface components {
       key_source: "crm" | "env" | null;
       model: string | null;
       provider: string | null;
+      /**
+       * @description Провайдер роли сейчас не работает (то же состояние, что в «Требует внимания»); при нём `health` — `problem`
+       * @enum {string|null}
+       */
+      provider_problem: "key_rejected" | "unavailable" | null;
+      /** @description Последняя проверка роли старше периода пробы — `health` не `ok`, дата `checked_at` остаётся */
+      check_stale: boolean;
       today_usd: number;
     };
     ProviderKeyIn: {
