@@ -157,11 +157,33 @@ def _capability_names() -> set[str]:
     return set(re.findall(r'^    name: \{ ru: "([^"]+)"', body, re.M))
 
 
-ADDRESS = re.compile(r"[«„“](Настройки · [^«»„“”]+)[»“”]")
+# Section names of the roles screen: they look like addresses and are not ones.
+ROLE_SECTIONS = {"Настройки · Компания и шаблоны документов"}
 LEVEL = r"(?:Смотреть|смотреть|Работать|работать|Решать|решать)"
 CAPABILITY = re.compile(
     rf"[«„“]([А-ЯЁ][^«»„“”]*?)[»“”] ?(?:— ?[«„“]|: ?){LEVEL}\b|[«„“]([А-ЯЁ][^«»„“”]*?): {LEVEL}[»“”]"
 )
+
+# A capability named without a level: «возможность «X»», «возможности «X» и «Y»».
+NAMED_CAPABILITY = re.compile(
+    r"[Вв]озможност(?:ь|и|ью|ей|ями|ям|ях) [«„]([^«»„“]+)[»“](?:(?:,| и| или) [«„]([^«»„“]+)[»“])?"
+)
+
+
+def _address_ok(parts: list[str], menu: dict[str, set[str]], pages: set[str]) -> bool:
+    """`parts` is what follows «Настройки»: a group and its page, or a page, then tabs on that page."""
+    if parts[0] in menu:
+        if len(parts) == 1:
+            return True
+        if parts[1] not in menu[parts[0]]:
+            return False
+        rest = parts[2:]
+    elif parts[0] in pages:
+        rest = parts[1:]
+    else:
+        return False
+    # A second page after a page is a wrong address («Сотрудники · Роли и права»), not a tab.
+    return all(part not in pages and is_label(part) for part in rest)
 
 
 def address_findings(name: str, text: str) -> list[str]:
@@ -169,24 +191,33 @@ def address_findings(name: str, text: str) -> list[str]:
     names = _capability_names()
     found = []
     for number, line in enumerate(text.splitlines(), 1):
-        for address in ADDRESS.findall(line):
-            # a section named by the roles screen is a label of its own; «Состояние» is the index of the settings
-            if _norm(address) in LABELS or address == "Настройки · Состояние":
+        where = f"{name}:{number}"
+        # «A» → «B» is the same address as «A · B»
+        joined = re.sub(r"[»”“] ?→ ?[«„“]", " → ", line)
+        for quoted in re.findall(r"[«„]([^«»„]+)[»“]", joined):
+            address = quoted.strip()
+            parts = [part.strip() for part in re.split("[·→]", address)]
+            if address in ROLE_SECTIONS or address == "Настройки · Состояние":
                 continue
-            parts = [part.strip() for part in address.split("·")][1:]
-            if parts[0] in menu:
-                ok = len(parts) == 1 or parts[1] in menu[parts[0]]
-                rest = parts[2:]
-            else:
-                ok = parts[0] in pages
-                rest = parts[1:]
-            if not ok or not all(is_label(part) for part in rest):
-                found.append(f"{name}:{number}: address: {address}")
+            if parts[0] == "Настройки" and len(parts) > 1:
+                if not _address_ok(parts[1:], menu, pages):
+                    found.append(f"{where}: address: {address}")
+            elif "→" in address and parts[0] in menu:
+                if not _address_ok(parts, menu, pages):
+                    found.append(f"{where}: address: {address}")
+            if address == "Все настройки":
+                found.append(f"{where}: address: {address} (the screen is «Состояние»)")
+        if re.search(r"(?<![«„])Настройки [·→] ", line):
+            found.append(f"{where}: address: write it in quotes")
         for match in CAPABILITY.finditer(line):
             quoted = match.group(1) or match.group(2)
             if quoted not in names:
-                found.append(f"{name}:{number}: capability: {quoted}")
-    return found
+                found.append(f"{where}: capability: {quoted}")
+        for match in NAMED_CAPABILITY.finditer(line):
+            for quoted in filter(None, match.groups()):
+                if re.sub(f": {LEVEL}$", "", quoted) not in names:
+                    found.append(f"{where}: capability: {quoted}")
+    return list(dict.fromkeys(found))
 
 
 class HelpCopyGuard(unittest.TestCase):
@@ -212,7 +243,8 @@ class HelpCopyGuard(unittest.TestCase):
             self.assertEqual(kinds(f"Настраивает {actor}."), ["jobtitle"], actor)
         for promise in ("Чаты скоро заработают.", "Выгрузка планируется.", "Это появится в следующих версиях.",
                         "Поддержка появится.", "Пока не умеем отменять.", "Отклонить поручение пока нельзя.",
-                        "В будущем добавим фильтр."):
+                        "В будущем добавим фильтр.",
+                        "Запланировано на весну.", "Будет доступно позже."):
             self.assertEqual(kinds(promise), ["promise"], promise)
         self.assertEqual(kinds("Внизу появится полоса, дата не может быть в будущем."), [])
         for brand in ("Google Календарь", "ваш ChatGPT", "Viber"):
@@ -234,6 +266,14 @@ class HelpCopyGuard(unittest.TestCase):
         self.assertEqual(kinds("«Настройки · Компания · Справочники»."), ["address"])
         self.assertEqual(kinds("Возможность «Каналы» — «Работать»."), ["capability"])
         self.assertEqual(kinds("Возможность «Компания: реквизиты» — «Работать»."), ["capability"])
+        self.assertEqual(kinds("«Компания» → «Категории»"), ["address"])
+        self.assertEqual(kinds("«Настройки» → «Компания» → «Категории»"), ["address"])
+        self.assertEqual(kinds("«Настройки · Сотрудники · Роли и права»"), ["address"])
+        self.assertEqual(kinds("Откройте Настройки · Почта."), ["address"])
+        self.assertEqual(kinds("На странице «Все настройки»."), ["address"])
+        self.assertEqual(kinds("«Правила работы» → «Продажи», «Контакты» → «Контрагенты»."), [])
+        self.assertEqual(kinds("Нужна возможность «Каналы»."), ["capability"])
+        self.assertEqual(kinds("Нужны возможности «Сотрудники и возможности» и «Компания»."), ["capability"])
         self.assertEqual(kinds("Возможность «Договор: решать» и «Каналы, подключения, ИИ» — «Работать»."), [])
 
 
