@@ -292,13 +292,42 @@ export function cardsForView(view: readonly MockRole[]): QueueCard[] {
  * Бейджи подменю: «Моя очередь» считается по очереди роли, остальное — набор из макетов v3. «Мои расчёты» и «Счета и
  * оплаты» считает `erpWork.ts` из тех же строк, что очередь (D2-8, U1); «КП на одобрение» — `edsQueue.ts` (D26G-4).
  */
-export function menuCountersFor(queueCount: number): MenuCounter[] {
+export function menuCountersFor(
+  queueCount: number,
+  own: { triageOnly: boolean; projects: number; letters: number },
+): MenuCounter[] {
+  // как BFF (`feeds/queue.py build_counters`, `MENU_VIEWS`): число и вид, строки которого оно считает
+  const leads = own.triageOnly ? "unassigned" : "waiting";
   return [
-    { module: "dashboard", section: "queue", count: queueCount, attention: queueCount > 0 },
-    { module: "eds", section: "projects", count: 4, attention: false },
-    // как BFF (`feeds/queue.py build_counters`): один счётчик «Лиды» — `crm.messages` = «Ждут ответа»
-    { module: "crm", section: "messages", count: leadsIn("waiting"), attention: true },
-    { module: "eds", section: "inbox", count: 1, attention: true },
+    {
+      module: "dashboard",
+      section: "queue",
+      count: queueCount,
+      attention: queueCount > 0,
+      view: "/dashboard/queue",
+    },
+    {
+      module: "eds",
+      section: "projects",
+      count: own.projects,
+      attention: false,
+      view: "/eds/projects?scope=mine",
+    },
+    {
+      module: "crm",
+      section: "messages",
+      count: leadsIn(leads),
+      attention: true,
+      view: `/crm/leads?view=${leads}`,
+    },
+    {
+      module: "eds",
+      section: "inbox",
+      count: own.letters,
+      attention: own.letters > 0,
+      view: "/eds/inbox",
+    },
+    // свои шаги согласования не показывает ни один список — без вида, в меню числа нет
     { module: "eds", section: "approvals", count: 1, attention: true },
   ];
 }

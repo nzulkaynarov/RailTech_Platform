@@ -706,6 +706,14 @@ function windowTokenOf(c: { id: number; sent_to_client: boolean }): string {
   return `${contractWindowToken(c.id)}${c.sent_to_client ? "-resend" : ""}`;
 }
 
+/** Число списка «Проекты · Мои» (`mine=true`) — то, что считает пункт меню «Проекты». */
+export function myProjectsCount(): number {
+  const session = readSession();
+  if (!session) return 0;
+  const staffId = MOCK_STAFF_ID[session.userId];
+  return readProjects().filter((p) => p.manager.id === staffId).length;
+}
+
 export const edsProjectsHandlers = [
   http.get("*/eds/projects", ({ request }) => {
     const ok = guard("read");

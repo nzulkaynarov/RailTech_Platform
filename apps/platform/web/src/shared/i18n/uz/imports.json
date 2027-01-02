@@ -6,6 +6,7 @@
     "label": "Arxiv körinişlari",
     "all": "Hammasi",
     "waiting": "Tekşiruv kütmoqda",
+    "mine_waiting": "Mening tekşiruvdagilarim",
     "mine": "Meniki",
     "partners": "Hamkorlardan",
     "unread": "Öqilmaganlar"
@@ -83,6 +84,10 @@
       "waiting": {
         "title": "Tekşiradigan narsa yöq",
         "text": "Tekşiruvni kutayotgan importlar şu yerda paydo böladi."
+      },
+      "mine_waiting": {
+        "title": "Tekşiruvda importingiz yöq",
+        "text": "Siz yuklagan va tekşiruv kutayotgan fayllar şu yerda körinadi."
       },
       "mine": {
         "title": "Sizning importlaringiz hali yöq",
