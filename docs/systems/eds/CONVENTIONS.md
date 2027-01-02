@@ -46,7 +46,7 @@
 ## 3. Стек и команды
 
 Python 3.12 · uv · FastAPI · SQLAlchemy 2 (async, psycopg 3) · Alembic · Procrastinate · pydantic v2 / pydantic-settings · PyJWT · structlog · rt-bus, rt-contracts (по пути) ·
-ruff, mypy `--strict`, pytest (+ pytest-asyncio). Команды — [`README.md`](README.md): `make check-eds` перед коммитом, один тест — `./scripts/with_pg.sh uv run pytest tests/<файл>.py -x -q`.
+ruff, mypy `--strict`, pytest (+ pytest-asyncio). Команды — [`README.md`](README.md): `make check-eds` (всё приложение), один тест — `./scripts/with_pg.sh uv run pytest tests/<файл>.py -x -q`.
 
 ## 4. Соглашения кода
 
@@ -74,13 +74,13 @@ ruff, mypy `--strict`, pytest (+ pytest-asyncio). Команды — [`README.md
 1. `unit` — без внешних сервисов (токены, снимки, формат ошибок); `pg` — на PostgreSQL: миграции, приёмник шины, проекция, вход, права. `make -C apps/eds test-unit` — секунды.
 2. База в тестах — одноразовая (`scripts/with_pg.sh`, `postgres:17` в Docker, `tmpfs`); перед каждым `pg`-тестом таблицы очищаются. Стенд ансамбля не используется.
 3. Мокай границы, не середину: HTTP наружу — `httpx.MockTransport`; шина — настоящий `AsyncBus` с подписанной доставкой (`tests/helpers.py`).
-4. Во время работы — затронутые тесты; перед PR — `scripts/ci_local.sh eds` (и `infra`, `contracts`, если менялись compose/контракт; `make check-eds` идёт внутри). CI вручную не запускать; правила CI, включая временное правило владельца 2026-10-28, — `CLAUDE.md` корня.
+4. Что запускать во время работы и перед PR, правила CI — `CLAUDE.md` корня, «Рабочий цикл».
 5. Проверка на стенде — только отдельный проект `-p rt-c1` со своим `.env` (не общий стенд владельца); после — `down -v`.
 
 ## 7. Чек-лист перед PR
 
-- [ ] Соответствует «готово, когда» задачи из runbook волны; ничего сверх задачи.
-- [ ] `scripts/ci_local.sh eds` (и по затронутому: `infra`, `contracts`); `make deploy-check`, если менялся compose/деплой.
+- [ ] Соответствует «готово, когда» задачи; ничего сверх задачи.
+- [ ] Локальные проверки по `CLAUDE.md` корня («Рабочий цикл») зелёные; `make deploy-check`, если менялся compose/деплой.
 - [ ] Контракт (`eds.yaml`, события) согласован; расхождение — строка в описании PR и `docs/QUESTIONS.md`.
 - [ ] Миграция обратима, одна голова; новые таблицы — в моделях.
 - [ ] Права на каждый эндпоинт и тест на них; событие в транзакции и тест отката.
@@ -89,5 +89,5 @@ ruff, mypy `--strict`, pytest (+ pytest-asyncio). Команды — [`README.md
 
 ## 8. Старт новой сессии
 
-Протокол — `docs/ORCHESTRATOR.md` §7: ORCHESTRATOR → HANDOFF → runbook волны → ADR-0015 → этот файл → нужные разделы контракта. План на сессию (3–7 пунктов) — до начала работы;
+Протокол — `docs/ORCHESTRATOR.md` §7 (что читать по роли) → ADR-0015 → этот файл → нужные разделы контракта. План на сессию (3–7 пунктов) — до начала работы;
 незавершённое — в описание PR или `docs/QUESTIONS.md`.

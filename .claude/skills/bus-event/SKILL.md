@@ -33,5 +33,5 @@ description: Добавить или изменить событие шины rt
    - для конкурентных сценариев — мутационная проверка (ORCHESTRATOR §4.1).
 5. Эксплуатационные заметки домена — `docs/runbooks/rt-bus-crm.md`, `rt-bus-erp.md`; новое поведение — строка в
    соответствующем разделе CONTRACTS.
-6. Перед PR — скилл `pre-pr`: `contracts` (он пишет `generated/python` с `rt_contracts` — закоммить), `rt-bus` (если трогал
-   библиотеку) и задания издателя и подписчиков.
+6. Перед PR — скилл `pre-pr`: `scripts/ci_local.sh contracts` (он пишет `generated/python` с `rt_contracts` — закоммить),
+   тесты библиотеки `rt-bus` (если трогал), издателя и подписчиков — затронутые файлы.
