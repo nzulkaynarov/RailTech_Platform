@@ -139,8 +139,8 @@ describe("searchArticles", () => {
     expect(searchArticles("а")).toEqual([]);
   });
 
-  it("находит статью про обращение к администратору", () => {
-    const slugs = searchArticles("написать администратору").map((a) => a.slug);
+  it("находит статью про обращение о доступе или ошибке", () => {
+    const slugs = searchArticles("написать о доступе").map((a) => a.slug);
     expect(slugs[0]).toBe("requests-to-admin");
   });
 });

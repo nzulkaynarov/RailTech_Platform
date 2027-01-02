@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../../app/shell/panelsStore";
@@ -95,4 +95,28 @@ describe("Настройки · рамка страницы (ЕВ-2а, отчё�
     expect(await screen.findByRole("combobox", { name: "Страницы настроек" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /^Страницы/ })).toBeNull();
   });
+
+  it.each([
+    ["director@demo.example", "/admin/mail", "Почта"],
+    ["manager@demo.example", "/admin/mail", "Почта"],
+    ["manager@demo.example", "/admin/roles", "Роли и права"],
+  ])(
+    "телефон, %s на закрытой %s: в выборе — имя из меню, а не адрес (WHO-CAN-TRUE-2)",
+    async (user, path, name) => {
+      setViewportWidth(390);
+      signInAs(user);
+      renderApp(path);
+      await screen.findByRole("heading", { level: 1, name: "Нет доступа" });
+      expect(document.body).not.toHaveTextContent(path);
+      // выбор есть только там, где меню что-то показывает; закрытой страницы среди вариантов нет
+      const picker = screen.queryByRole("combobox", { name: "Страницы настроек" });
+      if (!picker) return;
+      expect(picker.closest(".ant-select")).toHaveTextContent(name);
+      fireEvent.mouseDown(picker);
+      const offered = [...document.querySelectorAll(".ant-select-item-option")].map(
+        (option) => option.textContent,
+      );
+      expect(offered).not.toContain(name);
+    },
+  );
 });

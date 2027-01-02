@@ -108,7 +108,7 @@ for (const width of [1440, 390] as const) {
       await expectNoViolations(page, `«Помогла?» ${String(width)}`);
 
       await feedback.getByRole("button", { name: "Здесь устарело" }).click();
-      const dialog = page.getByRole("dialog", { name: "Написать администратору" });
+      const dialog = page.getByRole("dialog", { name: "Написать" });
       await expect(dialog.getByRole("textbox", { name: /Что случилось/ })).toHaveValue(
         /устарела: \/help\/articles\/queue/,
       );

@@ -1409,6 +1409,7 @@ schemas:
       "name": {"required": true, "type": "string"}
       "position": {"required": false, "type": "string"}
       "assign": {"description": "WAY-1b: true — не держит право, а может его назначить (права не держит никто)", "nullable": true, "required": false, "type": "boolean"}
+      "nameless": {"description": "WHO-CAN-TRUE-2: true — держит право, но имени у записи нет (`name` пустое); экран называет его словами на языке читающего", "nullable": true, "required": false, "type": "boolean"}
   "RefusalNext":
     used_by:
       request: []
@@ -2722,6 +2723,7 @@ schemas:
       "initials": {"max_length": 3, "required": true, "type": "string"}
       "position": {"required": false, "type": "string"}
       "avatar_url": {"required": false, "type": "string"}
+      "nameless": {"description": "WHO-CAN-TRUE-2: держатель есть, а имени у записи нет (`name` пустое) — экран называет его словами на языке читающего", "required": false, "type": "boolean"}
   "CapabilityAction":
     used_by:
       request: []

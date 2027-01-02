@@ -12053,6 +12053,8 @@ export interface components {
       position?: string;
       /** @description WAY-1b: true — не держит право, а может его назначить (права не держит никто) */
       assign?: boolean | null;
+      /** @description WHO-CAN-TRUE-2: true — держит право, но имени у записи нет (`name` пустое); экран называет его словами на языке читающего */
+      nameless?: boolean | null;
     };
     /** @description Что сделать после отказа — действие рядом с причиной */
     RefusalNext: {
@@ -12416,6 +12418,8 @@ export interface components {
       initials: string;
       position?: string;
       avatar_url?: string;
+      /** @description WHO-CAN-TRUE-2: держатель есть, а имени у записи нет (`name` пустое) — экран называет его словами на языке читающего */
+      nameless?: boolean;
     };
     CapabilityAction: {
       key: string;
