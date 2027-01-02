@@ -71,11 +71,11 @@ describe("Требует внимания: одна причина — одна 
     expect(within(row).getByText("Кто исправляет:")).toBeVisible();
     expect(within(row).getByText(/ключ и оплата — у владельца компании/)).toBeVisible();
     // человеческая подсказка CRM есть, сырого ответа провайдера нет
-    expect(within(row).getByText(/введите новый ключ в «Модели ИИ»/)).toBeVisible();
+    expect(within(row).getByText(/нажмите «Сменить ключ»/)).toBeVisible();
     expect(within(row).queryByText(/invalid_api_key/)).not.toBeInTheDocument();
     // главное действие — первая кнопка, остальные — запасные
     const buttons = within(row).getAllByRole("button");
-    expect(buttons[0]).toHaveAccessibleName("Ввести новый ключ: Ключ OpenAI отклонён");
+    expect(buttons[0]).toHaveAccessibleName("Сменить ключ: Ключ OpenAI отклонён");
     expect(within(row).getByRole("button", { name: /Написать владельцу/ })).toBeVisible();
     expect(within(row).getByRole("button", { name: /Выключить провайдера/ })).toBeVisible();
   });
@@ -135,12 +135,12 @@ describe("Требует внимания: одна причина — одна 
     expect(sent).not.toHaveBeenCalled();
   });
 
-  it("«Ввести новый ключ»: форма прямо в строке, один ключ на все роли, ключ не показывается, строка уходит", async () => {
+  it("«Сменить ключ»: форма прямо в строке, один ключ на все роли, ключ не показывается, строка уходит", async () => {
     signIn("admin@demo.example");
     renderAt("/admin/integrations");
     const row = await groupRow(/Ключ OpenAI отклонён/);
 
-    fireEvent.click(within(row).getByRole("button", { name: /Ввести новый ключ/ }));
+    fireEvent.click(within(row).getByRole("button", { name: /Сменить ключ/ }));
     const form = await within(row).findByRole("form", { name: "Новый ключ OpenAI" });
     expect(within(form).getByText(/Поиск по базе знаний, Проверка качества/)).toBeVisible();
     expect(within(form).getByRole("button", { name: "Применить ключ" })).toBeDisabled();
@@ -266,7 +266,7 @@ describe("Внешние сервисы: состояние словом", () =>
     const side = await panelEl();
 
     const rows = await within(side).findAllByText(
-      "Роль «Поиск по базе знаний» не отвечает: проверьте ключ и баланс у провайдера.",
+      "Ключ провайдера отклонён — нажмите «Сменить ключ» у провайдера вверху.",
     );
     expect(rows.length).toBeGreaterThan(0);
     expect(within(side).queryAllByText("401: ключ отклонён провайдером")).toHaveLength(0);

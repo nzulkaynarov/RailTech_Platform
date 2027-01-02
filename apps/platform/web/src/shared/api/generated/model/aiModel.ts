@@ -4,6 +4,7 @@
  */
 import type { AiModelHealth } from "./aiModelHealth";
 import type { AiModelKeySource } from "./aiModelKeySource";
+import type { AiModelProviderProblem } from "./aiModelProviderProblem";
 
 /**
  * Алиас роли модели ИИ: провайдер, модель, здоровье по последней проверке, расход за сегодня и маска ключа (источник и последние 4 символа). Сам ключ не возвращается никогда.
@@ -30,5 +31,17 @@ export interface AiModel {
   model: string | null;
   /** @nullable */
   provider: string | null;
+  /**
+   * Свой адрес API роли; `null` — стандартный адрес провайдера
+   * @nullable
+   */
+  api_base: string | null;
+  /**
+   * Провайдер роли сейчас не работает (то же состояние, что в «Требует внимания»); при нём `health` — `problem`
+   * @nullable
+   */
+  provider_problem: AiModelProviderProblem;
+  /** Последняя проверка роли старше периода пробы — `health` не `ok`, дата `checked_at` остаётся */
+  check_stale: boolean;
   today_usd: number;
 }

@@ -56,6 +56,13 @@ class ModelStatus(BaseModel):
     # Маска ключа роли: источник и последние 4 символа; сам ключ не отдаётся. Не менялся — `None`.
     key_source: Literal["crm", "env"] | None = None
     key_last4: str | None = None
+    # Свой адрес API роли; `None` — стандартный адрес провайдера.
+    api_base: str | None = None
+    # Состояние провайдера из центра внешних сервисов — то же, что в «Требует внимания»; при нём
+    # `health` роли — `problem`, как бы давно ни проходила её собственная проверка.
+    provider_problem: Literal["key_rejected", "quota", "unavailable"] | None = None
+    # Проверка старше периода пробы: `checked_at` остаётся, а «работает» она уже не доказывает.
+    check_stale: bool = False
 
 
 class ModelTestResult(BaseModel):
@@ -67,7 +74,9 @@ class ModelTestResult(BaseModel):
 
 
 class ModelChangeIn(BaseModel):
-    """Смена роли (ADR-0020). Ключ без значения — ключ провайдера из env сервера (`.env`)."""
+    """Смена роли (ADR-0020). Без ключа меняется только имя модели у того же провайдера и с тем же
+    адресом API; смена провайдера или адреса без ключа — 422 по полю `api_key`.
+    """
 
     model_config = ConfigDict(extra="forbid")
 

@@ -13,6 +13,7 @@ import {
   TechnicalDetails,
   WriteBox,
 } from "./HealthParts";
+import { isProvider } from "./providers";
 
 const PATH = "/admin/integrations";
 const BUS_PATH = "/admin/bus";
@@ -106,6 +107,9 @@ export function AttentionGroupRow({
     );
   };
 
+  const provider = group.service_keys
+    .find((key) => key.startsWith("vendor."))
+    ?.slice("vendor.".length);
   const who = group.action === "write_hosting" || group.owner === "hosting" ? "hosting" : "owner";
   return (
     <li
@@ -140,9 +144,9 @@ export function AttentionGroupRow({
       {recheck.outcome ? (
         <Alert type={recheck.outcome.type} showIcon role="status" message={recheck.outcome.text} />
       ) : null}
-      {panel === "key" ? (
+      {panel === "key" && isProvider(provider) ? (
         <KeyForm
-          group={group}
+          provider={provider}
           onDone={() => {
             setPanel(null);
           }}
