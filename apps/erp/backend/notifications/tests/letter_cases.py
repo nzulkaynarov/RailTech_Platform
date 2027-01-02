@@ -36,10 +36,74 @@ def _notice_variants() -> list[dict]:
 FILLED = {"company_name": LONG_COMPANY, "product_name": LONG_ARTICLE, "quote_number": "QT-2026-000118"}
 
 
+#: The other side of every `{% if %}` of a letter: each set of values is one more case of that letter.
+BRANCHES: dict[str, list[dict]] = {
+    "document_link_sent": [
+        {"kind": kind, "seller_name": "", "public_link": LONG_URL} for kind in ("invoice", "contract", "act")
+    ]
+    + [{"reminder": True}, {"recipient_name": "", "due_date": "", "balance_due": ""}],
+    "generated_document": [{"company_name": "", "public_link": ""}],
+    "new_rfq_seller": [
+        {"client_manager": True, "entered_by": LONG_COMPANY, "assigned": True, "target": "inbox"},
+        {"client_manager": True, "entered_by": "", "by_colleague": True},
+        {"client_manager": True, "by_assistant": True, "deal_title": "", "target": ""},
+        {"buyer_name": "", "deal_title": "", "target": "client"},
+    ],
+    "partner_card_published": [{"contact_name": ""}],
+    "partner_card_returned": [{"contact_name": "", "issues": []}],
+    "partner_document_sent": [
+        {"kind": kind, "buyer_name": "", "recipient_name": "", "total": "", "expected_date": ""}
+        for kind in ("supplier_order", "price_request")
+    ],
+    "payment_received": [
+        {"is_fully_paid": True, "opens_invoice": True, "deal_title": "", "buyer_name": ""},
+    ],
+    "portal_invitation": [
+        {"portal_role": "partner", "contact_name": "", "telegram_notifications_url": ""},
+        {"portal_role": "partner"},
+    ],
+    "portal_magic_link": [{"contact_name": ""}],
+    "price_request": [{"answer_in_cabinet": True, "note": "", "lines": [{"name": "Крепёж М12", "quantity": "40"}]}],
+    "quote_accepted_contact": [
+        {"in_cabinet": True, "manager_name": "", "public_link": ""},
+        {"manager_email": ""},
+    ],
+    "quote_sent": [
+        {"replaces_version": 1, "seller_name": "", "recipient_name": "", "public_link": ""},
+        {"replaces_version": 1},
+    ],
+    "reset_password": [{"first_name": ""}],
+    "setup_password": [{"first_name": "", "signed": True}],
+    "supplier_order": [
+        {
+            "expected_date": "",
+            "with_prices": False,
+            "currency": "",
+            "note": "",
+            "lines": [{"name": "Крепёж М12", "article": LONG_ARTICLE, "quantity": "40"}],
+        },
+        {"currency": ""},
+    ],
+    "portal_notice": [
+        {"kind": "unknown", "contact_name": ""},
+        {"kind": "invoice_issued", "due_date": ""},
+        {"kind": "act_issued", "reminder": True},
+        {"kind": "delivery_eta_changed", "previous_eta": ""},
+        {"kind": "partner_card_returned", "reason": ""},
+        {"kind": "bank_requisites_change_rejected", "reason": ""},
+        {"kind": "new_device_login", "place": "profile_sign_ins", "device": ""},
+        {"kind": "new_device_login", "place": "company_sign_ins"},
+        {"kind": "new_device_login", "place": ""},
+    ],
+}
+
+
 def _long_values(context: dict) -> dict:
     out = {}
     for name, value in context.items():
-        if name.endswith(("_url", "_link")):
+        if value in ("", []):
+            out[name] = value
+        elif name.endswith(("_url", "_link")):
             out[name] = LONG_URL
         elif name.endswith("_email"):
             out[name] = LONG_EMAIL
@@ -76,13 +140,18 @@ def _variants(key: str) -> list[tuple[str, dict]]:
     if key in ("document_link_sent", "partner_document_sent"):
         kinds = ("invoice", "contract", "act") if key == "document_link_sent" else ("supplier_order", "price_request")
         return [(f"{key}_{kind}", {**sample, "kind": kind, "balance_due": "10 000 000,00 UZS"}) for kind in kinds]
+    if key == "supplier_order":
+        return [(key, sample), (f"{key}_cabinet", {**sample, "cabinet_link": LONG_URL, "confirm_in_cabinet": True})]
     return [(key, sample)]
 
 
 def cases() -> list[tuple[str, str, dict]]:
     """`(case name, letter key, context)` for every file letter."""
-    return [
-        (name, key, {**COMMON, **FILLED, "staff_mail": key in STAFF_MAIL_TEMPLATES, **_long_values(context)})
-        for key in KEYS
-        for name, context in _variants(key)
-    ]
+    found = []
+    for key in KEYS:
+        common = {**COMMON, **FILLED, "staff_mail": key in STAFF_MAIL_TEMPLATES}
+        variants = _variants(key)
+        base = variants[0][1]
+        variants += [(f"{key}_other{i}", {**base, **values}) for i, values in enumerate(BRANCHES.get(key, []))]
+        found += [(name, key, {**common, **_long_values(context)}) for name, context in variants]
+    return found

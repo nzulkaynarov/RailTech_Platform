@@ -352,6 +352,9 @@ def shell(body_html: str, block: Block, blank: Blank, cabinet_url: str, referenc
         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
         f'style="background:{_BACKING}"><tr><td class="rt-backing" align="center" '
         f'style="padding:24px 12px">{_NARROW}'
+        # Outlook on Windows ignores max-width: a fixed table holds the card for it alone.
+        f'<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" '
+        f'cellspacing="0"><tr><td><![endif]-->'
         f'<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" '
         f'style="width:100%;max-width:600px;overflow-wrap:anywhere;word-break:break-word;'
         f"background:#FFFFFF;border:1px solid {_LINE};"
@@ -362,7 +365,7 @@ def shell(body_html: str, block: Block, blank: Blank, cabinet_url: str, referenc
         f'line-height:1.6;color:{_INK}">{body_html}</td></tr>'
         f'<tr><td class="rt-pad" style="{cell}">{block.signature_html}</td></tr>'
         f'<tr><td class="rt-pad" style="{cell};padding-bottom:32px">{block.footer_html}</td></tr>'
-        "</table></td></tr></table>"
+        "</table><!--[if mso]></td></tr></table><![endif]--></td></tr></table>"
     )
 
 
