@@ -471,15 +471,14 @@ async def model_probe_problems(session: AsyncSession) -> dict[str, str]:
     return {key.split(":", 1)[1]: detail or "" for key, detail in rows.all()}
 
 
-async def resolve_model_probes(
-    session: AsyncSession, aliases: Collection[str], now: datetime
-) -> None:
-    """Ключ роли сменили: прежняя проблема пробы снимается (новую найдёт проба или трафик)."""
-    stmt = select(SystemAlert).where(SystemAlert.key.in_([f"model:{a}" for a in aliases]))
-    for row in await session.scalars(stmt):
-        if row.active:
-            row.active, row.resolved_at, row.first_seen_at, row.sent_at = False, now, None, None
-            row.updated_at = now
+async def resolve_model_probes(session: AsyncSession, aliases: Collection[str]) -> None:
+    """Ключ ролей сменили: прежний результат пробы — про другой ключ, и он снимается целиком.
+
+    Роль остаётся «не проверена», пока её не проверит проба, кнопка или живой трафик: «работает,
+    проверено сейчас» без запроса к провайдеру было бы неправдой.
+    """
+    keys = [f"model:{a}" for a in aliases]
+    await session.execute(delete(SystemAlert).where(SystemAlert.key.in_(keys)))
 
 
 async def ai_reply_stats(

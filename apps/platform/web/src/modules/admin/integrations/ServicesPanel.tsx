@@ -8,8 +8,10 @@ import {
   useListExternalServices,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
+import { LinkButton } from "../../../shared/ui/LinkButton";
 import { OwnerLine, StateTag } from "./HealthParts";
 import { ErrorNote, PanelState, PanelTitle } from "./parts";
+import { isProvider } from "./providers";
 import { useRefreshIntegrations } from "./refresh";
 import { SwitchForm } from "./SwitchForm";
 
@@ -28,6 +30,10 @@ function ServiceRow({ service, editable }: { service: ExternalService; editable:
   const paused = service.switch?.disabled ?? false;
   const { title, purpose, summary, hint } = service;
   const canSwitch = editable && service.switch?.available === true;
+  const keyFor =
+    editable && service.action === "enter_key" && service.key.startsWith("vendor.")
+      ? service.key.slice("vendor.".length)
+      : null;
   return (
     <li>
       <div className="pf-int-item-head">
@@ -80,6 +86,18 @@ function ServiceRow({ service, editable }: { service: ExternalService; editable:
       ) : null}
       {editable ? (
         <div className="pf-int-row">
+          {isProvider(keyFor) ? (
+            <LinkButton
+              size="small"
+              type="primary"
+              aria-label={t("models.providers.changeAria", {
+                provider: t(`models.provider.${keyFor}`),
+              })}
+              to={`/admin/integrations?card=models&panel=open&key=${keyFor}`}
+            >
+              {t("models.providers.change")}
+            </LinkButton>
+          ) : null}
           <Button
             size="small"
             loading={check.isPending}

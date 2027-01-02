@@ -162,7 +162,7 @@ def test_vendor_rules(facts: VendorFacts, status: str, words: str) -> None:
 
 @pytest.mark.parametrize(
     ("kind", "hint"),
-    [("auth", "«Модели ИИ»"), ("quota", "пополните баланс"), ("other", "запасную модель")],
+    [("auth", "«Сменить ключ»"), ("quota", "пополните баланс"), ("other", "запасную модель")],
 )
 def test_vendor_hint_by_error_kind(kind: str, hint: str) -> None:
     result = v.vendor(VendorFacts("anthropic", True, window(10, 9, kind=kind)))
@@ -178,3 +178,24 @@ def test_vendor_metrics_include_window_budget_and_day() -> None:
         "budget_limit_usd": 1.0,
         "calls_24h": 40,
     }
+
+
+def test_failures_of_the_replaced_key_do_not_count_after_the_change() -> None:
+    """Ключ роли сменили — отказы старого из журнала за 15 минут больше не «ключ отклонён».
+    Отказы других ролей того же провайдера остаются.
+    """
+    changed = NOW - timedelta(minutes=2)
+
+    def row(minutes: int, alias: str | None, kind: str = "auth") -> CallRow:
+        at = NOW - timedelta(minutes=minutes)
+        return CallRow("anthropic", at, None, True, 0.0, error_kind=kind, alias=alias)
+
+    old, new = row(5, "dialog-model"), row(1, "dialog-model")
+    other_kind = row(5, "dialog-model", "other")
+    neighbour, unnamed = row(5, "qualifier-model"), row(5, None)
+
+    left = v.without_replaced_key(
+        [old, new, other_kind, neighbour, unnamed], {"dialog-model": changed}
+    )
+
+    assert left == [new, other_kind, neighbour, unnamed]

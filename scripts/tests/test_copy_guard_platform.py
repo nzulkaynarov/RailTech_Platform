@@ -26,7 +26,8 @@ ALLOW = GUARD / "allow.tsv"
 # 762 -> 765 on 2026-12-11 (TG-STAFF-VISIBLE): twelve owner-approved findings of the staff Telegram column, filter, check result and admin Home line (the brand name «Telegram», «доставлено» after a confirmed delivery) enter, nine findings of the replaced old Telegram tag and its texts leave, then only down
 # 765 -> 736 on 2027-01-02 (PROMISES-1): the chats mock screen is gone, the help start screen names duties, fixed findings left the list
 # 736 -> 718 on 2027-01-02 (PROMISES-1 merged with WHO-CAN-TRUE-2): the merged tree has fewer findings
-BASELINE_CEILING = 718
+# 718 -> 714 on 2027-01-02 (PROMISES-1 merged with AI-KEY-ONE-1): main removed four findings
+BASELINE_CEILING = 714
 ALLOW_CEILING = 1
 
 

@@ -216,7 +216,7 @@ def role_title(alias: str) -> str:
 
 def _model_reason(detail: str | None) -> str:
     base = detail or "проблема у провайдера"
-    return f"{base}. Проверьте баланс и ключ у провайдера («Модели ИИ» → «Проверить»)"
+    return f"{base}. Проверьте баланс; если отклонён ключ — «Модели ИИ» → «Сменить ключ»"
 
 
 def ordered(components: Sequence[Component]) -> list[Component]:

@@ -1,15 +1,20 @@
 """«Расходы» и «Модели ИИ»: сборка отчёта, каталог LiteLLM, статусы, проверка, запись учёта."""
 
-from datetime import UTC, date, datetime
+import json
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import httpx
 import pytest
 
+from app.domain import external_vendor
 from app.integrations.litellm_catalog import ModelEntry, parse_model_info
 from app.integrations.llm_usage import UsageEvent
 from app.models.system import SystemAlert
 from app.schemas.settings import ModelKeyMask
+from app.schemas.spend import ModelStatus
 from app.services import models_status
 from app.services.llm_usage import DbUsageRecorder
 from app.services.spend import provider_rows, series
@@ -171,4 +176,100 @@ def test_statuses_expose_key_mask_but_no_key() -> None:
         "today_usd",
         "key_source",
         "key_last4",
+        "api_base",
+        "provider_problem",
+        "check_stale",
     }
+
+
+def _entry(alias: str, provider: str) -> ModelEntry:
+    return ModelEntry(alias=alias, provider=provider, model=f"{provider}/demo")
+
+
+def _ok_alert(alias: str, at: datetime) -> SystemAlert:
+    return SystemAlert(key=f"model:{alias}", active=False, detail=None, updated_at=at)
+
+
+def test_rejected_provider_key_takes_works_away_from_every_role_of_the_provider() -> None:
+    """Одна роль провайдера проверена «хорошо» два месяца назад, другая — только что: обе не
+    «Работает», пока центр внешних сервисов считает ключ провайдера отклонённым (AI-KEY-ONE-1)."""
+    now = datetime(2027, 1, 2, 12, tzinfo=UTC)
+    entries = {
+        "dialog-model": _entry("dialog-model", "anthropic"),
+        "qualifier-model": _entry("qualifier-model", "anthropic"),
+        "intake-model": _entry("intake-model", "anthropic"),
+        "fallback-model": _entry("fallback-model", "gemini"),
+    }
+    alerts = {
+        "model:dialog-model": _ok_alert("dialog-model", now),
+        "model:qualifier-model": _ok_alert("qualifier-model", now - timedelta(days=66)),
+        "model:fallback-model": _ok_alert("fallback-model", now),
+    }
+    rows = {
+        r.alias: r
+        for r in models_status.statuses(
+            entries, alerts, {}, now=now, provider_problems={"anthropic": "key_rejected"}
+        )
+    }
+    for alias in ("dialog-model", "qualifier-model", "intake-model"):
+        assert (rows[alias].health, rows[alias].provider_problem) == ("problem", "key_rejected")
+    assert (rows["fallback-model"].health, rows["fallback-model"].provider_problem) == ("ok", None)
+
+
+def test_check_older_than_the_probe_period_is_not_works() -> None:
+    now = datetime(2027, 1, 2, 12, tzinfo=UTC)
+    entries = {"qualifier-model": _entry("qualifier-model", "anthropic")}
+    old = {"model:qualifier-model": _ok_alert("qualifier-model", now - timedelta(days=66))}
+    fresh = {"model:qualifier-model": _ok_alert("qualifier-model", now - timedelta(minutes=59))}
+
+    def row(alerts: dict[str, SystemAlert]) -> ModelStatus:
+        found = models_status.statuses(entries, alerts, {}, now=now)
+        return next(r for r in found if r.alias == "qualifier-model")
+
+    assert (row(old).health, row(old).check_stale) == ("unknown", True)
+    assert row(old).checked_at == now - timedelta(days=66)  # дата остаётся на экране
+    assert (row(fresh).health, row(fresh).check_stale) == ("ok", False)
+    broken = {
+        "model:qualifier-model": SystemAlert(
+            key="model:qualifier-model",
+            active=True,
+            detail="x",
+            updated_at=now - timedelta(days=1),
+        )
+    }
+    assert row(broken).health == "problem"  # старый сбой не становится «нет данных»
+
+
+def test_provider_problems_follow_the_external_services_center() -> None:
+    def service(
+        key: str, state: str, action: str | None, cause: str = "provider_errors"
+    ) -> SimpleNamespace:
+        return SimpleNamespace(key=key, state=state, action=action, cause_key=f"{key}:{cause}")
+
+    # кончились кредиты или квота — ждать бесполезно, это отдельная причина
+    for state in ("broken", "unstable"):
+        assert models_status.provider_problems(
+            [service("vendor.openai", state, "write_owner", "quota")]
+        ) == {"openai": "quota"}
+
+    assert models_status.provider_problems(
+        [
+            service("vendor.anthropic", "broken", "enter_key"),
+            service("vendor.gemini", "broken", "write_owner"),
+            service("vendor.openai", "unstable", "recheck"),
+            service("smtp", "broken", "reconnect"),
+        ]
+    ) == {"anthropic": "key_rejected", "gemini": "unavailable"}
+    assert models_status.provider_problems(
+        [service("vendor.anthropic", "unstable", "enter_key")]
+    ) == {"anthropic": "key_rejected"}
+    assert (
+        models_status.provider_problems([service("vendor.anthropic", "expected", "recheck")]) == {}
+    )
+
+
+def test_quota_sentence_of_a_role_is_the_one_of_the_service_row() -> None:
+    """Один текст на строку сервиса и строку роли (AI-KEY-ONE-1)."""
+    locale = Path(__file__).resolve().parents[5] / "platform/web/src/shared/i18n/ru"
+    models = json.loads((locale / "integrations.json").read_text(encoding="utf-8"))["models"]
+    assert models["problem"]["quota"] == external_vendor._HINTS["quota"] + "."
