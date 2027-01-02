@@ -12,6 +12,9 @@
   кодом (`ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan`).
 * Тип: подсказка точки входа (`type_hint`), без неё — определение кодом по шапке таблицы. Модель тип не определяет
   (предложение типа моделью — срез ИМП-3); неопределённый тип — `None`, человек выберет его одним нажатием.
+* Подсказка прайса не сильнее прочитанного (IMPORT-TRUE-1): если строки разбирала модель и цены есть меньше чем у
+  половины из них (или строк нет), это не прайс — тип `None`, строк нет, причина `type_unknown`. Выбор человека
+  (`chosen`) не перепроверяется.
 
 Коды типов `price_list` и `request` — пока значения этого модуля; справочник типов документов в настройках
 (ADR-0034 §2) — срез ИМП-2.
@@ -40,6 +43,7 @@ TYPE_LETTER = "letter_in"  # входящее письмо: шапка и кон
 
 STATE_REVIEW = "awaiting_review"
 STATE_UNREADABLE = "unreadable"
+REASON_TYPE_UNKNOWN = "type_unknown"  # тип не определён: его выбирает человек
 
 ORIGIN_DOCUMENT = "document"  # прочитано кодом
 ORIGIN_PROPOSED = "proposed"  # предложено моделью
@@ -119,7 +123,28 @@ def _rows(items: list[dict], origin: str) -> list[dict]:
     ]
 
 
-def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: str) -> Recognition:
+def hint_rejected(rows: list[dict], *, by_model: bool, chosen: bool) -> bool:
+    """Не подтверждает ли прочитанное подсказку «прайс»: строки разобрала модель, человек тип не называл, а цен мало.
+    Одно правило и для свежего чтения, и для взятого у другого импорта того же файла."""
+    return by_model and not chosen and not _priced(rows)
+
+
+def _priced(items: list[dict]) -> bool:
+    """Похоже ли прочитанное моделью на прайс: цена читается хотя бы у половины строк."""
+    from sourcing.price_values import parse_price
+
+    def has_price(item: dict) -> bool:
+        try:
+            return parse_price(item.get("Цена"))[0] is not None
+        except ValueError:
+            return False
+
+    return bool(items) and 2 * sum(map(has_price, items)) >= len(items)
+
+
+def recognize(
+    content: bytes, filename: str, *, type_hint: str | None, policy: str, chosen: bool = False
+) -> Recognition:
     """Файл → итог чтения. Вызывается из фонового задания в контексте трейса (`trace_scope`), вне запроса пользователя."""
     extension = _extension(filename)
     if not content:
@@ -164,6 +189,8 @@ def recognize(content: bytes, filename: str, *, type_hint: str | None, policy: s
     try:
         if type_code == TYPE_PRICE_LIST:
             rows, used_ai = price_list.extract_price_rows(content, filename)
+            if hint_rejected(rows, by_model=used_ai, chosen=chosen):
+                return Recognition(STATE_REVIEW, reason=REASON_TYPE_UNKNOWN)
             return Recognition(
                 STATE_REVIEW,
                 type_code,

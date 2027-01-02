@@ -6,14 +6,16 @@ letter linked at ingest) or when its thread root does (children written before t
 existed carry no `lead_id` of their own: no data migration).
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, and_, or_, select
+from sqlalchemy import ColumnElement, ScalarSelect, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.models.email import EmailLog
 from app.models.inbound_mail import InboundMail
+from app.models.leads import Lead
 
 LEAD_REF = "lead"
 
@@ -25,6 +27,40 @@ def _of_lead(lead_id: int) -> ColumnElement[bool]:
         or_(InboundMail.lead_id == lead_id, InboundMail.thread_root_id.in_(roots)),
         InboundMail.personal.is_(False),
     )
+
+
+def first_received(
+    after: Callable[[ColumnElement[datetime]], ColumnElement[bool]],
+) -> tuple[ScalarSelect[datetime], ScalarSelect[datetime]]:
+    """The earliest letter of `Lead` that passes `after`, as two subqueries correlated to it: its
+    own rows and the rows of its threads (the rule of `_of_lead`). Two, because one query with OR
+    cannot use the indexes on `lead_id` and `thread_root_id`: it reads the whole mailbox."""
+    root, child = aliased(InboundMail), aliased(InboundMail)
+    own = (
+        select(func.min(InboundMail.received_at))
+        .where(
+            InboundMail.lead_id == Lead.id,
+            InboundMail.status != "spam",
+            InboundMail.personal.is_(False),
+            after(InboundMail.received_at.expression),
+        )
+        .correlate(Lead)
+        .scalar_subquery()
+    )
+    threaded = (
+        select(func.min(child.received_at))
+        .select_from(root)
+        .join(child, child.thread_root_id == root.id)
+        .where(
+            root.lead_id == Lead.id,
+            child.status != "spam",
+            child.personal.is_(False),
+            after(child.received_at.expression),
+        )
+        .correlate(Lead)
+        .scalar_subquery()
+    )
+    return own, threaded
 
 
 async def letters(

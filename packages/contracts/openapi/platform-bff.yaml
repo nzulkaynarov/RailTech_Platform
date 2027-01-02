@@ -1,16 +1,23 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.170.0
+  version: 0.172.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
-    **0.170.0 (MAIL-MISSED-LIST-1) — письма, ждавшие настройки почты:** список (`listMissedMail`), отправка только названных
+    **0.172.0 (MAIL-MISSED-LIST-1) — письма, ждавшие настройки почты:** список (`listMissedMail`), отправка только названных
     (`sendMissedMail` принимает `ids`, без них — 422) и «Не отправлять» (`cancelMissedMail`); в журналах — кто и когда
     отменил письмо.
+
+    **0.171.0 (LEADS-WAIT-1) — добавление: `LeadRow.waiting_since`** — с какого момента клиент ждёт нашего ответа (первое
+    входящее без ответа), null — не ждёт; `GET /crm/leads?sort=` принимает `waiting` — порядок по этому значению.
+
+    **0.170.0 (IMPORT-TRUE-1) — добавление: `ImportTypes.formats`** (расширения файлов, которые принимает импорт) и
+    `ImportReviewTypeInfo.who_can`. `types` — только то, что обрабатывает общее окно «Импорт» (прайс и заявка);
+    справочник грузят со страницы справочников.
 
     **0.169.0 (OWN-COUNTERS-1) — добавление: `MenuCounter.view`** (вид, строки которого считает число в меню) и вид
     импортов `mine_waiting`.
@@ -13916,8 +13923,9 @@ paths:
       summary: 'Импорт · Какие типы документов окно предлагает сотруднику'
       description: >-
         Одна карта «тип документа → возможность раздела» (BFF `import_types`): держатель «Импорт» (`eds.inbox.register`) —
-        `any = true`, любой тип; остальные — только типы, чей раздел им полностью открыт (`price_list` — `erp.stock`, `request` —
-        `erp.calc`). Нет ни того, ни другого — 403.
+        `any = true`, `types` — все типы импорта; остальные — только типы, чей раздел им полностью открыт (`price_list` —
+        `erp.stock`, `request` — `erp.calc`, `dictionary` — настройки). Нет ни того, ни другого — 403. `types` и `formats`
+        окно «Импорт» называет словами и в отказе по файлу; дверь «Импорт» на экранах открывается этим же ответом.
       responses:
         '200':
           description: Доступные типы
@@ -16846,9 +16854,9 @@ paths:
         - name: sort
           in: query
           description: >-
-            Порядок щелчком по шапке (Х-15): `last_message`, `created`; `-` в начале — по убыванию; лиды без сообщений — в конце.
-            Другое поле — 422. Не задан — новые по последнему сообщению.
-          schema: {type: string, pattern: '^-?(last_message|created)$'}
+            Порядок щелчком по шапке (Х-15): `waiting` (по значению столбца «Ждёт», `waiting_since`), `last_message`, `created`;
+            `-` в начале — по убыванию; лиды без значения — в конце. Другое поле — 422. Не задан — новые по последнему сообщению.
+          schema: {type: string, pattern: '^-?(waiting|last_message|created)$'}
         - name: offset
           in: query
           schema: {type: integer, minimum: 0, default: 0}
@@ -33887,7 +33895,14 @@ components:
         code: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
         proposed: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
         confirmed: {type: [string, 'null'], pattern: '^[a-z][a-z0-9_]{0,63}$'}
-        options: {type: array, items: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}}
+        options:
+          type: array
+          description: Типы, которые спросивший может назвать этому импорту (и текущий) — по правам ERP
+          items: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}
+        who_can:
+          type: array
+          description: Тип не назван и спросивший назвать его не может — кто может; иначе пусто
+          items: {$ref: '#/components/schemas/RefusalPerson'}
     ImportReviewHeader:
       type: object
       additionalProperties: false
@@ -34101,12 +34116,16 @@ components:
     ImportTypes:
       type: object
       additionalProperties: false
-      required: [any, types]
+      required: [any, types, formats]
       properties:
         any: {type: boolean}
         types:
           type: array
           items: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}
+        formats:
+          type: array
+          description: Расширения файлов, которые импорт принимает и читает (строчными, без точки)
+          items: {type: string, pattern: '^[a-z]{2,8}$'}
     ImportCheckRow:
       type: object
       additionalProperties: false
@@ -38435,7 +38454,7 @@ components:
     LeadRow:
       type: object
       additionalProperties: false
-      required: [lead, name, status, channel, language, assigned, need, last_message_at, unread, handoff_open, overdue, client_id]
+      required: [lead, name, status, channel, language, assigned, need, last_message_at, waiting_since, unread, handoff_open, overdue, client_id]
       properties:
         is_test:
           type: boolean
@@ -38451,6 +38470,10 @@ components:
             - type: 'null'
         need: {type: [string, 'null'], description: 'Суть запроса от бота'}
         last_message_at: {type: [string, 'null'], format: date-time}
+        waiting_since:
+          type: [string, 'null']
+          format: date-time
+          description: 'LEADS-WAIT-1: с какого момента клиент ждёт нашего ответа (правило CRM видов «Ждут ответа» и «Просроченные», один факт во всех видах); null — не ждёт'
         unread: {type: boolean, description: 'Лид написал после последнего ответа менеджера'}
         handoff_open: {type: boolean, description: 'Открытая передача от бота ждёт «Забрать»'}
         take: {type: boolean, default: false, description: 'RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает'}

@@ -139,6 +139,7 @@ export function lead(base: number, spec: Spec): LeadMockRow {
     assigned: spec.assigned ?? null,
     need: spec.need,
     last_message_at: lastAt,
+    waiting_since: null, // считается при отдаче, как в CRM (`crmLeads.served`)
     unread: spec.unread ?? false,
     handoff_open: info !== null && (info.state === "open" || info.state === "snoozed"),
     take: spec.assigned == null,
@@ -733,6 +734,19 @@ function initial(): LeadsMock {
       consent: false,
       email: "snab@example.org",
       assigned: MANAGER,
+      unread: true,
+    }),
+    // Лид формы сайта без повторов: его запрос — первое сообщение переписки (LEADS-WAIT-1)
+    lead(base, {
+      id: 2080,
+      name: "Алишер Звонков",
+      status: "new",
+      channel: "web",
+      need: "Нужны кабели силовые, 200 шт",
+      minutes: 25,
+      consent: true,
+      phone: "+998900000080",
+      company: "ООО «Демо-Сервис»",
       unread: true,
     }),
     // Повторная заявка с сайта (#1030): входящее «Сайт» поднимает лид в «Ждут ответа»

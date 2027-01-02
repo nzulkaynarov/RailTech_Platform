@@ -7414,7 +7414,7 @@ export interface paths {
     };
     /**
      * Импорт · Какие типы документов окно предлагает сотруднику
-     * @description Одна карта «тип документа → возможность раздела» (BFF `import_types`): держатель «Импорт» (`eds.inbox.register`) — `any = true`, любой тип; остальные — только типы, чей раздел им полностью открыт (`price_list` — `erp.stock`, `request` — `erp.calc`). Нет ни того, ни другого — 403.
+     * @description Одна карта «тип документа → возможность раздела» (BFF `import_types`): держатель «Импорт» (`eds.inbox.register`) — `any = true`, `types` — все типы импорта; остальные — только типы, чей раздел им полностью открыт (`price_list` — `erp.stock`, `request` — `erp.calc`, `dictionary` — настройки). Нет ни того, ни другого — 403. `types` и `formats` окно «Импорт» называет словами и в отказе по файлу; дверь «Импорт» на экранах открывается этим же ответом.
      */
     get: operations["listEdsImportTypes"];
     put?: never;
@@ -19735,7 +19735,10 @@ export interface components {
       code: string | null;
       proposed: string | null;
       confirmed: string | null;
+      /** @description Типы, которые спросивший может назвать этому импорту (и текущий) — по правам ERP */
       options: string[];
+      /** @description Тип не назван и спросивший назвать его не может — кто может; иначе пусто */
+      who_can?: components["schemas"]["RefusalPerson"][];
     };
     ImportReviewHeader: {
       supplier_company_id?: number | null;
@@ -19911,6 +19914,8 @@ export interface components {
     ImportTypes: {
       any: boolean;
       types: string[];
+      /** @description Расширения файлов, которые импорт принимает и читает (строчными, без точки) */
+      formats: string[];
     };
     ImportCheckRow: {
       /** Format: uuid */
@@ -23117,6 +23122,11 @@ export interface components {
       need: string | null;
       /** Format: date-time */
       last_message_at: string | null;
+      /**
+       * Format: date-time
+       * @description LEADS-WAIT-1: с какого момента клиент ждёт нашего ответа (правило CRM видов «Ждут ответа» и «Просроченные», один факт во всех видах); null — не ждёт
+       */
+      waiting_since: string | null;
       /** @description Лид написал после последнего ответа менеджера */
       unread: boolean;
       /** @description Открытая передача от бота ждёт «Забрать» */
@@ -42604,7 +42614,7 @@ export interface operations {
         owner?: string;
         q?: string;
         channel?: components["schemas"]["MessageChannel"];
-        /** @description Порядок щелчком по шапке (Х-15): `last_message`, `created`; `-` в начале — по убыванию; лиды без сообщений — в конце. Другое поле — 422. Не задан — новые по последнему сообщению. */
+        /** @description Порядок щелчком по шапке (Х-15): `waiting` (по значению столбца «Ждёт», `waiting_since`), `last_message`, `created`; `-` в начале — по убыванию; лиды без значения — в конце. Другое поле — 422. Не задан — новые по последнему сообщению. */
         sort?: string;
         offset?: number;
         limit?: number;

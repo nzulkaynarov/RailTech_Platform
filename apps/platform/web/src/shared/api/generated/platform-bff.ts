@@ -53119,7 +53119,7 @@ export const getListEdsImportTypesUrl = () => {
 };
 
 /**
- * Одна карта «тип документа → возможность раздела» (BFF `import_types`): держатель «Импорт» (`eds.inbox.register`) — `any = true`, любой тип; остальные — только типы, чей раздел им полностью открыт (`price_list` — `erp.stock`, `request` — `erp.calc`). Нет ни того, ни другого — 403.
+ * Одна карта «тип документа → возможность раздела» (BFF `import_types`): держатель «Импорт» (`eds.inbox.register`) — `any = true`, `types` — все типы импорта; остальные — только типы, чей раздел им полностью открыт (`price_list` — `erp.stock`, `request` — `erp.calc`, `dictionary` — настройки). Нет ни того, ни другого — 403. `types` и `formats` окно «Импорт» называет словами и в отказе по файлу; дверь «Импорт» на экранах открывается этим же ответом.
  * @summary Импорт · Какие типы документов окно предлагает сотруднику
  */
 export const listEdsImportTypes = async (

@@ -89,8 +89,7 @@
   },
   "consequence": {
     "lead": "The lead becomes a client and you become responsible for the conversation; the bot keeps answering for this client.",
-    "request": "A request with a number appears in records.",
-    "chat": "A project chat is created."
+    "request": "A request with a number appears in records."
   },
   "clientGets": "The client gets: “Request № … accepted, we are calculating” and an “Open portal” button — in Telegram or by email.",
   "clientGetsNothing": "Nothing is sent to the client: the contact has no email or messenger.",

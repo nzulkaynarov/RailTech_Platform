@@ -41,7 +41,7 @@ from sourcing.price_headers import PRICE_FROM
 from ..models import ImportDraft, ImportDraftRow
 from . import request_apply
 from .import_applied import DICTIONARY_TYPE, PRICE_LIST_TYPE, REQUEST_TYPE, crm_user_id_of, publish_cancelled
-from .recognition import ORIGIN_DOCUMENT, ORIGIN_PROPOSED
+from .recognition import ORIGIN_DOCUMENT, ORIGIN_PROPOSED, REASON_TYPE_UNKNOWN
 
 ORIGIN_MANUAL = "manual"  # строку добавил человек в окне проверки
 TYPES = (PRICE_LIST_TYPE, REQUEST_TYPE, DICTIONARY_TYPE)
@@ -97,8 +97,9 @@ class ReviewError(Exception):
 
 
 def effective_type(draft: ImportDraft) -> str | None:
-    """Тип импорта: выбранный человеком, иначе предложенный, иначе подсказка точки входа."""
-    for code in (draft.type_code, draft.proposed_type_code, draft.type_hint):
+    """Тип импорта: выбранный человеком, иначе предложенный, иначе подсказка точки входа — если чтение её не отвергло."""
+    hint = None if draft.reason == REASON_TYPE_UNKNOWN else draft.type_hint
+    for code in (draft.type_code, draft.proposed_type_code, hint):
         if code in TYPES:
             return code
     return None
@@ -643,8 +644,9 @@ def confirm_type(import_id: uuid.UUID, type_code: str, user=None) -> dict:
         draft = _load_locked(import_id)
         _need_open(draft)
         draft.type_code = type_code
-        if not draft.rows.exists() and not draft.reason:
+        if not draft.rows.exists() and draft.reason in ("", REASON_TYPE_UNKNOWN):
             draft.type_hint, draft.state, reread = type_code, ImportDraft.STATE_PARSING, True
+            draft.reason = ""
         draft.save()
         if reread:
             from . import imports

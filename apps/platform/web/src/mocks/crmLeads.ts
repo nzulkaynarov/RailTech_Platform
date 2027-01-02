@@ -204,6 +204,8 @@ function withTake(row: LeadRow): LeadRow {
   const take = rowTake(row);
   return {
     ...row,
+    // Факт «клиент ждёт с …» — тем же правилом, что вид «Ждут ответа» (LEADS-WAIT-1)
+    waiting_since: inLeadView(row, "waiting", currentActor()?.id) ? row.last_message_at : null,
     take,
     hand_over: row.assigned === null || row.handoff_open,
     create_request: leadAccessFor(row.assigned).create_request === true,
@@ -301,12 +303,13 @@ export const crmLeadsHandlers = [
           !q || row.name.toLowerCase().includes(q) || (row.need ?? "").toLowerCase().includes(q),
       )
       .sort((a, b) => (b.last_message_at ?? "").localeCompare(a.last_message_at ?? ""));
-    // Порядок щелчком по шапке (Х-15): `last_message` по возрастанию, `-last_message` по убыванию; без времени — в конце
+    // Порядок щелчком по шапке (Х-15): `waiting` по возрастанию, `-waiting` по убыванию; кто не ждёт — в конце
     const sort = url.searchParams.get("sort");
-    if (sort === "last_message" || sort === "-last_message") {
-      const withTime = rows.filter((row) => row.last_message_at);
-      const without = rows.filter((row) => !row.last_message_at);
-      withTime.sort((a, b) => (a.last_message_at ?? "").localeCompare(b.last_message_at ?? ""));
+    if (sort === "waiting" || sort === "-waiting") {
+      const since = (row: LeadRow) => withTake(row).waiting_since ?? "";
+      const withTime = rows.filter((row) => since(row));
+      const without = rows.filter((row) => !since(row));
+      withTime.sort((a, b) => since(a).localeCompare(since(b)));
       if (sort.startsWith("-")) withTime.reverse();
       rows.splice(0, rows.length, ...withTime, ...without);
     }

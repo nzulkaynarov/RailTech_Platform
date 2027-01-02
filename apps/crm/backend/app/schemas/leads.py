@@ -83,6 +83,9 @@ class LeadOut(BaseModel):
     need_summary: str | None
     product_interest: list[str]
     last_lead_msg_at: datetime | None
+    # LEADS-WAIT-1: since when the client waits for our answer; null - not waiting. The same rule
+    # as the «waiting» and «overdue» views of `GET /leads`.
+    waiting_since: datetime | None = None
     created_at: datetime
     escalation: EscalationOut | None = None
     # Откуда пришёл лид (M3-CRM-05): telegram | web | phone | email | referral (| sandbox).

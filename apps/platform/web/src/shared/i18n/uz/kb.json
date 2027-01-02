@@ -298,7 +298,7 @@
     "delivery_failed": "Faylni yuborib bölmadi"
   },
   "errors": {
-    "DEFAULT": "Amal bajarilmadi. Keyinroq qayta urinib köring yoki administratorga murojaat qiling.",
+    "DEFAULT": "Amal bajarilmadi. Keyinroq qayta urinib köring; yordam bermasa, «Yordam»dan murojaat yuboring.",
     "FORBIDDEN": "Bu amal sizga oçiq emas.",
     "NOT_FOUND": "Obyekt topilmadi: ehtimol, u özgartirilgan. Sahifani yangilang.",
     "BACKEND_UNAVAILABLE": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",

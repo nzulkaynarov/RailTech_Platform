@@ -114,5 +114,12 @@ compose). Задание `packages · contracts` идёт на любую пра
 
 - **Матрица по путям** до волны 14 была грубее (`packages/contracts/**` во всех приложениях, `ci.yml` запускал qemu-образы); история решений —
   `docs/history/runbooks/wave14-speed.md`.
+- **Закреплённые версии** (DEPS-PIN-1, DECISIONS 2027-01-02): каждое стороннее действие в `.github/workflows/*` записано полным
+  sha коммита с тегом в комментарии (`owner/action@<sha> # v4`), базовый образ шлюза моделей (`infra/ai/litellm/Dockerfile`) — по
+  digest. Тег владелец действия может передвинуть, а задания сборки и выкладки держат доступ к реестру образов и серверу, поэтому
+  то, что там исполняется, меняется только нашим PR. Сторож — `scripts/tests/test_workflow_pins.py` (задание «Помощь и „Что нового“»).
+  Обновить: `gh api repos/<owner>/<action>/commits/<тег> --jq .sha` и
+  `docker buildx imagetools inspect <образ>:<тег> --format '{{.Manifest.Digest}}'`; версия не моложе семи дней, один PR, тег в
+  комментарии — тот же или новый, если меняется старшая версия.
 - Актуально: GitHub Actions работают (прежняя блокировка биллингом, Q-10, снята); `make ci-local` остаётся локальным аналогом workflow.
 - **CI → деплой** (W14-S4): `.github/workflows/deploy.yml` стартует по `workflow_run` после успешного workflow «CI» на push в `main` (schedule, ручной запуск CI, красный CI и запуски из форков не деплоят), на том же sha ещё раз проверяет зелёную проверку «CI ok» (`checks: read`) и входит ли sha в `main`, собирает образы параллельно и ждёт одобрения владельца в environment `production`. Порядок и режимы (в том числе `build` — сборка без выкладки) — `docs/runbooks/deploy.md` §2.

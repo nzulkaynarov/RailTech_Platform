@@ -139,7 +139,9 @@ def test_rows_come_by_pages_and_totals_cover_all_rows(client):
 def test_header_save_does_not_wait_for_matching(client, supplier, django_assert_max_num_queries):
     make_draft([values(f"Деталь {n}", f"P-{n}") for n in range(600)])
 
-    with django_assert_max_num_queries(14):  # two of them read the actor's roles (RESP-OWNER-1)
+    with django_assert_max_num_queries(
+        16
+    ):  # roles of the actor (RESP-OWNER-1) and of the types offered (IMPORT-TRUE-1)
         response = client.put(url("header/"), {"supplier_company_id": supplier.pk}, format="json")
 
     assert response.status_code == 200 and response.json()["header"]["supplier_company_id"] == supplier.pk

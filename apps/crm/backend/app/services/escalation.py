@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bus import events as bus_events
@@ -104,7 +104,9 @@ async def apply(
     if escalation_plan.pause_bot:
         lead.owner_mode = OwnerMode.PAUSED.value
     if escalation_plan.lead_text is not None:
-        lead.handoff_notice_sent_at = now
+        # The database clock: the replies of the turn that hands over carry the same moment and so
+        # do not count as answers given before the hand-over («Ждёт», LEADS-WAIT-1)
+        lead.handoff_notice_sent_at = await session.scalar(select(func.now()))
     await session.flush()
     if opened:
         # Новая передача — сигнал Платформе («Ждут ответа», счётчики), даже без смены стадии (D1-1).

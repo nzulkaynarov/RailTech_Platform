@@ -89,6 +89,15 @@ function seed(): Stored[] {
       state: "awaiting_review",
       createdAt: ago(3),
     }),
+    // подсказка точки входа не подтвердилась чтением: тип не назван (IMPORT-TRUE-1); в списке не виден
+    row({
+      id: "c0000000-0000-4000-8000-000000000170",
+      number: n(101),
+      hidden: true,
+      fileName: "Письмо о переезде офиса.pdf",
+      state: "awaiting_review",
+      createdAt: ago(4),
+    }),
     row({
       id: "c0000000-0000-4000-8000-000000000143",
       number: n(143),
@@ -367,6 +376,11 @@ function who() {
   };
 }
 
+/** Типы, которые ERP разрешит назвать этому сотруднику (окно проверки); `null` — сессии нет. */
+export function settableTypes(): string[] | null {
+  return who()?.types ?? null;
+}
+
 const failure = (
   status: number,
   code: string,
@@ -524,7 +538,12 @@ export const edsImportsHandlers = [
     const me = who();
     if (!me) return expired();
     if (!me.importer && me.types.length === 0) return forbidden();
-    return HttpResponse.json({ any: me.importer, types: me.importer ? [] : me.types });
+    return HttpResponse.json({
+      any: me.importer,
+      // общее окно называет только то, что само обрабатывает: справочник — со своей страницы
+      types: me.importer ? ["price_list", "request"] : me.types.filter((t) => t !== "dictionary"),
+      formats: ["pdf", "docx", "xlsx", "xls", "jpg", "png", "webp", "gif"],
+    });
   }),
 
   http.get("*/eds/imports/counts", () => {
@@ -708,7 +727,8 @@ export const edsImportsHandlers = [
     const me = who();
     if (!me) return expired();
     if (!me.sees && !me.importer && !me.author) return forbidden();
-    const item = visible(read(), me).find((r) => r.id === params["id"]);
+    // скрытая в списке заготовка (справочник, неподтверждённый тип) по своему адресу открывается
+    const item = visible(read(), me, true).find((r) => r.id === params["id"]);
     if (!item) return failure(404, "NOT_FOUND", "Импорт не найден.");
     return HttpResponse.json(detail(item, me.id, me.importer));
   }),

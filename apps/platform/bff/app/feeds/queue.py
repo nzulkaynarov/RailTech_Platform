@@ -183,7 +183,9 @@ def _lead_row(
     lead_id = int(lead["id"])
     number = lead_number(lead_id)
     name = str(lead.get("display_name") or number)
-    waiting = parse_dt(lead.get("last_lead_msg_at")) or parse_dt(lead.get("created_at"))
+    # CRM's «Ждёт» (LEADS-WAIT-1): the row and the list of leads show the same age
+    since = parse_dt(lead.get("waiting_since"))
+    waiting = since or parse_dt(lead.get("last_lead_msg_at")) or parse_dt(lead.get("created_at"))
     action = tr(*_LEAD_ACTION.get(kind, _LEAD_ACTION["answer_lead"]))
     title = f"{action} {number}"
     company = _company_conversation(lead) if kind == "answer_lead" else None
@@ -201,7 +203,7 @@ def _lead_row(
             f"Yangi lid, kotibdan {number}",
             f"New lead from the clerk {number}",
         )
-        waiting = parse_dt((lead.get("escalation") or {}).get("created_at")) or waiting
+        waiting = since or parse_dt((lead.get("escalation") or {}).get("created_at")) or waiting
     claimed = lead.get("unconfirmed_company") if lead.get("client_id") is None else None
     if handed_by is not None:
         reason = tr(f"вам {handed_by}", f"sizga {handed_by}", f"to you: {handed_by}")
