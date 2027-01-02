@@ -61,11 +61,21 @@
     "save": "Özgarişlarni saqlaş",
     "discard": "Bekor qiliş"
   },
+  "copy": {
+    "failed": "Nusxalab bölmadi — matnni belgilab, qölda nusxalang",
+    "text": "Nusxalanadigan matn",
+    "close": "Yopiş"
+  },
+  "download": {
+    "failed": "Fayl yuklab olinmadi. {{reason}}",
+    "retry": "Fayl yuklab olinmadi. Yana urinib köring.",
+    "offline": "Fayl yuklab olinmadi — aloqani tekşirib, yana urinib köring.",
+    "later": "Fayl yuklab olinmadi — keyinroq urinib köring."
+  },
   "docNumber": {
     "copy": "Raqamni nusxalaş",
     "copyNumber": "{{number}} raqamini nusxalaş",
-    "copied": "Raqam nusxalandi",
-    "copyFailed": "Nusxalab bölmadi: brauzer almaşiş buferiga ruxsat bermadi"
+    "copied": "Raqam nusxalandi"
   },
   "fileSize": {
     "b": "{{value}}\u00a0B",

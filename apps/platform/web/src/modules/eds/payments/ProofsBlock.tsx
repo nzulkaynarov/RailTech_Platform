@@ -1,5 +1,6 @@
+import type { TextAreaRef } from "antd/es/input/TextArea";
 import { App, Button, Input, Select } from "antd";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { statusReason } from "../../../shared/api/actionError";
@@ -14,6 +15,7 @@ import {
   useAttachPaymentProof,
   useRequestPaymentDoc,
 } from "../../../shared/api/generated/platform-bff";
+import { copyText } from "../../../shared/lib/clipboard";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { FileField } from "../../../shared/ui/FileField";
 import {
@@ -199,6 +201,7 @@ function RequestForm({ card }: { card: PaymentCard }) {
   const { message } = App.useApp();
   const refresh = useRefreshPayments();
   const ids = useId();
+  const field = useRef<TextAreaRef>(null);
   const [error, setError] = useState<string | null>(null);
   const amount = money(card.balance.amount, { currency: card.balance.currency });
   const text = card.due_date
@@ -221,10 +224,9 @@ function RequestForm({ card }: { card: PaymentCard }) {
     },
   });
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
+    if (await copyText(text, field.current?.resizableTextArea?.textArea)) {
       void message.success(t("request.copied"));
-    } catch {
+    } else {
       void message.warning(t("request.copyFailed"));
     }
   };
@@ -233,6 +235,7 @@ function RequestForm({ card }: { card: PaymentCard }) {
       <FormField id={`${ids}-text`} label={t("request.label")}>
         <Input.TextArea
           id={`${ids}-text`}
+          ref={field}
           autoSize
           readOnly
           value={text}

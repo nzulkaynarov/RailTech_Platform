@@ -14,7 +14,7 @@
     {% for card in cards %}<li><a href="{{ card.card_url }}" style="color:#0F172A;">{{ card.name }}</a></li>{% endfor %}
   </ul>
   {% endif %}
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 24px 0;">
+  <table role="presentation" cellpadding="0" cellspacing="0" class="rt-btn" style="margin:16px 0 24px 0;">
     <tr><td style="border-radius:8px; background-color:#0F172A;">
       <a href="{{ card_url }}" style="display:inline-block; padding:10px 20px; font-size:14px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">{% translate "Открыть в разделе «Мои товары»" %}</a>
     </td></tr>

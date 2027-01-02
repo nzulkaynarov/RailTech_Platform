@@ -8,7 +8,7 @@ import type {
   PartnerApplicationItem,
   PartnerContractOptions,
 } from "../../../shared/api/generated/model";
-import { downloadFile } from "../../../shared/api/download";
+import { useFileDownload } from "../../../shared/api/useFileDownload";
 import {
   getDownloadPartnerApplicationDocumentUrl,
   useDecidePartnerContract,
@@ -356,6 +356,7 @@ export function ContractDecisionModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation("catalog");
+  const download = useFileDownload();
   const noteId = useId();
   const [decision, setDecision] = useState<"approve" | "return">("approve");
   const [note, setNote] = useState("");
@@ -397,10 +398,10 @@ export function ContractDecisionModal({
         <Button
           type="link"
           onClick={() => {
-            void downloadFile(
+            download(
               getDownloadPartnerApplicationDocumentUrl(item.id, { which: "candidate" }),
               `candidate-${item.id}`,
-            ).catch(() => undefined);
+            );
           }}
         >
           {t("partnerApplications.contractLine.openCandidateFile")}
@@ -412,10 +413,10 @@ export function ContractDecisionModal({
       <Button
         type="link"
         onClick={() => {
-          void downloadFile(
+          download(
             getDownloadPartnerApplicationDocumentUrl(item.id, { which: "contract" }),
             `contract-${item.id}`,
-          ).catch(() => undefined);
+          );
         }}
       >
         {t("partnerApplications.contractLine.openContract")}
