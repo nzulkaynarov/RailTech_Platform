@@ -130,7 +130,8 @@ def _letter_text(document: Document, company: str) -> tuple[str, str]:
     ]
     text = "\n".join(lines)
     body = "".join(f"<p>{html.escape(line)}</p>" if line else "" for line in lines)
-    return text, body
+    # A long subject without spaces wraps on a phone instead of widening the letter.
+    return text, f'<div style="overflow-wrap:anywhere;word-break:break-word">{body}</div>'
 
 
 async def _request(
