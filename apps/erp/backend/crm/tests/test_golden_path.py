@@ -20,6 +20,7 @@ from decimal import Decimal
 import pytest
 from django.utils import timezone
 from integration.tests import world as w
+from parties.models import Contact
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from accounts.services.bank_accounts import set_uzs_account
@@ -278,7 +279,8 @@ def test_golden_path_rfq_to_closed_won(deal, buyer, manager):
     crm_services.ensure_fulfillment(deal)
     _, err = crm_services.update_fulfillment_status(deal.id, manager, "DELIVERED")
     assert err is None, f"update_fulfillment_status failed: {err}"
-    _, err = crm_services.update_fulfillment_status(deal.id, manager, "ACCEPTED")
+    client_contact = Contact.objects.create(company=deal.company, name="Demo Buyer", can_act=True)
+    _, err = crm_services.update_fulfillment_status(deal.id, None, "ACCEPTED", client_contact=client_contact)
     assert err is None, f"update_fulfillment_status failed: {err}"
     deal.refresh_from_db()
     assert deal.stage.code == "CLOSED_WON"
@@ -488,7 +490,6 @@ def test_send_without_any_recipient_is_blocked_before_status_change(deal, buyer,
 def test_send_to_offline_contact_without_registered_client_is_allowed(deal, buyer, manager):
     """The gate mirrors the email task EXACTLY: an offline contact with an email IS a valid
     recipient (the unified-send path), so a contact-only deal must still send."""
-    from accounts.models import Contact
 
     _buyer_user, buyer_co = buyer
     quote = _ready_priced_quote(deal, manager)

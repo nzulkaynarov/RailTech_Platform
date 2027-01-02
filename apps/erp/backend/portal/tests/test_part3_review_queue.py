@@ -18,6 +18,7 @@ from catalog.models import Product, ProductFieldProposal, ProductReview, Product
 from catalog.review_queue import due_at, is_overdue
 from catalog.tests.desk_world import client_for as staff_client
 from catalog.tests.desk_world import make_staff
+from core.models import FieldOrigin
 from crm.models import ActivityLog
 from notifications.models import EmailLog
 
@@ -246,6 +247,22 @@ class TestReturn:
         # решение — в журнале
         entry = ActivityLog.objects.get(event_code="admin.product_review.returned")
         assert entry.entity_id == card.pk and entry.user_id == desk["supply"].pk
+
+    def test_card_with_an_unrelated_invalid_field_can_still_be_returned(self, desk):
+        """Возврат — это как раз способ её исправить: посторонняя ошибка карточки не должна его запирать."""
+        card = desk["cards"]["review"]
+        make_review(card, desk["a_contact"], ago(hours=3))
+        Product.objects.filter(pk=card.pk).update(list_price=10, price_visibility="everyone")
+
+        response = self.send(desk, card, {"reason": "Исправьте название"})
+
+        assert response.status_code == 200, response.content
+        assert Product.objects.get(pk=card.pk).status.code == "RETURNED"
+        assert ProductReview.objects.get(product=card).decision == "returned"
+        row = FieldOrigin.objects.filter(record_type="catalog.product", record_id=str(card.pk), field="status").latest(
+            "pk"
+        )
+        assert row.value == ProductStatus.objects.get(code="RETURNED").pk and str(desk["supply"].pk) in row.author_ref
 
     def test_issues_alone_are_enough(self, desk):
         card = desk["cards"]["review"]

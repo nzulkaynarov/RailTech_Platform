@@ -30,6 +30,7 @@ _MARKER = re.compile(r"^(?:\s*\[[A-Z_]+\])+\s*")
 # Таблица `event_code` -> строка ленты. Коды — те, что пишет ERP (`event_code=` в apps/erp/backend).
 EVENT_TEXTS: dict[str, str] = {
     "deal.created": "Заявка создана",
+    "deal.deleted": "Заявка удалена",
     "deal.stage_changed": "Этап заявки изменён",
     "deal.stage_changed_force": "Этап заявки изменён администратором",
     "deal.claimed": "Заявка взята в работу",
