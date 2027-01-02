@@ -436,6 +436,9 @@ import type {
   LoginIn,
   LogoUpload,
   MailLog,
+  MailMissedCancelled,
+  MailMissedIds,
+  MailMissedList,
   MailMissedQueued,
   MailQueued,
   MailSenderRuleIn,
@@ -26027,20 +26030,192 @@ export const useCheckSmtp = <
   return useMutation(getCheckSmtpMutationOptions(options), queryClient);
 };
 
+export const getListMissedMailUrl = () => {
+  return `/api/v1/admin/integrations/smtp/missed`;
+};
+
+/**
+ * CRM `GET /integrations/smtp/missed` (СЦ-3): кому, о чём и с какого дня; письма документов в список не входят. Только администратор.
+ * @summary Что ждёт «Отправить»: письма и приглашения, не ушедшие без почты
+ */
+export const listMissedMail = async (
+  options?: Parameters<typeof http>[1],
+): Promise<MailMissedList> => {
+  return http<MailMissedList>(getListMissedMailUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMissedMailQueryKey = () => {
+  return [`/api/v1/admin/integrations/smtp/missed`] as const;
+};
+
+export const getListMissedMailQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMissedMail>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | TooManyRequestsResponse
+    | IntegrationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listMissedMail>>, TError, TData>>;
+  request?: SecondParameter<typeof http>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMissedMailQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listMissedMail>>> = ({ signal }) =>
+    listMissedMail({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMissedMail>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListMissedMailQueryResult = NonNullable<Awaited<ReturnType<typeof listMissedMail>>>;
+export type ListMissedMailQueryError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | TooManyRequestsResponse
+  | IntegrationFailedResponse
+  | BackendUnavailableResponse
+>;
+
+export function useListMissedMail<
+  TData = Awaited<ReturnType<typeof listMissedMail>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | TooManyRequestsResponse
+    | IntegrationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listMissedMail>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMissedMail>>,
+          TError,
+          Awaited<ReturnType<typeof listMissedMail>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMissedMail<
+  TData = Awaited<ReturnType<typeof listMissedMail>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | TooManyRequestsResponse
+    | IntegrationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listMissedMail>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMissedMail>>,
+          TError,
+          Awaited<ReturnType<typeof listMissedMail>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMissedMail<
+  TData = Awaited<ReturnType<typeof listMissedMail>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | TooManyRequestsResponse
+    | IntegrationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listMissedMail>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Что ждёт «Отправить»: письма и приглашения, не ушедшие без почты
+ */
+
+export function useListMissedMail<
+  TData = Awaited<ReturnType<typeof listMissedMail>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | TooManyRequestsResponse
+    | IntegrationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listMissedMail>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListMissedMailQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getSendMissedMailUrl = () => {
   return `/api/v1/admin/integrations/smtp/missed`;
 };
 
 /**
- * CRM `POST /integrations/smtp/missed` (СЦ-3): свои письма и письма доменов — той же строкой журнала, приглашения в кабинет — перевыпуском. Только администратор.
- * @summary Отправить письма, не ушедшие без почты
+ * CRM `POST /integrations/smtp/missed` (СЦ-3): свои письма и письма доменов — той же строкой журнала, приглашения в кабинет — перевыпуском; только названные в `ids` и ещё ждущие. Не выпущенные приглашения возвращаются в `failed` с причиной и остаются ждать. Без `ids` — 422. Только администратор.
+ * @summary Отправить названные письма, не ушедшие без почты
  */
 export const sendMissedMail = async (
+  mailMissedIds?: MailMissedIds,
   options?: Parameters<typeof http>[1],
 ): Promise<MailMissedQueued> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
   return http<MailMissedQueued>(getSendMissedMailUrl(), {
     ...options,
     method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(mailMissedIds),
   });
 };
 
@@ -26051,15 +26226,26 @@ export const getSendMissedMailMutationOptions = <
     | SessionExpiredResponse
     | ForbiddenResponse
     | IntegrationConflictResponse
+    | ValidationFailedResponse
     | TooManyRequestsResponse
     | IntegrationFailedResponse
     | BackendUnavailableResponse
   >,
   TContext = unknown,
 >(options?: {
-  mutation?: UseMutationOptions<Awaited<ReturnType<typeof sendMissedMail>>, TError, void, TContext>;
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendMissedMail>>,
+    TError,
+    SendMissedMailMutationVariables,
+    TContext
+  >;
   request?: SecondParameter<typeof http>;
-}): UseMutationOptions<Awaited<ReturnType<typeof sendMissedMail>>, TError, void, TContext> => {
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendMissedMail>>,
+  TError,
+  SendMissedMailMutationVariables,
+  TContext
+> => {
   const mutationKey = getSendMissedMailMutationKey();
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
@@ -26067,32 +26253,40 @@ export const getSendMissedMailMutationOptions = <
       : { ...options, mutation: { ...options.mutation, mutationKey } }
     : { mutation: { mutationKey }, request: undefined };
 
-  const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendMissedMail>>, void> = () => {
-    return sendMissedMail(requestOptions);
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendMissedMail>>,
+    SendMissedMailMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return sendMissedMail(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
 export type SendMissedMailMutationResult = NonNullable<Awaited<ReturnType<typeof sendMissedMail>>>;
-
+export type SendMissedMailMutationBody = MailMissedIds | undefined;
 export type SendMissedMailMutationError = ErrorType<
   | SessionExpiredResponse
   | ForbiddenResponse
   | IntegrationConflictResponse
+  | ValidationFailedResponse
   | TooManyRequestsResponse
   | IntegrationFailedResponse
   | BackendUnavailableResponse
 >;
+export type SendMissedMailMutationVariables = { data?: MailMissedIds };
 
 /**
- * @summary Отправить письма, не ушедшие без почты
+ * @summary Отправить названные письма, не ушедшие без почты
  */
 export const useSendMissedMail = <
   TError = ErrorType<
     | SessionExpiredResponse
     | ForbiddenResponse
     | IntegrationConflictResponse
+    | ValidationFailedResponse
     | TooManyRequestsResponse
     | IntegrationFailedResponse
     | BackendUnavailableResponse
@@ -26103,14 +26297,150 @@ export const useSendMissedMail = <
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof sendMissedMail>>,
       TError,
-      void,
+      SendMissedMailMutationVariables,
       TContext
     >;
     request?: SecondParameter<typeof http>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<Awaited<ReturnType<typeof sendMissedMail>>, TError, void, TContext> => {
+): UseMutationResult<
+  Awaited<ReturnType<typeof sendMissedMail>>,
+  TError,
+  SendMissedMailMutationVariables,
+  TContext
+> => {
   return useMutation(getSendMissedMailMutationOptions(options), queryClient);
+};
+
+export const getCancelMissedMailUrl = () => {
+  return `/api/v1/admin/integrations/smtp/missed/cancel`;
+};
+
+/**
+ * CRM `POST /integrations/smtp/missed/cancel`: письма и приглашения больше не ждут; в журнале — кто и когда отменил. Только администратор.
+ * @summary «Не отправлять»: убрать названные письма из ожидающих
+ */
+export const cancelMissedMail = async (
+  mailMissedIds: MailMissedIds,
+  options?: Parameters<typeof http>[1],
+): Promise<MailMissedCancelled> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<MailMissedCancelled>(getCancelMissedMailUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(mailMissedIds),
+  });
+};
+
+export const getCancelMissedMailMutationKey = () => ["cancelMissedMail"] as const;
+
+export const getCancelMissedMailMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | TooManyRequestsResponse
+    | IntegrationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cancelMissedMail>>,
+    TError,
+    CancelMissedMailMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cancelMissedMail>>,
+  TError,
+  CancelMissedMailMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCancelMissedMailMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cancelMissedMail>>,
+    CancelMissedMailMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return cancelMissedMail(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CancelMissedMailMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cancelMissedMail>>
+>;
+export type CancelMissedMailMutationBody = MailMissedIds;
+export type CancelMissedMailMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | ValidationFailedResponse
+  | TooManyRequestsResponse
+  | IntegrationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type CancelMissedMailMutationVariables = { data: MailMissedIds };
+
+/**
+ * @summary «Не отправлять»: убрать названные письма из ожидающих
+ */
+export const useCancelMissedMail = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | TooManyRequestsResponse
+    | IntegrationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cancelMissedMail>>,
+      TError,
+      CancelMissedMailMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof cancelMissedMail>>,
+  TError,
+  CancelMissedMailMutationVariables,
+  TContext
+> => {
+  return useMutation(getCancelMissedMailMutationOptions(options), queryClient);
 };
 
 export const getSendSmtpTestUrl = () => {

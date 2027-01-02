@@ -42,6 +42,9 @@ from app.schemas_integrations import (
     ExternalServiceList,
     IntegrationsOverview,
     MailLog,
+    MailMissedCancelled,
+    MailMissedIds,
+    MailMissedList,
     MailMissedQueued,
     MailQueued,
     MailStatus,
@@ -459,11 +462,44 @@ async def send_smtp_test(authed: Admin) -> MailQueued:
     return _to(MailQueued, out)
 
 
+#: Invitations are issued one by one; CRM stops after 40 s and says which ones it did not reach.
+SEND_MISSED_WAIT_S = 60.0
+
+
+@router.get("/smtp/missed", response_model=MailMissedList, operation_id="listMissedMail")
+async def list_missed_mail(authed: Admin) -> MailMissedList:
+    """Что ждёт «Отправить»: письма и приглашения, не ушедшие без почты (СЦ-3)."""
+    out = await _crm(authed).get_model(
+        crm.SmtpMissedListOut, "GET", f"{API}/integrations/smtp/missed"
+    )
+    return _to(MailMissedList, out)
+
+
 @router.post("/smtp/missed", response_model=MailMissedQueued, operation_id="sendMissedMail")
-async def send_missed_mail(authed: Admin) -> MailMissedQueued:
-    """Письма и приглашения, не ушедшие, пока почта не была настроена, — снова в очередь (СЦ-3)."""
-    out = await _crm(authed).get_model(crm.SmtpMissedOut, "POST", f"{API}/integrations/smtp/missed")
+async def send_missed_mail(authed: Admin, body: MailMissedIds | None = None) -> MailMissedQueued:
+    """Названные письма и приглашения — снова в очередь (СЦ-3); без `ids` CRM отвечает 422."""
+    out = await _crm(authed).get_model(
+        crm.SmtpMissedOut,
+        "POST",
+        f"{API}/integrations/smtp/missed",
+        json=None if body is None else {"ids": body.ids},
+        wait_seconds=SEND_MISSED_WAIT_S,
+    )
     return _to(MailMissedQueued, out)
+
+
+@router.post(
+    "/smtp/missed/cancel", response_model=MailMissedCancelled, operation_id="cancelMissedMail"
+)
+async def cancel_missed_mail(body: MailMissedIds, authed: Admin) -> MailMissedCancelled:
+    """«Не отправлять»: названные письма больше не ждут."""
+    out = await _crm(authed).get_model(
+        crm.SmtpMissedCancelledOut,
+        "POST",
+        f"{API}/integrations/smtp/missed/cancel",
+        json={"ids": body.ids},
+    )
+    return _to(MailMissedCancelled, out)
 
 
 @router.get("/smtp/log", response_model=MailLog, operation_id="listMailLog")

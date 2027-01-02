@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import asdict
 from typing import Annotated
 
@@ -6,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from app.api.deps import ContainerDep, PrincipalDep, require
 from app.bot.profile import ProfilePublish
 from app.container import Container
+from app.domain.errors import ValidationFailedError
 from app.integrations.erp import ErpRateLimited
 from app.integrations.telegram import AiogramProbe
 from app.schemas.integrations import (
@@ -26,6 +28,12 @@ from app.schemas.integrations import (
     ProfilePublishOut,
     SmtpCheckOut,
     SmtpConnectorIn,
+    SmtpMissedCancelledOut,
+    SmtpMissedFailure,
+    SmtpMissedIn,
+    SmtpMissedItem,
+    SmtpMissedKind,
+    SmtpMissedListOut,
     SmtpMissedOut,
     SmtpReadyOut,
     SmtpStatusOut,
@@ -37,6 +45,7 @@ from app.schemas.settings_profile import BotProfileSettings
 from app.security import audit
 from app.security.principal import Principal
 from app.security.reauth import LockoutPolicy
+from app.services import mail_missed
 from app.services.erp_connector import ErpConnectorService, ErpStatus
 from app.services.erp_pairing import ErpPairingService, PairingOutcome
 from app.services.integrations import TelegramIntegrationService
@@ -307,13 +316,36 @@ async def _smtp_out(status: SmtpStatus, container: Container) -> SmtpStatusOut:
     return out
 
 
+@router.get("/smtp/missed", response_model=SmtpMissedListOut)
+async def list_missed_mail(_: Writer, container: ContainerDep) -> SmtpMissedListOut:
+    """Что ждёт «Отправить» (СЦ-3): письма и приглашения, не ушедшие без почты, — кому, о чём и с
+    какого дня. Письма документов в пачку не входят."""
+    items = await mail_missed.batch(
+        container.session_factory, container.mail_service, container.portal_invites
+    )
+    counts = Counter(item.kind for item in items)
+    return SmtpMissedListOut(
+        items=[SmtpMissedItem.model_validate(asdict(item)) for item in items],
+        kinds=[SmtpMissedKind(kind=kind, count=count) for kind, count in sorted(counts.items())],
+    )
+
+
+def _chosen(body: SmtpMissedIn | None) -> set[int]:
+    if body is None:
+        raise ValidationFailedError("no letters are named", fields=["ids"])
+    return set(body.ids)
+
+
 @router.post("/smtp/missed", response_model=SmtpMissedOut)
-async def send_missed_mail(who: Writer, container: ContainerDep) -> SmtpMissedOut:
-    """«Отправить» письма, не ушедшие, пока почта не была настроена (СЦ-3): свои письма и письма
-    ERP — той же строкой журнала (итог уйдёт в шину с исходным ключом), приглашения в кабинет —
-    перевыпуском в ERP. Ошибки: `smtp_not_configured` (409)."""
-    mail = await container.mail_service.send_missed(who.user_id)
-    invites = await container.portal_invites.send_missed(who)
+async def send_missed_mail(
+    who: Writer, container: ContainerDep, body: SmtpMissedIn | None = None
+) -> SmtpMissedOut:
+    """«Отправить» названные письма, не ушедшие, пока почта не была настроена (СЦ-3): свои письма и
+    письма ERP — той же строкой журнала (итог уйдёт в шину с исходным ключом), приглашения в
+    кабинет — перевыпуском в ERP. Отправленного или отменённого `ids` повторно не берут. Ошибки:
+    `smtp_not_configured` (409), `validation_failed` (422, писем не названо)."""
+    ids = _chosen(body)
+    result = await mail_missed.send(container.mail_service, container.portal_invites, who, ids)
     async with container.session_factory() as session, session.begin():
         await audit.record(
             session,
@@ -321,9 +353,37 @@ async def send_missed_mail(who: Writer, container: ContainerDep) -> SmtpMissedOu
             "integrations.smtp.missed_sent",
             "integration",
             "smtp",
-            after={"mail": mail, "invitations": invites},
+            after={
+                "mail": result.letters,
+                "invitations": result.invitations,
+                "failed": len(result.failed),
+            },
         )
-    return SmtpMissedOut(queued=mail + invites)
+    return SmtpMissedOut(
+        queued=result.letters + result.invitations,
+        failed=[SmtpMissedFailure.model_validate(asdict(item)) for item in result.failed],
+    )
+
+
+@router.post("/smtp/missed/cancel", response_model=SmtpMissedCancelledOut)
+async def cancel_missed_mail(
+    who: Writer, container: ContainerDep, body: SmtpMissedIn
+) -> SmtpMissedCancelledOut:
+    """«Не отправлять»: названные письма и приглашения уходят из пачки; в журнале — «не отправлено»,
+    кто и когда."""
+    dropped = await mail_missed.cancel(
+        container.mail_service, container.portal_invites, who, set(body.ids)
+    )
+    async with container.session_factory() as session, session.begin():
+        await audit.record(
+            session,
+            who.actor,
+            "integrations.smtp.missed_cancelled",
+            "integration",
+            "smtp",
+            after={"ids": dropped},
+        )
+    return SmtpMissedCancelledOut(cancelled=len(dropped))
 
 
 @router.post("/smtp/check", response_model=SmtpCheckOut)
