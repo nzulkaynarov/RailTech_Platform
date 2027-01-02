@@ -14220,6 +14220,11 @@ export interface components {
     LetterMail: {
       state: components["schemas"]["MailState"];
       reason: components["schemas"]["MailRefusalReason"] | null;
+      /**
+       * Format: date
+       * @description День последней отправки этого письма; в строке решения по карточке партнёра — null (дата рядом)
+       */
+      queued_on: string | null;
     };
     AccessMail: {
       /** @enum {string} */
