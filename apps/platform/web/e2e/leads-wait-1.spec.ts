@@ -60,9 +60,7 @@ for (const { width, height } of SIZES) {
     }) => {
       await spaGoto(page, "/crm/leads?view=waiting");
       const list = page.getByRole(mobile ? "list" : "table", { name: /Лиды/ });
-      const row = list
-        .getByRole(mobile ? "listitem" : "row")
-        .filter({ hasText: "Алишер Звонков" });
+      const row = list.getByRole(mobile ? "listitem" : "row").filter({ hasText: "Алишер Звонков" });
       await expect(row).toContainText("Новое сообщение");
       await expect(row.locator(".pf-crm-wait")).toBeVisible();
       await settledScreenshot(page, "conversation-row");
