@@ -27,6 +27,7 @@
   font-weight: inherit;
 }
 .pf-fstep-head {
+  box-sizing: border-box;
   width: 100%;
   min-height: 52px;
   border: 0;
