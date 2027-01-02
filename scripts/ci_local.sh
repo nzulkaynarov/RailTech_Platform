@@ -54,7 +54,7 @@ usage() {
 
 Стенд ансамбля и его БД не используются. Логи — .ci-local/<задание>.log. Код выхода 1 при любом сбое.
 Прогон с тяжёлыми заданиями сам встаёт в общую очередь машины (команда heavy, если она есть): ждёт свободной памяти и
-идёт по одному; состояние — heavy --status, заявка — RT_HEAVY_MEM (10 ГБ), без очереди — RT_HEAVY_QUEUE=0.
+идёт по одному; состояние — heavy --status, заявка — RT_HEAVY_MEM (10 ГБ; лёгкий набор с contracts — 3), без очереди — RT_HEAVY_QUEUE=0.
 Нехватка памяти Docker (OOM, код 137) — запускайте при остановленном стенде (make down) или
 увеличьте память Docker Desktop (Settings → Resources, 10–12 ГБ).
 EOF
@@ -253,12 +253,26 @@ stage_cpu-baseline() {
 # Общая очередь машины (scripts/heavy-queue.sh, DECISIONS 2026-12-26): прогон, запущенный напрямую, сам встаёт в неё с заявкой
 # RT_HEAVY_MEM ГБ (10) и перезапускается, когда память свободна; запущенный уже через `heavy` второй раз не ждёт. Только
 # лёгкие задания (gitleaks, tokens, infra) очереди не ждут. В CI очереди нет.
+# Лёгкий набор (DECISIONS 2027-01-02) — только contracts, gitleaks, tokens, infra. Замер 2027-01-02: по памяти до ~0,6 ГБ
+# на прогон; contracts — около одного ядра (короткие всплески до полутора), gitleaks в контейнере — 1–2 ядра со всплесками
+# выше. Заявка 10 ГБ и слот тяжёлых проверок на 11 минут ставили из-за такого прогона в очередь всю машину. Для набора с
+# contracts заявка 3 ГБ; набор без contracts в общую очередь не встаёт, как и раньше. Полоса слотов своя
+# (RT_HEAVY_LANE=light, scripts/heavy-lock.sh): слоты тяжёлых проверок лёгкий набор не занимает.
 . "$ROOT/scripts/heavy-queue.sh"
 needs_queue=0
+light_only=1
 for s in "${STAGES[@]}"; do
   case "$s" in gitleaks | tokens | infra) ;; *) needs_queue=1 ;; esac
+  case "$s" in contracts | gitleaks | tokens | infra) ;; *) light_only=0 ;; esac
 done
-[ "$needs_queue" = 0 ] || rt_heavy_queue_enter "${RT_HEAVY_MEM:-10}" "$0" "$@"
+queue_mem=10
+if [ "$light_only" = 1 ]; then
+  queue_mem=3
+  export RT_HEAVY_LANE=light
+else
+  unset RT_HEAVY_LANE
+fi
+[ "$needs_queue" = 0 ] || rt_heavy_queue_enter "${RT_HEAVY_MEM:-$queue_mem}" "$0" "$@"
 # Свой предел тяжёлых проверок (два слота, scripts/heavy-lock.sh): весь прогон — один слот; задания внутри его не берут.
 . "$ROOT/scripts/heavy-lock.sh"
 

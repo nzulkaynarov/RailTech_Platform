@@ -1,6 +1,9 @@
 import { App, Button, Alert, Space } from "antd";
 import { ActionRow } from "../../shared/ui/FormParts";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+
+import { useCopyText } from "../../shared/lib/useCopyText";
 
 /**
  * Резервные коды второго фактора: показываются один раз сразу после включения (профиль и обязательная настройка
@@ -9,6 +12,8 @@ import { useTranslation } from "react-i18next";
 export function BackupCodes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) {
   const { t } = useTranslation("profile");
   const { message } = App.useApp();
+  const copyText = useCopyText();
+  const list = useRef<HTMLUListElement>(null);
 
   const download = () => {
     const url = URL.createObjectURL(new Blob([`${codes.join("\n")}\n`], { type: "text/plain" }));
@@ -26,6 +31,7 @@ export function BackupCodes({ codes, onSaved }: { codes: string[]; onSaved: () =
         {t("secondFactor.backupHint")}
       </p>
       <ul
+        ref={list}
         aria-label={t("secondFactor.backupTitle")}
         className="pf-num"
         style={{
@@ -50,8 +56,9 @@ export function BackupCodes({ codes, onSaved }: { codes: string[]; onSaved: () =
         <Button onClick={download}>{t("secondFactor.download")}</Button>
         <Button
           onClick={() => {
-            void navigator.clipboard.writeText(codes.join("\n"));
-            void message.success(t("secondFactor.copied"));
+            void copyText(codes.join("\n"), list.current).then((ok) => {
+              if (ok) void message.success(t("secondFactor.copied"));
+            });
           }}
         >
           {t("secondFactor.copy")}

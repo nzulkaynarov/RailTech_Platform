@@ -170,7 +170,7 @@ describe("Admin · Внешние интеграции: обзор", () => {
     ).toBeVisible();
     // одно главное действие по смыслу и запасные
     expect(
-      within(row).getByRole("button", { name: "Ввести новый ключ: Ключ OpenAI отклонён" }),
+      within(row).getByRole("button", { name: "Сменить ключ: Ключ OpenAI отклонён" }),
     ).toBeVisible();
     expect(within(row).getByRole("button", { name: /Написать владельцу/ })).toBeVisible();
     expect(within(row).getByRole("button", { name: /Выключить провайдера/ })).toBeVisible();

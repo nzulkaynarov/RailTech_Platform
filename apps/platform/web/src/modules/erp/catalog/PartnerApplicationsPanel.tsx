@@ -26,7 +26,7 @@ import {
   useSendContractPartnerApplication,
   useUploadPartnerSignedScan,
 } from "../../../shared/api/generated/platform-bff";
-import { downloadFile } from "../../../shared/api/download";
+import { useFileDownload } from "../../../shared/api/useFileDownload";
 import { companyToday } from "../../../shared/lib/dates";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { InviteWindow } from "../../../shared/ui/Outbox";
@@ -616,11 +616,12 @@ function CompanyMatchChoice({
 function ContractCell({ row }: { row: PartnerApplicationItem }) {
   const { t } = useTranslation("catalog");
   const { date } = useFormat();
+  const download = useFileDownload();
   const open = (which: "contract" | "scan" | "candidate", doc?: string) => {
-    void downloadFile(
+    download(
       getDownloadPartnerApplicationDocumentUrl(row.id, { which, ...(doc ? { doc } : {}) }),
       `${which}-${doc ?? row.id}`,
-    ).catch(() => undefined);
+    );
   };
   const pack = row.package;
   const approvalLine =

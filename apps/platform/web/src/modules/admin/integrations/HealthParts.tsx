@@ -1,5 +1,6 @@
+import type { TextAreaRef } from "antd/es/input/TextArea";
 import { Alert, App, Button, Input } from "antd";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type {
@@ -13,9 +14,11 @@ import {
   useListAiModels,
   useListExternalServices,
 } from "../../../shared/api/generated/platform-bff";
+import { useCopyText } from "../../../shared/lib/useCopyText";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { copyText, mailtoLink, telegramShareLink } from "./copy";
+import { mailtoLink, telegramShareLink } from "./copy";
 import { ActionForm, Field, PanelState } from "./parts";
+import type { Provider } from "./providers";
 import { useRefreshIntegrations } from "./refresh";
 import { SwitchForm } from "./SwitchForm";
 
@@ -64,6 +67,7 @@ export function TechnicalDetails({
   const { message } = App.useApp();
   const [open, setOpen] = useState(false);
   const regionId = useId();
+  const copyText = useCopyText();
   if (lines.length === 0) return null;
   const details = lines.join("\n");
   const support = t("health.technical.support", { ...context, details });
@@ -92,7 +96,6 @@ export function TechnicalDetails({
               onClick={() => {
                 void copyText(support).then((ok) => {
                   if (ok) void message.success(t("health.technical.copied"));
-                  else void message.error(t("health.copyFailed"));
                 });
               }}
             >
@@ -121,6 +124,8 @@ export function WriteBox({
   const { t } = useTranslation("integrations");
   const { message } = App.useApp();
   const id = useId();
+  const copyText = useCopyText();
+  const field = useRef<TextAreaRef>(null);
   return (
     <div
       className="pf-health-write"
@@ -130,13 +135,18 @@ export function WriteBox({
       <label htmlFor={id} className="pf-health-label">
         {t("health.write.label")}
       </label>
-      <Input.TextArea id={id} value={text} readOnly autoSize={{ minRows: 3, maxRows: 8 }} />
+      <Input.TextArea
+        id={id}
+        ref={field}
+        value={text}
+        readOnly
+        autoSize={{ minRows: 3, maxRows: 8 }}
+      />
       <div className="pf-int-row">
         <Button
           onClick={() => {
-            void copyText(text).then((ok) => {
+            void copyText(text, field.current?.resizableTextArea?.textArea).then((ok) => {
               if (ok) void message.success(t("health.write.copied"));
-              else void message.error(t("health.copyFailed"));
             });
           }}
         >
@@ -157,16 +167,17 @@ export function WriteBox({
 }
 
 /**
- * «Ввести новый ключ» прямо в строке: один ключ ложится на все роли провайдера (сохраняется зашифрованным и не
- * показывается), затем сразу проверяем провайдера. Пароль администратора — как везде, где меняются секреты.
+ * «Сменить ключ» — одна форма для строки «Требует внимания» и для «Ключей провайдеров»: один ключ ложится на все роли
+ * провайдера (сохраняется зашифрованным и не показывается), затем сразу проверяем провайдера. Пароль — как везде, где
+ * меняются секреты.
  */
-export function KeyForm({ group, onDone }: { group: ServiceGroup; onDone: () => void }) {
+export function KeyForm({ provider, onDone }: { provider: Provider; onDone: () => void }) {
   const { t } = useTranslation("integrations");
   const refresh = useRefreshIntegrations();
-  const vendorKey = group.service_keys.find((key) => key.startsWith("vendor."));
-  const provider = (vendorKey?.slice("vendor.".length) ?? "") as "anthropic" | "gemini" | "openai";
+  const id = `key-${provider}`;
   const models = useListAiModels();
-  const change = useChangeProviderKey();
+  // Ключ и пароль не остаются в памяти запросов после применения.
+  const change = useChangeProviderKey({ mutation: { gcTime: 0 } });
   const [key, setKey] = useState("");
   const [done, setDone] = useState<string[] | null>(null);
   const roles = (models.data?.items ?? []).filter((model) => model.provider === provider);
@@ -187,7 +198,7 @@ export function KeyForm({ group, onDone }: { group: ServiceGroup; onDone: () => 
           />
         ) : (
           <ActionForm
-            id={`key-${group.id}`}
+            id={id}
             title={t("health.key.title", {
               vendor: t(`models.provider.${provider}`, { defaultValue: provider }),
             })}
@@ -216,12 +227,12 @@ export function KeyForm({ group, onDone }: { group: ServiceGroup; onDone: () => 
             }}
           >
             <Field
-              id={`key-${group.id}-value`}
+              id={`${id}-value`}
               label={t("health.key.label")}
               hint={t("health.key.hint", { roles: roleNames.join(", ") })}
             >
               <Input
-                id={`key-${group.id}-value`}
+                id={`${id}-value`}
                 type="password"
                 autoComplete="off"
                 value={key}

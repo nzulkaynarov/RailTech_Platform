@@ -855,3 +855,18 @@ async def test_erp_link_probe_failure_still_breaks_the_link_word(
 
     assert erp["fact"]["state"] == "broken"
     assert erp["scope_label"] is None
+
+
+@pytest.mark.parametrize("checked", [{"check_stale": True}, {"checked_at": None}])
+async def test_an_unchecked_role_does_not_turn_the_models_card_into_no_answer(
+    web: Web, crm: CrmIntegrationsFake, checked: dict[str, Any]
+) -> None:
+    """Новый ключ или давняя проверка: роль не проверена, а карточку держат пробы реестра."""
+    crm.answer("GET", "admin/external-services", 200, healthy_services())
+    unchecked = model_row("qualifier-model", "unknown", **checked)
+    crm.answer("GET", "models", 200, [model_row("dialog-model"), unchecked])
+    await web.login(["ADMIN"])
+
+    body = (await web.client.get(URL)).json()
+
+    assert cards(body)["models"]["status"] == "ok"

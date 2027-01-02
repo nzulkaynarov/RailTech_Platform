@@ -30,6 +30,16 @@ _LINK: Final = re.compile(r"^(https?://|mailto:|tel:)[^\s<>\"']+$")
 _ALIGN: Final = {"center", "right", "justify"}
 _LIST_TYPES: Final = {"bulletList", "orderedList"}
 _TABLE_STYLE: Final = "border-collapse:collapse"
+#: A table that cannot shrink scrolls inside its own block, not with the whole letter: the fixed
+#: outer table keeps the width of the screen, cell words are not cut in the middle.
+_SCROLL_OPEN: Final = (
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+    'style="table-layout:fixed"><tr><td><div style="overflow-x:auto;overflow-wrap:normal;'
+    'word-break:normal">'
+)
+_SCROLL_CLOSE: Final = "</div></td></tr></table>"
+#: A long link or code in the text wraps.
+_WRAP: Final = "overflow-wrap:anywhere;word-break:break-word"
 _CELL_STYLE: Final = "border:1px solid #999;padding:4px 8px;vertical-align:top"
 
 
@@ -159,7 +169,8 @@ def _table(node: dict[str, Any]) -> tuple[str, str]:
         cells = [_cell(c) for c in _children(row)]
         lines.append(" | ".join(text for text, _ in cells))
         rows.append(f"<tr>{''.join(html for _, html in cells)}</tr>")
-    return "\n".join(lines), f'<table style="{_TABLE_STYLE}">{"".join(rows)}</table>'
+    table = f'<table style="{_TABLE_STYLE}">{"".join(rows)}</table>'
+    return "\n".join(lines), f"{_SCROLL_OPEN}{table}{_SCROLL_CLOSE}"
 
 
 def _cell(node: dict[str, Any]) -> tuple[str, str]:
@@ -208,4 +219,4 @@ def render_mail_body(body: dict[str, Any]) -> MailBody:
     if len(text) > MAX_TEXT:
         raise MailBodyError("body is too long")
     html = "".join(h for _, h in parts)
-    return MailBody(text=text, html=f"<div>{html}</div>")
+    return MailBody(text=text, html=f'<div style="{_WRAP}">{html}</div>')

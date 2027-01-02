@@ -1,19 +1,21 @@
 """«Модели ИИ» (только чтение): роль → провайдер, модель, здоровье, расход за сутки; проверка.
 
 Модели и провайдеры — из каталога LiteLLM (`/model/info`), ключи провайдеров сюда не попадают.
-Здоровье — последнее состояние монитора (`system_alerts`, ключ `model:<alias>`).
+Здоровье — последнее состояние монитора (`system_alerts`, ключ `model:<alias>`); поверх него —
+состояние провайдера из центра внешних сервисов и давность проверки (AI-KEY-ONE-1).
 Проверка — один минимальный платный запрос (1 токен или эмбеддинг слова) по нажатию админа.
 """
 
 import time
 from collections.abc import Mapping, Sequence
 from datetime import datetime
-from typing import Final, Protocol
+from typing import Final, Literal, Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.alerts import provider_problem
+from app.domain.alerts import MODEL_CHECK_FRESH, provider_problem
 from app.domain.budget import Route
+from app.domain.external_registry import vendor_of
 from app.integrations.litellm import EMBED_ALIAS, GatewayError, GatewayStatusError, LlmGateway
 from app.integrations.litellm_catalog import ModelEntry
 from app.integrations.llm_usage import UsageEvent, UsageSink
@@ -24,12 +26,46 @@ from app.security.log_mask import mask_secrets
 
 ALIASES: Final = ("dialog-model", "qualifier-model", "fallback-model", "embed-model", "judge-model")
 
+ProviderProblem = Literal["key_rejected", "quota", "unavailable"]
+
+
+class ServiceState(Protocol):
+    """Что нужно от строки центра внешних сервисов."""
+
+    @property
+    def key(self) -> str: ...
+    @property
+    def state(self) -> str: ...
+    @property
+    def action(self) -> str | None: ...
+    @property
+    def cause_key(self) -> str: ...
+
+
+def provider_problems(services: Sequence[ServiceState]) -> dict[str, ProviderProblem]:
+    """Провайдер → почему его роли сейчас не «работают»; читается из строк `vendor.<провайдер>`."""
+    out: dict[str, ProviderProblem] = {}
+    for service in services:
+        provider = vendor_of(service.key)
+        if provider is None:
+            continue
+        if service.action == "enter_key":  # это действие есть только у отклонённого ключа
+            out[provider] = "key_rejected"
+        elif service.state in ("broken", "unstable") and service.cause_key.endswith(":quota"):
+            out[provider] = "quota"
+        elif service.state == "broken":
+            out[provider] = "unavailable"
+    return out
+
 
 def statuses(
     entries: Mapping[str, ModelEntry],
     alerts: Mapping[str, SystemAlert],
     today: Mapping[str, float],
     keys: Mapping[str, ModelKeyMask] | None = None,
+    *,
+    now: datetime | None = None,
+    provider_problems: Mapping[str, ProviderProblem] | None = None,
 ) -> list[ModelStatus]:
     aliases = list(ALIASES) + sorted(set(entries) - set(ALIASES))
     out: list[ModelStatus] = []
@@ -37,6 +73,14 @@ def statuses(
         entry = entries.get(alias)
         alert = alerts.get(f"model:{alias}")
         health = "unknown" if alert is None else ("problem" if alert.active else "ok")
+        checked_at = alert.updated_at if alert is not None else None
+        stale = now is not None and checked_at is not None and now - checked_at > MODEL_CHECK_FRESH
+        provider = entry.provider if entry else None
+        blocked = (provider_problems or {}).get(provider) if provider else None
+        if blocked:
+            health = "problem"
+        elif stale and health == "ok":
+            health = "unknown"
         mask = (keys or {}).get(alias)
         out.append(
             ModelStatus(
@@ -49,10 +93,13 @@ def statuses(
                     if alert is not None and alert.active and alert.detail
                     else None
                 ),
-                checked_at=alert.updated_at if alert is not None else None,
+                checked_at=checked_at,
                 today_usd=round(today.get(alias, 0.0), 4),
                 key_source=mask.source if mask else None,
                 key_last4=mask.last4 if mask else None,
+                api_base=entry.api_base if entry else None,
+                provider_problem=blocked,
+                check_stale=stale,
             )
         )
     return out
