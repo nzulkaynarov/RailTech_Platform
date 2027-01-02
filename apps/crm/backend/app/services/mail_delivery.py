@@ -10,7 +10,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import BigInteger, cast, func, select
+from sqlalchemy import BigInteger, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain import mail_delivery as rules
@@ -70,7 +70,13 @@ async def recount_answer(session: AsyncSession, lead_id: int) -> None:
     letter = cast(Message.meta["email_log_id"].astext, BigInteger)
     refused_letter = (
         select(EmailLog.id)
-        .where(EmailLog.id == letter, EmailLog.status.in_(("failed", "skipped_no_smtp")))
+        .where(
+            EmailLog.id == letter,
+            or_(
+                EmailLog.status.in_(("failed", "skipped_no_smtp")),
+                EmailLog.refusal_reason.is_not(None),  # returned by a delivery report
+            ),
+        )
         .exists()
     )
     stmt = (
@@ -85,6 +91,12 @@ async def recount_answer(session: AsyncSession, lead_id: int) -> None:
     )
     lead.last_human_msg_at = await session.scalar(stmt)
     await events.publish(session, "lead.updated", lead_id=lead_id, owner_mode=lead.owner_mode)
+
+
+async def recount_after_refusal(session: AsyncSession, row: EmailLog) -> None:
+    """The refused letter was a reply to a lead: that lead may be waiting again."""
+    if row.template == rules.LEAD_REPLY and row.ref_kind == "lead" and row.ref_id:
+        await recount_answer(session, int(row.ref_id))
 
 
 async def refused(session: AsyncSession, row: EmailLog) -> None:

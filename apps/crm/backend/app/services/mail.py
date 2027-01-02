@@ -641,8 +641,7 @@ class MailService:
             if status == "failed" and notify:
                 await mail_delivery.refused(session, row)
                 # A reply the queue did not take is rolled back with its message (`notify` off)
-                if row.template == LEAD_REPLY_TEMPLATE and row.ref_kind == "lead" and row.ref_id:
-                    await mail_delivery.recount_answer(session, int(row.ref_id))
+                await mail_delivery.recount_after_refusal(session, row)
 
 
 def _view(row: EmailLog) -> EmailLogView:

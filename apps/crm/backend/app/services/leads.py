@@ -195,6 +195,8 @@ class LeadService:
             lead.snoozed_until = None
             # A manager handled the lead: the bot now leads it, the old deadline no longer applies.
             lead.first_response_due_at = None
+            # The next hand-over counts its own moment; the old one must not cut the bot's answers
+            lead.handoff_notice_sent_at = None
             lead.consecutive_fallbacks = 0
             lead.bot_turns_without_progress = 0
             if note and note.strip():
