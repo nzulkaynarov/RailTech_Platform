@@ -1409,9 +1409,13 @@ export interface paths {
         put?: never;
         /**
          * Отправить карточки на проверку
-         * @description Черновики и возвращённые карточки компании → `review`; сотрудникам уходит уведомление. Ответ 200 всегда
-         *     построчный: по каждому id либо отправлено, либо ошибка (`NOT_FOUND` — чужая или несуществующая карточка,
-         *     `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована).
+         * @description Черновики и возвращённые карточки компании → `review`; сотрудникам уходит уведомление. `ids` — выбранные карточки,
+         *     `all: true` — все черновики компании одним запросом и одной транзакцией (число не ограничено; возвращённые — только
+         *     по `ids`). Ответ 200 всегда построчный: по каждой карточке либо отправлено, либо ошибка (`NOT_FOUND` — чужая или
+         *     несуществующая карточка, `PRODUCT_NOT_SUBMITTABLE` — своя, но уже на проверке или опубликована,
+         *     `PRODUCT_SET_ASIDE` — отложена сотрудником на стороне Платформы (статус `set_aside`),
+         *     `PRODUCT_CARD_INVALID` — карточка не проходит проверку заполнения и остаётся черновиком или возвращённой). При
+         *     `all` берутся только черновики, поэтому из отказов возможен лишь `PRODUCT_CARD_INVALID`.
          */
         post: operations["submitPartnerProducts"];
         delete?: never;
@@ -2283,9 +2287,11 @@ export interface components {
          *     `published` — опубликована; `matched` — «сопоставлено с карточкой каталога»: цена партнёра привязалась к чужой
          *     неопубликованной карточке, и ему показано только присланное им самим (его название строки, бренд, артикул
          *     изготовителя, цена) — ни названия, ни категории, ни полноты, ни хода и истории чужой карточки.
+         *     `set_aside` — своя карточка в другом статусе справочника: её отложил сотрудник, она не черновик и не отправляется;
+         *     название статуса — в `status_name`. Своей вкладки у неё нет (видна во «Всех»).
          * @enum {string}
          */
-        PartnerCardStatus: "draft" | "review" | "returned" | "published" | "matched";
+        PartnerCardStatus: "draft" | "review" | "returned" | "published" | "matched" | "set_aside";
         /**
          * @description Свежесть цены: `expired` — срок действия истёк (подтвердить нельзя, нужен новый прайс); `stale` — не подтверждена
          *     дольше N дней (настройка компании, по умолчанию 30); `expiring` — срок кончается в ближайшие 7 дней; иначе `fresh`.
@@ -2330,6 +2336,8 @@ export interface components {
             manufacturer_part_number: string;
             category: string | null;
             status: components["schemas"]["PartnerCardStatus"];
+            /** @description Название статуса из справочника каталога — только при `status` = `set_aside` */
+            status_name?: string | null;
             /** @description Общий комментарий последнего возврата — только у своей карточки в статусе `returned` */
             return_reason: string | null;
             /** @description Замечания по полям последнего возврата (поле подсвечивается рядом с комментарием); пусто вне `returned` */
@@ -2367,6 +2375,13 @@ export interface components {
             total: number;
             counts: components["schemas"]["PartnerStatusCounts"];
             attention: components["schemas"]["PartnerAttention"];
+            confirm: components["schemas"]["PartnerConfirmScope"];
+        };
+        /** @description Что сделает «подтвердить все цены» компании и на каких вкладках лежат ждущие подтверждения; поиск не влияет */
+        PartnerConfirmScope: {
+            /** @description Сколько цен подтвердит `{all: true}` — действующие цены компании с неистёкшим сроком */
+            total: number;
+            waiting: components["schemas"]["PartnerStatusCounts"];
         };
         PartnerReviewEntry: {
             /** Format: date-time */
@@ -2393,6 +2408,8 @@ export interface components {
             manufacturer_part_number: string;
             category: string | null;
             status: components["schemas"]["PartnerCardStatus"];
+            /** @description Название статуса из справочника каталога — только при `status` = `set_aside` */
+            status_name?: string | null;
             /** @description Общий комментарий последнего возврата — только у своей карточки в статусе `returned` */
             return_reason: string | null;
             /** @description Замечания по полям последнего возврата (поле подсвечивается рядом с комментарием); пусто вне `returned` */
@@ -2454,13 +2471,24 @@ export interface components {
             /** Format: date */
             valid_until?: string | null;
         };
+        /** @description Либо `ids`, либо `all: true` */
         PartnerSubmitRequest: {
-            ids: number[];
+            ids?: number[];
+            /** @description Все черновики компании (вкладка «Черновики»); возвращённые карточки не входят */
+            all?: boolean;
         };
         PartnerItemError: {
             /** Format: int64 */
             id: number;
             code: components["schemas"]["ErrorCode"];
+            /**
+             * @description Только при `PRODUCT_CARD_INVALID`: незаполненные или неверные поля карточки, которые партнёр видит
+             *     (`name`, `description`, `manufacturer_part_number`, `gost_drawing`, `hs_code`). Пустой список — ошибка в
+             *     служебных данных, исправляет сотрудник.
+             */
+            fields?: string[];
+            /** @description Только при `PRODUCT_CARD_INVALID` — название своей карточки, чтобы найти её в списке (может быть пустым) */
+            name?: string;
         };
         PartnerSubmitResult: {
             submitted: number[];

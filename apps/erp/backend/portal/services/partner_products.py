@@ -16,6 +16,7 @@ from datetime import timedelta
 from typing import Optional
 
 import pghistory
+from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Case, Count, Exists, F, OuterRef, Q, Subquery, When
@@ -42,8 +43,9 @@ from catalog.models import (
 from catalog.offer_freshness import freshness
 from catalog.policy import policy_for
 from catalog.published import client_visible_documents
-from catalog.review_flow import close_pending_review
+from catalog.review_flow import close_pending_reviews
 from catalog.review_queue import reason_text
+from catalog.signals import drop_product_caches
 from core import provenance
 from core.tenant import own_company_id
 
@@ -53,6 +55,8 @@ RETURNED = "returned"
 PUBLISHED = "published"
 #: Цена партнёра привязалась к чужой неопубликованной карточке: ему видно только то, что он прислал сам.
 MATCHED = "matched"
+#: Своя карточка в статусе, который сотрудник завёл в справочнике сам: отложена, партнёр её не отправляет. Без вкладки.
+SET_ASIDE = "set_aside"
 CARD_STATUSES = (DRAFT, REVIEW, RETURNED, PUBLISHED, MATCHED)
 
 #: Коды статуса карточки в справочнике ERP.
@@ -92,7 +96,10 @@ def status_filter(company, status: str) -> Q:
     if status == REVIEW:
         return own & Q(status__code=CODE_REVIEW)
     if status == DRAFT:
-        return own & (Q(status__isnull=True) | ~Q(status__code__in=(CODE_PUBLISHED, CODE_REVIEW, CODE_RETURNED)))
+        return own & (Q(status__isnull=True) | Q(status__code=CODE_DRAFT))
+    if status == SET_ASIDE:
+        standard = (CODE_DRAFT, CODE_REVIEW, CODE_RETURNED, CODE_PUBLISHED, CODE_ARCHIVED)
+        return own & Q(status__isnull=False) & ~Q(status__code__in=standard)
     raise ValueError(status)
 
 
@@ -117,7 +124,9 @@ def card_status(product, company_id: int) -> str:
         return REVIEW
     if code == CODE_RETURNED:
         return RETURNED
-    return DRAFT
+    if code in (None, CODE_DRAFT):
+        return DRAFT
+    return SET_ASIDE
 
 
 def status_counts(company, queryset) -> dict:
@@ -148,12 +157,8 @@ def ordered(queryset, company):
     return queryset.annotate(_sort_at=sort).order_by("-_sort_at", "-id")
 
 
-def offers_attention(company) -> dict:
-    """Сколько цен компании требуют внимания: срок истёк, не подтверждены дольше N дней, срок скоро кончится.
-
-    Те же правила, что `catalog/offer_freshness.py`, но одним запросом по всем ценам компании — для плашки «подтвердите
-    актуальность» над списком (карточки страницы всех цен не покрывают).
-    """
+def _offers_by_attention(company):
+    """Действующие цены компании и три признака «требует внимания» — правила `catalog/offer_freshness.py` запросом."""
     today, now = timezone.localdate(), timezone.now()
     policy = policy_for(own_company_id())
     confirm_days = policy.offer_confirm_days or DEFAULT_OFFER_CONFIRM_DAYS
@@ -161,16 +166,38 @@ def offers_attention(company) -> dict:
     expired = Q(valid_until__lt=today)
     stale = ~expired & Q(_moment__lt=now - timedelta(days=confirm_days))
     expiring = ~expired & ~stale & Q(valid_until__lte=today + timedelta(days=policy.offer_expiring_days))
-    totals = (
-        SupplierOffer.objects.filter(supplier=company, is_active=True)
-        .annotate(_moment=moment)
-        .aggregate(
-            expired=Count("pk", filter=expired),
-            stale=Count("pk", filter=stale),
-            expiring=Count("pk", filter=expiring),
-        )
+    offers = SupplierOffer.objects.filter(supplier=company, is_active=True).annotate(_moment=moment)
+    return offers, expired, stale, expiring
+
+
+def offers_attention(company) -> dict:
+    """Сколько цен компании требуют внимания: срок истёк, не подтверждены дольше N дней, срок скоро кончится.
+
+    Одним запросом по всем ценам компании — для плашки «подтвердите актуальность» над списком (карточки страницы всех
+    цен не покрывают).
+    """
+    offers, expired, stale, expiring = _offers_by_attention(company)
+    return offers.aggregate(
+        expired=Count("pk", filter=expired),
+        stale=Count("pk", filter=stale),
+        expiring=Count("pk", filter=expiring),
     )
-    return totals
+
+
+def confirm_scope(company) -> dict:
+    """Кнопка «подтвердить все цены»: сколько она подтвердит и на каких вкладках лежат ждущие подтверждения цены.
+
+    `total` — то, что берёт `confirm_offers(ids=None)`: действующие цены с неистёкшим сроком. `waiting` — устаревшие и
+    скоро истекающие: всего по компании и по карточкам каждой вкладки.
+    """
+    offers, expired, stale, expiring = _offers_by_attention(company)
+    cards = partner_cards(company)
+    aggregates = {
+        tab: Count("pk", filter=Q(product__in=cards.filter(status_filter(company, tab)).values("pk")))
+        for tab in CARD_STATUSES
+    }
+    waiting = offers.filter(stale | expiring).aggregate(all=Count("pk"), **aggregates)
+    return {"total": offers.filter(~expired).count(), "waiting": {key: waiting[key] for key in ("all", *CARD_STATUSES)}}
 
 
 # ── Проекция карточки ────────────────────────────────────────────────────────────────────────────────
@@ -257,6 +284,7 @@ def project_cards(company, products: list, language: str | None = None) -> list[
                     "manufacturer_part_number": my_offer.supplier_mpn,
                     "category": None,
                     "status": MATCHED,
+                    "status_name": None,
                     "return_reason": None,
                     "return_issues": [],
                     "completeness": 0,
@@ -277,6 +305,7 @@ def project_cards(company, products: list, language: str | None = None) -> list[
                 "manufacturer_part_number": product.manufacturer_part_number or "",
                 "category": product.category.name if product.category_id else None,
                 "status": status,
+                "status_name": product.status.name if status == SET_ASIDE else None,
                 "return_reason": (
                     (reason_text(returns[product.pk].reason, language) or None)
                     if own and status == RETURNED and product.pk in returns
@@ -515,44 +544,92 @@ def _unique(ids) -> list[int]:
     return list(dict.fromkeys(ids))
 
 
+#: Поля своей карточки, которые партнёр видит: только они называются ему, когда карточка не прошла проверку.
+PARTNER_VISIBLE_FIELDS = frozenset({"name", "description", "manufacturer_part_number", "gost_drawing", "hs_code"})
+
+
+def card_problems(product) -> Optional[list[str]]:
+    """`None` — карточка проходит проверку модели; иначе неверные поля из видимых партнёру (пусто — только служебные).
+
+    Те же правила, что у `Product.save()`, без обращений к базе: связи, уникальность и ограничения держит сама база.
+    Не прошедшую карточку сотрудник не смог бы ни опубликовать, ни изменить.
+    """
+    relations = [field.name for field in Product._meta.fields if field.is_relation]
+    try:
+        product.full_clean(exclude=relations, validate_unique=False, validate_constraints=False)
+    except ValidationError as error:
+        return sorted(PARTNER_VISIBLE_FIELDS.intersection(error.message_dict))
+    return None
+
+
 @transaction.atomic
 def submit_for_review(*, company, contact, ids) -> tuple[list[int], list[dict]]:
     """Свои черновики и возвращённые карточки → «на проверке». Итог построчный: `(отправлено, ошибки по id)`.
 
+    `ids=None` — все черновики компании (то, что считает вкладка «Черновики»), одной транзакцией: либо отправлены все,
+    кому это можно, либо никто.
+
     Чужая и несуществующая карточка неотличимы — `NOT_FOUND`; своя, но уже на проверке или опубликованная —
-    `PRODUCT_NOT_SUBMITTABLE`. Строки блокируются на время проверки: две одновременные отправки не создают две проверки
+    `PRODUCT_NOT_SUBMITTABLE`; в любом другом статусе — отложена сотрудником, `PRODUCT_SET_ASIDE`; не проходящая проверку модели — `PRODUCT_CARD_INVALID`, она остаётся где была. Строки
+    блокируются на время отправки, статус читается после блокировки: параллельная отправка ждёт и отвечает как повтор
     (ограничение `catalog_one_pending_review` — вторая страховка).
     """
+    all_drafts = ids is None
+    if all_drafts:
+        drafts = partner_cards(company).filter(status_filter(company, DRAFT))
+        ids = list(drafts.order_by("pk").values_list("pk", flat=True))
     ids = _unique(ids)
+    # Без соединения со статусом: дождавшись чужой транзакции, Postgres перечитывает строку карточки, а соединённую
+    # строку статуса оставляет пустой.
     locked = {
         product.pk: product
-        for product in Product.objects.select_for_update(of=("self",))
-        .select_related("status")
+        for product in Product.objects.select_for_update()
         .filter(pk__in=ids, source_supplier_id=company.pk)
-        .exclude(status__code=CODE_ARCHIVED)
+        .order_by("pk")
     }
-    review_status = ProductStatus.objects.filter(code=CODE_REVIEW).first()
-    submitted, errors = [], []
+    status_codes = dict(ProductStatus.objects.values_list("pk", "code"))
+    review_status = ProductStatus.objects.get(code=CODE_REVIEW)
+    accepted, errors = [], []
     for product_id in ids:
         product = locked.get(product_id)
-        if product is None:
+        code = None if product is None else status_codes.get(product.status_id, CODE_DRAFT)
+        # «Все» — только черновики; по id — ещё и возвращённые. Иной статус поставил сотрудник: такую не отправляем
+        sendable = (CODE_DRAFT,) if all_drafts else (CODE_DRAFT, CODE_RETURNED)
+        if all_drafts:
+            # Пока ждали блокировку, карточка могла перестать быть черновиком: это не отказ, отправлять уже нечего
+            if code not in sendable:
+                continue
+        elif code in (None, CODE_ARCHIVED):
             errors.append({"id": product_id, "code": "NOT_FOUND"})
             continue
-        code = product.status.code if product.status_id else CODE_DRAFT
-        if code not in (CODE_DRAFT, CODE_RETURNED) or review_status is None:
+        elif code in (CODE_REVIEW, CODE_PUBLISHED):
             errors.append({"id": product_id, "code": "PRODUCT_NOT_SUBMITTABLE"})
             continue
-        # Висящая открытая проверка (статус меняли мимо проверки) закрывается, а не ломает отправку ограничением базы
-        close_pending_review(product, ProductReview.Decision.CANCELLED)
-        product.status = review_status
-        provenance.save_changes(
-            product,
-            update_fields=["status", "updated_at"],
-            origin=provenance.Origin.cabinet(f"review:{product.pk}", type="catalog.product"),
-            author=provenance.Author.cabinet_user(contact),
-        )
-        ProductReview.objects.create(product=product, submitted_by_contact=contact)
-        submitted.append(product_id)
+        elif code not in sendable:
+            errors.append({"id": product_id, "code": "PRODUCT_SET_ASIDE"})
+            continue
+        fields = card_problems(product)
+        if fields is not None:
+            errors.append({"id": product_id, "code": "PRODUCT_CARD_INVALID", "fields": fields, "name": product.name})
+            continue
+        accepted.append(product)
+    submitted = [product.pk for product in accepted]
+    if not accepted:
+        return submitted, errors
+    # Пачкой, а не по карточке: тысячи черновиков по одному `save()` шли бы минутами.
+    # Висящая открытая проверка (статус меняли мимо проверки) закрывается, а не ломает отправку ограничением базы
+    close_pending_reviews(submitted, ProductReview.Decision.CANCELLED)
+    provenance.set_on_many(
+        accepted,
+        name="status",
+        value=review_status,
+        origin_of=lambda product: provenance.Origin.cabinet(f"review:{product.pk}", type="catalog.product"),
+        author=provenance.Author.cabinet_user(contact),
+    )
+    ProductReview.objects.bulk_create(
+        [ProductReview(product=product, submitted_by_contact=contact) for product in accepted], batch_size=1000
+    )
+    drop_product_caches(submitted)
     return submitted, errors
 
 

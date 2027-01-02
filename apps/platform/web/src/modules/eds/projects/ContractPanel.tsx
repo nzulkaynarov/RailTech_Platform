@@ -62,7 +62,7 @@ function primaryOf(
     case "client_agreed":
     case "issued_at_operator":
       // SIGN-ORDER-2: принята редакция клиента — прежний текст не подписывают, выход — новая редакция
-      if (contract.signing_refusal === "AGREED_EDITION_OUTSIDE") return pick("revise");
+      if (contract.our_turn === "new_edition") return pick("revise");
       return null; // «Ожидает подписания»: подпись вносит одно окно — «Внести подписанный оригинал» (OBL-PAPER-FIX)
     case "rejected":
       return pick("revise");
@@ -215,7 +215,7 @@ function ContractBody({
 
   const allowed = contract.actions;
   const primary = primaryOf(card, allowed);
-  const agreedOutside = contract.signing_refusal === "AGREED_EDITION_OUTSIDE";
+  const agreedOutside = contract.our_turn === "new_edition";
   // тот же переход `revise`, что после отказа клиента, но здесь он называется по смыслу
   const primaryWord = primary === "revise" && agreedOutside ? "prepare_edition" : primary;
   const may = (action: ProjectContractActionsItem) => allowed.includes(action);
@@ -312,11 +312,9 @@ function ContractBody({
   const stateNote =
     stateKey === "projectVisas" && contract.send_blocker && !contract.sent_to_client
       ? null
-      : contract.signing_refusal === "AGREED_EDITION_OUTSIDE"
-        ? t("contract.state.agreedOutside")
-        : stateKey === "projectSigned" && contract.signing_signer
-          ? t("contract.state.projectSignedBy", { signer: contract.signing_signer })
-          : t(`contract.state.${stateKey}`);
+      : stateKey === "projectSigned" && contract.signing_signer
+        ? t("contract.state.projectSignedBy", { signer: contract.signing_signer })
+        : t(`contract.state.${stateKey}`);
   // a refusal is shown by the form of the next step, else by the block whose button was pressed
   // the remark block shows its own refusals
   const blockError =
