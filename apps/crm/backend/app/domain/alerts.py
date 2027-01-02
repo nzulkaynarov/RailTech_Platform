@@ -21,6 +21,8 @@ QUEUE_LIMIT: Final = 100
 BUDGET_WARN_SHARE: Final = 0.8
 REPEAT_AFTER: Final = timedelta(hours=6)
 MODEL_PROBE_MINUTE: Final = 0  # раз в час: каждая проба — платный запрос
+#: Проверка роли старше периода пробы (час и запас на её ход) — уже не «Работает» (AI-KEY-ONE-1).
+MODEL_CHECK_FRESH: Final = timedelta(minutes=70)
 _BILLING: Final = (
     "credit balance",
     "insufficient",
@@ -179,5 +181,5 @@ def provider_problem(status: int | None, text: str) -> str | None:
     if any(word in lowered for word in _BILLING):
         return "закончились кредиты или квота у провайдера — пополните баланс; бот не отвечает"
     if status in (401, 403) or any(word in lowered for word in _AUTH):
-        return "провайдер отклонил ключ — проверьте ключ API; бот не отвечает"
+        return "провайдер отклонил ключ — нужен новый ключ провайдера; бот не отвечает"
     return None

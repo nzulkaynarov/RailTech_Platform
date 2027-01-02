@@ -319,7 +319,8 @@ test.describe("Внешние интеграции: администратор",
 
     await panel.getByRole("button", { name: "Сменить модель: Поиск по базе знаний" }).click();
     const form = panel.getByRole("form", { name: "Сменить модель: Поиск по базе знаний" });
-    await form.getByLabel("Ключ провайдера").fill("demo-provider-key-91zx");
+    await form.getByRole("button", { name: "Отдельный ключ для этой роли" }).click();
+    await form.getByLabel("Отдельный ключ роли").fill("demo-provider-key-91zx");
     await tallScreenshot(page, "models-change");
     await password(form);
     await form.getByRole("button", { name: "Сменить модель" }).click();
@@ -426,12 +427,13 @@ test.describe("Внешние интеграции: axe и снимки", () => 
       await expect(models.getByLabel("Модель")).toHaveValue("claude-demo-chat");
       await tallScreenshot(page, "f2-model-default");
       await models.getByLabel("Модель").fill("openai/gpt-demo");
-      await models.getByLabel("Ключ провайдера").fill("demo-provider-key-91zx");
+      await models.getByRole("button", { name: "Отдельный ключ для этой роли" }).click();
+      await models.getByLabel("Отдельный ключ роли").fill("demo-provider-key-91zx");
       await password(models);
       await models.getByRole("button", { name: "Сменить модель" }).click();
       await expect(models.getByRole("alert")).toContainText("Имя модели не принято");
       await expect(models.getByLabel("Модель")).toHaveAttribute("aria-invalid", "true");
-      await expect(models.getByLabel("Ключ провайдера")).toHaveValue("demo-provider-key-91zx");
+      await expect(models.getByLabel("Отдельный ключ роли")).toHaveValue("demo-provider-key-91zx");
       await expectNoViolations(page, `models form error ${String(width)}`);
       await tallScreenshot(page, "f2-model-error");
       await openIntegrations(page, "services");
@@ -497,7 +499,7 @@ test.describe("Внешние интеграции: axe и снимки", () => 
       );
       await expect(row).toContainText("Кто исправляет:");
       await expect(row).toContainText("ключ и оплата — у владельца компании");
-      await expect(row.getByRole("button", { name: /Ввести новый ключ/ })).toBeVisible();
+      await expect(row.getByRole("button", { name: /Сменить ключ/ })).toBeVisible();
       await expect(page.locator("body")).not.toContainText("invalid_api_key");
       await expectNoViolations(page, `h3 group ${String(width)}`);
       await tallScreenshot(page, "h3-attention-group");
@@ -513,8 +515,8 @@ test.describe("Внешние интеграции: axe и снимки", () => 
       await expectNoViolations(page, `h3 technical ${String(width)}`);
       await tallScreenshot(page, "h3-technical-open");
 
-      // «Ввести новый ключ» — форма в самой строке, без ухода на другой экран
-      await row.getByRole("button", { name: /Ввести новый ключ/ }).click();
+      // «Сменить ключ» — форма в самой строке, без ухода на другой экран
+      await row.getByRole("button", { name: /Сменить ключ/ }).click();
       await expect(row.getByRole("form", { name: "Новый ключ OpenAI" })).toBeVisible();
       await expect(page).toHaveURL(/\/admin\/integrations$/);
       await expectNoViolations(page, `h3 key form ${String(width)}`);
