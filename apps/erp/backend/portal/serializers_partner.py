@@ -40,7 +40,8 @@ class PartnerProductSerializer(serializers.Serializer):
     brand = serializers.CharField(allow_null=True)
     manufacturer_part_number = serializers.CharField(allow_blank=True)
     category = serializers.CharField(allow_null=True)
-    status = serializers.ChoiceField(choices=["draft", "review", "returned", "published", "matched"])
+    status = serializers.ChoiceField(choices=["draft", "review", "returned", "published", "matched", "set_aside"])
+    status_name = serializers.CharField(allow_null=True, required=False)
     return_reason = serializers.CharField(allow_null=True)
     return_issues = PartnerIssueSerializer(many=True)
     completeness = serializers.IntegerField()
@@ -112,6 +113,11 @@ class PartnerAttentionSerializer(serializers.Serializer):
     expiring = serializers.IntegerField()
 
 
+class PartnerConfirmScopeSerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    waiting = PartnerStatusCountsSerializer()
+
+
 class PartnerProductPageSerializer(serializers.Serializer):
     items = PartnerProductSerializer(many=True)
     page = serializers.IntegerField()
@@ -119,15 +125,36 @@ class PartnerProductPageSerializer(serializers.Serializer):
     total = serializers.IntegerField()
     counts = PartnerStatusCountsSerializer()
     attention = PartnerAttentionSerializer()
+    confirm = PartnerConfirmScopeSerializer()
 
 
 class PartnerItemErrorSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     code = serializers.CharField()
+    name = serializers.CharField(required=False, allow_blank=True)
+
+    def get_fields(self):
+        # `fields` — имя из контракта, а атрибутом класса его не объявить: так называется метод DRF
+        declared = super().get_fields()
+        declared["fields"] = serializers.ListField(child=serializers.CharField(), required=False)
+        return declared
 
 
-class PartnerSubmitRequestSerializer(serializers.Serializer):
-    ids = serializers.ListField(child=serializers.IntegerField(min_value=1), min_length=1, max_length=MAX_BATCH)
+class _IdsOrAllSerializer(serializers.Serializer):
+    ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), min_length=1, max_length=MAX_BATCH, required=False
+    )
+    all = serializers.BooleanField(required=False, default=False)
+
+    def validate(self, attrs):
+        # Ровно одно из двух: список карточек или «всё своей компании».
+        if bool(attrs.get("ids")) == bool(attrs.get("all")):
+            raise serializers.ValidationError("VALIDATION_ERROR")
+        return attrs
+
+
+class PartnerSubmitRequestSerializer(_IdsOrAllSerializer):
+    pass
 
 
 class PartnerSubmitResultSerializer(serializers.Serializer):
@@ -135,17 +162,8 @@ class PartnerSubmitResultSerializer(serializers.Serializer):
     errors = PartnerItemErrorSerializer(many=True)
 
 
-class PartnerConfirmRequestSerializer(serializers.Serializer):
-    ids = serializers.ListField(
-        child=serializers.IntegerField(min_value=1), min_length=1, max_length=MAX_BATCH, required=False
-    )
-    all = serializers.BooleanField(required=False, default=False)
-
-    def validate(self, attrs):
-        # Ровно одно из двух: список карточек или «все цены компании».
-        if bool(attrs.get("ids")) == bool(attrs.get("all")):
-            raise serializers.ValidationError("VALIDATION_ERROR")
-        return attrs
+class PartnerConfirmRequestSerializer(_IdsOrAllSerializer):
+    pass
 
 
 class PartnerConfirmResultSerializer(serializers.Serializer):

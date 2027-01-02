@@ -341,7 +341,7 @@
         "client": "Kutilmoqda: mijozning roziligi",
         "mark_signed": "Kutilmoqda: mijoz imzolagan skan",
         "answer_remarks": "Kutilmoqda: mijoz izohlariga javobimiz",
-        "new_edition": "Kutilmoqda: şartnomaning yangi tahriri"
+        "new_edition": "Kutilmoqda: şartnomaning yangi tahriri yoki imzolangan asl nusxasi"
       },
       "withWho": "{{what}} — {{names}}",
       "signBy": "Imzo kutilmoqda: {{names}}",
@@ -450,7 +450,8 @@
       "projectOnSignature": "Vizalar tayyor. Şartnoma kompaniyaning vakolatli şaxsi imzosini kutmoqda.",
       "projectSigned": "Şartnoma kompaniya nomidan imzolandi. Uni mijozga kelişuvga yuboriş qoldi.",
       "projectSignedBy": "Şartnomani kompaniya nomidan {{signer}} imzoladi. Uni mijozga kelişuvga yuboriş qoldi.",
-      "projectReturned": "Şartnoma işga qaytarilgan: yangi tahrir mijozga hali yuborilmagan."
+      "projectReturned": "Şartnoma işga qaytarilgan: yangi tahrir mijozga hali yuborilmagan.",
+      "remarksOurs": "Mijoz izoh yubordi: javob bizdan."
     },
     "action": {
       "send_to_client": "Mijozga kelişuvga yuboriş",

@@ -109,14 +109,16 @@ def test_golden_path_publishes_the_events_of_the_whole_chain_in_the_same_transac
 
     crm_services.ensure_fulfillment(deal)
     assert crm_services.update_fulfillment_status(deal.id, manager, "DELIVERED")[1] is None
-    _, error = crm_services.update_fulfillment_status(deal.id, manager, "ACCEPTED")
+    client_contact = Contact.objects.create(company=deal.company, name="Demo Buyer", can_act=True)
+    _, error = crm_services.update_fulfillment_status(deal.id, None, "ACCEPTED", client_contact=client_contact)
     assert error is None
 
     published = bus_support.published()
     assert published, "цепочка не пуста"
     for envelope in published:
         bus_support.assert_matches_contract(envelope)
-        assert envelope["data"]["crm_client_id"] == CRM_CLIENT_ID
+        if ".person." not in envelope["type"]:  # the contact who accepts is the test's own setup, not the chain
+            assert envelope["data"]["crm_client_id"] == CRM_CLIENT_ID
 
 
 def test_company_not_linked_to_crm_publishes_nothing_along_the_whole_chain(deal, buyer, manager):  # noqa: F811

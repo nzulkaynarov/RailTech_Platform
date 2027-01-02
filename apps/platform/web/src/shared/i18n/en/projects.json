@@ -341,7 +341,7 @@
         "client": "Waiting: the client's agreement",
         "mark_signed": "Waiting: the scan signed by the client",
         "answer_remarks": "Waiting: our answer to the client's remarks",
-        "new_edition": "Waiting: a new contract edition"
+        "new_edition": "Waiting: a new contract edition or the signed original"
       },
       "withWho": "{{what}} — {{names}}",
       "signBy": "Waiting for the signature: {{names}}",
@@ -450,7 +450,8 @@
       "projectOnSignature": "Visas collected. The contract awaits the company's authorised signer.",
       "projectSigned": "Signed on behalf of the company. Only sending it to the client for agreement is left.",
       "projectSignedBy": "Signed on behalf of the company by {{signer}}. Only sending it to the client for agreement is left.",
-      "projectReturned": "The contract was returned to work: the client has not been sent the new edition yet."
+      "projectReturned": "The contract was returned to work: the client has not been sent the new edition yet.",
+      "remarksOurs": "The client sent remarks: we are to answer."
     },
     "action": {
       "send_to_client": "Send to client for agreement",

@@ -18,6 +18,7 @@ from typing import Any, Optional
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models, transaction
+from django.utils import timezone
 
 from core.models.provenance import AuthorKind, FieldHow, FieldOrigin, OriginKind, ProvenanceMixin
 
@@ -285,6 +286,52 @@ def save_changes(
         changed = {name: value for name, value in after.items() if before.get(name) != value}
         _journal(instance, before, changed, origin, author, how, approved_by, approved_at)
     return instance
+
+
+def set_on_many(instances, *, name: str, value, origin_of, author: Author, how=None) -> None:
+    """Set one field to one value on many records: one UPDATE and one bulk journal instead of a `save()` per record.
+
+    The caller holds the row locks (`select_for_update`) in its transaction, so the loaded value is the previous one.
+    `origin_of(instance)` gives the origin of each change. No model `save()` runs — no `full_clean`, no signals: the
+    caller drops the caches itself.
+    """
+    if not instances:
+        return
+    model = type(instances[0])
+    attname = model._meta.get_field(name).attname
+    target = _tracked(instances[0])[name]
+    after = _value(target, value.pk if isinstance(value, models.Model) else value)
+    changed, rows = [], []
+    for instance in instances:
+        origin = origin_of(instance)
+        _check(origin, author)
+        before = _value(target, getattr(instance, attname))
+        if before == after:
+            continue
+        changed.append(instance)
+        rows.append(
+            FieldOrigin(
+                record_type=instance._meta.label_lower,
+                record_id=str(instance.pk),
+                field=name,
+                value=after,
+                previous_value=before,
+                how=_how(origin, how),
+                origin_kind=str(origin.kind),
+                origin_ref=dict(origin.ref),
+                author_kind=str(author.kind),
+                author_ref=author.ref,
+            )
+        )
+    values = {name: value}
+    if any(f.name == "updated_at" for f in model._meta.concrete_fields):
+        values["updated_at"] = timezone.now()
+    with transaction.atomic():
+        model._base_manager.filter(pk__in=[instance.pk for instance in changed]).update(**values)
+        FieldOrigin.objects.bulk_create(rows, batch_size=1000)
+    for instance in changed:
+        for field_name, field_value in values.items():
+            setattr(instance, field_name, field_value)
 
 
 def upsert(model, *, lookup: dict, defaults: dict, origin: Origin, author: Author, how=None, partial: bool = True):
