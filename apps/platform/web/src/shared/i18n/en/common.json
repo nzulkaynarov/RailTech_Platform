@@ -1,11 +1,14 @@
 {
-  "accountLockedRetryIn": "Too many wrong attempts. The account is temporarily locked — try again in {{minutes}}\u00a0min.",
+  "accountLockedRetryIn": "Too many wrong attempts. The account is temporarily locked — try again in {{minutes}} min.",
   "app": {
     "title": "Platform"
   },
   "throttled": {
     "title": "Too many requests in a minute",
-    "wait": "Wait {{seconds}} s — the screen will refresh by itself."
+    "wait": "Wait {{seconds}} s.",
+    "rest": "Wait {{seconds}} s and press «Retry».",
+    "ready": "Press «Retry».",
+    "retry": "Retry"
   },
   "actionError": {
     "user_throttled": "Too many requests in a minute. Wait {{seconds}} s and try again.",
@@ -37,7 +40,7 @@
     "delivery_date_in_future": "The delivery date cannot be in the future.",
     "delivery_required": "Mark the delivery first.",
     "document_not_available": "The document is not there yet: it appears once the quote is issued.",
-    "evidence_invalid": "The file does not fit: an image, a PDF or a document up to 20\u00a0MB.",
+    "evidence_invalid": "The file does not fit: an image, a PDF or a document up to 20 MB.",
     "evidence_required": "Attach the client's confirmation: a letter, a conversation or a scan.",
     "fx_base_currency": "No rate is set for the base currency.",
     "fx_currency_required": "Choose a currency.",
@@ -72,7 +75,7 @@
     "parse_in_progress": "A parse is already running: wait for it to finish.",
     "pdf_generation_failed": "The PDF could not be built. Try again later.",
     "precondition_failed_stale_write": "Someone has already changed the data. Refresh the page and retry.",
-    "proof_invalid": "The file does not fit: an image, a PDF or a document up to 20\u00a0MB.",
+    "proof_invalid": "The file does not fit: an image, a PDF or a document up to 20 MB.",
     "purchase_amount_invalid": "Check the purchase amount: it must be greater than zero.",
     "purchase_currency_not_in_quote": "The purchase currency is not in the quote. Choose the quote currency.",
     "purchase_date_in_future": "The purchase date cannot be in the future.",
@@ -193,7 +196,8 @@
     "content_changed": "The letter changed while it was open. Read it again and sign once more",
     "preview_not_ready": "The letter is still being updated. Open it again in a minute",
     "letter_pdf_unbuildable": "The letter is not signed: a PDF cannot be built from it. Check the letter text, the signer’s position and name, and the company letterhead",
-    "authority_in_force": "The file of an authority that has come into force does not change: issue a new authority to replace it"
+    "authority_in_force": "The file of an authority that has come into force does not change: issue a new authority to replace it",
+    "done_not_reread": "Done, but the data could not be re-read. Do not repeat the action — refresh the screen."
   },
   "testHidden": {
     "hint": "Test companies are hidden; turn them on in your profile."

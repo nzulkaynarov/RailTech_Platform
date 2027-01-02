@@ -18,6 +18,18 @@ export function isThrottled(error: unknown): error is ApiError & { status: 429 }
   );
 }
 
+/**
+ * The query has something to show: a failed re-read replaces it, a re-read that was only put off does
+ * not.
+ */
+export function lostWhatItShowed(query: {
+  isError: boolean;
+  error: unknown;
+  data?: unknown;
+}): boolean {
+  return query.isError && !(query.data !== undefined && isThrottled(query.error));
+}
+
 /** For a query that does not repeat other failures. */
 export function retryThrottled(failureCount: number, error: unknown): boolean {
   return isThrottled(error) && failureCount < THROTTLE_RETRIES;
@@ -65,20 +77,16 @@ export function useThrottleWait(): number {
   return useSyncExternalStore(subscribe, left);
 }
 
-/** Repeats the request by itself when the wait is over. */
-export function useRetryAfterWait(error: ApiError, retry: () => unknown): number {
+/**
+ * The wait of a page whose request was put off and is not repeated any more: the automatic repeats
+ * are the query's own (`THROTTLE_RETRIES`), after them the person repeats by a button.
+ */
+export function useRestAfterWait(error: ApiError): number {
   const wait = useThrottleWait();
   useEffect(() => {
     // the wait of this error is usually noted already by the HTTP layer
     if (left() === 0) noteThrottled(throttleSeconds(error));
-    const done = setTimeout(() => {
-      void retry();
-    }, left() * 1000);
-    return () => {
-      clearTimeout(done);
-    };
-    // one repeat per error: `retry` is a new function on every render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // noted once per error
   }, [error]);
   return wait;
 }

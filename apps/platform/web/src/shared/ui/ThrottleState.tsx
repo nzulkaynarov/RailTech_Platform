@@ -1,12 +1,14 @@
-import { Alert } from "antd";
+import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 
 import type { ApiError } from "../api/errors";
-import { useRetryAfterWait, useThrottleWait } from "../api/throttle";
+import { useRestAfterWait } from "../api/throttle";
 import { EmptyState } from "./EmptyState";
-import "./throttle.css";
 
-/** The page's main request was put off: the reason, the wait, and the repeat happens by itself. */
+/**
+ * The page's main request was put off and the automatic repeats are used up: the reason, what to do,
+ * and a button. Nothing is sent from here until it is pressed.
+ */
 export function ThrottledState({
   error,
   retry,
@@ -19,30 +21,22 @@ export function ThrottledState({
   compact?: boolean;
 }) {
   const { t } = useTranslation("common");
-  const seconds = useRetryAfterWait(error, retry);
+  const seconds = useRestAfterWait(error);
   return (
     <EmptyState
       level={level}
       compact={compact}
       title={t("throttled.title")}
-      text={t("throttled.wait", { seconds })}
+      text={seconds > 0 ? t("throttled.rest", { seconds }) : t("throttled.ready")}
+      action={
+        <Button
+          onClick={() => {
+            void retry();
+          }}
+        >
+          {t("throttled.retry")}
+        </Button>
+      }
     />
-  );
-}
-
-/** Over every screen while the wait lasts: requests are waiting, nothing is broken. */
-export function ThrottleNotice() {
-  const { t } = useTranslation("common");
-  const seconds = useThrottleWait();
-  if (seconds === 0) return null;
-  return (
-    <div role="status" className="pf-throttle">
-      <Alert
-        type="warning"
-        showIcon
-        message={t("throttled.title")}
-        description={t("throttled.wait", { seconds })}
-      />
-    </div>
   );
 }

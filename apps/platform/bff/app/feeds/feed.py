@@ -18,6 +18,7 @@ from app.errors import PlatformError
 from app.feeds.models import Sources, SourceState
 from app.rbac import gives_backend, strip_restricted
 from app.single_flight import single_flight
+from app.write_state import write_done
 
 log = structlog.get_logger()
 
@@ -150,8 +151,9 @@ class Feed:
             if cached is not None:
                 self.states[backend] = "ok"
                 return json.loads(cached)
+            # a read after a write must not share its fate with a pure read (429 against None)
             payload, state = await single_flight(
-                data_key,
+                f"{data_key}|after-write" if write_done() else data_key,
                 lambda: self._load(backend, path, params, ttl, remember_refusal, data_key),
             )
         else:

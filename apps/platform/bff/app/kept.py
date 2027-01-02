@@ -84,7 +84,13 @@ class PublicAnswers:
 
 
 def _set_up(status: Any) -> bool:
-    return isinstance(status, dict) and status.get("setup_required") is False
+    """Only a fully ready company is kept: the drop below reaches this process alone, so a «not yet»
+    kept in the other worker would be shown to the very person who has just added it."""
+    return (
+        isinstance(status, dict)
+        and status.get("setup_required") is False
+        and status.get("bank_details_ready") is not False
+    )
 
 
 #: Writes under these paths change what ERP's setup status says

@@ -15,6 +15,7 @@ from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.cookies import clear_session_cookies
+from app.write_state import read_put_off
 
 log = structlog.get_logger()
 
@@ -107,6 +108,9 @@ def error_response(
 
 async def _platform_error(request: Request, exc: Exception) -> JSONResponse:
     err = cast(PlatformError, exc)
+    if read_put_off() and err.status_code in (429, 503):
+        log.warning("reread_put_off", backend=err.body.source)
+        err = done_not_reread(err.body.source)
     if (err.body.details or {}).get("reason") == USER_THROTTLED:
         # the screen's route template: no ids and nothing about the person
         route = request.scope.get("route")
@@ -276,6 +280,20 @@ def backend_body_reason(response: httpx.Response) -> str | None:
         return None
     reason = body.get("reason") if isinstance(body, dict) else None
     return reason if isinstance(reason, str) and reason.isidentifier() else None
+
+
+#: `details.reason`: the action went through, only the read after it did not
+DONE_NOT_REREAD = "done_not_reread"
+
+
+def done_not_reread(source: Source | None) -> PlatformError:
+    return PlatformError(
+        "BACKEND_UNAVAILABLE",
+        "Действие выполнено, но обновить данные не получилось. Не повторяйте его — обновите экран.",
+        status_code=503,
+        source=source or "bff",
+        details={"reason": DONE_NOT_REREAD},
+    )
 
 
 #: `details.reason` of a backend's own «too many requests» on a read or on the session refresh

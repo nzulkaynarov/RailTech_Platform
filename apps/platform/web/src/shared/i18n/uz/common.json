@@ -1,11 +1,14 @@
 {
-  "accountLockedRetryIn": "Notöğri urinişlar juda köp. Hisob vaqtinça bloklandi — {{minutes}}\u00a0daqiqadan keyin urinib köring.",
+  "accountLockedRetryIn": "Notöğri urinişlar juda köp. Hisob vaqtinça bloklandi — {{minutes}} daqiqadan keyin urinib köring.",
   "app": {
     "title": "Platforma"
   },
   "throttled": {
     "title": "Bir daqiqada sörovlar juda köp",
-    "wait": "{{seconds}} soniya kuting — ekran özi yangilanadi."
+    "wait": "{{seconds}} soniya kuting.",
+    "rest": "{{seconds}} soniya kutib, «Takrorlaş» tugmasini bosing.",
+    "ready": "«Takrorlaş» tugmasini bosing.",
+    "retry": "Takrorlaş"
   },
   "actionError": {
     "user_throttled": "Bir daqiqada sörovlar juda köp. {{seconds}} soniya kutib, qayta urinib köring.",
@@ -37,7 +40,7 @@
     "delivery_date_in_future": "Yetkazib beriş sanasi kelajakda bölmaydi.",
     "delivery_required": "Avval yetkazib berişni belgilang.",
     "document_not_available": "Hujjat hali yöq: u KP çiqarilgandan keyin paydo bölada.",
-    "evidence_invalid": "Fayl mos emas: rasm, PDF yoki 20\u00a0MB gaçalik hujjat.",
+    "evidence_invalid": "Fayl mos emas: rasm, PDF yoki 20 MB gaçalik hujjat.",
     "evidence_required": "Mijoz tasdiqini biriktiring: xat, yozişma yoki skan.",
     "fx_base_currency": "Asosiy valyuta uçun kurs berilmaydi.",
     "fx_currency_required": "Valyutani tanlang.",
@@ -72,7 +75,7 @@
     "parse_in_progress": "Tahlil allaqaçon ketmoqda: tugaşini kuting.",
     "pdf_generation_failed": "PDF yaratilmadi. Keyinroq qaytadan urining.",
     "precondition_failed_stale_write": "Maʼlumotni kimdir allaqaçon özgartirdi. Sahifani yangilab, qaytadan urining.",
-    "proof_invalid": "Fayl mos emas: rasm, PDF yoki 20\u00a0MB gaçalik hujjat.",
+    "proof_invalid": "Fayl mos emas: rasm, PDF yoki 20 MB gaçalik hujjat.",
     "purchase_amount_invalid": "Xarid summasini tekşiring: u noldan katta bölişi kerak.",
     "purchase_currency_not_in_quote": "Xarid valyutasi KPda yöq. KP valyutasini tanlang.",
     "purchase_date_in_future": "Xarid sanasi kelajakda bölmaydi.",
@@ -193,7 +196,8 @@
     "content_changed": "Xat oçiqligida özgardi. Qayta öqib çiqing va yana imzolang",
     "preview_not_ready": "Xat hali yangilanmoqda. Bir daqiqadan söng qayta oçing",
     "letter_pdf_unbuildable": "Xat imzolanmadi: undan PDF tuzib bölmayapti. Xat matnini, imzolovçining lavozimi va ismini hamda kompaniya blankasini tekşiring",
-    "authority_in_force": "Kuçga kirgan vakolat fayli özgarmaydi: almaştiriş uçun yangi vakolat bering"
+    "authority_in_force": "Kuçga kirgan vakolat fayli özgarmaydi: almaştiriş uçun yangi vakolat bering",
+    "done_not_reread": "Amal bajarildi, lekin maʼlumot yangilanmadi. Amalni takrorlamang — ekranni yangilang."
   },
   "testHidden": {
     "hint": "Sinov kompaniyalari yaşirilgan, ularni profilda yoqiş mümkin."

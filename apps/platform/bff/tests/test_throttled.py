@@ -170,3 +170,16 @@ async def test_a_failed_or_unfinished_setup_status_is_asked_again(
         assert body["company"]["required"] is True
 
     assert setup_crm.erp_setup_status.call_count == 3
+
+
+async def test_a_company_without_requisites_is_asked_again(web: Web, setup_crm: SetupCrm) -> None:
+    """The drop after a setup action reaches one worker only: «not yet» must not be kept at all."""
+    setup_crm.erp_status = httpx.Response(
+        200, json={"setup_required": False, "can_setup": False, "bank_details_ready": False}
+    )
+    await web.login(["ADMIN"])
+
+    for _ in range(2):
+        assert (await web.client.get("/api/v1/setup/checklist")).status_code == 200
+
+    assert setup_crm.erp_setup_status.call_count == 2

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 
 import { ApiError } from "../../../shared/api/errors";
+import { lostWhatItShowed } from "../../../shared/api/throttle";
 import type { PaymentMemoStatus } from "../../../shared/api/generated/model";
 import {
   getListPaymentMemosQueryKey,
@@ -134,7 +135,7 @@ export function PaymentList() {
   if (tab === "memos") {
     if (memos.isPending) {
       body = <ListSkeleton rows={PAGE} />;
-    } else if (memos.isError) {
+    } else if (lostWhatItShowed(memos)) {
       const state = errorState(memos.error, labels, erpText);
       body = (
         <EmptyState
@@ -190,7 +191,7 @@ export function PaymentList() {
     }
   } else if (board.isPending) {
     body = <ListSkeleton rows={PAGE} />;
-  } else if (board.isError) {
+  } else if (lostWhatItShowed(board)) {
     const state = errorState(board.error, labels, erpText);
     body = (
       <EmptyState
@@ -258,8 +259,8 @@ export function PaymentList() {
   // Числа вкладок — последние известные, пока счета перечитываются с другой вкладкой (UX-1c, S8)
   const knownCounts = useLastDefined(first?.counts);
   const knownMemos = useLastDefined(first ? first.memos_to_pay : undefined);
-  const counts = board.isError ? undefined : knownCounts;
-  const memosToPay = board.isError ? undefined : knownMemos;
+  const counts = lostWhatItShowed(board) ? undefined : knownCounts;
+  const memosToPay = lostWhatItShowed(board) ? undefined : knownMemos;
 
   const statusLabel = (value: InvoiceTab): string => {
     const count = value === "all" ? undefined : counts?.[value];

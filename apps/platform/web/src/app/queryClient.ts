@@ -51,9 +51,17 @@ export function createQueryClient(
   const defaults = client.defaultQueryOptions.bind(client) as (options: unknown) => {
     placeholderData?: unknown;
     queryKey: QueryKey;
+    queryHash?: string;
+    refetchInterval?: unknown;
   };
   const withPlaceholder = (options: unknown) => {
     const defaulted = defaults(options);
+    // a polled page with nothing to show, put off past its repeats, rests until the person presses
+    // «retry»; these options are read again on every render, so the poll returns with the data
+    const state = client.getQueryCache().get(defaulted.queryHash ?? "")?.state;
+    if (state && state.data === undefined && isThrottled(state.error)) {
+      defaulted.refetchInterval = false;
+    }
     if (defaulted.placeholderData === undefined) {
       defaulted.placeholderData = keepSamePathData(defaulted.queryKey);
     }

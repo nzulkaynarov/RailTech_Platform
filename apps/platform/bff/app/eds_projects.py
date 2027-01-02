@@ -608,9 +608,9 @@ class ErpProjects:
         """The card's documents (ids and recipient links only, no money), kept for its links."""
         documents = _documents_of(card)
         if self._authed is not None:
-            await self._authed.service.redis.set(
-                documents_key(self._authed.sid, ref), json.dumps(documents), ex=KEPT_SECONDS
-            )
+            redis = self._authed.service.redis
+            key = await documents_key(redis, self._authed.sid, ref)
+            await redis.set(key, json.dumps(documents), ex=KEPT_SECONDS)
         return documents
 
     async def _fresh_documents(self, ref: str) -> dict[str, Any]:
@@ -622,7 +622,7 @@ class ErpProjects:
         """As the card read a moment ago; requests for the same card share one read."""
         if self._authed is None:
             return await self._fresh_documents(ref)
-        key = documents_key(self._authed.sid, ref)
+        key = await documents_key(self._authed.service.redis, self._authed.sid, ref)
         kept = await self._authed.service.redis.get(key)
         if kept is not None:
             found: dict[str, Any] = json.loads(kept)

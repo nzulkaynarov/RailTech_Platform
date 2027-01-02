@@ -7,6 +7,7 @@ import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
+import { lostWhatItShowed } from "../../../shared/api/throttle";
 import type {
   LetterRow,
   LetterStatus,
@@ -353,7 +354,7 @@ export function InboxList() {
   let body;
   if (query.isPending) {
     body = <ListSkeleton rows={PAGE} />;
-  } else if (query.isError) {
+  } else if (lostWhatItShowed(query)) {
     const error = query.error;
     const text =
       error instanceof ApiError && error.status === 403

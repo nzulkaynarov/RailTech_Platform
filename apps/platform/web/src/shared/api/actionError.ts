@@ -295,6 +295,11 @@ export function useActionError(
   const describe = useDescribeAction(ns, options);
   return useCallback(
     (error: unknown) => {
+      // the action went through: «did not work: …» would invite repeating it
+      if (error instanceof ApiError && error.details["reason"] === "done_not_reread") {
+        notify.error(t("common:actionError.done_not_reread"));
+        return;
+      }
       void describe(error, true).then((reason) => {
         notify.error(failed ? `${failed}: ${reason}` : t("common:actionError.failed", { reason }));
       });

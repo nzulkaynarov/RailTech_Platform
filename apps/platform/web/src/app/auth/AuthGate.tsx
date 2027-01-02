@@ -7,6 +7,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../../shared/api/errors";
 import { useGetMe, useGetSession } from "../../shared/api/generated/platform-bff";
 import { onSessionExpired } from "../../shared/api/http";
+import { lostWhatItShowed } from "../../shared/api/throttle";
 import { rememberLanguage } from "../../shared/i18n";
 import i18n from "../../shared/i18n";
 import { resetTelegramStep } from "../../features/onboarding/telegramStepFlag";
@@ -77,7 +78,8 @@ export function AuthGate() {
       <Navigate to={loginPath(location.pathname + location.search, me !== undefined)} replace />
     );
   }
-  if (session.isError || meQuery.isError) {
+  // a re-read put off leaves the signed-in screen as it is
+  if (lostWhatItShowed(session) || lostWhatItShowed(meQuery)) {
     return (
       <Result
         status="error"

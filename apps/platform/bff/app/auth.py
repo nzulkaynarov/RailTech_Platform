@@ -51,6 +51,7 @@ from app.session import (
     now,
     redis_text,
 )
+from app.write_state import note_read_put_off, note_write, write_done
 
 log = structlog.get_logger()
 
@@ -671,6 +672,9 @@ class AuthService:
             await self.store.delete(sid)
             raise session_expired()
         if resp.status_code == 429:
+            if write_done():  # never «wait and repeat» over an action that went through
+                note_read_put_off()
+                raise backend_unavailable(backend, "refresh_put_off")
             raise throttled(backend, resp)
         if resp.status_code != 200:
             raise backend_unavailable(backend, f"HTTP {resp.status_code}")
@@ -772,7 +776,7 @@ class AuthService:
             wait_seconds,
         )
         if resp.status_code != 401:
-            await self._after_call(sid, method, resp, backend, stream)
+            await self._after_call(sid, method, path, resp, backend, stream)
             return resp
         if stream:
             await resp.aclose()
@@ -803,17 +807,28 @@ class AuthService:
                 raise backend_unavailable("eds", "access_rejected")
             await self.store.delete(sid)
             raise session_expired()
-        await self._after_call(sid, method, resp, backend, stream)
+        await self._after_call(sid, method, path, resp, backend, stream)
         return resp
 
     async def _after_call(
-        self, sid: str, method: str, resp: httpx.Response, backend: Backend, stream: bool
+        self,
+        sid: str,
+        method: str,
+        path: str,
+        resp: httpx.Response,
+        backend: Backend,
+        stream: bool,
     ) -> None:
         """A read the backend put off is an error with the wait (a write keeps its own 429: those
-        are limits of the action itself). A write makes the kept project documents stale."""
+        are limits of the action itself). After a write of this request it is handed back as it is:
+        the action is done. A write makes the kept project documents stale."""
         if method != "GET":
+            note_write(resp.status_code, path)
             await drop_kept_documents(self.redis, sid)
         elif resp.status_code == 429:
+            if write_done():
+                note_read_put_off()
+                return
             if stream:
                 await resp.aclose()
             raise throttled(backend, resp)

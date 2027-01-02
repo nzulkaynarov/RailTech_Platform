@@ -1,16 +1,16 @@
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { retryDelay, shouldRetry } from "../../app/queryClient";
+import { createQueryClient, retryDelay, shouldRetry } from "../../app/queryClient";
+import { ThrottleNotice } from "../../features/maintenance/ThrottleNotice";
 import i18n from "../i18n";
 import { QueryState } from "../ui/FormParts";
-import { ThrottleNotice } from "../ui/ThrottleState";
 import { actionReason } from "./actionError";
 import { ApiError, toApiError } from "./errors";
 import { getGetQueueQueryKey } from "./generated/platform-bff";
 import { http } from "./http";
-import { resetThrottle } from "./throttle";
+import { lostWhatItShowed, resetThrottle, THROTTLE_RETRIES } from "./throttle";
 
 const BODY = {
   code: "TOO_MANY_REQUESTS",
@@ -68,31 +68,54 @@ describe("too many requests", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("shows the reason on the page and reads again by itself", async () => {
-    const read = vi
-      .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(put())
-      .mockResolvedValue("готово");
-    function Page() {
-      const query = useQuery({ queryKey: getGetQueueQueryKey(), queryFn: read, retry: false });
-      return (
-        <QueryState query={query} labels={LABELS}>
-          {(data) => <p>{data}</p>}
-        </QueryState>
+  it.each<{ poll: number | false }>([{ poll: false }, { poll: 5_000 }])(
+    "stops asking after the automatic repeats and waits for the button (poll: $poll)",
+    async ({ poll }) => {
+      const read = vi.fn<() => Promise<string>>().mockImplementation(() => Promise.reject(put()));
+      function Page() {
+        const query = useQuery({
+          queryKey: getGetQueueQueryKey(),
+          queryFn: read,
+          refetchInterval: poll,
+        });
+        return (
+          <QueryState query={query} labels={LABELS}>
+            {(data) => <p>{data}</p>}
+          </QueryState>
+        );
+      }
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <Page />
+        </QueryClientProvider>,
       );
-    }
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <Page />
-      </QueryClientProvider>,
-    );
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(screen.getByText("Слишком много запросов за минуту")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).toBeNull();
-    await act(() => vi.advanceTimersByTimeAsync(19_000));
-    expect(read).toHaveBeenCalledTimes(1);
-    await act(() => vi.advanceTimersByTimeAsync(1_500));
-    expect(screen.getByText("готово")).toBeInTheDocument();
+      // second by second: the screen is drawn between the steps, as in the browser
+      const pass = async (seconds: number) => {
+        for (let i = 0; i < seconds; i += 1) await act(() => vi.advanceTimersByTimeAsync(1_000));
+      };
+      await pass(200);
+      const asked = read.mock.calls.length;
+      expect(screen.getByText("Нажмите «Повторить».")).toBeInTheDocument();
+      await pass(600);
+      expect(read).toHaveBeenCalledTimes(asked);
+      expect(asked).toBeLessThanOrEqual(2 * (THROTTLE_RETRIES + 1));
+
+      read.mockImplementation(() => Promise.resolve("готово"));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Повторить" }));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByText("готово")).toBeInTheDocument();
+    },
+  );
+
+  it("loses what is shown to a failure, not to a wait", () => {
+    const shown = { isError: true, data: "строки" };
+    expect(lostWhatItShowed({ ...shown, error: put() })).toBe(false);
+    expect(
+      lostWhatItShowed({ ...shown, error: new ApiError(503, "BACKEND_UNAVAILABLE", "x") }),
+    ).toBe(true);
+    expect(lostWhatItShowed({ isError: true, error: put() })).toBe(true);
   });
 
   it("keeps what is shown when a re-read is put off", () => {
