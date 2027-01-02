@@ -45,18 +45,20 @@ def email_document(kind: str, doc, *, reminder: bool = False) -> int:
 
     if not reminder and kind in outbox.WINDOW_KINDS:
         send_links_to_bot_only(kind, doc)
+    from portal.services import letter_state
+
     recipients = doc_links.deal_recipients(spec_of(kind).deal(doc))
-    if not recipients:
-        return 0
     doc_id = doc.pk
     sender_id = outbox.sender_id(kind, doc_id)
+    if kind in outbox.WINDOW_KINDS:
+        # в транзакции отправки: карточка сразу говорит о письмах ЭТОЙ отправки, а не прежней
+        letter_state.record_send(kind, doc_id, [email for email, _name in recipients], sender_id)
+    if not recipients:
+        return 0
 
     def _enqueue():
-        from portal.services import letter_state
-
         from crm.tasks import send_document_link_email
 
-        letter_state.mark_pending(kind, doc_id)  # до задачи: ссылок получателей ещё нет, карточка уже говорит правду
         for email, name in recipients:
             try:
                 send_document_link_email.delay(kind, doc_id, email, name, reminder, sender_id)
@@ -77,6 +79,23 @@ def _tell_not_sent(kind: str, doc, email: str, name: str, sender_id: int | None 
             doc_delivery.letter_not_sent(kind, doc, email, name, sender_id=sender_id)
     except Exception:  # noqa: BLE001 — вызывается после коммита: ронять уже сделанную операцию нечем
         logger.exception("%s #%s: the sender was not told that the letter was not sent", kind, doc.pk)
+
+
+def letter_lost(kind: str, doc_id: int, email: str, name: str, sender_id: int | None = None) -> None:
+    """Задача письма исчерпала повторы: то же, что письмо, не вставшее в очередь, — отказ на карточке и отправителю."""
+    from portal.models_doclink import DocumentLink
+    from portal.services import letter_state
+
+    doc = _load(kind, doc_id)
+    if doc is None:
+        return
+    send = letter_state.last_send(kind, doc_id)
+    gone = DocumentLink.objects.filter(
+        kind=kind, recipient_email__iexact=email.strip(), email_log__isnull=False, **{kind: doc}
+    )
+    if send is not None and gone.filter(created_at__gte=send.timestamp).exists():
+        return  # письмо уже ушло в почту, упало что-то после него
+    _tell_not_sent(kind, doc, email, name, sender_id)
 
 
 def send_links_to_bot_only(kind: str, doc) -> int:

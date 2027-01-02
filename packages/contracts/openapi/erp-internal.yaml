@@ -40958,7 +40958,13 @@ components:
           oneOf:
           - $ref: '#/components/schemas/LetterMailReasonEnum'
           - $ref: '#/components/schemas/NullEnum'
+        queued_on:
+          type: string
+          format: date
+          nullable: true
+          description: День последней отправки этого письма
       required:
+      - queued_on
       - reason
       - state
     LetterMailReasonEnum:

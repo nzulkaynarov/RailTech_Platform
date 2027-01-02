@@ -121,19 +121,24 @@ def notify_sender(
         logger.info("mail failure for %s %s has no sender to tell", kind, ref_id)
         return False
     author, name, link, deal = found
-    sender = sender or author  # кто нажал «Отправить»; не записан — тот, кто ведёт документ
+    # кто нажал «Отправить»; не записан или отключён — один ответственный за документ, а не все
+    if sender is None or not sender.is_active:
+        sender = author
     if sender is None:
         return False
     from notifications.services import notify_user
 
     address = ", ".join(to)
     code = reason.split(":", 1)[0].strip()
-    reason = REASON_TEXT.get(code, reason)
+    # незнакомый код может нести ответ почтового сервера — он остаётся в журнале писем, а не в уведомлении
+    reason = REASON_TEXT.get(code, "отправить не удалось")
     advice = advice_for(code, can_configure=bool(getattr(sender, "is_superuser", False)))
     if kind == "delivery":
         advice = ADVICE_DELIVERY
     elif kind == "partner_card" and code not in _SETTINGS_CODES:
         advice = ADVICE_PARTNER
+    if kind == "invoice" and deal is not None:
+        link = _invoice_link(ref_id, sender) or link
     notify_user(
         user=sender,
         title=(LINK_TITLES if by_bot else TITLES)[kind].format(name=name)[:200],
@@ -154,6 +159,17 @@ def _project_link(deal) -> str:
     return f"/eds/projects/{url_quote(deal.number or f'D-{deal.pk}', safe='')}"
 
 
+def _invoice_link(ref_id: str, user) -> str:
+    """Кто читает счета — на карточку счёта (доступа к проектам у него может не быть), остальным — проект."""
+    from crm.services.deal_emails import _invoice_readers
+
+    return f"/eds/payments/{int(ref_id)}?panel=open" if user.pk in _invoice_readers([user.pk]) else ""
+
+
+def _first_active(*users):
+    return next((user for user in users if user is not None and user.is_active), None)
+
+
 def _document(model_name: str):
     def resolve(ref_id: str) -> Found:
         from crm import models as crm_models
@@ -171,7 +187,7 @@ def _document(model_name: str):
         deal = doc.deal
         quote = getattr(doc, "quote", None)
         author = getattr(quote, "prepared_by", None) if quote is not None else None
-        sender = author or deal.manager or deal.assigned_to
+        sender = _first_active(author, deal.manager, deal.assigned_to)
         return sender, (doc.number or f"#{doc.pk}"), _project_link(deal), deal
 
     return resolve
@@ -251,7 +267,17 @@ def _partner_card(ref_id: str) -> Found:
     product = Product.objects.filter(pk=int(product_part)).first()
     if product is None:
         return None
-    sender = CustomUser.objects.filter(pk=int(actor_part)).first() if actor_part.isdigit() else None
+    sender = _first_active(CustomUser.objects.filter(pk=int(actor_part)).first() if actor_part.isdigit() else None)
+    if sender is None and product.source_supplier_id:
+        from crm.models import Deal
+
+        deal = (
+            Deal.objects.filter(company_id=product.source_supplier_id)
+            .select_related("manager", "assigned_to")
+            .order_by("-created_at", "-id")
+            .first()
+        )
+        sender = _first_active(deal.manager, deal.assigned_to) if deal is not None else None
     link = f"/erp/catalog?part=items&item={product.pk}"
     return sender, " ".join(product.name.split())[:80], link, None
 

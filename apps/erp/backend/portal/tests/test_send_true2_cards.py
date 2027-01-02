@@ -43,16 +43,44 @@ def test_the_decision_letter_goes_queued_accepted_refused_and_tells_the_decider_
 ):
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     card = _return(desk, django_capture_on_commit_callbacks)
-    assert _mail(desk, card) == {"state": "queued", "reason": None}
+    assert _mail(desk, card) == {"state": "queued", "reason": None, "queued_on": None}
     log = EmailLog.objects.get(template="partner_card_returned")
 
     _report(inline_queue, "mail.sent", log, card, desk["supply"])
-    assert _mail(desk, card) == {"state": "sent", "reason": None}
+    assert _mail(desk, card) == {"state": "sent", "reason": None, "queued_on": None}
 
     for _ in range(2):  # повтор отчёта второй строки в колокольчике не даёт
         _report(inline_queue, "mail.failed", log, card, desk["supply"], reason="mailbox_full")
-    assert _mail(desk, card) == {"state": "failed", "reason": "mailbox_full"}
+    assert _mail(desk, card) == {"state": "failed", "reason": "mailbox_full", "queued_on": None}
     (bell,) = Notification.objects.filter(event_code="partner_card.email_failed")
     assert bell.user_id == desk["supply"].pk
     assert bell.link == f"/erp/catalog?part=items&item={card.pk}"
     assert card.name in bell.title and "в кабинете" in bell.message
+
+
+def test_a_letter_the_bus_gave_up_on_is_a_refusal_and_a_notice(desk, django_capture_on_commit_callbacks, settings):
+    from portal.services import doc_delivery
+    from rt_bus.django.models import Delivery, Outbox
+
+    from notifications.mail_bus import MAIL_REQUESTED
+
+    settings.EMAIL_BACKEND = "notifications.bus_backend.BusEmailBackend"
+    card = _return(desk, django_capture_on_commit_callbacks)
+    for event in Outbox.objects.filter(type=MAIL_REQUESTED):
+        Delivery.objects.update_or_create(
+            event_id=event.pk,
+            subscriber="crm",
+            defaults={
+                "event_type": event.type,
+                "status": "dead",
+                "attempts": 7,
+                "created_at": event.created_at,
+                "updated_at": event.created_at,
+            },
+        )
+
+    assert doc_delivery.report_dead_deliveries() == 1
+    assert doc_delivery.report_dead_deliveries() == 0
+    assert _mail(desk, card) == {"state": "failed", "reason": "other", "queued_on": None}
+    (bell,) = Notification.objects.filter(event_code="partner_card.email_failed")
+    assert bell.user_id == desk["supply"].pk

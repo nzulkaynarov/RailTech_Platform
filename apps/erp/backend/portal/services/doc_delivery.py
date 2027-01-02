@@ -27,11 +27,14 @@ EXHAUSTED = "delivery_exhausted"
 
 def mark(link_pk: int, reason: str) -> bool:
     """Отметить ссылку недоставленной; `False` — уже отмечена (повтор события)."""
-    return bool(
-        DocumentLink.objects.filter(pk=link_pk, delivery_failed_at__isnull=True).update(
-            delivery_failed_at=timezone.now(), delivery_failure=reason[:40]
-        )
+    marked = DocumentLink.objects.filter(pk=link_pk, delivery_failed_at__isnull=True).update(
+        delivery_failed_at=timezone.now(), delivery_failure=reason[:40]
     )
+    if marked:
+        from portal.services import auto_messages
+
+        auto_messages.record_not_delivered(DocumentLink.objects.select_related("contact").get(pk=link_pk))
+    return bool(marked)
 
 
 def superseded_by_newer(link: DocumentLink) -> bool:
@@ -123,6 +126,8 @@ def _letter_exhausted(data: dict) -> bool:
     from notifications.mail_bus import EMAIL_LOG_KEY
 
     ref, match = data.get("ref") or {}, EMAIL_LOG_KEY.match(str(data.get("request_key", "")))
+    if ref.get("kind") == "partner_card" and match is not None:
+        return _partner_letter_exhausted(str(ref.get("id") or ""), int(match.group(1)))
     if ref.get("kind") not in KINDS or match is None:
         return False
     link = DocumentLink.objects.filter(email_log_id=int(match.group(1))).first()
@@ -131,3 +136,15 @@ def _letter_exhausted(data: dict) -> bool:
     return mail_failure.notify_sender(
         link.kind, str(ref["id"]), [link.recipient_email], NOT_ACCEPTED, sender=link.created_by
     )
+
+
+def _partner_letter_exhausted(ref_id: str, log_id: int) -> bool:
+    """Письмо партнёру о решении по карточке ссылки не имеет: отказ — на строке журнала писем."""
+    from core.models import EmailLog
+
+    log = EmailLog.objects.select_for_update().filter(pk=log_id, status=EmailLog.STATUS_QUEUED).first()
+    if log is None:
+        return False
+    log.status, log.error = EmailLog.STATUS_FAILED, EXHAUSTED
+    log.save(update_fields=["status", "error"])
+    return mail_failure.notify_sender("partner_card", ref_id, list(log.to_emails or []), NOT_ACCEPTED)

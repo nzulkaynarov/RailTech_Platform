@@ -6,7 +6,7 @@ import type { PaymentCard } from "../../../shared/api/generated/model";
 import { ActionRow } from "../../../shared/ui/FormParts";
 import { MailState } from "../../../shared/ui/MailState";
 import { SendInvoiceWindow } from "./SendInvoiceWindow";
-import { useSentText } from "./SentState";
+import { useLetterName, useSentText } from "./SentState";
 
 /**
  * Выставленный счёт: получил ли его клиент и «Отправить клиенту» / «Отправить повторно» (OUTBOX): письмо, ссылка и PDF
@@ -15,9 +15,11 @@ import { useSentText } from "./SentState";
 export function SendInvoiceForm({ card }: { card: PaymentCard }) {
   const { t } = useTranslation("payments");
   const sentText = useSentText();
+  const letterName = useLetterName();
   const [open, setOpen] = useState(false);
   // SEND-TRUE-2: «Не дошло» несёт «Отправить ещё раз» — то же окно «Отправка»; второй кнопки рядом нет
-  const refused = card.mail?.state === "failed";
+  // оплаченный счёт повторно слать не зовём: и уведомление о нём закрывается само
+  const refused = card.mail?.state === "failed" && card.status !== "paid";
   return (
     <>
       {card.status === "cancelled" ? null : (
@@ -32,7 +34,7 @@ export function SendInvoiceForm({ card }: { card: PaymentCard }) {
         >
           {card.mail ? (
             <MailState
-              what={t("send.letter")}
+              what={letterName(card.mail)}
               state={card.mail.state}
               reason={card.mail.reason}
               onResend={

@@ -5628,6 +5628,7 @@ export const getGetEdsProjectResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -6909,6 +6910,7 @@ export const getCreateEdsProjectContractResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -8235,6 +8237,7 @@ export const getActEdsProjectContractResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -9604,6 +9607,7 @@ export const getScanEdsProjectContractResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -11019,6 +11023,7 @@ export const getRecordEdsProjectContractOriginalResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -12345,6 +12350,7 @@ export const getRecordEdsProjectContractRemarksResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -13671,6 +13677,7 @@ export const getUploadEdsProjectContractRemarksFileResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -14997,6 +15004,7 @@ export const getRequestEdsProjectSigningResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -16486,6 +16494,7 @@ export const getCreateEdsProjectInvoiceResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -17812,6 +17821,7 @@ export const getCancelEdsProjectInvoiceResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -19132,6 +19142,7 @@ export const getActEdsProjectActResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -20477,6 +20488,7 @@ export const getScanEdsProjectActResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -21785,6 +21797,7 @@ export const getMarkEdsProjectDeliveryResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -23108,6 +23121,7 @@ export const getRecordEdsProjectDeliveryClientResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -24434,6 +24448,7 @@ export const getAcceptEdsProjectActResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -31708,6 +31723,7 @@ export const getGetPaymentResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -31878,6 +31894,7 @@ export const getConfirmPaymentResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -32048,6 +32065,7 @@ export const getAttachPaymentProofResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -32221,6 +32239,7 @@ export const getRequestPaymentDocResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -32391,6 +32410,7 @@ export const getIssuePaymentResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -32607,6 +32627,7 @@ export const getSendPaymentResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -66593,6 +66614,7 @@ export const getCreateCatalogItemResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -66896,6 +66918,7 @@ export const getGetCatalogItemResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -67190,6 +67213,7 @@ export const getUpdateCatalogItemResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -67493,6 +67517,7 @@ export const getArchiveCatalogItemResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -67799,6 +67824,7 @@ export const getRestoreCatalogItemResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -68332,6 +68358,7 @@ export const getPublishCatalogItemResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -68638,6 +68665,7 @@ export const getMergeCatalogItemResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -68938,6 +68966,7 @@ export const getUnpublishCatalogItemResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -69244,6 +69273,7 @@ export const getReturnCatalogItemResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -69547,6 +69577,7 @@ export const getAcceptCatalogProposalResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });
@@ -69859,6 +69890,7 @@ export const getRejectCatalogProposalResponseLetterMailMock = (
       faker.helpers.arrayElement(Object.values(MailRefusalReason)),
       null,
     ]),
+    queued_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   },
   ...overrideResponse,
 });

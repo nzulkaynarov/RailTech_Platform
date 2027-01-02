@@ -153,11 +153,19 @@ export function ReviewBlock({ card }: { card: CatalogItemDetail }) {
     ? [
         {
           label: t("review.letter.label"),
-          value: [
-            date(letter.sent_at, "datetime"),
-            t(`review.letter.${letter.decision}`),
-            letter.recipients.join(", "),
-          ].join(" · "),
+          // SEND-TRUE-2: состояние письма — в той же ячейке, под тем, кому и когда ушло
+          value: (
+            <>
+              {[
+                date(letter.sent_at, "datetime"),
+                t(`review.letter.${letter.decision}`),
+                letter.recipients.join(", "),
+              ].join(" · ")}
+              {letter.mail ? (
+                <MailState state={letter.mail.state} reason={letter.mail.reason} />
+              ) : null}
+            </>
+          ),
         },
       ]
     : [];
@@ -185,7 +193,6 @@ export function ReviewBlock({ card }: { card: CatalogItemDetail }) {
         ]}
       />
       {/* без `what`: строка «Письмо партнёру» прямо над состоянием уже называет, о каком письме речь */}
-      {letter?.mail ? <MailState state={letter.mail.state} reason={letter.mail.reason} /> : null}
       {review?.kind === "changes" ? <p className="pf-cat-note">{t("review.changesNote")}</p> : null}
     </section>
   );

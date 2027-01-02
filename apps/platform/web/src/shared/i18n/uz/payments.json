@@ -545,6 +545,7 @@
     "cancelledFact": "Hisob bekor qilingan.",
     "answerLost": "Javob olinmadi, hisob yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi.",
     "by": "Hisobni mijozga yuboradiganlar: {{names}}.",
-    "letter": "Hisob bilan xat"
+    "letter": "Hisob bilan xat",
+    "letterOn": "Hisob bilan xat, {{date}}"
   }
 }

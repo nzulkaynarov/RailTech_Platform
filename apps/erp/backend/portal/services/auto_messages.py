@@ -48,6 +48,7 @@ CHANNEL_TELEGRAM_IF_CONNECTED = "telegram_if_connected"
 
 #: Событие журнала проекта: автоматическое письмо ушло контрагенту.
 JOURNAL_EVENT = "project.client_message_sent"
+FAILED_EVENT = "project.client_message_failed"
 
 
 @dataclass(frozen=True)
@@ -854,9 +855,10 @@ _SUPPLIER_KINDS = ("partner_", "letter.supplier_order", "letter.price_request", 
 def record_sent(
     deal, *, title: str, to: str, name: str = "", kind: str = "", object_number: str = "", messenger: bool = False
 ) -> None:
-    """Записать в журнал проекта, что автоматическое письмо ушло контрагенту: исполнитель сделки видит его в карточке.
+    """Записать в журнал проекта, что автоматическое письмо поставлено контрагенту в отправку: исполнитель видит это в
+    карточке. «Поставлено» — факт на момент записи; не дошло — отдельной строкой (`record_not_delivered`).
 
-    Поставщику (заказ, запрос цены, партнёрские события) — «Поставщику ушло письмо», остальным — «Клиенту ушло письмо».
+    Поставщику (заказ, запрос цены, партнёрские события) — «Поставщику …», остальным — «Клиенту …».
     Сбой журнала не останавливает ни отправку, ни действие: строка обрезается по длине поля, запись — в своей точке
     сохранения, иначе ошибка базы сломала бы транзакцию вызвавшего."""
     if deal is None:
@@ -865,7 +867,11 @@ def record_sent(
         who = f"{name} <{to}>" if name and to else (name or to)
         audience = "Поставщику" if kind.startswith(_SUPPLIER_KINDS) else "Клиенту"
         number = object_number or projections.deal_number(deal)
-        what = f"ушла ссылка в Telegram на документ {title}" if messenger else f"ушло письмо «{title}»"
+        what = (
+            f"поставлена в отправку ссылка в Telegram на документ {title}"
+            if messenger
+            else f"поставлено в отправку письмо «{title}»"
+        )
         _journal(
             deal,
             f"{audience} {what} — {who}",
@@ -883,7 +889,30 @@ def record_sent(
         logger.exception("project journal: письмо контрагенту не записано (сделка %s)", getattr(deal, "pk", None))
 
 
-def _journal(deal, action: str, params: dict) -> None:
+def record_not_delivered(link) -> None:
+    """Вторая строка журнала проекта: письмо или ссылка из «поставлено в отправку» до получателя не дошли."""
+    from portal.services.doc_link_kinds import spec_of
+
+    try:
+        spec = spec_of(link.kind)
+        deal = spec.deal(link.document)
+        if deal is None:
+            return
+        number = spec.number(link.document) or ""
+        who = link.recipient_email or (link.contact.name if link.contact is not None else "")
+        audience = "Поставщику" if link.kind.startswith(_SUPPLIER_KINDS) else "Клиенту"
+        what = "не дошло письмо" if link.recipient_email else "не дошла ссылка в Telegram"
+        _journal(
+            deal,
+            f"{audience} {what} по документу {number} — {who}",
+            {"deal_id": deal.pk, "kind": link.kind, "number": number, "to": who, "audience": audience},
+            FAILED_EVENT,
+        )
+    except Exception:  # noqa: BLE001 — отметка о недоставке важнее строки журнала
+        logger.exception("project journal: отказ письма не записан (ссылка %s)", getattr(link, "pk", None))
+
+
+def _journal(deal, action: str, params: dict, event_code: str = JOURNAL_EVENT) -> None:
     from django.db import transaction
 
     from crm.models import ActivityLog
@@ -892,7 +921,7 @@ def _journal(deal, action: str, params: dict) -> None:
         ActivityLog.objects.create(
             action=action[: ActivityLog._meta.get_field("action").max_length],
             detail=f"Сделка #{deal.pk}",
-            event_code=JOURNAL_EVENT,
+            event_code=event_code,
             event_params=params,
             level="INFO",
             deal=deal,

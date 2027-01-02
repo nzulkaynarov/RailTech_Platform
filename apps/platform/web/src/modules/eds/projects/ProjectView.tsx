@@ -214,7 +214,7 @@ function InvoiceList({
   const note = noteText === null ? undefined : { id: noteId, text: noteText };
   const action = (invoice: ProjectInvoice) => (
     <InvoiceCancelBlock objectId={objectId} invoice={invoice}>
-      {invoice.can_send && invoice.mail?.state !== "failed" ? (
+      {invoice.can_send && !(invoice.mail?.state === "failed" && invoice.status !== "paid") ? (
         <Button
           size="small"
           type={
@@ -349,11 +349,15 @@ function InvoiceList({
           {issued(invoice) && invoice.mail ? (
             <li className="pf-doc pf-doc--note">
               <MailState
-                what={t("card.documents.invoiceLetter")}
+                what={
+                  invoice.mail.queued_on
+                    ? t("card.documents.invoiceLetterOn", { date: date(invoice.mail.queued_on) })
+                    : t("card.documents.invoiceLetter")
+                }
                 state={invoice.mail.state}
                 reason={invoice.mail.reason}
                 onResend={
-                  invoice.can_send && invoice.mail.state === "failed"
+                  invoice.can_send && invoice.mail.state === "failed" && invoice.status !== "paid"
                     ? () => {
                         onSend(invoice);
                       }
@@ -557,7 +561,11 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
           {act.status === "issued" && act.mail ? (
             <li className="pf-doc pf-doc--note">
               <MailState
-                what={t("card.documents.actLetter")}
+                what={
+                  act.mail.queued_on
+                    ? t("card.documents.actLetterOn", { date: date(act.mail.queued_on) })
+                    : t("card.documents.actLetter")
+                }
                 state={act.mail.state}
                 reason={act.mail.reason}
                 onResend={

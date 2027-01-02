@@ -73,7 +73,8 @@ def _event(inline_queue, short: str, log: EmailLog, invoice, **data):
 
 
 def _state(invoice):
-    return letter_state.of_document("invoice", invoice)
+    found = letter_state.of_document("invoice", invoice)
+    return found if found is None else {"state": found["state"], "reason": found["reason"]}
 
 
 def _bells():
@@ -108,7 +109,11 @@ def test_the_card_of_the_screen_carries_the_state(
     _event(inline_queue, "mail.failed", _logs(invoice)[0], invoice, reason="rejected")
     response = api(invoice_world["sender"]).get(f"/api/v1/finance/receivables/{invoice.pk}/")
     assert response.status_code == 200, response.content
-    assert response.json()["mail"] == {"state": "failed", "reason": "refused"}
+    assert response.json()["mail"] == {
+        "state": "failed",
+        "reason": "refused",
+        "queued_on": str(timezone.localdate()),
+    }
 
 
 def test_a_report_about_another_letter_does_not_change_this_one(

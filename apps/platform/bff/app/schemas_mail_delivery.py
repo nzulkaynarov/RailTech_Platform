@@ -2,6 +2,7 @@
 переписки, сотрудников и, дальше, документов. «Доставлено» не говорится: известно только, что
 почтовый сервер принял письмо."""
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel
@@ -41,3 +42,4 @@ class LetterMail(BaseModel):
 
     state: MailState
     reason: MailRefusalReason | None
+    queued_on: date | None

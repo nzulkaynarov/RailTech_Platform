@@ -10,3 +10,4 @@ class LetterMailSerializer(serializers.Serializer):
         help_text="queued — поставлено в отправку; sent — почтовый сервер принял (не «доставлено»); failed — не дошло",
     )
     reason = serializers.ChoiceField(choices=list(letter_state.REASONS), allow_null=True, help_text="Только при failed")
+    queued_on = serializers.DateField(allow_null=True, help_text="День последней отправки этого письма")

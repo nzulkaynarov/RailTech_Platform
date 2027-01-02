@@ -20,7 +20,11 @@ async function documents() {
   return screen.findByRole("region", { name: "Документы проекта" });
 }
 
-function projectWith(mail: { state: string; reason: string | null }, canSend = true) {
+function projectWith(
+  mail: { state: string; reason: string | null; queued_on?: string },
+  canSend = true,
+  status = "issued",
+) {
   server.use(
     http.get("*/eds/projects/:ref", () => {
       const source = readProjects().find((p) => p.id === 97);
@@ -32,6 +36,7 @@ function projectWith(mail: { state: string; reason: string | null }, canSend = t
           ...i,
           sent_to_client: true,
           can_send: canSend,
+          status,
           mail,
         })),
       });
@@ -75,6 +80,30 @@ describe("project card: the letter with an invoice", () => {
   });
 });
 
+describe("project card: what a refusal does not call for", () => {
+  it("the day of the send stays beside the state", async () => {
+    projectWith({ state: "sent", reason: null, queued_on: "2026-12-22" });
+    const panel = await documents();
+    expect(
+      (
+        await within(panel).findAllByText(
+          "Письмо со счётом от 22.12.2026 · Принято почтовым сервером",
+        )
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("a paid invoice keeps the fact and does not ask to send again", async () => {
+    projectWith({ state: "failed", reason: "refused" }, true, "paid");
+    const panel = await documents();
+    await within(panel).findAllByText(/Письмо со счётом · Не дошло/);
+    expect(within(panel).queryByRole("button", { name: "Отправить ещё раз" })).toBeNull();
+    expect(
+      within(panel).getAllByRole("button", { name: /Отправить повторно счёт/ }).length,
+    ).toBeGreaterThan(0);
+  });
+});
+
 describe("invoice sheet: the letter with an invoice", () => {
   beforeEach(() => {
     window.localStorage.setItem(MOCK_MAIL_REFUSED_KEY, "1");
@@ -85,6 +114,7 @@ describe("invoice sheet: the letter with an invoice", () => {
       http.get("*/eds/payments/:id", () =>
         HttpResponse.json({
           ...findInvoice(146),
+          status: "issued",
           sent_to_client: true,
           can_send: true,
           can_confirm: false,

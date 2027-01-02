@@ -230,10 +230,10 @@ def last_letter(product) -> dict | None:
     params = entry.event_params or {}
     # прежние записи без писем журнала: итог неизвестен — состояния нет
     logs = EmailLog.objects.filter(pk__in=params.get("email_logs") or [])
-    state = letter_state.of_logs(logs) or {"state": None, "reason": None}
+    state = letter_state.of_logs(logs) or {"state": None}
     return {
         "sent_at": entry.timestamp,
         "decision": params.get("decision"),
         "recipients": params.get("recipients") or [],
-        "mail": state if state["state"] else None,
+        "mail": state | {"queued_on": None} if state["state"] else None,
     }

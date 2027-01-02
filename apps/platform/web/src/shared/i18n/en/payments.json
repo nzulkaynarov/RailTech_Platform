@@ -545,6 +545,7 @@
     "cancelledFact": "The invoice is cancelled.",
     "answerLost": "No answer received, the invoice may have gone. Refresh the card: it shows whether it was sent.",
     "by": "Invoices are sent to the client by: {{names}}.",
-    "letter": "Letter with the invoice"
+    "letter": "Letter with the invoice",
+    "letterOn": "Letter with the invoice of {{date}}"
   }
 }

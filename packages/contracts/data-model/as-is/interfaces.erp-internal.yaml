@@ -8990,6 +8990,7 @@ schemas:
     properties:
       "state": {"allOf": [{"ref": "InviteDeliveryEnum"}], "description": "queued — поставлено в отправку; sent — почтовый сервер принял (не «доставлено»); failed — не дошло", "required": true}
       "reason": {"description": "Только при failed", "nullable": true, "oneOf": [{"ref": "LetterMailReasonEnum"}, {"ref": "NullEnum"}], "required": true}
+      "queued_on": {"description": "День последней отправки этого письма", "format": "date", "nullable": true, "required": true, "type": "string"}
   "LetterMailReasonEnum":
     used_by:
       request: []

@@ -160,6 +160,19 @@ describe("Очередь проверки: пачкой", () => {
     expect(within(await bar()).getByText("Выбрано: 13")).toBeVisible();
   });
 
+  it("партнёру писать некому: до нажатия назван выход — кто добавит адрес", async () => {
+    window.localStorage.setItem("rt-pf-mock-no-partner-contacts", "1");
+    await openQueue();
+    const panel = await pickAllOnPage();
+    fireEvent.click(within(panel).getByRole("button", { name: "Опубликовать" }));
+    const modal = await findModal("Опубликовать карточки: 3");
+    const [note] = await within(modal).findAllByTestId("partner-unreachable");
+    if (!note) throw new Error("no note");
+    expect(note).toHaveTextContent("Письмо партнёру не уйдёт");
+    expect(note).toHaveTextContent(/Добавить адрес|Добавить может|добав/i);
+    expect(within(modal).getByRole("button", { name: "Опубликовать" })).toBeEnabled();
+  });
+
   it("пока не сказано, что уйдёт партнёру, и после отказа в этом ответе отправить нельзя", async () => {
     server.use(
       http.post("*/erp/catalog/items/bulk-decision-preview", async ({ request }) => {

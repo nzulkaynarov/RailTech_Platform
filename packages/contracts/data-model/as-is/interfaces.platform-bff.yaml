@@ -5334,6 +5334,7 @@ schemas:
     properties:
       "state": {"ref": "MailState", "required": true}
       "reason": {"nullable": true, "ref": "MailRefusalReason", "required": true}
+      "queued_on": {"description": "День последней отправки этого письма; в строке решения по карточке партнёра — null (дата рядом)", "format": "date", "nullable": true, "required": true, "type": "string"}
   "AccessMail":
     used_by:
       request: []

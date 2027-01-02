@@ -25615,7 +25615,7 @@ components:
     LetterMail:
       type: object
       additionalProperties: false
-      required: [state, reason]
+      required: [state, reason, queued_on]
       description: >-
         SEND-TRUE-2. Письмо на самом объекте (счёт, акт, решение по карточке партнёра): состояние тем же словарём
         `MailState`; `reason` — только при `failed`
@@ -25626,6 +25626,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/MailRefusalReason'
             - type: 'null'
+        queued_on:
+          type: ['string', 'null']
+          format: date
+          description: День последней отправки этого письма; в строке решения по карточке партнёра — null (дата рядом)
 
     AccessMail:
       type: object

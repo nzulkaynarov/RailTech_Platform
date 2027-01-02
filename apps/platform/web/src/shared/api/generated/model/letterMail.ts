@@ -11,4 +11,9 @@ import type { MailState } from "./mailState";
 export interface LetterMail {
   state: MailState;
   reason: MailRefusalReason | null;
+  /**
+   * День последней отправки этого письма; в строке решения по карточке партнёра — null (дата рядом)
+   * @nullable
+   */
+  queued_on: string | null;
 }

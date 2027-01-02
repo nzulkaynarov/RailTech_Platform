@@ -412,7 +412,7 @@ class TestPublish:
         (entry,) = ActivityLog.objects.filter(event_code="admin.product_review.letter_sent")
         assert "не ушло" in entry.action and "поставлено" not in entry.action
         letter = desk["supply_api"].get(f"{ITEMS}{card.pk}/").json()["partner_letter"]
-        assert letter["mail"] == {"state": "failed", "reason": "other"}
+        assert letter["mail"] == {"state": "failed", "reason": "other", "queued_on": None}
         (bell,) = Notification.objects.filter(event_code="partner_card.email_failed")
         assert bell.user_id == desk["supply"].pk
 

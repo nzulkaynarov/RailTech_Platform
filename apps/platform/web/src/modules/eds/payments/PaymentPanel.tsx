@@ -17,7 +17,7 @@ import { ConfirmForm } from "./ConfirmForm";
 import { InvoiceStatus } from "./InvoiceStatus";
 import { IssueForm } from "./IssueForm";
 import { SendInvoiceForm } from "./SendInvoiceForm";
-import { useSentText } from "./SentState";
+import { useLetterName, useSentText } from "./SentState";
 import { ProofsBlock } from "./ProofsBlock";
 import { useStateLabels } from "./labels";
 import { invoicePath, isOpen, moneyProps } from "./model";
@@ -95,6 +95,7 @@ function Body({
   const { t } = useTranslation("payments");
   const { t: tc } = useTranslation("capabilities");
   const sentText = useSentText();
+  const letterName = useLetterName();
   // Окно выставления открыто: форма живёт, даже если счёт тем временем перестал быть черновиком
   const [issuing, setIssuing] = useState(false);
   let action: ReactNode;
@@ -163,7 +164,11 @@ function Body({
         // one frame: `pf-fp-framed` frames every direct child
         <div>
           {card.mail ? (
-            <MailState what={t("send.letter")} state={card.mail.state} reason={card.mail.reason} />
+            <MailState
+              what={letterName(card.mail)}
+              state={card.mail.state}
+              reason={card.mail.reason}
+            />
           ) : (
             <p className="pf-hint" role="status">
               {sentText(card)}
