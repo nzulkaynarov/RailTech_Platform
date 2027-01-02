@@ -80,19 +80,23 @@ test.describe("Импорт документа", () => {
       if (width === 390) {
         await page.goto("/eds/imports");
       } else {
-        // пункт «Импорт» подменю «Документов» со счётчиком «ждут проверки»
+        // пункт «Импорт» подменю «Документов» со счётчиком своих импортов на проверке
         await page
           .getByRole("link", { name: /^Документы/ })
           .first()
           .click();
         // Только панель разделов: всплывающее меню под курсором живёт доли секунды и называет пункт иначе
         const sections = page.getByRole("navigation", { name: "Разделы модуля" });
-        const imports = sections.getByRole("link", { name: "Импорт 2, требует действия" });
+        const imports = sections.getByRole("link", { name: "Импорт 1, требует действия" });
         await expect(imports).toBeVisible();
         await imports.click();
       }
-      await expect(page).toHaveURL(/\/eds\/imports$/);
       await expect(page.getByRole("heading", { level: 1, name: "Импорт" })).toBeVisible();
+      if (width !== 390) {
+        await expect(page).toHaveURL(/view=mine_waiting/);
+        await page.getByRole("tab", { name: "Все 8" }).click();
+      }
+      await expect(page).toHaveURL(/\/eds\/imports$/);
       await expect(page.getByText("файл не удалось прочитать")).toBeVisible();
       await expect(page.getByRole("tab", { name: "Все 8" })).toBeVisible();
       await expectNoViolations(page, `archive ${String(width)}`);

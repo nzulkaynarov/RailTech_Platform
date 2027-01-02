@@ -2,7 +2,14 @@ import type { TFunction } from "i18next";
 
 import type { ImportView } from "../../../shared/api/generated/model";
 
-export const VIEWS: readonly ImportView[] = ["all", "waiting", "mine", "partners", "unread"];
+export const VIEWS: readonly ImportView[] = [
+  "all",
+  "waiting",
+  "mine_waiting",
+  "mine",
+  "partners",
+  "unread",
+];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function viewOf(value: string | null): ImportView {

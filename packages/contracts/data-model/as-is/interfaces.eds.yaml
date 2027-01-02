@@ -1389,6 +1389,7 @@ schemas:
       "all": {"minimum": 0, "required": true, "type": "integer"}
       "waiting": {"minimum": 0, "required": true, "type": "integer"}
       "mine": {"minimum": 0, "required": true, "type": "integer"}
+      "mine_waiting": {"description": "Свои импорты, которые ждут проверки", "minimum": 0, "required": true, "type": "integer"}
       "partners": {"minimum": 0, "required": true, "type": "integer"}
       "unread": {"minimum": 0, "required": true, "type": "integer"}
   "ImportPage":
@@ -1888,6 +1889,7 @@ schemas:
     properties:
       "items": {"items": {"ref": "LetterListItem"}, "required": true, "type": "array"}
       "next_cursor": {"nullable": true, "required": true, "type": "string"}
+      "total": {"description": "Всего писем по фильтрам запроса, на всех страницах", "minimum": 0, "required": true, "type": "integer"}
   "Letter":
     used_by:
       request: []

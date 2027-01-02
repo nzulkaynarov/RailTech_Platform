@@ -531,8 +531,8 @@ async def test_menu_counters_for_supply_have_no_action_badges(
     check(response, "/menu-counters", "get")
     assert [(c["module"], c["section"], c["attention"]) for c in response.json()["items"]] == [
         ("dashboard", "queue", False),
-        ("erp", "stock", False),
-        ("erp", "calc", False),  # D2-8: «Мои расчёты» — заданий нет, бейдж серый
+        ("erp", "purchases", False),
+        ("erp", "calc", False),  # «Заявки · Мои» — своих нет, бейдж серый
         ("dashboard", "projects", False),
         ("eds", "projects", False),
     ]

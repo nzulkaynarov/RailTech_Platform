@@ -142,7 +142,17 @@ describe("каркас на 1440", () => {
     server.use(
       http.get("*/menu-counters", () =>
         HttpResponse.json({
-          items: [{ module: "crm", section: "messages", count: 7, attention: true }],
+          items: [
+            {
+              module: "crm",
+              section: "messages",
+              count: 7,
+              attention: true,
+              view: "/crm/leads?view=unassigned",
+            },
+            // без вида: ни один экран не показывает эти строки — числа в меню нет
+            { module: "eds", section: "inbox", count: 3, attention: true },
+          ],
           sources: [],
         }),
       ),
@@ -153,6 +163,56 @@ describe("каркас на 1440", () => {
     await waitFor(() => {
       expect(within(menu).getByRole("link", { name: /^Лиды/ })).toHaveTextContent("7");
     });
+    // пункт с числом открывает вид этого числа
+    expect(within(menu).getByRole("link", { name: /^Лиды/ })).toHaveAttribute(
+      "href",
+      "/crm/leads?view=unassigned",
+    );
+    // на значке «Документов» — только «Ждут проверки» импорта (2): письма без вида не складываются
+    const rail = screen.getByRole("navigation", { name: "Модули" });
+    await waitFor(() => {
+      expect(screen.getByTestId("rail-count-eds")).toHaveAttribute("data-count", "2");
+    });
+    expect(rail).toBeVisible();
+  });
+
+  it("«Импорт»: первая линия видит число своих импортов на проверке и открывает этот вид", async () => {
+    signIn("registrar@demo.example");
+    renderAt("/eds/documents");
+    const menu = await screen.findByRole("navigation", { name: "Разделы модуля" });
+    await waitFor(() => {
+      expect(within(menu).getByRole("link", { name: /^Импорт/ })).toHaveTextContent("1");
+    });
+    expect(within(menu).getByRole("link", { name: /^Импорт/ })).toHaveAttribute(
+      "href",
+      "/eds/imports?view=mine_waiting",
+    );
+  });
+
+  it("«Импорт»: без своих импортов на проверке и без права проверять чужие числа нет", async () => {
+    // чужие ждут проверки (3), своих нет
+    server.use(
+      http.get("*/eds/imports/counts", () =>
+        HttpResponse.json({
+          all: 8,
+          waiting: 3,
+          mine: 0,
+          mine_waiting: 0,
+          partners: 1,
+          unread: 0,
+        }),
+      ),
+    );
+    signIn("accountant@demo.example");
+    renderAt("/eds/documents");
+    const menu = await screen.findByRole("navigation", { name: "Разделы модуля" });
+    // числа меню пришли: на значке «Главной» уже есть очередь
+    await waitFor(() => {
+      expect(screen.getByTestId("rail-count-dashboard")).toBeInTheDocument();
+    });
+    const imports = within(menu).getByRole("link", { name: /^Импорт/ });
+    expect(imports).toHaveTextContent(/^Импорт$/);
+    expect(imports).toHaveAttribute("href", "/eds/imports");
   });
 
   it("рейл — модули роли, подменю — разделы активного модуля, главное действие ведёт к лидам", async () => {
