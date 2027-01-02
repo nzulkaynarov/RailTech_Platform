@@ -316,6 +316,9 @@
       },
       "attachments_one": "ilova: {{count}}",
       "attachments_other": "ilovalar: {{count}}",
+      "notReached": "Yetib bormadi",
+      "reportFor": "{{address}} manzili böyiça yetkaziş hisoboti: {{reason}}",
+      "report": "Yetkaziş hisoboti: {{reason}}",
       "bounce": "Yetib bormadi: {{reason}}"
     },
     "reason": {

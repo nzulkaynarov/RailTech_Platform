@@ -108,7 +108,9 @@ class EmailLog(TimestampMixin, Base):
     #: Message-ID and names the main recipient. Set once; `bounce_*` keep the latest report.
     refusal_reason: Mapped[str | None] = mapped_column(String(32))
     #: The letter this one repeats («Send again»).
-    resent_from: Mapped[int | None] = mapped_column(BigInteger)
+    resent_from: Mapped[int | None] = mapped_column(BigInteger, index=True)
+    #: The address the latest delivery report is about (`bounce_*`): the main recipient or a copy.
+    bounce_address: Mapped[str | None] = mapped_column(String(320))
 
 
 class EmailUndeliverable(TimestampMixin, Base):

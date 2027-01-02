@@ -264,6 +264,26 @@ describe("карточка «Почта»", () => {
     expect(within(side).getByText(/mx\.demo\.example/)).not.toBeVisible();
   });
 
+  it("журнал: «Не дошло» только у письма, не дошедшего получателю; отчёт о копии — нейтрально с адресом", async () => {
+    const side = await openPanel("mail");
+    const log = await within(side).findByRole("list", { name: "Журнал доставки" });
+    const item = (subject: string) => {
+      const found = within(log).getByText(subject).closest("li");
+      if (!found) throw new Error(`нет строки ${subject}`);
+      return within(found);
+    };
+    const copy = item("Коммерческое предложение КП-2026/121");
+    expect(copy.getByText("Отправлено")).toBeVisible();
+    expect(
+      copy.getByText(/^Отчёт о доставке по адресу copy@demo-trade\.example: такого ящика нет ·/),
+    ).toBeVisible();
+    expect(copy.queryByText(/Не дошло/)).toBeNull();
+    const main = item("Мы получили ваш запрос");
+    expect(main.getByText("Не дошло")).toBeVisible();
+    expect(main.getByText(/^Не дошло: /)).toBeVisible();
+    expect(main.queryByText("Отправлено")).toBeNull();
+  });
+
   it("проверить связь, «Проверить отправку» с итогом словами; журнал доставки CRM и ERP, фильтр по статусу", async () => {
     const side = await openPanel("mail");
     expect(await within(side).findByText("smtp.demo.example:587")).toBeVisible();

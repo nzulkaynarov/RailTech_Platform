@@ -128,6 +128,17 @@ def _letter_addresses(row: EmailLog) -> set[str]:
     return {row.to_email, *(a.lower() for a in cc)}
 
 
+def _reported_address(row: EmailLog, bounce: Bounce) -> str:
+    """The address the journal names for a report: the main recipient when the report is about it
+    or names nobody, otherwise the first address of this letter it names."""
+    main = row.to_email.lower()
+    if not bounce.recipients or main in bounce.recipients:
+        return main
+    ours = _letter_addresses(row)
+    named = next((a for a in bounce.recipients if a in ours), bounce.recipients[0])
+    return named[:320]
+
+
 async def apply(
     session: AsyncSession, bounce: Bounce, report_id: str, now: datetime | None = None
 ) -> Applied:
@@ -143,6 +154,7 @@ async def apply(
     row.bounced_at, row.bounce_message_id = moment, report_id[:255]
     row.bounce_status = bounce.status
     row.bounce_reason = bounce.reason
+    row.bounce_address = _reported_address(row, bounce)
     marked: list[str] = []
     if proven:
         # A report that names recipients marks those of this letter (the Cc address itself, not

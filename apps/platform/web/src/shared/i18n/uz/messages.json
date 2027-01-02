@@ -149,16 +149,16 @@
     },
     "mail": {
       "queued": "Yuboriş navbatiga qöyildi",
-      "sent": "Pöçta serveri qabul qildi",
+      "sent": "Poçta serveri qabul qildi",
       "failed": "Yetib bormadi. {{reason}}",
       "resend": "Qayta yuboriş",
       "reason": {
-        "refused": "Pöçta serveri uni qabul qilmadi",
-        "mailbox_not_found": "Bunday pöçta qutisi yöq",
-        "domain_not_found": "Bunday pöçta domeni yöq",
-        "mailbox_full": "Pöçta qutisi tölib qolgan",
-        "unreachable": "Pöçta serveri javob bermayapti",
-        "not_configured": "Pöçta ulanmagan",
+        "refused": "Poçta serveri uni qabul qilmadi",
+        "mailbox_not_found": "Bunday poçta qutisi yöq",
+        "domain_not_found": "Bunday poçta domeni yöq",
+        "mailbox_full": "Poçta qutisi tölib qolgan",
+        "unreachable": "Poçta serveri javob bermayapti",
+        "not_configured": "Poçta ulanmagan",
         "other": "Yuborib bölmadi"
       },
       "expired": "Havola muddati tugadi"

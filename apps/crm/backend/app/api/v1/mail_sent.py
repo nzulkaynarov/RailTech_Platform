@@ -20,11 +20,12 @@ from app.api.deps import ContainerDep, PrincipalDep, get_rbac
 from app.domain.errors import NotFoundError, ValidationFailedError
 from app.models.auth import User
 from app.models.email import EmailLog
+from app.schemas.notices import BounceReason
 from app.security import audit
 from app.security.principal import Principal
 from app.security.rbac import Rbac
 from app.security.secrets_store import SecretCipher, SecretsKeyError
-from app.services.mail import can_resend
+from app.services.mail import LEAD_REPLY_TEMPLATE, can_resend
 
 router = APIRouter(prefix="/api/v1/mail/sent", tags=["mail"])
 
@@ -46,13 +47,18 @@ class SentMailItem(BaseModel):
     attachments: int
     #: Можно «Отправить ещё раз» (MAIL-2): текст хранится и письмо без секрета.
     resendable: bool
+    #: Why a delivery report finally refused the letter; null — not refused.
+    refusal_reason: BounceReason | None = None
+    #: A reply to a lead that was already sent again.
+    resent: bool = False
     requested_by: int | None
     requested_by_name: str | None
     created_at: datetime
     sent_at: datetime | None
 
 
-def _item(r: EmailLog, names: dict[int, str]) -> SentMailItem:
+def _item(r: EmailLog, names: dict[int, str], resent: set[int]) -> SentMailItem:
+    again = r.template == LEAD_REPLY_TEMPLATE and r.id in resent
     return SentMailItem(
         id=r.id,
         to_email=r.to_email,
@@ -65,7 +71,9 @@ def _item(r: EmailLog, names: dict[int, str]) -> SentMailItem:
         ref_kind=r.ref_kind,
         ref_id=r.ref_id,
         attachments=len(r.attachments or []),
-        resendable=can_resend(r),
+        resendable=can_resend(r, resent=again),
+        refusal_reason=r.refusal_reason,
+        resent=again,
         requested_by=r.requested_by,
         requested_by_name=names.get(r.requested_by) if r.requested_by is not None else None,
         created_at=r.created_at,
@@ -157,8 +165,12 @@ async def list_sent(
         if ids:
             found = await session.execute(select(User.id, User.full_name).where(User.id.in_(ids)))
             names = {int(user_id): str(name) for user_id, name in found.all()}
+        again = await session.scalars(
+            select(EmailLog.resent_from).where(EmailLog.resent_from.in_([r.id for r in page]))
+        )
+        resent = {int(original) for original in again if original is not None}
     return SentMailPage(
-        items=[_item(r, names) for r in page],
+        items=[_item(r, names, resent) for r in page],
         next_cursor=_encode(page[-1]) if more and page else None,
     )
 
@@ -223,4 +235,4 @@ async def resend_sent(
             names = {who.user_id: user.full_name} if user is not None else {}
     if copy is None:
         raise NotFoundError("email not found")
-    return _item(copy, names)
+    return _item(copy, names, set())

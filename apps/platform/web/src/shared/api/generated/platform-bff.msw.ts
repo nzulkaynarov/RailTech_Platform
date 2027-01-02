@@ -3504,6 +3504,17 @@ export const getListSentMailResponseMock = (
     source: faker.helpers.arrayElement(["crm", "erp", "eds"] as const),
     attachments: faker.number.int({ min: 0 }),
     resendable: faker.datatype.boolean(),
+    refusal_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "domain_not_found",
+        "mailbox_not_found",
+        "mailbox_full",
+        "rejected",
+        "other",
+      ] as const),
+      null,
+    ]),
+    resent: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     requested_by: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -3541,6 +3552,17 @@ export const getResendSentMailResponseMock = (
   source: faker.helpers.arrayElement(["crm", "erp", "eds"] as const),
   attachments: faker.number.int({ min: 0 }),
   resendable: faker.datatype.boolean(),
+  refusal_reason: faker.helpers.arrayElement([
+    faker.helpers.arrayElement([
+      "domain_not_found",
+      "mailbox_not_found",
+      "mailbox_full",
+      "rejected",
+      "other",
+    ] as const),
+    null,
+  ]),
+  resent: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   requested_by: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -33034,6 +33056,20 @@ export const getListMailLogResponseMock = (
     attachments: faker.number.int(),
     attempts: faker.number.int(),
     bounce: faker.helpers.arrayElement([{ ...getListMailLogResponseEmailProblemMock() }, null]),
+    bounce_address: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    refusal_reason: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        "domain_not_found",
+        "mailbox_not_found",
+        "mailbox_full",
+        "rejected",
+        "other",
+      ] as const),
+      null,
+    ]),
     created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
     error: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     id: faker.number.int(),

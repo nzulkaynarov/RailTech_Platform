@@ -82,13 +82,14 @@ def keeps_body(row: EmailLog) -> bool:
     return not _SECRET_MAIL.search(f"{row.template} {row.purpose or ''}".lower())
 
 
-def can_resend(row: EmailLog, now: datetime | None = None) -> bool:
+def can_resend(row: EmailLog, now: datetime | None = None, *, resent: bool = False) -> bool:
     """«Отправить ещё раз» (MAIL-2): письмо не в очереди, текст хранится, нет секрета, а ссылки на
     вложения (письма ERP и EDS) ещё живы — иначе документ отправляют заново из его карточки."""
     if row.status == "queued" or row.body_ciphertext is None or not keeps_body(row):
         return False
-    # SEND-TRUE-1: a reply to a lead is repeated only when it was refused
-    if row.template == LEAD_REPLY and mail_delivery.of(row).state != "failed":
+    # SEND-TRUE-1: a reply to a lead is repeated only when it was refused, and only once: the
+    # message moves to the copy (`resent` — a letter that repeats this one exists)
+    if row.template == LEAD_REPLY and (resent or mail_delivery.of(row).state != "failed"):
         return False
     if row.links_ciphertext is None:
         return True
@@ -173,6 +174,8 @@ class EmailLogView:
     purpose: str | None = None
     attachments: int = 0
     bounce: dict[str, object] | None = None
+    bounce_address: str | None = None
+    refusal_reason: str | None = None
 
 
 class MailService:
@@ -656,4 +659,6 @@ def _view(row: EmailLog) -> EmailLogView:
         bounce={"reason": row.bounce_reason, "status": row.bounce_status, "at": row.bounced_at}
         if row.bounced_at is not None and row.bounce_reason
         else None,
+        bounce_address=row.bounce_address,
+        refusal_reason=row.refusal_reason,
     )

@@ -1300,11 +1300,13 @@ schemas:
       "attachments": {"required": true, "type": "integer"}
       "attempts": {"required": true, "type": "integer"}
       "bounce": {"nullable": true, "ref": "EmailBounceOut", "required": false}
+      "bounce_address": {"nullable": true, "required": false, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "error": {"nullable": true, "required": true, "type": "string"}
       "id": {"required": true, "type": "integer"}
       "lang": {"required": true, "type": "string"}
       "purpose": {"nullable": true, "required": true, "type": "string"}
+      "refusal_reason": {"enum": ["domain_not_found", "mailbox_not_found", "mailbox_full", "rejected", "other"], "nullable": true, "required": false, "type": "string"}
       "requested_by": {"nullable": true, "required": true, "type": "integer"}
       "sent_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "source": {"enum": ["crm", "erp", "eds"], "required": true, "type": "string"}
@@ -4716,9 +4718,11 @@ schemas:
       "purpose": {"nullable": true, "required": true, "type": "string"}
       "ref_id": {"nullable": true, "required": true, "type": "string"}
       "ref_kind": {"nullable": true, "required": true, "type": "string"}
+      "refusal_reason": {"enum": ["domain_not_found", "mailbox_not_found", "mailbox_full", "rejected", "other"], "nullable": true, "required": false, "type": "string"}
       "requested_by": {"nullable": true, "required": true, "type": "integer"}
       "requested_by_name": {"nullable": true, "required": true, "type": "string"}
       "resendable": {"required": true, "type": "boolean"}
+      "resent": {"default": false, "required": false, "type": "boolean"}
       "sent_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "source": {"enum": ["crm", "erp", "eds"], "required": true, "type": "string"}
       "status": {"enum": ["queued", "sent", "failed", "skipped_no_smtp"], "required": true, "type": "string"}

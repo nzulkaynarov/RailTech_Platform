@@ -3259,6 +3259,11 @@ components:
           anyOf:
           - $ref: '#/components/schemas/EmailBounceOut'
           - type: 'null'
+        bounce_address:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Bounce Address
         created_at:
           format: date-time
           title: Created At
@@ -3279,6 +3284,17 @@ components:
           - type: string
           - type: 'null'
           title: Purpose
+        refusal_reason:
+          anyOf:
+          - enum:
+            - domain_not_found
+            - mailbox_not_found
+            - mailbox_full
+            - rejected
+            - other
+            type: string
+          - type: 'null'
+          title: Refusal Reason
         requested_by:
           anyOf:
           - type: integer
@@ -10512,6 +10528,17 @@ components:
           - type: string
           - type: 'null'
           title: Ref Kind
+        refusal_reason:
+          anyOf:
+          - enum:
+            - domain_not_found
+            - mailbox_not_found
+            - mailbox_full
+            - rejected
+            - other
+            type: string
+          - type: 'null'
+          title: Refusal Reason
         requested_by:
           anyOf:
           - type: integer
@@ -10524,6 +10551,10 @@ components:
           title: Requested By Name
         resendable:
           title: Resendable
+          type: boolean
+        resent:
+          default: false
+          title: Resent
           type: boolean
         sent_at:
           anyOf:

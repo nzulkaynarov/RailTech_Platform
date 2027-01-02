@@ -12,6 +12,7 @@ import {
   useGetSentMailBody,
   useListSentMail,
 } from "../../../shared/api/generated/platform-bff";
+import { bounceReason } from "../../../shared/lib/bounceReason";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { Dialog } from "../../../shared/ui/Dialog";
@@ -87,9 +88,16 @@ export function SentMail() {
       header: t("mail.sent.columns.status"),
       width: 150,
       cell: (row) => (
-        <StatusTag kind="mail" status={row.status} title={row.error ?? undefined}>
-          {t(`mail.sent.status.${row.status}`)}
-        </StatusTag>
+        <>
+          <StatusTag
+            kind="mail"
+            status={row.refusal_reason ? "failed" : row.status}
+            title={row.error ?? undefined}
+          >
+            {row.refusal_reason ? t("mail.sent.refused") : t(`mail.sent.status.${row.status}`)}
+          </StatusTag>
+          {row.resent ? <div className="pf-hint">{t("mail.sent.sentAgain")}</div> : null}
+        </>
       ),
     },
     {
@@ -260,6 +268,16 @@ function SentMailDrawer({ row, onClose }: { row: SentMailRow; onClose: () => voi
       {error ? <Alert type="error" showIcon message={error} /> : null}
       <p className="pf-hint">{t("mail.sent.to", { to: row.to })}</p>
       {row.error ? <Alert type="error" showIcon message={row.error} /> : null}
+      {row.refusal_reason ? (
+        <Alert
+          type="error"
+          showIcon
+          message={t("mail.sent.refusedReason", {
+            reason: bounceReason(t, row.refusal_reason),
+          })}
+        />
+      ) : null}
+      {row.resent ? <p className="pf-hint">{t("mail.sent.sentAgain")}</p> : null}
       {row.path ? <Link to={row.path}>{t("mail.sent.openDocument")}</Link> : null}
       {body.isPending ? (
         <Skeleton active paragraph={{ rows: 4 }} />

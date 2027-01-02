@@ -1115,6 +1115,9 @@
         "skipped_no_smtp": "Not sent: mail is not set up"
       },
       "resend": "Send again",
+      "refused": "Not delivered",
+      "refusedReason": "Not delivered: {{reason}}",
+      "sentAgain": "Sent again",
       "resent": "The email to {{to}} is queued",
       "resendError": {
         "mail_not_resendable": "This email cannot be sent again: its text is not kept.",

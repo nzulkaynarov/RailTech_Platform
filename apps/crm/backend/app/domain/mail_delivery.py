@@ -91,12 +91,12 @@ _REASONS: Final[dict[str, dict[Reason, str]]] = {
         "other": "Письмо не удалось отправить",
     },
     "uz": {
-        "refused": "Pöçta serveri xatni qabul qilmadi",
-        "mailbox_not_found": "Bunday pöçta qutisi yöq",
-        "domain_not_found": "Bunday pöçta domeni yöq",
-        "mailbox_full": "Pöçta qutisi tölib qolgan",
-        "unreachable": "Pöçta serveri javob bermayapti",
-        "not_configured": "Pöçta ulanmagan",
+        "refused": "Poçta serveri xatni qabul qilmadi",
+        "mailbox_not_found": "Bunday poçta qutisi yöq",
+        "domain_not_found": "Bunday poçta domeni yöq",
+        "mailbox_full": "Poçta qutisi tölib qolgan",
+        "unreachable": "Poçta serveri javob bermayapti",
+        "not_configured": "Poçta ulanmagan",
         "other": "Xatni yuborib bölmadi",
     },
     "en": {

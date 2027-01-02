@@ -2370,6 +2370,8 @@ schemas:
       "source": {"enum": ["crm", "erp", "eds"], "required": true, "type": "string"}
       "attachments": {"minimum": 0, "required": true, "type": "integer"}
       "resendable": {"description": "Можно «Отправить ещё раз»: текст хранится и письмо без секрета (MAIL-2)", "required": true, "type": "boolean"}
+      "refusal_reason": {"description": "Отчёт о доставке окончательно вернул письмо адресату; `null` — нет", "enum": ["domain_not_found", "mailbox_not_found", "mailbox_full", "rejected", "other", null], "nullable": true, "required": false, "type": "string"}
+      "resent": {"description": "Ответ лиду уже отправлен ещё раз новым письмом", "required": false, "type": "boolean"}
       "requested_by": {"description": "Кто отправил", "nullable": true, "required": true, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "sent_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
@@ -3815,6 +3817,8 @@ schemas:
       "attachments": {"description": "Число вложений (по ссылке на объект хранилища системы-источника)", "required": true, "type": "integer"}
       "attempts": {"required": true, "type": "integer"}
       "bounce": {"description": "Отчёт о недоставке этого письма — сервер принял его, затем вернул; `null` или нет поля — не возвращали", "nullable": true, "ref": "EmailProblem", "required": false}
+      "bounce_address": {"description": "Адрес, о котором этот отчёт (получатель или копия)", "nullable": true, "required": false, "type": "string"}
+      "refusal_reason": {"description": "Отчёт окончателен для получателя — письмо не дошло; `null` — нет", "enum": ["domain_not_found", "mailbox_not_found", "mailbox_full", "rejected", "other", null], "nullable": true, "required": false, "type": "string"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "error": {"nullable": true, "required": true, "type": "string"}
       "id": {"required": true, "type": "integer"}

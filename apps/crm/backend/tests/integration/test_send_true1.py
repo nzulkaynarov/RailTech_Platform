@@ -47,6 +47,10 @@ class FakeTransport:
         return f"<{len(self.sent)}@relay.test>"
 
 
+#: The password of the administrator of the current test.
+admin_password: dict[str, str] = {}
+
+
 def refused() -> SmtpProbeError:
     return SmtpProbeError("rejected", "SMTP 550", permanent=True)
 
@@ -92,6 +96,7 @@ async def admin_headers(
     sessions: async_sessionmaker[AsyncSession], client: TestClient
 ) -> tuple[int, dict[str, str]]:
     admin, password = await make_user(sessions, "st1-admin@example.com", ["admin"])
+    admin_password["value"] = password
     me = login(client, admin.email, password)
     response = client.put(
         "/api/v1/integrations/smtp",
@@ -221,6 +226,9 @@ async def test_resend_moves_the_message_to_the_new_letter_once_and_reads_the_not
     [notice] = await notices(sessions, author)
     assert notice.read_at is not None
     assert client.post(f"/api/v1/mail/sent/{failed}/resend", headers=me).status_code == 409
+    listed = {r["id"]: r for r in client.get("/api/v1/mail/sent", headers=me).json()["items"]}
+    assert (listed[failed]["resent"], listed[failed]["resendable"]) == (True, False)
+    assert listed[again.json()["id"]]["resent"] is False
 
 
 async def test_two_resends_at_once_make_one_letter(
@@ -433,6 +441,17 @@ def assert_still_accepted(
     assert forged.status_code == 409, forged.text
 
 
+def journal_rows(client: TestClient, row_id: int) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The letter as the delivery journal and «Sent mail» give it to the administrator."""
+    admin = login(client, "st1-admin@example.com", admin_password["value"])
+    log = client.get("/api/v1/integrations/smtp/log", headers=admin).json()
+    sent = client.get("/api/v1/mail/sent", headers=admin).json()["items"]
+    return (
+        next(r for r in log if r["id"] == row_id),
+        next(r for r in sent if r["id"] == row_id),
+    )
+
+
 async def reply_letters(sessions: async_sessionmaker[AsyncSession]) -> int:
     async with sessions() as session:
         rows = await session.scalars(select(EmailLog).where(EmailLog.template == "lead_reply"))
@@ -460,6 +479,20 @@ async def test_a_report_about_a_copy_address_does_not_change_the_letter(
     assert_still_accepted(client, lead_id, me, row_id)
     assert await notices(sessions, author) == []
     assert await reply_letters(sessions) == 1
+    for seen in journal_rows(client, row_id):
+        assert (seen["status"], seen["refusal_reason"]) == ("sent", None)
+    assert journal_rows(client, row_id)[0]["bounce_address"] == "st1-copy@example.com"
+
+    # the same letter then comes back for the recipient: both journals say it, like the thread
+    await arrive(
+        sessions,
+        report(row, row.to_email, "5.1.1", "mailbox_not_found"),
+        "main-1@relay.test",
+    )
+    for seen in journal_rows(client, row_id):
+        assert seen["refusal_reason"] == "mailbox_not_found"
+    assert journal_rows(client, row_id)[0]["bounce_address"] == row.to_email.lower()
+    assert reply_of(client, lead_id, me)["mail"]["state"] == "failed"
 
 
 async def test_soft_reports_refuse_the_letter_once_the_address_is_blocked(

@@ -492,11 +492,15 @@ class EmailLogItem(BaseModel):
     attachments: Annotated[int, Field(title="Attachments")]
     attempts: Annotated[int, Field(title="Attempts")]
     bounce: EmailBounceOut | None = None
+    bounce_address: Annotated[str | None, Field(title="Bounce Address")] = None
     created_at: Annotated[AwareDatetime, Field(title="Created At")]
     error: Annotated[str | None, Field(title="Error")]
     id: Annotated[int, Field(title="Id")]
     lang: Annotated[str, Field(title="Lang")]
     purpose: Annotated[str | None, Field(title="Purpose")]
+    refusal_reason: Annotated[RefusalReason | None, Field(title="Refusal Reason")] = (
+        None
+    )
     requested_by: Annotated[int | None, Field(title="Requested By")]
     sent_at: Annotated[AwareDatetime | None, Field(title="Sent At")]
     source: Annotated[Source2, Field(title="Source")]
@@ -2119,6 +2123,14 @@ class Reason4(StrEnum):
 class Reason5(StrEnum):
     phone_known = "phone_known"
     recent = "recent"
+
+
+class RefusalReason(StrEnum):
+    domain_not_found = "domain_not_found"
+    mailbox_not_found = "mailbox_not_found"
+    mailbox_full = "mailbox_full"
+    rejected = "rejected"
+    other = "other"
 
 
 class ReplyBlocked(StrEnum):

@@ -1115,6 +1115,9 @@
         "skipped_no_smtp": "Yuborilmagan: poçta sozlanmagan"
       },
       "resend": "Qayta yuboriş",
+      "refused": "Yetib bormadi",
+      "refusedReason": "Yetib bormadi: {{reason}}",
+      "sentAgain": "Yana bir bor yuborilgan",
       "resent": "{{to}} uçun xat navbatga qöyildi",
       "resendError": {
         "mail_not_resendable": "Bu xatni qayta yuborib bölmaydi: uning matni saqlanmaydi.",

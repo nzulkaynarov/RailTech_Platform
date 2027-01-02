@@ -22574,6 +22574,8 @@ components:
         source: {type: string, enum: [crm, erp, eds]}
         attachments: {type: integer, minimum: 0}
         resendable: {type: boolean, description: 'Можно «Отправить ещё раз»: текст хранится и письмо без секрета (MAIL-2)'}
+        refusal_reason: {type: [string, 'null'], enum: [domain_not_found, mailbox_not_found, mailbox_full, rejected, other, null], description: 'Отчёт о доставке окончательно вернул письмо адресату; `null` — нет'}
+        resent: {type: boolean, description: 'Ответ лиду уже отправлен ещё раз новым письмом'}
         requested_by: {type: [string, 'null'], description: Кто отправил}
         created_at: {type: string, format: date-time}
         sent_at: {type: [string, 'null'], format: date-time}
@@ -24200,6 +24202,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/EmailProblem'
             - type: 'null'
+        bounce_address:
+          description: Адрес, о котором этот отчёт (получатель или копия)
+          type: [string, 'null']
+        refusal_reason: {type: [string, 'null'], enum: [domain_not_found, mailbox_not_found, mailbox_full, rejected, other, null], description: 'Отчёт окончателен для получателя — письмо не дошло; `null` — нет'}
         created_at: {format: date-time, type: string}
         error: {type: [string, 'null']}
         id: {type: integer}

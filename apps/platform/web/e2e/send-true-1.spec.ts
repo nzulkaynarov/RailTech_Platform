@@ -95,3 +95,20 @@ for (const width of WIDTHS) {
     await expectNoViolations(page, `SEND-TRUE-1 ${String(width)}`);
   });
 }
+for (const width of WIDTHS) {
+  test(`журнал доставки: не дошло и отчёт о копии, ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await loginAndWait(page, "admin@demo.example");
+    await page.goto("/admin/mail");
+    const log = page.getByRole("list", { name: "Журнал доставки" });
+    const report = log.getByText(/Отчёт о доставке по адресу copy@demo-trade\.example/);
+    await expect(report).toBeVisible();
+    // обе строки рядом: не дошедшее письмо и письмо, чей отчёт пришёл про копию
+    await report.evaluate((node) => {
+      node.closest("li")?.previousElementSibling?.scrollIntoView({ block: "start" });
+    });
+    await expect(log.getByText("Не дошло", { exact: true })).toBeVisible();
+    await shot(page, "journal", width);
+    await expectNoViolations(page, `SEND-TRUE-1 журнал ${String(width)}`);
+  });
+}

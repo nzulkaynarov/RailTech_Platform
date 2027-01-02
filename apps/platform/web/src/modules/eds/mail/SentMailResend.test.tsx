@@ -56,4 +56,18 @@ describe("Отправленные: «Отправить ещё раз»", () =>
       expect(calls).toEqual(["41"]);
     });
   });
+
+  it("не дошедший и уже отправленный ещё раз ответ: «Не дошло», «Отправлено ещё раз», кнопки нет", async () => {
+    signIn("registrar@demo.example");
+    renderAt("/eds/mail?tab=sent");
+    const subject = await screen.findByRole("button", { name: "Ответ на ваш запрос" });
+    const row = subject.closest<HTMLElement>("tr");
+    if (!row) throw new Error("нет строки");
+    expect(within(row).getByText("Не дошло")).toBeInTheDocument();
+    expect(within(row).getByText("Отправлено ещё раз")).toBeInTheDocument();
+    fireEvent.click(subject);
+    const drawer = await screen.findByRole("dialog", { name: /Ответ на ваш запрос/ });
+    expect(within(drawer).getByText("Не дошло: такого ящика нет")).toBeInTheDocument();
+    expect(within(drawer).queryByRole("button", { name: "Отправить ещё раз" })).toBeNull();
+  });
 });

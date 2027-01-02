@@ -2,7 +2,7 @@
 schema_version: 1
 system: crm
 source: "apps/crm/backend/app/models (SQLAlchemy metadata)"
-counts: {"tables": 66, "views": 0, "columns": 797, "foreign_keys": 92, "constraints": 86, "indexes": 88, "soft_delete_tables": 7, "text_record_columns": 2}
+counts: {"tables": 66, "views": 0, "columns": 798, "foreign_keys": 92, "constraints": 86, "indexes": 89, "soft_delete_tables": 7, "text_record_columns": 2}
 tables:
   - name: "audit_log"
     kind: "history"
@@ -326,6 +326,7 @@ tables:
       - {"name": "bounce_message_id", "type": "string(255)", "native": "VARCHAR(255)", "null": true}
       - {"name": "refusal_reason", "type": "string(32)", "native": "VARCHAR(32)", "null": true}
       - {"name": "resent_from", "type": "bigint", "native": "BIGINT", "null": true}
+      - {"name": "bounce_address", "type": "string(320)", "native": "VARCHAR(320)", "null": true}
       - {"name": "created_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
       - {"name": "updated_at", "type": "datetime_tz", "native": "TIMESTAMP WITH TIME ZONE", "null": false, "db_default": "now()"}
     constraints:
@@ -335,6 +336,7 @@ tables:
       - {"name": "ix_email_log_bus_event", "columns": ["bus_event_id"], "condition": "bus_event_id IS NOT NULL"}
       - {"name": "ix_email_log_created_at", "columns": ["created_at"]}
       - {"name": "ix_email_log_message_id", "columns": ["message_id"], "condition": "message_id IS NOT NULL"}
+      - {"name": "ix_email_log_resent_from", "columns": ["resent_from"]}
       - {"name": "uq_email_log_request", "columns": ["source", "request_key"], "unique": true, "condition": "request_key IS NOT NULL"}
   - name: "email_undeliverable"
     kind: "table"

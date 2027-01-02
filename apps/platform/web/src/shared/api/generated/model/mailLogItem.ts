@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { EmailProblem } from "./emailProblem";
+import type { MailLogItemRefusalReason } from "./mailLogItemRefusalReason";
 import type { MailLogItemSource } from "./mailLogItemSource";
 import type { MailLogItemStatus } from "./mailLogItemStatus";
 
@@ -15,6 +16,16 @@ export interface MailLogItem {
   attempts: number;
   /** Отчёт о недоставке этого письма — сервер принял его, затем вернул; `null` или нет поля — не возвращали */
   bounce?: EmailProblem | null;
+  /**
+   * Адрес, о котором этот отчёт (получатель или копия)
+   * @nullable
+   */
+  bounce_address?: string | null;
+  /**
+   * Отчёт окончателен для получателя — письмо не дошло; `null` — нет
+   * @nullable
+   */
+  refusal_reason?: MailLogItemRefusalReason;
   created_at: string;
   /** @nullable */
   error: string | null;
