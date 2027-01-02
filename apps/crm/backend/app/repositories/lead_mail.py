@@ -11,16 +11,22 @@ from datetime import datetime
 
 from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from app.models.email import EmailLog
 from app.models.inbound_mail import InboundMail
+from app.models.leads import Lead
 
 LEAD_REF = "lead"
 
 
-def _of_lead(lead_id: int) -> ColumnElement[bool]:
-    """A letter written «лично» to a colleague is never a letter of the lead, even in its thread."""
-    roots = select(InboundMail.id).where(InboundMail.lead_id == lead_id)
+def of_lead(lead_id: int | InstrumentedAttribute[int]) -> ColumnElement[bool]:
+    """Which rows of `inbound_mail` are letters of the lead (an id, or `Lead.id` for a correlated
+    subquery). A letter written «лично» to a colleague is never one, even in the lead's thread."""
+    root = aliased(InboundMail)
+    roots = select(root.id).where(root.lead_id == lead_id)
+    if not isinstance(lead_id, int):
+        roots = roots.correlate(Lead)
     return and_(
         or_(InboundMail.lead_id == lead_id, InboundMail.thread_root_id.in_(roots)),
         InboundMail.personal.is_(False),
@@ -37,7 +43,7 @@ async def letters(
     """Inbound letters of the lead, oldest first (`since` inclusive, `before` exclusive).
     Spam is never a letter of a lead."""
     stmt = select(InboundMail).where(
-        _of_lead(lead_id),
+        of_lead(lead_id),
         InboundMail.status != "spam",
     )
     if since is not None:
@@ -49,7 +55,7 @@ async def letters(
 
 async def letter_ids(session: AsyncSession, lead_id: int) -> list[int]:
     stmt = select(InboundMail.id).where(
-        _of_lead(lead_id),
+        of_lead(lead_id),
         InboundMail.status != "spam",
     )
     return list((await session.scalars(stmt)).all())
@@ -60,7 +66,7 @@ async def latest_letter(
 ) -> InboundMail | None:
     """The client's latest letter. `verified`: only letters whose sender passed SPF/DKIM/DMARC -
     the sender of an unchecked one must not pick the subject and headers of our answer."""
-    stmt = select(InboundMail).where(_of_lead(lead_id), InboundMail.status != "spam")
+    stmt = select(InboundMail).where(of_lead(lead_id), InboundMail.status != "spam")
     if verified:
         stmt = stmt.where(InboundMail.sender_auth == "verified")
     stmt = stmt.order_by(InboundMail.received_at.desc(), InboundMail.id.desc()).limit(1)

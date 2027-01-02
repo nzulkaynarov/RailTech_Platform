@@ -7,10 +7,12 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.main import create_app
+from app.models.inbound_mail import InboundMail
 from app.models.leads import Conversation, Lead, Message
 from app.models.qualification import QualifierRun
 from app.services.lead_thread import MAIL_ITEM_BASE, WEB_REQUEST_ITEM_ID
@@ -112,7 +114,7 @@ async def test_waiting_since_follows_the_waiting_and_overdue_views_in_every_view
     for lead_id, values in seen.items():
         assert len(values) == 1, lead_id
         assert (values != {None}) == (lead_id in waits), lead_id
-    assert datetime.fromisoformat(next(iter(seen[ids["new"]]))) == asked
+    assert at(next(iter(seen[ids["new"]]))) == asked
     # one rule: exactly the leads of «Ждут ответа» and «Просроченные» carry the fact
     assert set(rows(client, headers, "waiting")) | set(rows(client, headers, "overdue")) == waits
 
@@ -123,6 +125,84 @@ async def test_waiting_since_follows_the_waiting_and_overdue_views_in_every_view
     for group in ("escalations", "mine", "unassigned"):
         for row in inbox[group]:
             assert (row["waiting_since"] is not None) == (row["id"] in waits), row["id"]
+
+
+async def add_message_at(
+    sessions: async_sessionmaker[AsyncSession], lead_id: int, when: datetime, text: str
+) -> None:
+    async with sessions() as session, session.begin():
+        talk = await session.scalar(select(Conversation).where(Conversation.lead_id == lead_id))
+        if talk is None:
+            talk = Conversation(lead_id=lead_id, tg_chat_id=1000 + lead_id)
+            session.add(talk)
+            await session.flush()
+        session.add(Message(conversation_id=talk.id, role="lead", text=text, created_at=when))
+
+
+def at(value: str | None) -> datetime:
+    assert value is not None
+    return datetime.fromisoformat(value)
+
+
+async def test_a_client_who_writes_again_keeps_the_time_of_the_first_unanswered(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    me, headers = await headers_of(sessions, client)
+    mine = {"assigned_user_id": me, "last_human_msg_at": ago(days=4)}
+    persistent = await add_lead(sessions, **mine, last_lead_msg_at=ago(minutes=5))
+    await add_message_at(sessions, persistent, ago(days=6), "до нашего ответа")
+    for when in (ago(days=3), ago(days=1), ago(minutes=5)):
+        await add_message_at(sessions, persistent, when, "ещё раз")
+    one_day = await add_lead(sessions, **mine, last_lead_msg_at=ago(days=1))
+    await add_message_at(sessions, one_day, ago(days=1), "вопрос")
+    # a letter is the first unanswered inbound, a chat message follows it
+    mailed = await add_lead(sessions, **mine, last_lead_msg_at=ago(hours=1))
+    async with sessions() as session, session.begin():
+        session.add(
+            InboundMail(
+                message_id="<wait-1@client.test>",
+                mailbox="crm@railtech.test",
+                uidvalidity=1,
+                uid=1,
+                from_email="buyer@client.test",
+                received_at=ago(days=2),
+                lead_id=mailed,
+            )
+        )
+    await add_message_at(sessions, mailed, ago(hours=1), "получили письмо?")
+    answered = await add_lead(sessions, **mine, last_lead_msg_at=ago(days=5))
+
+    got = rows(client, headers, "mine")
+    assert got[answered]["waiting_since"] is None
+    assert at(got[persistent]["waiting_since"]) == ago(days=3)
+    assert at(got[mailed]["waiting_since"]) == ago(days=2)
+    assert at(got[one_day]["waiting_since"]) == ago(days=1)
+
+    # the column sorts by the shown value: the longest wait first, who does not wait is last
+    def order(direction: str) -> list[int]:
+        response = client.get(
+            "/api/v1/leads",
+            params={"view": "mine", "sort": "waiting", "order": direction},
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        return [item["id"] for item in response.json()["items"]]
+
+    assert order("asc") == [persistent, mailed, one_day, answered]
+    assert order("desc") == [one_day, mailed, persistent, answered]
+
+
+async def test_an_unanswered_site_request_is_where_the_wait_starts(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    _, headers = await headers_of(sessions, client)
+    lead_id = post_web(client, live_settings)
+    came = ago(days=3)
+    async with sessions() as session, session.begin():
+        await session.execute(update(Lead).where(Lead.id == lead_id).values(created_at=came))
+    post_web(client, live_settings, text="Где ответ?")
+
+    assert at(rows(client, headers, "waiting")[lead_id]["waiting_since"]) == came
 
 
 async def test_site_request_is_the_first_inbound_item_of_the_conversation(
@@ -158,7 +238,7 @@ async def test_site_request_is_the_first_inbound_item_of_the_conversation(
 
 
 async def add_message(
-    sessions: async_sessionmaker[AsyncSession], lead_id: int, text: str, channel: str
+    sessions: async_sessionmaker[AsyncSession], lead_id: int, text: str, channel: str, **meta: Any
 ) -> None:
     async with sessions() as session, session.begin():
         chat = 42 + lead_id if channel == "telegram" else None
@@ -166,28 +246,62 @@ async def add_message(
         session.add(talk)
         await session.flush()
         session.add(
-            Message(conversation_id=talk.id, role="lead", text=text, meta={"channel": channel})
+            Message(
+                conversation_id=talk.id,
+                role="lead",
+                text=text,
+                meta={"channel": channel, **meta},
+            )
         )
 
 
+@pytest.mark.parametrize("again", ["Нужны трубы, 40 т, срочно", "Нужны трубы"])
+async def test_a_repeat_that_starts_the_same_way_keeps_both_requests(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    again: str,
+) -> None:
+    _, headers = await headers_of(sessions, client)
+    lead_id = post_web(client, live_settings, text="Нужны трубы")
+    post_web(client, live_settings, text=again)
+
+    items = conversation(client, headers, lead_id)
+    assert [m["text"] for m in items] == ["Нужны трубы", again]
+    assert at(items[0]["created_at"]) < at(items[1]["created_at"])
+
+
+async def test_only_a_successful_qualifier_run_hides_the_request(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    _, headers = await headers_of(sessions, client)
+    lead_id = post_web(client, live_settings, text="Нужны трубы")
+    async with sessions() as session, session.begin():
+        session.add(QualifierRun(lead_id=lead_id, score_before=0, score_after=0, error="timeout"))
+    assert [m["text"] for m in conversation(client, headers, lead_id)] == ["Нужны трубы"]
+
+    async with sessions() as session, session.begin():
+        session.add(QualifierRun(lead_id=lead_id, score_before=0, score_after=0))
+    assert conversation(client, headers, lead_id) == []
+
+
 async def test_nothing_is_drawn_when_there_is_no_site_request_to_add(
-    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
 ) -> None:
     _, headers = await headers_of(sessions, client)
     talk = await add_lead(sessions, source="telegram", need_summary="Сводка бота")
     await add_message(sessions, talk, "Здравствуйте", "telegram")
     portal = await add_lead(sessions, source="cabinet", need_summary="Из кабинета")
     manual = await add_lead(sessions, source="phone", need_summary="Записано по звонку")
-    # the saved request already is a message of the Telegram chat
-    saved = await add_lead(sessions, source="web", need_summary="Текст запроса")
-    await add_message(sessions, saved, "Текст запроса", "web")
-    # the qualifier rewrote the summary: it is not the client's words any more
-    rewritten = await add_lead(sessions, source="web", need_summary="Пересказ модели")
-    async with sessions() as session, session.begin():
-        session.add(QualifierRun(lead_id=rewritten, score_before=0, score_after=0))
+    # a lead that came to the bot by the site link has no summary; a repeat of the form fills it
+    linked = await add_lead(sessions, source="web", need_summary="Повтор формы")
+    await add_message(sessions, linked, "Повтор формы", "web")
+    # the request saved for the bot already is a message of the conversation
+    saved = post_web(client, live_settings, text="Текст запроса")
+    await add_message(sessions, saved, "Текст запроса", "web", saved_request=True)
 
     assert [m["text"] for m in conversation(client, headers, talk)] == ["Здравствуйте"]
     assert conversation(client, headers, portal) == []
     assert conversation(client, headers, manual) == []
+    assert [m["text"] for m in conversation(client, headers, linked)] == ["Повтор формы"]
     assert [m["text"] for m in conversation(client, headers, saved)] == ["Текст запроса"]
-    assert conversation(client, headers, rewritten) == []

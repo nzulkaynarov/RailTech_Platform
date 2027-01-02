@@ -203,6 +203,7 @@ async def test_view_counts_need_the_leads_section(web: Web, crm: CrmLeadsFake) -
         ("last_message", {"sort": "last_message", "order": "asc"}),
         ("-last_message", {"sort": "last_message", "order": "desc"}),
         ("-created", {"sort": "created", "order": "desc"}),
+        ("-waiting", {"sort": "waiting", "order": "desc"}),
     ],
 )
 async def test_order_becomes_crm_sort_and_direction(

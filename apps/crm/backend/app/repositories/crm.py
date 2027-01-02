@@ -128,6 +128,9 @@ async def list_leads(
         "score": Lead.score.asc() if ascending else Lead.score.desc(),
         "created": Lead.created_at.asc() if ascending else Lead.created_at.desc(),
     }
+    if sort == "waiting":  # the shown value of «Ждёт»; who does not wait goes last
+        since = lead_views.waiting_since_value()
+        orders["waiting"] = since.asc().nulls_last() if ascending else since.desc().nulls_last()
     order = orders.get(sort, last.asc().nulls_last() if ascending else last.desc().nulls_last())
     tie = Lead.id.asc() if ascending else Lead.id.desc()
     rows = (await session.scalars(stmt.order_by(order, tie).limit(limit).offset(offset))).all()

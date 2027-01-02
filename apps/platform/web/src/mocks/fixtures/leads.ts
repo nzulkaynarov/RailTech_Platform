@@ -736,6 +736,19 @@ function initial(): LeadsMock {
       assigned: MANAGER,
       unread: true,
     }),
+    // Лид формы сайта без повторов: его запрос — первое сообщение переписки (LEADS-WAIT-1)
+    lead(base, {
+      id: 2080,
+      name: "Алишер Звонков",
+      status: "new",
+      channel: "web",
+      need: "Нужны кабели силовые, 200 шт",
+      minutes: 25,
+      consent: true,
+      phone: "+998900000080",
+      company: "ООО «Демо-Сервис»",
+      unread: true,
+    }),
     // Повторная заявка с сайта (#1030): входящее «Сайт» поднимает лид в «Ждут ответа»
     lead(base, {
       id: 2081,

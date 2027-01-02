@@ -306,7 +306,7 @@ async def list_leads(
     q: Annotated[str | None, Query(max_length=100)] = None,
     created_from: datetime | None = None,
     created_to: datetime | None = None,
-    sort: str = Query(default="last_message", pattern="^(last_message|score|created)$"),
+    sort: str = Query(default="last_message", pattern="^(last_message|score|created|waiting)$"),
     order: Annotated[
         str,
         Query(

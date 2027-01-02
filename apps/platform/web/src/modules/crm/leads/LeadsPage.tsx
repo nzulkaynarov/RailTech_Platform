@@ -78,7 +78,7 @@ function ListStatus({ row }: { row: LeadRow }) {
 }
 
 /** Порядок щелчком по шапке (Х-15): ключи, которые принимает BFF `sort` */
-const LEAD_SORT_KEYS = ["last_message"] as const;
+const LEAD_SORT_KEYS = ["waiting"] as const;
 /** Фильтр «Статус» — статус лида Платформы (параметр `status` адреса, `tab` у BFF) */
 const STATUSES = [
   "all",
@@ -318,7 +318,7 @@ function LeadsTable({
     {
       id: "wait",
       header: t("leads:columns.wait"),
-      sortKey: "last_message",
+      sortKey: "waiting",
       width: COLS.wait,
       cellClassName: "pf-col-num",
       cell: (row) => <WaitCell row={row} now={now} />,

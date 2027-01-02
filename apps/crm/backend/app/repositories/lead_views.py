@@ -13,12 +13,14 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Final, Literal, get_args
 
-from sqlalchemy import ColumnElement, and_, desc, func, or_, select
+from sqlalchemy import ColumnElement, String, and_, case, cast, desc, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.leads import Lead
+from app.models.auth import AuditLog
+from app.models.inbound_mail import InboundMail
+from app.models.leads import Conversation, Lead, Message
 from app.models.qualification import StageTransition
-from app.repositories import lead_status, lead_team, lead_visibility
+from app.repositories import lead_mail, lead_status, lead_team, lead_visibility
 
 LeadView = Literal["waiting", "mine", "unassigned", "overdue", "all", "closed", "team"]
 VIEWS: Final[tuple[str, ...]] = get_args(LeadView)
@@ -91,15 +93,76 @@ def predicate(view: str, me: int) -> ColumnElement[bool]:
     raise ValueError(f"unknown lead view: {view}")
 
 
+def came_by_site_form() -> ColumnElement[bool]:
+    """The lead was created by the site form, so its first request is the client's first message
+    although it is stored only on the card. The audit record of the creation is the one durable
+    mark: the source, the consent version and the deadline all change later."""
+    return exists().where(
+        AuditLog.entity_type == "lead",
+        AuditLog.entity_id == cast(Lead.id, String),
+        AuditLog.action == "lead.create_web",
+    )
+
+
+def _unanswered_since() -> ColumnElement[datetime]:
+    """The moment of the first inbound (message, letter, site request) left without our answer:
+    a client who writes again does not become the freshest one. The bot's reply is an answer only
+    in a conversation the bot leads and no manager's deadline is running on (`waits_for_reply`)."""
+    answered = func.greatest(
+        Lead.last_human_msg_at,
+        case(
+            (
+                and_(Lead.owner_mode == "bot", Lead.first_response_due_at.is_(None)),
+                Lead.last_bot_msg_at,
+            )
+        ),
+    )
+
+    def after(at: ColumnElement[datetime]) -> ColumnElement[bool]:
+        return or_(answered.is_(None), at > answered)
+
+    message = (
+        select(func.min(Message.created_at))
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.lead_id == Lead.id,
+            Message.role == "lead",
+            # the copy of the site request saved for the bot is not a new inbound
+            Message.meta["saved_request"].is_(None),
+            after(Message.created_at.expression),
+        )
+        .correlate(Lead)
+        .scalar_subquery()
+    )
+    letter = (
+        select(func.min(InboundMail.received_at))
+        .where(
+            lead_mail.of_lead(Lead.id),
+            InboundMail.status != "spam",
+            after(InboundMail.received_at.expression),
+        )
+        .correlate(Lead)
+        .scalar_subquery()
+    )
+    site = case((and_(came_by_site_form(), after(Lead.created_at.expression)), Lead.created_at))
+    return func.coalesce(func.least(message, letter, site), Lead.last_lead_msg_at, Lead.created_at)
+
+
+def waiting_since_value() -> ColumnElement[datetime | None]:
+    """The column «Ждёт»: since when the client waits for our answer, null - does not wait.
+    «Waits» is exactly the rule of the «Ждут ответа» and «Просроченные» views. The field of the
+    lead row and the sort of the column are this one expression."""
+    waits = or_(predicate("waiting", 0), predicate("overdue", 0))
+    return case((waits, _unanswered_since()))
+
+
 async def waiting_since(session: AsyncSession, lead_ids: Sequence[int]) -> dict[int, datetime]:
-    """Since when each of these leads waits for our answer (LEADS-WAIT-1); a lead that does not
-    wait is absent. «Waits» is exactly the rule of the «Ждут ответа» and «Просроченные» views."""
+    """`waiting_since_value` of these leads in one query; a lead that does not wait is absent."""
     if not lead_ids:
         return {}
-    waits = or_(predicate("waiting", 0), predicate("overdue", 0))
-    since = func.coalesce(Lead.last_lead_msg_at, Lead.created_at)
-    stmt = select(Lead.id, since).where(Lead.id.in_(lead_ids), waits)
-    return {row[0]: row[1] for row in await session.execute(stmt)}
+    value = waiting_since_value()
+    stmt = select(Lead.id, value).where(Lead.id.in_(lead_ids), value.is_not(None))
+    return {row[0]: row[1] for row in await session.execute(stmt) if row[1] is not None}
 
 
 async def counts(session: AsyncSession, me: int) -> dict[str, int | None]:

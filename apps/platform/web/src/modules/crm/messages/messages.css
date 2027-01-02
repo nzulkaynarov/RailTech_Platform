@@ -578,3 +578,10 @@
   flex-direction: column;
   gap: 12px;
 }
+
+/* «Позвонить» и «Записать звонок», когда ответить письмом или в чат некуда */
+.pf-msg-reply-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

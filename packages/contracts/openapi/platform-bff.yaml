@@ -16771,9 +16771,9 @@ paths:
         - name: sort
           in: query
           description: >-
-            Порядок щелчком по шапке (Х-15): `last_message`, `created`; `-` в начале — по убыванию; лиды без сообщений — в конце.
-            Другое поле — 422. Не задан — новые по последнему сообщению.
-          schema: {type: string, pattern: '^-?(last_message|created)$'}
+            Порядок щелчком по шапке (Х-15): `waiting` (по значению столбца «Ждёт», `waiting_since`), `last_message`, `created`;
+            `-` в начале — по убыванию; лиды без значения — в конце. Другое поле — 422. Не задан — новые по последнему сообщению.
+          schema: {type: string, pattern: '^-?(waiting|last_message|created)$'}
         - name: offset
           in: query
           schema: {type: integer, minimum: 0, default: 0}

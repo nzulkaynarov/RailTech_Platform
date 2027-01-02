@@ -58,10 +58,20 @@ for (const { width, height } of SIZES) {
     test("у лида с сайта в «Переписке» — его запрос, а не «Сообщений пока нет»", async ({
       page,
     }) => {
-      await spaGoto(page, "/crm/leads?view=all&lead=L-2080&panel=open&tab=dialog");
+      await spaGoto(page, "/crm/leads?view=waiting");
+      const list = page.getByRole(mobile ? "list" : "table", { name: /Лиды/ });
+      const row = list
+        .getByRole(mobile ? "listitem" : "row")
+        .filter({ hasText: "Алишер Звонков" });
+      await expect(row).toContainText("Новое сообщение");
+      await expect(row.locator(".pf-crm-wait")).toBeVisible();
+      await settledScreenshot(page, "conversation-row");
+
+      await spaGoto(page, "/crm/leads?view=waiting&lead=L-2080&panel=open&tab=dialog");
       await expect(page.getByText("Нужны кабели силовые, 200 шт").first()).toBeVisible();
       await expect(page.getByRole("region", { name: /Переписка/ })).toContainText("Сайт");
       await expect(page.getByText("Сообщений пока нет")).toHaveCount(0);
+      await expectNoViolations(page, "переписка лида с сайта");
       await settledScreenshot(page, "conversation");
     });
   });

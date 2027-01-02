@@ -12,14 +12,14 @@ migration: the items come from `inbound_mail.lead_id` and from the thread roots.
 from collections.abc import Callable
 from typing import Any
 
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.email import EmailLog
 from app.models.inbound_mail import InboundMail
 from app.models.leads import Conversation, Lead, Message
 from app.models.qualification import QualifierRun
-from app.repositories import crm, lead_mail
+from app.repositories import crm, lead_mail, lead_views
 from app.schemas.leads import MessageMailOut, MessageOut
 from app.services import bounces, mail_delivery
 from app.services.mail import can_resend
@@ -89,27 +89,31 @@ def item_of(row: InboundMail) -> MessageOut:
 async def web_request_item(session: AsyncSession, lead_id: int) -> MessageOut | None:
     """The request of the site form as the client's first message (LEADS-WAIT-1).
 
-    The first request of a web lead is stored only in `need_summary`, yet it raises «Новое
-    сообщение» and «Ждут ответа», so the conversation draws it from the lead's fields (old leads
-    need no data migration). Not drawn when the words are already a message (saved for the bot, a
-    repeat of the same text) or the qualifier has rewritten the summary in its own words."""
-    lead = await session.get(Lead, lead_id)
-    if lead is None or lead.source != "web" or not lead.need_summary:
-        return None
-    text = lead.need_summary
-    said = exists().where(
+    The first request of a lead created by the form is stored only in `need_summary`, yet it
+    raises «Новое сообщение» and «Ждут ответа», so the conversation draws it from the lead's fields
+    (old leads need no data migration). A repeat request is a message of its own, whatever its
+    words. Not drawn when the request was saved as a message for the bot, or a successful
+    qualifier run has rewritten the summary in its own words."""
+    saved = exists().where(
         Message.conversation_id == Conversation.id,
         Conversation.lead_id == lead_id,
-        Message.meta["channel"].as_string() == "web",
-        func.left(Message.text, len(text)) == text,
+        Message.meta["saved_request"].is_not(None),
     )
-    rewritten = exists().where(QualifierRun.lead_id == lead_id)
-    if await session.scalar(select(or_(said, rewritten))):
+    rewritten = exists().where(QualifierRun.lead_id == lead_id, QualifierRun.error.is_(None))
+    stmt = select(Lead).where(
+        Lead.id == lead_id,
+        Lead.need_summary.is_not(None),
+        lead_views.came_by_site_form(),
+        ~saved,
+        ~rewritten,
+    )
+    lead = await session.scalar(stmt)
+    if lead is None or not lead.need_summary:
         return None
     return MessageOut(
         id=WEB_REQUEST_ITEM_ID,
         role="lead",
-        text=text,
+        text=lead.need_summary,
         channel="web",
         author_name=lead.display_name or None,
         attachments=[],

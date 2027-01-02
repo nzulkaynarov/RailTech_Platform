@@ -47,7 +47,7 @@ Creator = Annotated[Authed, Depends(require("crm.leads", "full"))]
 
 
 # Порядок (Х-15): `field` — по возрастанию, `-field` — по убыванию; без него — новые сверху.
-LEAD_SORT = r"^-?(last_message|created)$"
+LEAD_SORT = r"^-?(waiting|last_message|created)$"
 
 
 @router.get("/crm/leads", response_model=LeadPage, operation_id="listCrmLeads")
