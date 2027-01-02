@@ -248,10 +248,8 @@ export function overview(state: IntegrationsMock): IntegrationsOverview {
   const modelLevels: IntegrationStatus[] = [
     ...modelServices.map(levelOf),
     ...state.models
-      .filter((m) => !covered.has(`vendor.${m.provider ?? ""}`))
-      .map((m): IntegrationStatus =>
-        m.health === "problem" ? "fail" : m.health === "ok" ? "ok" : "unknown",
-      ),
+      .filter((m) => m.health !== "unknown" && !covered.has(`vendor.${m.provider ?? ""}`))
+      .map((m): IntegrationStatus => (m.health === "problem" ? "fail" : "ok")),
   ];
   const modelCount = brokenModels.length + problems(modelServices).length;
   const modelsCard = card(

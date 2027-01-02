@@ -399,12 +399,12 @@ def _models_card(parts: Parts) -> IntegrationCard:
     model_keys = frozenset(s.key for s in _services_of(parts) if _is_model_service(s))
     registry = _card_services(parts, "models", model_keys)
     models = parts.models.data.items if parts.models.data else []
-    # Давняя проверка роли — не сбой и не «сервер не ответил»: карточку держат свежие пробы реестра.
+    # Непроверенная роль (ни разу или давно) — не сбой и не «сервер не ответил»: карточку держат
+    # пробы реестра, а «не проверена» видно в строке самой роли.
     levels: list[Level] = [_level(s) for s in registry] + [
         _model_level(m.health)
         for m in models
-        if not _provider_covered(parts, m.provider)
-        and not (m.check_stale and m.health == "unknown")
+        if not _provider_covered(parts, m.provider) and m.health != "unknown"
     ]
     status = worst(levels) if levels else "unknown"
     broken = [
