@@ -154,14 +154,12 @@
 }
 .pf-cap-matrix {
   --pf-cap-first: 220px;
-  --pf-cap-col: 148px;
   width: max-content;
   min-width: 100%;
   font-size: 13px;
 }
 .pf-cap-line {
   display: grid;
-  grid-template-columns: var(--pf-cap-first) repeat(var(--pf-cap-cols, 1), var(--pf-cap-col));
 }
 .pf-cap-cell {
   padding: 8px 12px;
