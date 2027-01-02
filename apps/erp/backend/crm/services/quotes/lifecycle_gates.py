@@ -94,10 +94,10 @@ def assert_sendable(quote, sent_by_user, channels=None):
     # after the КП was claimed) — refuse to send rather than freeze it under the PLATFORM
     # identity, mint a platform-branded number, and then have the async PDF render fail
     # (audit M2). Mirrors the generate_pdf QUOTE_NOT_CLAIMED guard so the failure surfaces
-    # synchronously to the sender. A superuser send is the platform-escalation/orchestrator
-    # path (no company membership by design) and is allowed through with platform branding.
+    # synchronously to the sender, the platform owner included
+    # (RESP-OWNER-2).
     seller_company = _quote_seller_company(quote)
-    if seller_company is None and not getattr(sent_by_user, "is_superuser", False):
+    if seller_company is None:
         raise ValueError("QUOTE_NOT_CLAIMED")
 
     # Wave E F3 / B5 — RECIPIENT GATE. A company-less «калькулятор» draft (Deal.company
