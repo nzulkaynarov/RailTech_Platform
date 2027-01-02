@@ -129,6 +129,10 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "Account invitation was not sent: {number}",
         "uz": "Kabinetga taklif yuborilmadi: {number}",
     },
+    "partner_card.email_failed": {
+        "en": "The letter to the partner about “{number}” was not delivered",
+        "uz": "“{number}” kartoçkasi haqidagi xat hamkorga yetib bormadi",
+    },
     "supplier_order.email_failed": {
         "en": "Email with order {number} was not delivered",
         "uz": "{number} buyurtmasi bilan xat yetkazilmadi",

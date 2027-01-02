@@ -49,28 +49,32 @@ def email_document(kind: str, doc, *, reminder: bool = False) -> int:
     if not recipients:
         return 0
     doc_id = doc.pk
+    sender_id = outbox.sender_id(kind, doc_id)
 
     def _enqueue():
+        from portal.services import letter_state
+
         from crm.tasks import send_document_link_email
 
+        letter_state.mark_pending(kind, doc_id)  # до задачи: ссылок получателей ещё нет, карточка уже говорит правду
         for email, name in recipients:
             try:
-                send_document_link_email.delay(kind, doc_id, email, name, reminder)
+                send_document_link_email.delay(kind, doc_id, email, name, reminder, sender_id)
             except Exception:  # noqa: BLE001 — недоступный брокер не должен ронять операцию
                 logger.exception("%s #%s: document letter was not enqueued", kind, doc_id)
-                _tell_not_sent(kind, doc, email, name)
+                _tell_not_sent(kind, doc, email, name, sender_id)
 
     transaction.on_commit(_enqueue)
     return len(recipients)
 
 
-def _tell_not_sent(kind: str, doc, email: str, name: str) -> None:
+def _tell_not_sent(kind: str, doc, email: str, name: str, sender_id: int | None = None) -> None:
     """Отказ виден отправителю (колокольчик и строка получателя в карточке), а не только в логе (OUT-D)."""
     from portal.services import doc_delivery
 
     try:
         with transaction.atomic():
-            doc_delivery.letter_not_sent(kind, doc, email, name)
+            doc_delivery.letter_not_sent(kind, doc, email, name, sender_id=sender_id)
     except Exception:  # noqa: BLE001 — вызывается после коммита: ронять уже сделанную операцию нечем
         logger.exception("%s #%s: the sender was not told that the letter was not sent", kind, doc.pk)
 
@@ -108,7 +112,9 @@ def send_links_to_bot_only(kind: str, doc) -> int:
     return sent
 
 
-def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, reminder: bool = False) -> dict:
+def deliver_document_letter(
+    kind: str, doc_id: int, email: str, name: str, reminder: bool = False, sender_id: int | None = None
+) -> dict:
     """Выпустить ссылку получателя и отправить письмо с PDF; вызывается задачей `crm.send_document_link_email`."""
     from portal.services import doc_delivery, doc_links
     from portal.services.doc_link_kinds import spec_of
@@ -138,7 +144,7 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
         finally:
             pdf.close()
 
-    link, raw = doc_links.mint_document_link(kind, doc, email, name)
+    link, raw = doc_links.mint_document_link(kind, doc, email, name, created_by=_employee(sender_id))
     code = spec.currency_code(doc)
     language = link.contact.language if link.contact is not None else None
     context = {
@@ -174,7 +180,7 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
         link.revoked_at = timezone.now()
         link.save(update_fields=["revoked_at"])
         doc_delivery.mark(link.pk, doc_delivery.NOT_ACCEPTED)
-        mail_failure.notify_sender(kind, str(doc_id), [email], doc_delivery.NOT_ACCEPTED)
+        mail_failure.notify_sender(kind, str(doc_id), [email], doc_delivery.NOT_ACCEPTED, sender=link.created_by)
         return {"kind": kind, "id": doc_id, "status": "failed", "to": email}
     try:  # ДК-4: та же ссылка — в бот, если у получателя привязан Telegram; письмо уже ушло, сбой бота его не отменяет
         doc_links.send_link_telegram(link, raw)
@@ -193,6 +199,12 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
         object_number=spec.number(doc) or "",
     )
     return {"kind": kind, "id": doc_id, "status": "sent", "to": email}
+
+
+def _employee(user_id: int | None):
+    from accounts.models import CustomUser
+
+    return CustomUser.objects.filter(pk=user_id).first() if user_id else None
 
 
 def _facts(kind: str, doc, code: str, money) -> dict:

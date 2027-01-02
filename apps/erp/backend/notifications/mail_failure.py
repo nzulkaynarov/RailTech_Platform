@@ -22,6 +22,7 @@ EVENT_BY_KIND = {
     "invitation": "invitation.email_failed",
     "supplier_order": "supplier_order.email_failed",
     "delivery": "delivery.email_failed",
+    "partner_card": "partner_card.email_failed",
 }
 #: Те же строки, когда не дошла ссылка в мессенджере (получателю без почты, OUT-D).
 LINK_EVENT_BY_KIND = {kind: f"{kind}.link_failed" for kind in ("contract", "invoice", "act")}
@@ -37,6 +38,7 @@ TITLES = {
     "invitation": "Приглашение в кабинет не доставлено: {name}",
     "supplier_order": "Письмо с заказом {name} не доставлено",
     "delivery": "Сообщение о поставке по проекту {name} не доставлено",
+    "partner_card": "Письмо партнёру о карточке «{name}» не доставлено",
 }
 
 
@@ -78,6 +80,8 @@ ADVICE_CONNECT = "Добавьте получателю почту или поп
 ADVICE_AGAIN = "Отправьте снова позже."
 #: Сообщение о поставке повторить нечем: его шлёт система сама при отметке (OUT-C2)
 ADVICE_DELIVERY = "Сообщите клиенту сами или добавьте почту контакту."
+#: Решение по карточке повторить нечем (SEND-TRUE-2): партнёр видит его в кабинете, почту исправляют в карточке партнёра
+ADVICE_PARTNER = "Решение партнёр видит в кабинете. Проверьте адрес в карточке партнёра или сообщите ему сами."
 ADVICE_SETTINGS_BOT = "Подключите бота в Настройках (Подключения · Telegram), затем отправьте снова."
 
 
@@ -99,7 +103,14 @@ def advice_for(code: str, *, can_configure: bool = False) -> str:
 
 
 def notify_sender(
-    kind: str, ref_id: str, to: list[str], reason: str, *, by_bot: bool = False, extra: Optional[dict] = None
+    kind: str,
+    ref_id: str,
+    to: list[str],
+    reason: str,
+    *,
+    by_bot: bool = False,
+    extra: Optional[dict] = None,
+    sender: Any = None,
 ) -> bool:
     """Строка в колокольчик отправителю; `True` — отправитель найден и уведомлён. `by_bot` — не дошла ссылка бота."""
     resolver = _RESOLVERS.get(kind)
@@ -109,7 +120,8 @@ def notify_sender(
     if found is None:
         logger.info("mail failure for %s %s has no sender to tell", kind, ref_id)
         return False
-    sender, name, link, deal = found
+    author, name, link, deal = found
+    sender = sender or author  # кто нажал «Отправить»; не записан — тот, кто ведёт документ
     if sender is None:
         return False
     from notifications.services import notify_user
@@ -120,6 +132,8 @@ def notify_sender(
     advice = advice_for(code, can_configure=bool(getattr(sender, "is_superuser", False)))
     if kind == "delivery":
         advice = ADVICE_DELIVERY
+    elif kind == "partner_card" and code not in _SETTINGS_CODES:
+        advice = ADVICE_PARTNER
     notify_user(
         user=sender,
         title=(LINK_TITLES if by_bot else TITLES)[kind].format(name=name)[:200],
@@ -226,7 +240,24 @@ def _supplier_order(ref_id: str) -> Found:
     return order.sent_by, order.number, f"/erp/stock/{url_quote(order.number, safe='')}", None
 
 
+def _partner_card(ref_id: str) -> Found:
+    """`ref_id` = `<id карточки>:<id сотрудника, принявшего решение>`."""
+    from accounts.models import CustomUser
+    from catalog.models import Product
+
+    product_part, _, actor_part = ref_id.partition(":")
+    if not product_part.isdigit():
+        return None
+    product = Product.objects.filter(pk=int(product_part)).first()
+    if product is None:
+        return None
+    sender = CustomUser.objects.filter(pk=int(actor_part)).first() if actor_part.isdigit() else None
+    link = f"/erp/catalog?part=items&item={product.pk}"
+    return sender, " ".join(product.name.split())[:80], link, None
+
+
 _RESOLVERS = {
+    "partner_card": _partner_card,
     "contract": _document("Contract"),
     "invoice": _document("Invoice"),
     "act": _document("Act"),
@@ -302,8 +333,8 @@ def clear_after_resend(kind: str, ref_id: str, to: list[str]) -> int:
 
     У договора, счёта и акта получателей несколько — успех одного не снимает отказ другого.
     """
-    if kind == "invitation":
-        return 0  # у приглашения «имя» — имя контакта, не уникальное; закрывается вручную, чужие строки не трогаем
+    if kind in ("invitation", "partner_card"):
+        return 0  # у приглашения «имя» — имя контакта, у карточки — название, оба не уникальны; закрываются вручную
     resolver = _RESOLVERS.get(kind)
     found = resolver(ref_id) if resolver is not None else None
     if found is None:

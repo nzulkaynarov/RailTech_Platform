@@ -157,7 +157,8 @@ def test_a_letter_that_did_not_get_into_the_queue_is_reported(
         with django_capture_on_commit_callbacks(execute=True):
             _, error = invoice_lifecycle.send_invoice(document, act_world["seller_user"], window["token"])
         assert error is None, error
-    sender = document.deal.manager or document.deal.assigned_to
+    # SEND-TRUE-2: отказ — тому, кто нажал «Отправить», а не ведущему заявку
+    sender = act_world["accountant"] if kind == "act" else act_world["seller_user"]
 
     told = _told(sender, f"{kind}.email_failed")
 

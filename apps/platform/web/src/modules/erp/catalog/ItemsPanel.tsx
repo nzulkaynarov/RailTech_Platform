@@ -66,6 +66,7 @@ import {
   type QueueView,
   ReturnButton,
   ReviewBlock,
+  PartnerUnreachable,
 } from "./ReviewQueue";
 import { DuplicateHint } from "./RequestsQueue";
 import { useRequestsColumns } from "./useRequestsQueue";
@@ -710,9 +711,13 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                         <ReturnButton card={card} />
                       </div>
                     )}
-                    {card.status !== "ARCHIVED" && card.publish.publishable ? (
+                    {card.status !== "ARCHIVED" &&
+                    card.publish.publishable &&
+                    // некому писать — об этом говорит одна строка ниже, с выходом (PartnerUnreachable)
+                    !(card.client_receives?.reaches_nobody && card.review?.partner) ? (
                       <ClientReceives partner info={card.client_receives} />
                     ) : null}
+                    <PartnerUnreachable card={card} />
                     <ArchiveControls card={card} onGone={onClose} />
                   </>
                 ) : null}

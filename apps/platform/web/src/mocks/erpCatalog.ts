@@ -59,6 +59,7 @@ import {
 import { readCompanyMock, updateCompanyMock } from "./fixtures/company";
 import { partnerPriceVisibility } from "./erpSupplierAccess";
 import { activeKindRefs, kindTitle, readKinds } from "./documentKinds";
+import { letterMail } from "./mailDelivery";
 import { buildMe, readSession } from "./mockSession";
 import { thumbnailOf } from "./fixtures/itemRef";
 import { markOf } from "./doNotWorkMarks";
@@ -451,11 +452,12 @@ function detailOf(item: MockItem, who: Caller): CatalogItemDetail {
     catalog_price: catalogPriceOf(item),
     client_receives: publishReceives(item),
     partner_letter:
-      item.status === "PUBLISHED" && item.sourceSupplierId !== null
+      (item.status === "PUBLISHED" || item.status === "RETURNED") && item.sourceSupplierId !== null
         ? {
             sent_at: `${MOCK_TODAY}T09:00:00Z`,
-            decision: "published",
+            decision: item.status === "RETURNED" ? "returned" : "published",
             recipients: ["Шерзод Партнёров"],
+            mail: letterMail(),
           }
         : null,
     can_manage: !item.foreign,

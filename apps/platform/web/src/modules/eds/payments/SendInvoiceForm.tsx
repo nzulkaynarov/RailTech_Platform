@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import type { PaymentCard } from "../../../shared/api/generated/model";
 import { ActionRow } from "../../../shared/ui/FormParts";
+import { MailState } from "../../../shared/ui/MailState";
 import { SendInvoiceWindow } from "./SendInvoiceWindow";
 import { useSentText } from "./SentState";
 
@@ -15,6 +16,8 @@ export function SendInvoiceForm({ card }: { card: PaymentCard }) {
   const { t } = useTranslation("payments");
   const sentText = useSentText();
   const [open, setOpen] = useState(false);
+  // SEND-TRUE-2: «Не дошло» несёт «Отправить ещё раз» — то же окно «Отправка»; второй кнопки рядом нет
+  const refused = card.mail?.state === "failed";
   return (
     <>
       {card.status === "cancelled" ? null : (
@@ -27,14 +30,31 @@ export function SendInvoiceForm({ card }: { card: PaymentCard }) {
             setOpen(true);
           }}
         >
-          <p className={card.sent_to_client ? "pf-hint" : "pf-dec-warn"} role="status">
-            {sentText(card)}
-          </p>
-          <ActionRow>
-            <Button htmlType="submit">
-              {t(card.sent_to_client ? "send.resubmit" : "send.submit")}
-            </Button>
-          </ActionRow>
+          {card.mail ? (
+            <MailState
+              what={t("send.letter")}
+              state={card.mail.state}
+              reason={card.mail.reason}
+              onResend={
+                refused
+                  ? () => {
+                      setOpen(true);
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <p className={card.sent_to_client ? "pf-hint" : "pf-dec-warn"} role="status">
+              {sentText(card)}
+            </p>
+          )}
+          {refused ? null : (
+            <ActionRow>
+              <Button htmlType="submit">
+                {t(card.sent_to_client ? "send.resubmit" : "send.submit")}
+              </Button>
+            </ActionRow>
+          )}
         </form>
       )}
       {open ? (

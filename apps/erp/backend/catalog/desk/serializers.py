@@ -12,6 +12,7 @@ from catalog.desk.items import ALL_KINDS
 from catalog.models import Brigade, ProductFieldProposal, SupplierOffer
 from catalog.models.reviews import ISSUE_FIELDS, MAX_ISSUE_COMMENT, MAX_ISSUES
 from crm.serializers.client_receives import ClientReceivesSerializer
+from crm.serializers.letter_mail import LetterMailSerializer
 
 
 class Money(serializers.Serializer):
@@ -297,6 +298,9 @@ class DeskPartnerLetter(serializers.Serializer):
     sent_at = serializers.DateTimeField()
     decision = serializers.ChoiceField(choices=["published", "returned"])
     recipients = serializers.ListField(child=serializers.CharField())
+    mail = LetterMailSerializer(
+        allow_null=True, required=False, help_text="SEND-TRUE-2: итог писем; null — прежняя запись без журнала писем"
+    )
 
 
 class DeskItemDetail(DeskItemRow):

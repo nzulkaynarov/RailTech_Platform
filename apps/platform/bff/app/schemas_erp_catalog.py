@@ -23,6 +23,7 @@ from app.schemas_client_receives import ClientReceives
 from app.schemas_company import Body, Patch, dec, ident, opt_ident, text
 from app.schemas_dictionaries import LocalizedName
 from app.schemas_item_ref import thumbnail_url
+from app.schemas_mail_delivery import LetterMail
 
 ItemKind = Literal["stock", "on_order", "service_fixed", "service_milestones", "service_time"]
 BrigadeKindName = Literal["brigade", "person", "subcontractor"]
@@ -357,6 +358,7 @@ class PartnerLetter(Out):
     sent_at: str
     decision: Literal["published", "returned"]
     recipients: list[str]
+    mail: LetterMail | None = None  # SEND-TRUE-2
 
 
 class ItemDetail(Item):

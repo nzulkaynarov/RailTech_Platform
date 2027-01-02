@@ -10,6 +10,7 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { CompanyCell } from "../../../shared/ui/EntityCell";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
+import { MailState } from "../../../shared/ui/MailState";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { DecisionSlot } from "../decision/DecisionSlot";
 import { ConfirmForm } from "./ConfirmForm";
@@ -161,9 +162,13 @@ function Body({
       ) : card.status !== "draft" && card.status !== "cancelled" ? (
         // one frame: `pf-fp-framed` frames every direct child
         <div>
-          <p className="pf-hint" role="status">
-            {sentText(card)}
-          </p>
+          {card.mail ? (
+            <MailState what={t("send.letter")} state={card.mail.state} reason={card.mail.reason} />
+          ) : (
+            <p className="pf-hint" role="status">
+              {sentText(card)}
+            </p>
+          )}
           <p className="pf-hint" data-testid="invoice-send-who">
             {doersSentence(tc, card.who_can.invoice, "payments:send.by")}
           </p>

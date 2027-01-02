@@ -1032,8 +1032,8 @@
       "published": "eʼlon qilingani haqida",
       "returned": "qaytarilgani haqida"
     },
-    "published": "Kartoçka eʼlon qilindi, hamkor xat oladi.",
-    "returned": "Kartoçka qaytarildi, hamkor sabablar bilan xat oladi.",
+    "published": "Kartoçka eʼlon qilindi, hamkorga xat yuborişga qöyildi.",
+    "returned": "Kartoçka qaytarildi, sabablar yozilgan xat hamkorga yuborişga qöyildi.",
     "form": {
       "title": "Kartoçkani hamkorga qaytariş",
       "ok": "Qaytariş",
@@ -1047,7 +1047,7 @@
       "remove": "{{n}}-eslatmani olib taşlaş",
       "steps": [
         "Kartoçka «Qaytarilgan» holatini oladi",
-        "Hamkor sabablarni «Mening mahsulotlarim»da köradi va xat oladi",
+        "Hamkor sabablarni «Mening mahsulotlarim»da köradi; unga xat yuborişga qöyiladi",
         "Tuzatilgan kartoçkani qayta tekşiruvga yuboradi"
       ]
     },
@@ -1099,7 +1099,10 @@
         "hs_code": "tovar kodi yöq",
         "list_price": "katalog narxi yöq"
       }
-    }
+    },
+    "returnedNoLetter": "Kartoçka qaytarildi. Xat qöyilmadi: yozadigan odam yöq.",
+    "unreachable": "Hamkorga xat bormaydi: manzili va «Mening mahsulotlarim»ga kiriş huquqi bor odam yöq.",
+    "addAddress": "Manzil qöşiş"
   },
   "brandPicker": {
     "option": "«{{name}}» qöşiş",

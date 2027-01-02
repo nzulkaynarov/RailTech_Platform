@@ -355,11 +355,13 @@ def render_document_pdf(self, doc_type: str, doc_id: int) -> dict:
     autoretry_for=(Exception,),
     retry_backoff=True,
 )
-def send_document_link_email(self, kind: str, doc_id: int, email: str, name: str = "", reminder: bool = False) -> dict:
+def send_document_link_email(
+    self, kind: str, doc_id: int, email: str, name: str = "", reminder: bool = False, sender_id: int | None = None
+) -> dict:
     """ДК-3: письмо с договором, счётом или актом получателю — PDF и личная ссылка в Кабинет (`document_letters`)."""
     from .services.document_letters import deliver_document_letter
 
-    return deliver_document_letter(kind, doc_id, email, name, reminder)
+    return deliver_document_letter(kind, doc_id, email, name, reminder, sender_id)
 
 
 @shared_task(

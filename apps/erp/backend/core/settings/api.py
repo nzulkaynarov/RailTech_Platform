@@ -168,6 +168,8 @@ SPECTACULAR_SETTINGS = {
         "PriceVisibilityEnum": "catalog.constants.PriceVisibility",
         # CATALOG-REVIEW-BATCH-1: решение очереди проверки — в письме партнёру и в предпросмотре пакета.
         "DeskPartnerLetterDecisionEnum": ["published", "returned"],
+        # SEND-TRUE-2: состояние письма на объекте (счёт, акт, решение по карточке).
+        "LetterMailReasonEnum": "portal.services.letter_state.REASONS",
         # RESP-CALC-HOME: зона расчёта у исполнителя задания и в `my_zones` строки списка — одно перечисление.
         "CalcZoneEnum": ["goods", "services", "payment_terms"],
         # SHIP-NEXT-1: почему по заявке отгружать рано.

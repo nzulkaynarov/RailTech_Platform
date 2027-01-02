@@ -155,7 +155,9 @@
       "paymentsLater": "Hisob çiqariş va tölov «Moliya» bölimida (bölim alohida ulanadi)",
       "invoiceHint": "Hisob çiqariş va tölovni tasdiqlaş — «Moliya» bölimida.",
       "notDelivered": "Hammaga ham yetib bormadi.",
-      "openDraft": "Qoralamani oçiş"
+      "openDraft": "Qoralamani oçiş",
+      "invoiceLetter": "Hisob bilan xat",
+      "actLetter": "Dalolatnoma bilan xat"
     },
     "execution": {
       "title": "Bajarilişi",
@@ -733,7 +735,7 @@
     "send": {
       "sendLabel": "Mijozga yuboriş: {{number}} dalolatnoma",
       "resendLabel": "Qayta yuboriş: {{number}} dalolatnoma",
-      "done": "Dalolatnoma mijozga yuborildi.",
+      "done": "Dalolatnoma mijozga yuborişga qöyildi.",
       "sentBy": "Dalolatnomani mijozga yuboradiganlar: {{names}}.",
       "sentOn": "Mijozga {{date}} yuborilgan.",
       "sent": "Mijozga yuborilgan.",

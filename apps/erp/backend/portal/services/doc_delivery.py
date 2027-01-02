@@ -60,14 +60,23 @@ def has_undelivered(kind: str, doc) -> bool:
     return any(not superseded_by_newer(link) for link in failed)
 
 
-def letter_not_sent(kind: str, doc, email: str, name: str, reason: str = NOT_ENQUEUED) -> None:
+def letter_not_sent(kind: str, doc, email: str, name: str, reason: str = NOT_ENQUEUED, sender_id=None) -> None:
     """Письмо не ушло из ERP вовсе (брокер недоступен): у получателя появляется строка «не доставлено»."""
     from portal.services import doc_links
 
-    link, _raw = doc_links.mint_document_link(kind, doc, email, name)
+    from accounts.models import CustomUser
+
+    sender = CustomUser.objects.filter(pk=sender_id).first() if sender_id else None
+    link, _raw = doc_links.mint_document_link(kind, doc, email, name, created_by=sender)
     DocumentLink.objects.filter(pk=link.pk).update(revoked_at=timezone.now())
     mark(link.pk, reason)
-    mail_failure.notify_sender(kind, str(doc.pk), [email], reason)
+    mail_failure.notify_sender(kind, str(doc.pk), [email], reason, sender=sender)
+
+
+def sender_of_letter(log_id: int):
+    """Сотрудник, отправивший письмо этой ссылки (`created_by`); `None` — система или прежняя ссылка."""
+    link = DocumentLink.objects.select_related("created_by").filter(email_log_id=log_id).first()
+    return link.created_by if link is not None else None
 
 
 def mail_bounced(log_id: int, reason: str) -> None:
@@ -119,4 +128,6 @@ def _letter_exhausted(data: dict) -> bool:
     link = DocumentLink.objects.filter(email_log_id=int(match.group(1))).first()
     if link is None or not mark(link.pk, NOT_ACCEPTED) or superseded_by_newer(link):
         return False
-    return mail_failure.notify_sender(link.kind, str(ref["id"]), [link.recipient_email], NOT_ACCEPTED)
+    return mail_failure.notify_sender(
+        link.kind, str(ref["id"]), [link.recipient_email], NOT_ACCEPTED, sender=link.created_by
+    )

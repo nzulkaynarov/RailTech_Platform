@@ -55,7 +55,7 @@ describe("Счёт: отправка клиенту только из окна �
     await confirmSend();
 
     expect(
-      (await screen.findAllByText(`Счёт ${ISSUED} отправлен клиенту.`)).length,
+      (await screen.findAllByText(`Счёт ${ISSUED} поставлен в отправку клиенту.`)).length,
     ).toBeGreaterThan(0);
     expect(sentInvoices).toHaveLength(1);
   });

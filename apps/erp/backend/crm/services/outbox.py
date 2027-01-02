@@ -41,14 +41,26 @@ NO_RECIPIENTS = "SEND_NO_RECIPIENTS"
 _permits: ContextVar[frozenset] = ContextVar("outbox_permits", default=frozenset())
 
 
+_senders: ContextVar[tuple] = ContextVar("outbox_senders", default=())
+
+
 @contextmanager
-def permit(kind: str, doc_id: int) -> Iterator[None]:
-    """Разрешение письма с документом на время блока: выдаётся только после подтверждения окна."""
+def permit(kind: str, doc_id: int, sender=None) -> Iterator[None]:
+    """Разрешение письма с документом на время блока: выдаётся только после подтверждения окна.
+
+    `sender` — сотрудник, нажавший «Отправить»: ему придёт отказ почты (SEND-TRUE-2)."""
     token = _permits.set(_permits.get() | {(kind, int(doc_id))})
+    key = (kind, int(doc_id), getattr(sender, "pk", None))
+    senders = _senders.set((*_senders.get(), key))
     try:
         yield
     finally:
         _permits.reset(token)
+        _senders.reset(senders)
+
+
+def sender_id(kind: str, doc_id: int) -> Optional[int]:
+    return next((pk for k, d, pk in reversed(_senders.get()) if (k, d) == (kind, int(doc_id))), None)
 
 
 def permitted(kind: str, doc_id: int) -> bool:

@@ -323,7 +323,7 @@ def send_invoice(invoice, user, token, *, confirmed: bool = False) -> Tuple[Opti
     # `updated_at` входит в подпись окна: после любой отправки, и повторной тоже, прежняя подпись не действует
     invoice.save(update_fields=["sent_to_client_at", "updated_at"])
     document_events.publish_document_issued("invoice", invoice, was_issued=was_visible)
-    with outbox.permit("invoice", invoice.pk):
+    with outbox.permit("invoice", invoice.pk, sender=user):
         email_invoice_issued(invoice)
     notice_sources.invoice_issued(invoice, bot_reaches=False)
     return invoice, None

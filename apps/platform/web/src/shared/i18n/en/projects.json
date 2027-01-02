@@ -155,7 +155,9 @@
       "paymentsLater": "Issuing and payment live in “Finance” (the section is connected separately)",
       "invoiceHint": "Issuing and confirming payment are in “Finance”.",
       "notDelivered": "Not everyone received it.",
-      "openDraft": "Open the draft"
+      "openDraft": "Open the draft",
+      "invoiceLetter": "Letter with the invoice",
+      "actLetter": "Letter with the act"
     },
     "execution": {
       "title": "Fulfilment",
@@ -733,7 +735,7 @@
     "send": {
       "sendLabel": "Send to the client: act {{number}}",
       "resendLabel": "Send again: act {{number}}",
-      "done": "The act has been sent to the client.",
+      "done": "The act is queued for sending to the client.",
       "sentBy": "The act is sent to the client by: {{names}}.",
       "sentOn": "Sent to the client on {{date}}.",
       "sent": "Sent to the client.",

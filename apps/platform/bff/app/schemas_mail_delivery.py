@@ -34,3 +34,10 @@ class AccessMail(BaseModel):
     state: MailState
     reason: MailRefusalReason | None
     link_expired: bool = False
+
+
+class LetterMail(BaseModel):
+    """SEND-TRUE-2: письмо на самом объекте (счёт, акт, решение по карточке партнёра)."""
+
+    state: MailState
+    reason: MailRefusalReason | None

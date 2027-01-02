@@ -1,4 +1,9 @@
-import type { AccessMail, Notification, ThreadMail } from "../shared/api/generated/model";
+import type {
+  AccessMail,
+  LetterMail,
+  Notification,
+  ThreadMail,
+} from "../shared/api/generated/model";
 import { mockFlag } from "./fixtures/messages";
 
 /**
@@ -17,6 +22,10 @@ export const replyMail = (id: number): ThreadMail =>
   mockFlag(MOCK_MAIL_REFUSED_KEY)
     ? { id: String(id), state: "failed", reason: "mailbox_not_found", can_resend: true }
     : { id: String(id), state: "queued", reason: null, can_resend: false };
+
+/** SEND-TRUE-2: письмо на объекте (счёт, акт, решение по карточке): только при отказе, иначе строки нет. */
+export const letterMail = (): LetterMail | null =>
+  mockFlag(MOCK_MAIL_REFUSED_KEY) ? { state: "failed", reason: "mailbox_not_found" } : null;
 
 export function accessMail(userId: string, status: string): { access_mail?: AccessMail } {
   if (status !== "invited") return {};
