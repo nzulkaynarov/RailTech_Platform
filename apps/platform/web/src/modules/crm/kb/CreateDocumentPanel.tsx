@@ -9,6 +9,7 @@ import {
   useCreateManualKbDocument,
   useUploadKbDocument,
 } from "../../../shared/api/generated/platform-bff";
+import { useCopyText } from "../../../shared/lib/useCopyText";
 import { FileField } from "../../../shared/ui/FileField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { kbErrorText } from "./errors";
@@ -36,15 +37,11 @@ function FormatHelp() {
   const { t } = useTranslation("kb");
   const { message } = App.useApp();
   const [specOpen, setSpecOpen] = useState(false);
+  const copyText = useCopyText();
   const copyPrompt = () => {
-    navigator.clipboard.writeText(kbPromptText()).then(
-      () => {
-        void message.success(t("format.promptCopied"));
-      },
-      () => {
-        void message.error(t("format.promptCopyFailed"));
-      },
-    );
+    void copyText(kbPromptText()).then((ok) => {
+      if (ok) void message.success(t("format.promptCopied"));
+    });
   };
   return (
     <>

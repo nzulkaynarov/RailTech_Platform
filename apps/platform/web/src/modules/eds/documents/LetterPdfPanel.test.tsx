@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { getGetEdsDocumentPdfQueryKey } from "../../../shared/api/generated/platform-bff";
 import { setupEdsTests } from "../../../test/edsKit";
 import { server } from "../../../test/server";
+import { AppProviders } from "../../../app/providers";
 import { LetterPdfPanel } from "./LetterPdfPanel";
 
 setupEdsTests();
@@ -33,9 +34,9 @@ describe("LetterPdfPanel", () => {
     client.setQueryData(getGetEdsDocumentPdfQueryKey(ID), pdf);
     // the card has not been read again since the PDF was ordered: it hands over nothing
     render(
-      <QueryClientProvider client={client}>
+      <AppProviders queryClient={client}>
         <LetterPdfPanel documentId={ID} initial={null} canBuild={false} subject="Тема" />
-      </QueryClientProvider>,
+      </AppProviders>,
     );
     expect(await screen.findByText(/Причина/, {}, { timeout: 5_000 })).toBeInTheDocument();
     expect(asked).toBeGreaterThan(0);

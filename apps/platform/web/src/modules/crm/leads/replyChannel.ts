@@ -5,6 +5,7 @@ import {
   useRequestCrmLeadPhone,
 } from "../../../shared/api/generated/platform-bff";
 import type { LeadCard } from "../../../shared/api/generated/model";
+import { useCopyText } from "../../../shared/lib/useCopyText";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { actionError } from "../messages/labels";
 import { useRefreshMessages } from "../messages/actions";
@@ -54,6 +55,7 @@ export function useReplyChannel(lead: string) {
   const { t } = useTranslation(["leads", "messages"]);
   const notify = useNotify();
   const refresh = useRefreshMessages();
+  const copyText = useCopyText();
   const phone = useRequestCrmLeadPhone({
     mutation: {
       onSuccess: (result) => {
@@ -72,14 +74,9 @@ export function useReplyChannel(lead: string) {
   const link = useIssueCrmLeadBotLink({
     mutation: {
       onSuccess: (result) => {
-        void navigator.clipboard
-          .writeText(result.url)
-          .then(() => {
-            notify.success(t("leads:botLink.copied"));
-          })
-          .catch(() => {
-            notify.error(t("leads:botLink.failed"));
-          });
+        void copyText(result.url).then((ok) => {
+          if (ok) notify.success(t("leads:botLink.copied"));
+        });
       },
       // у ссылки один отказ — бот не настроен; общий «лид не вернуть боту» тут был бы неверен
       onError: () => {
