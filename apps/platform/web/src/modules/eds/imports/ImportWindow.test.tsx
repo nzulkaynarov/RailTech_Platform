@@ -28,7 +28,7 @@ const pdf = (name = "КП нового поставщика.pdf") =>
 describe("«+» → «Импорт документа»: окно «Импорт» (доска 149)", () => {
   it("зона перетаскивания, «Выбрать файл», «или вставить текст», внизу — ждут проверки и ссылка на архив", async () => {
     const { dialog } = await openWindow();
-    expect(within(dialog).getByText("Перетащите файл или письмо сюда")).toBeInTheDocument();
+    expect(within(dialog).getByText("Перетащите файл сюда")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Выбрать файл" })).toHaveClass(
       "ant-btn-primary",
     );
@@ -115,11 +115,75 @@ describe("«+» → «Импорт документа»: окно «Импорт
       target: { files: [new File(["MZ"], "setup.exe")] },
     });
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Такой файл не принимается.",
+      "Такой файл не принимается. Подходят: PDF, DOCX, XLSX, XLS, JPG, PNG, WEBP, GIF.",
     );
     const big = new File(["x"], "big.pdf", { type: "application/pdf" });
     Object.defineProperty(big, "size", { value: 26 * 1024 * 1024 });
     fireEvent.change(within(dialog).getByLabelText("Выбрать файл"), { target: { files: [big] } });
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Файл больше 25 МБ.");
   });
+
+  it("называет типы и форматы из ответа сервера, а не написанные в словаре", async () => {
+    server.use(
+      http.get("*/eds/imports/types", () =>
+        HttpResponse.json({ any: true, types: ["price_list"], formats: ["pdf", "xlsx"] }),
+      ),
+    );
+    const { dialog } = await openWindow();
+    expect(
+      await within(dialog).findByText("Что можно загрузить: Прайс. Файлы: PDF, XLSX."),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(/паспорт изделия|письмо/)).toBeNull();
+  });
+
+  it("два своих раздела без «Импорта»: тип называет человек, он и уходит с файлом", async () => {
+    let asked: string | null = null;
+    server.use(
+      http.get("*/eds/imports/types", () =>
+        HttpResponse.json({ any: false, types: ["price_list", "request"], formats: ["pdf"] }),
+      ),
+      http.post("*/eds/imports", ({ request }) => {
+        asked = new URL(request.url).searchParams.get("type");
+        return new HttpResponse(null, { status: 415 });
+      }),
+    );
+    const { dialog } = await openWindow();
+    fireEvent.click(await within(dialog).findByRole("radio", { name: "Заявка клиента" }));
+    fireEvent.change(within(dialog).getByLabelText("Выбрать файл"), { target: { files: [pdf()] } });
+    await waitFor(() => {
+      expect(asked).toBe("request");
+    });
+  });
+
+  it("«Ждут проверки» растёт, когда файл прочитан, без перезагрузки окна", async () => {
+    let waiting = 2;
+    server.use(
+      http.get("*/eds/imports/counts", () =>
+        HttpResponse.json({ all: 8, waiting, mine: 5, partners: 0, unread: 2 }),
+      ),
+    );
+    const { dialog } = await openWindow();
+    await within(dialog).findByText("Ждут проверки: 2");
+    server.use(
+      // счётчики — первыми: шаблон `:id` ниже ловит и их адрес
+      http.get("*/eds/imports/counts", () =>
+        HttpResponse.json({ all: 8, waiting, mine: 5, partners: 0, unread: 2 }),
+      ),
+      http.get("*/eds/imports/:id", ({ params }) => {
+        waiting = 3;
+        return HttpResponse.json({
+          id: params["id"],
+          number: "IMP-2026-0145",
+          state: "awaiting_review",
+          file: { name: "Прайс.pdf" },
+          created_at: "2026-12-03T09:00:00Z",
+          updated_at: "2026-12-03T09:00:05Z",
+        });
+      }),
+    );
+    fireEvent.change(within(dialog).getByLabelText("Выбрать файл"), { target: { files: [pdf()] } });
+    expect(
+      await within(dialog).findByText("Ждут проверки: 3", {}, { timeout: 6000 }),
+    ).toBeInTheDocument();
+  }, 10_000);
 });

@@ -307,7 +307,7 @@
       "incoming": "A letter received by the company",
       "letter": "A letter on the company letterhead",
       "internal": "Memo, application, report",
-      "import": "A file, an email or text"
+      "import": "A file or text"
     }
   },
   "maintenance": {

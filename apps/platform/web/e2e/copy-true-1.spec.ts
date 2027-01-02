@@ -58,12 +58,6 @@ const SCREENS = [
     path: "/eds/mail?tab=mine",
     text: "Возьмите письмо на вкладке «Новые»",
   },
-  {
-    name: "imports-partners",
-    user: "registrar",
-    path: "/eds/imports?view=partners",
-    text: "От партнёров пока ничего не приходило",
-  },
   { name: "imports", user: "registrar", path: "/eds/imports", text: "Другой тип" },
   { name: "ai-spend", user: "admin", path: "/admin/ai-spend", text: "Улучшение текста" },
   {

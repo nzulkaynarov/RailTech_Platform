@@ -34,7 +34,7 @@ function row(number: RegExp): HTMLElement {
 }
 
 describe("«Документы → Импорт»: автор без права на архив (IMP-OWN)", () => {
-  it("снабженец без «Импорт» открывает архив: видит только свои импорты, загрузки нет", async () => {
+  it("снабженец без «Импорт» открывает архив: видит только свои импорты и грузит по своему разделу", async () => {
     signIn("supply@demo.example");
     // Прайс проверен на прежнем экране: у снабженца появился свой импорт (чужих демо-записей у него нет).
     const registered = await registerLegacyImport(null, "legacy:price", "Насос, 120");
@@ -46,7 +46,8 @@ describe("«Документы → Импорт»: автор без права 
     });
     expect(screen.queryByRole("link", { name: /Открыть импорт IMP-\d+-0144/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Открыть импорт IMP-\d+-0141/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Импорт" })).toBeNull();
+    // дверь та же, что у «Каталога»: сервер разрешает снабжению прайс — кнопка есть
+    expect(await screen.findByRole("button", { name: "Импорт" })).toBeVisible();
   });
 });
 
@@ -72,7 +73,8 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(tabs).getByRole("tab", { name: "Все 8" })).toBeVisible();
     expect(within(tabs).getByRole("tab", { name: "Ждут проверки 2" })).toBeVisible();
     expect(within(tabs).getByRole("tab", { name: "Мои 5" })).toBeVisible();
-    expect(within(tabs).getByRole("tab", { name: "От партнёров 1" })).toBeVisible();
+    // из Кабинета в этот реестр ничего не приходит — такого вида нет
+    expect(within(tabs).queryByRole("tab", { name: /От партнёров/ })).toBeNull();
     expect(within(tabs).getByRole("tab", { name: "Не прочитаны 2" })).toBeVisible();
     for (const column of ["Номер и файл", "Тип", "Откуда", "Кто и когда", "Состояние", "Создано"]) {
       expect(screen.getByRole("columnheader", { name: column })).toBeVisible();
@@ -98,7 +100,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(screen.queryByRole("link", { name: /Открыть проверку/ })).toBeNull();
   });
 
-  it("вид «Ждут проверки» оставляет два импорта, «От партнёров» — один, поиск — по имени файла", async () => {
+  it("вид «Ждут проверки» оставляет два импорта, поиск — по имени файла", async () => {
     await openArchive();
     fireEvent.click(screen.getByRole("tab", { name: /Ждут проверки/ }));
     await waitFor(() => {
@@ -336,9 +338,10 @@ describe("«Документы → Импорт»: архив (доска 150)",
     );
   });
 
-  it("читающий архив без возможности «Импорт»: видит архив, кнопки «Импорт» и «Отменить» нет", async () => {
+  it("читающий архив без возможности «Импорт»: грузит по своему разделу, «Отменить» чужого нет", async () => {
     await openArchive("manager@demo.example");
-    expect(screen.queryByRole("button", { name: "Импорт" })).toBeNull();
+    // расчёт открыт ему полностью — сервер разрешает загрузить заявку, дверь та же
+    expect(await screen.findByRole("button", { name: "Импорт" })).toBeVisible();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0144/ }));
     const panel = await panelEl();
     await within(panel).findByText(/IMP-\d+-0144/);

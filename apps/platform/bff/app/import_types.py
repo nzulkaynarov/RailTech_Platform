@@ -29,11 +29,18 @@ TYPE_CAPABILITY: Final[dict[str, tuple[str, ...]]] = {
     DICTIONARY: ("company.settings", "admin"),
 }
 SECTION_PREFIX: Final = "section:"
+#: Расширения, которые импорт принимает (EDS `files.ALLOWED`) и читает (ERP `recognition`).
+IMPORT_FORMATS: Final = ("pdf", "docx", "xlsx", "xls", "jpg", "png", "webp", "gif")
 
 
 def can_register_any(authed: Authed) -> bool:
     """«Импорт» без ограничения типа."""
     return allows(authed.access, IMPORT_CAPABILITY, "full")
+
+
+def offered_types(authed: Authed) -> list[str]:
+    """Типы, которые окно «Импорт» называет этому сотруднику: держателю «Импорта» — все."""
+    return list(TYPE_CAPABILITY) if can_register_any(authed) else registrable_types(authed)
 
 
 def registrable_types(authed: Authed) -> list[str]:

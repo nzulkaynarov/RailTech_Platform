@@ -315,9 +315,8 @@ describe("сторож: пустой вид «Импорта» не просит
     ["", "Импортов нет"],
     ["?view=waiting", "Проверять нечего"],
     ["?view=mine", "Ваших импортов пока нет"],
-    ["?view=partners", "От партнёров пока ничего не приходило"],
     ["?view=unread", "Непрочитанных файлов нет"],
-    ["?view=partners&q=zzz", "Ничего не найдено"],
+    ["?view=unread&q=zzz", "Ничего не найдено"],
   ])("«%s»", async (search, title) => {
     signIn("registrar@demo.example");
     renderAt(`/eds/imports${search}`);

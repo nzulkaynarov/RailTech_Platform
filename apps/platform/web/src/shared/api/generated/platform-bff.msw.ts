@@ -47907,6 +47907,9 @@ export const getListEdsImportTypesResponseMock = (
   types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.helpers.fromRegExp("^[a-z][a-z0-9_]{0,63}$"),
   ),
+  formats: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.fromRegExp("^[a-z]{2,8}$"),
+  ),
   ...overrideResponse,
 });
 

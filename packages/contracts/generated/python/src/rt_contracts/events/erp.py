@@ -1109,7 +1109,7 @@ class ImportParsedV1(BaseModel):
     """
     proposed_type_code: Annotated[str | None, Field(max_length=64)]
     """
-    Код типа документа, предложенный разбором; null — не определён. Предложение, не подтверждение
+    Код типа документа, предложенный разбором; null — не определён. Предложение, не подтверждение. Вместе с `reason = type_unknown` реестр снимает неподтверждённый тип (подсказку точки входа)
     """
     rows_count: Annotated[int, Field(ge=0)]
     proposals_count: Annotated[int, Field(ge=0)]
@@ -1118,7 +1118,7 @@ class ImportParsedV1(BaseModel):
     """
     reason: Annotated[str | None, Field(max_length=64)]
     """
-    Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для прежнего входа — код отказа ERP строчными (`name_column_not_found`, `ai_extract_failed`, `ai_extract_empty`, …); для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет, строки есть) либо null; импорт без строк не ждёт проверки, а «Не прочитан» (`unreadable`) с той же причиной либо `type_unknown` (тип не определён: человек выбирает его одним нажатием, событие `eds.import.reread_requested`) или `no_rows` (строк не найдено)
+    Код причины: для `unreadable` — `file_empty`, `file_unsupported`, `file_too_large`, `file_unavailable`, `read_failed`; для прежнего входа — код отказа ERP строчными (`name_column_not_found`, `ai_extract_failed`, `ai_extract_empty`, …); для `awaiting_review` — `ai_unavailable`, `ai_budget_exhausted`, `ai_policy_strict_scan` (импорт прочитан кодом, предложений нет, строки есть) либо null; `awaiting_review` с `type_unknown` — подсказку точки входа чтение не подтвердило: строк нет, тип человек выбирает в окне проверки; в остальном импорт без строк не ждёт проверки, а «Не прочитан» (`unreadable`) с той же причиной либо `type_unknown` (тип не определён: человек выбирает его одним нажатием, событие `eds.import.reread_requested`) или `no_rows` (строк не найдено)
     """
 
 

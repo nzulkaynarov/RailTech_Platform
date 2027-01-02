@@ -12908,6 +12908,7 @@ schemas:
     properties:
       "any": {"required": true, "type": "boolean"}
       "types": {"items": {"pattern": "^[a-z][a-z0-9_]{0,63}$", "type": "string"}, "required": true, "type": "array"}
+      "formats": {"description": "Расширения файлов, которые импорт принимает и читает (строчными, без точки)", "items": {"pattern": "^[a-z]{2,8}$", "type": "string"}, "required": true, "type": "array"}
   "ImportCheckRow":
     used_by:
       request: []

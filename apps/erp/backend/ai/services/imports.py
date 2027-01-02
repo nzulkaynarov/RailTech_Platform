@@ -25,12 +25,14 @@ from integration.services import eds_files
 from ..models import ImportDraft, ImportDraftRow
 from .ai_policy import current_policy
 from .context import trace_scope
-from .recognition import STATE_REVIEW, STATE_UNREADABLE, TYPE_DICTIONARY, Recognition, recognize
+from .recognition import REASON_TYPE_UNKNOWN, STATE_REVIEW, STATE_UNREADABLE, TYPE_DICTIONARY, Recognition, recognize
 
 logger = logging.getLogger(__name__)
 
 #: Читается дольше — задание потеряно, перечитать можно (то же число, что у EDS и BFF).
 STALE_PARSING = dt.timedelta(minutes=10)
+#: `recognized_header` разбираемого черновика: тип выбрал человек (перечитывание), а не точка входа.
+TYPE_CHOSEN = "type_chosen"
 
 PARSED_EVENT = "uz.railtech.erp.import.parsed.v1"
 #: Ключ источника у прежних входов Платформы («Загрузить прайс» — `legacy:price`, «Разобрать заявку» — `legacy:request`):
@@ -162,7 +164,9 @@ def apply_reread(data: dict) -> bool:
             draft.type_hint = chosen
         draft.state = ImportDraft.STATE_PARSING
         draft.proposed_type_code = draft.type_code = None
-        draft.header, draft.recognized_header, draft.recognized_rows = {}, {}, []
+        # выбранный человеком тип чтение не перепроверяет; отметка живёт до `finish`, который пишет прочитанное
+        draft.header, draft.recognized_rows = {}, []
+        draft.recognized_header = {TYPE_CHOSEN: True} if chosen else {}
         draft.rows_count = draft.proposals_count = 0
         draft.reason = ""
         draft.save()
@@ -173,8 +177,9 @@ def apply_reread(data: dict) -> bool:
 def no_dead_end(result: Recognition) -> Recognition:
     """Импорт без строк не остаётся «Ждёт проверки»: проверять нечего, а у человека нет действия. Он «Не прочитан» с
     причиной — тип не определён (`type_unknown`: выбрать тип одним нажатием), строк не найдено (`no_rows`) или причина
-    чтения кодом (`ai_unavailable`…), и «Прочитать заново» открыто."""
-    if result.state != STATE_REVIEW or result.rows:
+    чтения кодом (`ai_unavailable`…), и «Прочитать заново» открыто. Исключение — подсказка точки входа не
+    подтвердилась чтением (`type_unknown` назван самим чтением): окно проверки открывается на выборе типа."""
+    if result.state != STATE_REVIEW or result.rows or result.reason == REASON_TYPE_UNKNOWN:
         return result
     reason = result.reason or ("no_rows" if result.type_code else "type_unknown")
     return Recognition(STATE_UNREADABLE, result.type_code, [], reason)
@@ -197,6 +202,7 @@ def run_parse(import_id: uuid.UUID) -> bool:
         return finish(import_id, Recognition(STATE_UNREADABLE, reason="file_unavailable"))
     _name, content = fetched
     hint = draft.type_hint
+    chosen = bool(draft.recognized_header.get(TYPE_CHOSEN)) or (hint is not None and draft.type_code == hint)
     policy = current_policy()
     label = "cabinet-user" if draft.author_kind == "cabinet" else "crm-user"
     try:
@@ -212,13 +218,13 @@ def run_parse(import_id: uuid.UUID) -> bool:
             record_id=str(import_id),
         ):
             result = cached_result(import_id, draft.file_sha256, hint) or no_dead_end(
-                recognize(content, draft.file_name, type_hint=hint, policy=policy)
+                recognize(content, draft.file_name, type_hint=hint, policy=policy, chosen=chosen)
             )
     except Exception:  # noqa: BLE001 — любой сбой чтения не должен оставлять импорт «Разбирается» навсегда
         logger.exception("import %s: read failed", import_id)
         result = Recognition(STATE_UNREADABLE, reason="read_failed")
     finished = finish(import_id, result, hint=hint)
-    if finished and result.state == STATE_REVIEW and result.type_code != TYPE_DICTIONARY:
+    if finished and result.state == STATE_REVIEW and result.type_code not in (None, TYPE_DICTIONARY):
         fill_matches_safely(import_id)
     return finished
 

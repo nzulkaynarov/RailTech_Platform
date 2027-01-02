@@ -220,9 +220,10 @@ def to_page(raw: dict[str, Any], me: int) -> ImportPage:
 
 
 class ImportTypes(BaseModel):
-    """Типы, которые окно «Импорт» предлагает сотруднику (`import_types`): `any` — любой тип, иначе
-    только `types`."""
+    """Типы и форматы окна «Импорт» (`import_types`): `any` — возможность «Импорт», `types` — все
+    типы; без неё — только типы своих разделов."""
 
     model_config = ConfigDict(extra="forbid")
     any: bool
     types: list[TypeCode]
+    formats: list[str]

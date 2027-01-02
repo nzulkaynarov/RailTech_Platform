@@ -12,6 +12,7 @@ import { SectionTabs } from "../../admin/company/SectionTabs";
 import { BrigadesPanel } from "./BrigadesPanel";
 import { ItemsPanel } from "./ItemsPanel";
 import { ImportWindow } from "../../eds/imports/ImportWindow";
+import { useImportDoor } from "../../eds/imports/useImportDoor";
 import { RefsPanel } from "./RefsPanel";
 
 import "../../admin/company/company.css";
@@ -34,6 +35,8 @@ export function CatalogScreen() {
   const given = state?.supplier;
   // Загрузка прайса — общее окно «Импорт» с типом «прайс каталога» (ADR-0034); адрес `?import=price` открывает его с экрана
   const importing = params.get("import") === "price";
+  const door = useImportDoor();
+  const mayUpload = door.may("price_list");
   const closeImport = () => {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -56,13 +59,13 @@ export function CatalogScreen() {
   };
   return (
     <div className="pf-cat">
-      {importing && !canEdit(me, "erp.stock") ? (
+      {importing && door.settled && !mayUpload ? (
         <EmptyState
           title={t("catalog:importNoAccess.title")}
           text={t("catalog:importNoAccess.text")}
         />
       ) : null}
-      {importing && canEdit(me, "erp.stock") ? (
+      {importing && mayUpload ? (
         <ImportWindow
           type="price_list"
           {...(given ? { supplier: given } : {})}
@@ -72,23 +75,27 @@ export function CatalogScreen() {
       <PageHeader
         title={t("modules:erp.sections.catalog")}
         extra={
-          part === "items" && canEdit(me, "erp.stock") ? (
+          part === "items" ? (
             <div className="pf-fp-row">
-              <LinkButton to="/erp/catalog?import=price">
-                {t("catalog:items.uploadPrice")}
-              </LinkButton>
-              <Button
-                type="primary"
-                onClick={() => {
-                  setParams((prev) => {
-                    const next = new URLSearchParams(prev);
-                    next.set("new", "item");
-                    return next;
-                  });
-                }}
-              >
-                {t("catalog:items.add")}
-              </Button>
+              {mayUpload ? (
+                <LinkButton to="/erp/catalog?import=price">
+                  {t("catalog:items.uploadPrice")}
+                </LinkButton>
+              ) : null}
+              {canEdit(me, "erp.stock") ? (
+                <Button
+                  type="primary"
+                  onClick={() => {
+                    setParams((prev) => {
+                      const next = new URLSearchParams(prev);
+                      next.set("new", "item");
+                      return next;
+                    });
+                  }}
+                >
+                  {t("catalog:items.add")}
+                </Button>
+              ) : null}
             </div>
           ) : null
         }

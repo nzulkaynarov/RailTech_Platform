@@ -706,7 +706,8 @@ def test_reread_after_a_confirmed_type_that_found_no_rows_resets_the_type_and_bo
         assert imports.apply_reread(reread("price_list")) is True
     draft = ImportDraft.objects.get(import_id=IMPORT_ID)
     assert (draft.state, draft.type_hint, draft.type_code) == ("parsing", "price_list", None)
-    assert (draft.header, draft.recognized_header, draft.recognized_rows, draft.rows_count) == ({}, {}, [], 0)
+    assert (draft.header, draft.recognized_rows, draft.rows_count) == ({}, [], 0)
+    assert draft.recognized_header == {imports.TYPE_CHOSEN: True}, "выбор человека чтение не перепроверяет"
 
 
 @pytest.mark.django_db

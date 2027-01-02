@@ -32,7 +32,7 @@ test.describe("Импорт документа", () => {
 
       await create.getByRole("button", { name: /^Импорт документа/ }).click();
       const window = page.getByRole("dialog", { name: "Импорт" });
-      await expect(window.getByText("Перетащите файл или письмо сюда")).toBeVisible();
+      await expect(window.getByText("Перетащите файл сюда")).toBeVisible();
       await expect(window.locator("button", { hasText: "Выбрать файл" })).toHaveClass(
         /ant-btn-primary/,
       );

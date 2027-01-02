@@ -32,6 +32,8 @@ const REQUEST_PENDING = "c0000000-0000-4000-8000-000000000145";
 /** Файл с неопределённым типом: после выбора «Прайс поставщика» ERP читает его и держит черновик проверки */
 const TYPE_CHOSEN = "c0000000-0000-4000-8000-000000000142";
 const PRICE_DONE = "c0000000-0000-4000-8000-000000000131";
+/** Деловое письмо, загруженное «из каталога»: тип не подтверждён, строк нет (IMPORT-TRUE-1) */
+const UNCONFIRMED = "c0000000-0000-4000-8000-000000000170";
 /** Импорт, чей разбор закрыт для сотрудника (не автор, нет снабжения и расчёта): ERP отвечает 403 */
 const NO_ACCESS = "c0000000-0000-4000-8000-000000000198";
 /** Прайс на 1000 строк (окно открывается страницей, ход проверки и записи виден): для снимков и тестов */
@@ -575,6 +577,18 @@ function seed(): Map<string, Draft> {
       row("q3", { name: "Лоток перфорированный 200×50", quantity: "50 (150 м)", unit: "шт." }),
     ],
   });
+  const unconfirmed = base(
+    UNCONFIRMED,
+    num(101),
+    "Письмо о переезде офиса.pdf",
+    null,
+    "awaiting_review",
+    { supplier_company_id: null, valid_from: null, valid_until: null },
+    {},
+  );
+  unconfirmed.reason = "type_unknown";
+  unconfirmed.type.options = ["price_list", "request", "dictionary"];
+  drafts.set(UNCONFIRMED, { review: unconfirmed, raw: [] });
   drafts.set(TYPE_CHOSEN, {
     review: base(
       TYPE_CHOSEN,
@@ -1066,6 +1080,7 @@ export const erpImportReviewHandlers = [
     const body = (await request.json()) as { type_code: string };
     draft.review = {
       ...draft.review,
+      reason: null,
       type: { ...draft.review.type, code: body.type_code, confirmed: body.type_code },
     };
     return HttpResponse.json(render(draft));
