@@ -217,6 +217,9 @@ async def list_imports(
         params["state"] = "unreadable"
     elif view == "mine":
         params["author"] = _me(authed)
+    elif view == "mine_waiting":
+        params["state"] = list(WAITING)
+        params["author"] = _me(authed)
     elif view == "partners":
         source = "cabinet"
     for key, value in (

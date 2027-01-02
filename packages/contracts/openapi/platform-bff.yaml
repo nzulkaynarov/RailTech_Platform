@@ -1,12 +1,15 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.168.0
+  version: 0.170.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.170.0 (IMPORT-TRUE-1) — добавление: `ImportTypes.formats`** (расширения файлов, которые принимает импорт);
+    у того, кто может загружать любой файл, `types` — все типы импорта.
 
     **0.168.0 (TEMPLATE-DOOR-1) — добавление: отзыв шаблона договора с утверждения** (`recallContractTemplate`) и строка
     «Задач» `approve_contract_template` у того, кто может утвердить.
@@ -26138,6 +26141,12 @@ components:
         attention:
           type: boolean
           description: true — красный бейдж «требует действия», false — серый счётчик
+        view:
+          type: string
+          description: >-
+            Адрес Платформы того вида, строки которого считает число (`/eds/payments?show=proofs`): пункт меню с этим числом
+            открывает ровно его, `count` равен числу строк вида у этого сотрудника (правило одно с самим списком). Поля нет —
+            ни один экран не показывает именно эти строки, и пункт меню числа не показывает.
 
     MenuCounters:
       type: object
@@ -33540,7 +33549,7 @@ components:
       enum: [platform, cabinet, mail]
     ImportView:
       type: string
-      enum: [all, waiting, mine, partners, unread]
+      enum: [all, waiting, mine, mine_waiting, partners, unread]
     ImportRegisterIn:
       type: object
       properties:
@@ -33648,11 +33657,12 @@ components:
     ImportCounts:
       type: object
       additionalProperties: false
-      required: [all, waiting, mine, partners, unread]
+      required: [all, waiting, mine, mine_waiting, partners, unread]
       properties:
         all: {type: integer, minimum: 0}
         waiting: {type: integer, minimum: 0}
         mine: {type: integer, minimum: 0}
+        mine_waiting: {type: integer, minimum: 0, description: 'Свои импорты, которые ждут проверки'}
         partners: {type: integer, minimum: 0}
         unread: {type: integer, minimum: 0}
     ImportCardRef:

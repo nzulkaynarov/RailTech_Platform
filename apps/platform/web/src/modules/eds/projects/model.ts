@@ -37,13 +37,20 @@ const SIGNING_STATE_KEY: Record<SigningStep, string> = {
   signed: "projectSigned",
 };
 
+/** CONTRACT-TURN-1: when ERP says the move is ours (`our_turn`), the block says it too, whatever the status is. */
+const OUR_TURN_STATE_KEY = {
+  answer_remarks: "remarksOurs",
+  new_edition: "agreedOutside",
+} as const;
+
 /** Состояние договора для подписи под статусом: «Проект» делится на не отправленный и уже у клиента. */
 export function contractStateKey(
   contract: Pick<
     ProjectContract,
-    "status" | "sent_to_client" | "client_reachable" | "signing_state"
+    "status" | "sent_to_client" | "client_reachable" | "signing_state" | "signed_by_us" | "our_turn"
   > & { returned?: boolean },
 ): string {
+  if (contract.our_turn) return OUR_TURN_STATE_KEY[contract.our_turn];
   if (contract.status === "project") {
     if (!contract.sent_to_client) {
       const step = signingStep(contract.signing_state);
@@ -54,10 +61,11 @@ export function contractStateKey(
     if (contract.client_reachable === false) return "atClientUnreached";
     return signingStep(contract.signing_state) === "signed" ? "atClientSigned" : "atClient";
   }
-  // Порядок подписи и согласования клиента любой: клиент согласовал первым, а мы подписали после (или наоборот) — слово одно, по факту `signing_state`
+  // Порядок подписи и согласования клиента любой: клиент согласовал первым, а мы подписали после (или наоборот) — слово одно, по
+  // факту `signed_by_us`: по нему же шапка проекта ждёт подпись клиента (`mark_signed`)
   if (
     (contract.status === "client_agreed" || contract.status === "issued_at_operator") &&
-    signingStep(contract.signing_state) === "signed"
+    contract.signed_by_us
   ) {
     return "agreedSignedOurs";
   }

@@ -2891,6 +2891,8 @@ export interface components {
       all: number;
       waiting: number;
       mine: number;
+      /** @description Свои импорты, которые ждут проверки */
+      mine_waiting: number;
       partners: number;
       unread: number;
     };
@@ -3172,6 +3174,8 @@ export interface components {
     LetterPage: {
       items: components["schemas"]["LetterListItem"][];
       next_cursor: string | null;
+      /** @description Всего писем по фильтрам запроса, на всех страницах */
+      total: number;
     };
     Letter: {
       id: components["schemas"]["Uuid"];

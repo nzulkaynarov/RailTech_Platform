@@ -6,6 +6,7 @@
     "label": "Archive views",
     "all": "All",
     "waiting": "Awaiting review",
+    "mine_waiting": "Mine to check",
     "mine": "Mine",
     "unread": "Unreadable"
   },
@@ -82,6 +83,10 @@
       "waiting": {
         "title": "Nothing to review",
         "text": "Imports waiting for review will appear here."
+      },
+      "mine_waiting": {
+        "title": "None of your imports is waiting",
+        "text": "Files you uploaded that wait for a check appear here."
       },
       "mine": {
         "title": "You have no imports yet",

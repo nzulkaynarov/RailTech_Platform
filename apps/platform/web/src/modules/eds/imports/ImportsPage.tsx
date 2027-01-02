@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useUnreadReason } from "./useUnreadReason";
 import { Link, useSearchParams } from "react-router";
 
+import { useAuth } from "../../../app/auth/useAuth";
 import { useViewport } from "../../../app/shell/useViewport";
 import type {
   ImportRow,
@@ -33,6 +34,7 @@ import { ImportWindow } from "./ImportWindow";
 import { useImportDoor } from "./useImportDoor";
 import { sourceRefText } from "../../../shared/ui/LegacyImportLink";
 import { VIEWS, importIdOf, reviewIdOf, typeLabel, viewOf } from "./params";
+import { checksOthersImports } from "./useImportCounter";
 
 import "./imports.css";
 
@@ -121,6 +123,7 @@ function StateCell({ row }: { row: ImportRow }) {
 function ImportsArchive() {
   const { t } = useTranslation("imports");
   const { mobile } = useViewport();
+  const { me } = useAuth();
   const [params, setParams] = useSearchParams();
   useDocumentTitle(t("title"));
 
@@ -351,7 +354,10 @@ function ImportsArchive() {
     </FilterBar>
   );
 
-  const tabItems = VIEWS.map((key) => ({
+  // «Мои на проверке» — вид того, кто чужие черновики не проверяет (число пункта меню «Импорт»)
+  const ownTab =
+    view === "mine_waiting" || (!checksOthersImports(me) && (counts.data?.mine_waiting ?? 0) > 0);
+  const tabItems = VIEWS.filter((key) => key !== "mine_waiting" || ownTab).map((key) => ({
     key,
     label: (
       <>

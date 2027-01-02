@@ -494,6 +494,7 @@ const WAITING: ImportState[] = ["awaiting_review", "awaiting_decision"];
 function ofView(item: Stored, view: string, me: NonNullable<ReturnType<typeof who>>): boolean {
   if (view === "waiting") return WAITING.includes(item.state);
   if (view === "mine") return isMine(item, me);
+  if (view === "mine_waiting") return WAITING.includes(item.state) && isMine(item, me);
   if (view === "partners") return item.source === "cabinet";
   if (view === "unread") return item.state === "unreadable";
   return true;
@@ -548,6 +549,7 @@ export const edsImportsHandlers = [
       all: rows.length,
       waiting: rows.filter((r) => ofView(r, "waiting", me)).length,
       mine: rows.filter((r) => ofView(r, "mine", me)).length,
+      mine_waiting: rows.filter((r) => ofView(r, "mine_waiting", me)).length,
       partners: rows.filter((r) => ofView(r, "partners", me)).length,
       unread: rows.filter((r) => ofView(r, "unread", me)).length,
     };

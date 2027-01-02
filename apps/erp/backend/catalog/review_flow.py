@@ -19,7 +19,14 @@ def close_pending_review(
 
     `reason` и `field_issues` — общий комментарий и замечания по полям при возврате (`clean_issues`).
     """
-    return ProductReview.objects.filter(product=product, decision=ProductReview.Decision.PENDING).update(
+    return close_pending_reviews([product.pk], decision, actor, reason=reason, field_issues=field_issues)
+
+
+def close_pending_reviews(
+    product_ids, decision: str, actor=None, *, reason: str = "", field_issues: list | None = None
+) -> int:
+    """То же для пачки карточек — одним запросом."""
+    return ProductReview.objects.filter(product_id__in=product_ids, decision=ProductReview.Decision.PENDING).update(
         decision=decision,
         decided_by=actor if getattr(actor, "pk", None) else None,
         decided_at=timezone.now(),

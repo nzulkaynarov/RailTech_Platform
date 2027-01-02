@@ -159,7 +159,7 @@ describe("«+» → «Импорт документа»: окно «Импорт
     let waiting = 2;
     server.use(
       http.get("*/eds/imports/counts", () =>
-        HttpResponse.json({ all: 8, waiting, mine: 5, partners: 0, unread: 2 }),
+        HttpResponse.json({ all: 8, waiting, mine: 5, mine_waiting: 0, partners: 0, unread: 2 }),
       ),
     );
     const { dialog } = await openWindow();
@@ -167,7 +167,7 @@ describe("«+» → «Импорт документа»: окно «Импорт
     server.use(
       // счётчики — первыми: шаблон `:id` ниже ловит и их адрес
       http.get("*/eds/imports/counts", () =>
-        HttpResponse.json({ all: 8, waiting, mine: 5, partners: 0, unread: 2 }),
+        HttpResponse.json({ all: 8, waiting, mine: 5, mine_waiting: 0, partners: 0, unread: 2 }),
       ),
       http.get("*/eds/imports/:id", ({ params }) => {
         waiting = 3;

@@ -9,6 +9,7 @@ export const ImportView = {
   all: "all",
   waiting: "waiting",
   mine: "mine",
+  mine_waiting: "mine_waiting",
   partners: "partners",
   unread: "unread",
 } as const;

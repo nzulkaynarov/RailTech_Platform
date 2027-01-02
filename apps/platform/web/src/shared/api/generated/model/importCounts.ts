@@ -10,6 +10,11 @@ export interface ImportCounts {
   waiting: number;
   /** @minimum 0 */
   mine: number;
+  /**
+   * Свои импорты, которые ждут проверки
+   * @minimum 0
+   */
+  mine_waiting: number;
   /** @minimum 0 */
   partners: number;
   /** @minimum 0 */
