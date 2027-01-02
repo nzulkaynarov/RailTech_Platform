@@ -130,7 +130,7 @@ test.describe("Первый запуск: полный путь", () => {
 
     // Верный код: администратор создан, сессия открыта, мастер
     await createAdmin(page, code, adminPassword);
-    await expect(page.getByText("Администратор создан: Первая Админова.")).toBeVisible();
+    await expect(page.getByText("Администратор создан.")).toBeVisible();
 
     // ERP раньше компании: формы нет, «Проверить снова» нет — объяснение и ссылка на шаг ERP
     await expect(page.getByText("Сначала подключите ERP", { exact: true })).toBeVisible();

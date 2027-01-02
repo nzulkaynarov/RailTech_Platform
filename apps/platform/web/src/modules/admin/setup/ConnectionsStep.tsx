@@ -55,7 +55,7 @@ export function ConnectionsStep({ steps }: { steps: readonly VisibleStep[] }) {
               {t(textKey(step, "action"))}
             </LinkButton>
           ) : (
-            <StepRefusal whoCan={step.whoCan} />
+            <StepRefusal step={step} />
           )}
         </li>
       ))}

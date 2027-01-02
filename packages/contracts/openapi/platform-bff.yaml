@@ -22341,6 +22341,11 @@ components:
             Кто может это сделать (WAY-OUT): имя и должность, без почты, телефона и идентификаторов; служебных записей и
             самого спрашивающего в списке нет. Нет поля — сервер не знает или не может назвать
           items: {$ref: '#/components/schemas/RefusalPerson'}
+        unnamed_holders:
+          type: boolean
+          description: >-
+            WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу ACCESS-HINT не назван (администратор
+            Платформы). Нет поля — такого нет
         next:
           $ref: '#/components/schemas/RefusalNext'
 
@@ -22804,6 +22809,11 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/CapabilityPerson'}
+        unnamed_holders:
+          type: boolean
+          description: >-
+            WHO-CAN-TRUE-1: `items` пуст, но такой человек есть и по правилу не назван (администратор Платформы);
+            только у держателей (не при `grant`)
 
     CapabilityPerson:
       type: object
@@ -25821,6 +25831,10 @@ components:
           description: >-
             Кто может сделать шаг, который сотруднику не сделать из-за права; `null` — не нужно или список не
             прочитался
+        unnamed_holders:
+          type: boolean
+          description: >-
+            WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван (администратор Платформы)
 
     SetupWizard:
       type: object
@@ -36691,6 +36705,9 @@ components:
           type: array
           items: {$ref: '#/components/schemas/RefusalPerson'}
           description: 'WAY-OUT: шаг `resolution` или `quote_approval` без человека в ERP называет тех, кто его решает (имя и должность); нет поля — не известно'
+        unnamed_holders:
+          type: boolean
+          description: 'WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван (администратор Платформы)'
 
     CalcClose:
       type: object

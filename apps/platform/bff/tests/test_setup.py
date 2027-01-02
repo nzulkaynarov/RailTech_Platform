@@ -1110,3 +1110,23 @@ async def test_a_saved_service_that_does_not_work_is_not_ready(web: Web, crm: Se
 
     bot = wizard(response)["bot"]
     assert (bot["state"], bot["ready"]) == ("done", False)
+
+
+@pytest.mark.parametrize(("flag", "unnamed"), [("true", True), ("false", False)])
+async def test_wizard_says_when_only_the_unnamed_can_do_a_step(
+    web: Web, crm: SetupCrm, check: ContractChecker, flag: str, unnamed: bool
+) -> None:
+    """WHO-CAN-TRUE-1: the flag travels with the empty list to the step."""
+    await web.login(["ADMIN"])
+    without_access(web, "admin.system")
+    web.be.crm_holders.mock(
+        return_value=httpx.Response(200, json=[], headers={"X-Unnamed-Holders": flag})
+    )
+    web.clock.advance(120)
+
+    response = await web.client.get("/api/v1/setup/checklist")
+
+    check(response, "/setup/checklist", "get")
+    found = wizard(response)
+    assert (found["bot"]["who_can"], found["bot"]["unnamed_holders"]) == ([], unnamed)
+    assert found["first_employee"]["unnamed_holders"] is False  # the step is the viewer's own

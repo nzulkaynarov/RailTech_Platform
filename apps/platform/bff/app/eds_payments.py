@@ -392,6 +392,7 @@ class Receivables:
             return error
         named = await forbidden_for(self._authed.call, "eds.payments", "full")
         error.body.who_can = named.body.who_can
+        error.body.unnamed_holders = named.body.unnamed_holders
         error.body.details = {**(error.body.details or {}), **(named.body.details or {})}
         return error
 

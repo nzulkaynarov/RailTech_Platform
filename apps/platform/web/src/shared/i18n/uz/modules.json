@@ -543,7 +543,7 @@
       "subtitle": "Har qanday qadamni keyinroq bajariş mumkin.",
       "subtitleCount": "{{total}} tadan {{done}} tasi tayyor; har qanday qadamni keyinroq bajariş mumkin.",
       "adminTitle": "Administrator",
-      "adminDone": "Administrator yaratildi: {{name}}.",
+      "adminDone": "Administrator yaratildi.",
       "companyTitle": "Sizning kompaniyangiz",
       "companyRequired": "Öz kompaniyangizni yarating: hujjatlar uning nomidan rasmiylaştiriladi.",
       "companyDone": "Öz kompaniyasi yaratilgan.",

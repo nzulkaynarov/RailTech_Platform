@@ -75,6 +75,7 @@ class SetupWizardStep(BaseModel):
     ready: bool
     can: bool
     who_can: list[RefusalPerson] | None
+    unnamed_holders: bool = False
 
 
 class SetupWizard(BaseModel):

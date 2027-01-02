@@ -369,6 +369,8 @@ class CalcWaiting(BaseModel):
     remindable: bool
     #: Шаг без человека в ERP (`resolution`, `quote_approval`): кто его решает (WAY-OUT)
     who_can: list[RefusalPerson] | None = None
+    #: WHO-CAN-TRUE-1: `who_can` пуст, но такой человек есть и по правилу не назван
+    unnamed_holders: bool = False
 
 
 def _list(value: Any) -> list[Any]:

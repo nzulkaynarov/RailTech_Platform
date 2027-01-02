@@ -91,6 +91,13 @@ tr > td.pf-col-num {
   list-style: none;
 }
 
+/* Ссылка-кнопка внутри фразы: без своих отступов и высоты, кегль — как у текста вокруг */
+.pf-inline-link.ant-btn {
+  height: auto;
+  padding: 0;
+  font-size: inherit;
+}
+
 .pf-link:focus-visible,
 .pf-counter:focus-visible {
   outline: 2px solid var(--rt-color-primary-default);

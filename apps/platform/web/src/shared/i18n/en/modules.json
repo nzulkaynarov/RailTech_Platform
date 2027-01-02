@@ -543,7 +543,7 @@
       "subtitle": "Any step can be done later.",
       "subtitleCount": "{{done}} of {{total}} done; any step can be done later.",
       "adminTitle": "Administrator",
-      "adminDone": "Administrator created: {{name}}.",
+      "adminDone": "Administrator created.",
       "companyTitle": "Your company",
       "companyRequired": "Create your own company: documents are issued in its name.",
       "companyDone": "Your company is created.",

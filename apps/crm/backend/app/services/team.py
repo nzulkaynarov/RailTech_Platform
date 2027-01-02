@@ -139,6 +139,21 @@ async def holders(
     return sorted(people, key=lambda m: (m.id in wide, m.full_name.casefold(), m.id))
 
 
+async def has_unnamed_holders(
+    session: AsyncSession, caller_id: int, section: str, level: Level
+) -> bool:
+    """Someone holds the section whom `holders` never names: an active platform owner other than the
+    caller who has it by his own capabilities (WHO-CAN-TRUE-1). By the object rule, not by ownership
+    (RESP-3): the owner without `eds.payments` gets 403 there like anyone else. Service accounts
+    hold nothing (RESP-1). A flag only, no identity."""
+    for user in await users_repo.list_users(session):
+        if not user.is_platform_owner or user.id == caller_id:
+            continue
+        if await holds(session, user.id, section, level, by_role=True):
+            return True
+    return False
+
+
 def member_of(full_name: str, email: str, user_id: int, position: str | None) -> TeamMember:
     return TeamMember(
         id=user_id,

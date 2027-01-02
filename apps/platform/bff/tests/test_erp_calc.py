@@ -2216,3 +2216,39 @@ async def test_zone_refusals_keep_their_reason_and_name_the_executor(
         assert answer.json()["details"]["executor"] == "Демо Коллегов"
         assert "Демо Коллегов" in answer.json()["message"]
     assert "Обновите" not in answer.json()["message"]  # the screen re-reads the calculation itself
+
+
+@pytest.mark.parametrize(("flag", "unnamed"), [("true", True), ("false", False)])
+async def test_waiting_on_a_resolution_says_when_only_the_unnamed_decide(
+    web: Web, be: Backends, check: ContractChecker, flag: str, unnamed: bool
+) -> None:
+    """WHO-CAN-TRUE-1: «Сейчас ждём» of a step without a person in ERP."""
+    await web.login(["MANAGER_ALL"])
+    draft = deal(id=781, number="ЗВ-2026-124", stage_code="DRAFT")
+    be.router.get(f"{CALC}/deals/").mock(return_value=httpx.Response(200, json=refs(draft)))
+    waiting: dict[str, Any] = {
+        "step": "resolution",
+        "holders": [],
+        "missing_zones": [],
+        "since": None,
+        "last_reminded_at": None,
+        "remind_available_at": None,
+        "remindable": False,
+    }
+    card = {
+        "deal": draft,
+        "has_task": False,
+        "request": {"text": "Передача из CRM", "lines": 0},
+        "close": {"allowed": True, "quote_sent": False, "reason": None, "comment": None},
+        "waiting": waiting,
+    }
+    be.router.get(f"{CALC}/781/request/").mock(return_value=httpx.Response(200, json=card))
+    be.router.get(f"{CRM_URL}/api/v1/team/holders").mock(
+        return_value=httpx.Response(200, json=[], headers={"X-Unnamed-Holders": flag})
+    )
+
+    got = await web.client.get(f"/api/v1/erp/calc-request/{quote('ЗВ-2026-124', safe='')}")
+
+    check(got, "/erp/calc-request/{number}", "get")
+    assert got.json()["waiting"]["who_can"] == []
+    assert got.json()["waiting"]["unnamed_holders"] is unnamed

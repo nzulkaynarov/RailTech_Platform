@@ -36,7 +36,7 @@ export function ErpStep({
       )}
       <div>
         {closed ? (
-          <StepRefusal whoCan={visible.whoCan} />
+          <StepRefusal step={visible} />
         ) : (
           <LinkButton type={state === "todo" ? "primary" : "default"} to={STEP_TARGET.erp}>
             {t(state === "todo" ? "admin.setup.steps.erp.action" : "admin.setup.erpOpen")}
