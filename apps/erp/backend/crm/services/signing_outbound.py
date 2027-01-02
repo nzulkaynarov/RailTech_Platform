@@ -261,7 +261,17 @@ def _check_can_be_signed(
     pending = open_requests.first()
     if pending is not None and pending.fingerprint == fingerprint(kind, doc) and not returned_to_work(pending):
         raise SigningRequestError("ALREADY_REQUESTED", "Документ уже на подписи.")
+    if kind == "contract" and _signed_by_us_and_sent(doc):
+        raise SigningRequestError("SIGNED_BY_US", "Наша подпись уже стоит: ждём подпись клиента.")
     return pending
+
+
+def _signed_by_us_and_sent(contract: Any) -> bool:
+    """CONTRACT-TURN-2: our signature stands and the contract has left the draft — the move is the client's, there is no
+    second round to start. A draft signed by the company may still go: EDS learns who signed (`recorded_signer`)."""
+    from .contract_flow import contract_sent_to_client, signed_by_us
+
+    return signed_by_us(contract) and contract_sent_to_client(contract)
 
 
 @transaction.atomic

@@ -7,14 +7,14 @@
     "title": "Help",
     "close": "Close help",
     "forSection": "About this section",
-    "noArticle": "There is no separate article for this section yet. Browse all articles or write to the administrator.",
+    "noArticle": "There is no separate article for this section yet. Browse all articles or write to the person who runs the Platform settings.",
     "searchLabel": "Search articles",
     "searchPlaceholder": "For example: resolution, quote, invoice",
     "found": "Articles found: {{count}}",
-    "noResults": "No articles for “{{query}}”. Try another word or write to the administrator.",
+    "noResults": "No articles for “{{query}}”. Try another word or write to the person who runs the Platform settings.",
     "readFull": "Open on the Help page",
     "all": "All articles",
-    "write": "Write to the administrator",
+    "write": "Write",
     "myRequests": "My requests",
     "onlyRussian": "Articles are written in Russian for now.",
     "articlesLabel": "Articles"
@@ -33,7 +33,7 @@
       "about": "About",
       "requests": "My requests"
     },
-    "write": "Write to the administrator",
+    "write": "Write",
     "back": "All articles",
     "notFoundTitle": "No such article",
     "notFoundText": "The article was renamed or removed. Open the list of articles."
@@ -100,7 +100,7 @@
         "steps": [
           "“Tasks” are your jobs. One row is one action.",
           "Search (Ctrl K) and the bell help you not to lose anything.",
-          "Something is missing — “Write to the administrator”."
+          "Something is missing — “Write”."
         ]
       },
       "registrar": {
@@ -232,8 +232,8 @@
         "text": "An internal employee document for approval: subject, text, amount or deadline."
       },
       {
-        "term": "Request to admin (TK-0012)",
-        "text": "Your question to the administrator: access, notifications, template, error. Not to be confused with a client's appeal on a project."
+        "term": "Request (TK-0012)",
+        "text": "Your question to the person who runs the Platform settings: access, notifications, template, error. Not to be confused with a client's appeal on a project."
       }
     ]
   },
@@ -285,7 +285,7 @@
     "serviceVersion": "version {{version}}",
     "noVersion": "does not report a version",
     "copy": "Copy details for support",
-    "copied": "Copied. Paste it into a request or a message to the administrator.",
+    "copied": "Copied. Paste it into a request or a message.",
     "copyFailed": "The browser did not allow copying. Select the text above and copy it manually.",
     "supportLabel": "Details for support",
     "supportHint": "No name, email or phone: version, role, language, browser, screen and time.",
@@ -316,7 +316,7 @@
     "no": "No",
     "thanks": "Thank you! Glad it helped.",
     "sorry": "Sorry about that. Tell us what was missing and the article will be fixed.",
-    "write": "Write to the administrator",
+    "write": "Write",
     "outdated": "This is out of date",
     "outdatedBody": "Help article “{{title}}” is out of date: {{link}}\nWhat changed: ",
     "missingBody": "Help article “{{title}}” did not help: {{link}}\nWhat was missing: "
@@ -341,9 +341,9 @@
     }
   },
   "write": {
-    "title": "Write to the administrator",
-    "lead": "Describe what happened. The reply arrives in the Platform and in Telegram.",
-    "leadPlatform": "Describe what happened. The reply arrives in the Platform.",
+    "title": "Write",
+    "lead": "Describe what happened. The message goes to the person who runs the Platform settings. Replies are in the Platform and in Telegram.",
+    "leadPlatform": "Describe what happened. The message goes to the person who runs the Platform settings. Replies are in the Platform.",
     "subject": "Subject",
     "subjectPlaceholder": "Choose a subject",
     "body": "What happened",
@@ -355,7 +355,7 @@
     "cancel": "Cancel",
     "sending": "Sending…",
     "doneTitle": "Request {{number}} sent",
-    "doneText": "The reply arrives in the bell and in Telegram. The status is in “My requests”.",
+    "doneText": "The reply will come in the bell and in Telegram. The status is in “My requests”.",
     "donePlatform": "The reply arrives in the bell. The status is in “My requests”.",
     "open": "Open the request",
     "close": "Close",
@@ -370,10 +370,10 @@
   },
   "requests": {
     "title": "My requests",
-    "intro": "Your requests to the administrator and the replies. Other employees do not see them.",
-    "write": "Write to the administrator",
+    "intro": "Your requests and the replies. Other employees do not see them.",
+    "write": "Write",
     "empty": "No requests",
-    "emptyText": "If you have no access to a section, a notification does not arrive or something is broken, write to the administrator.",
+    "emptyText": "If you have no access to a section, a notification does not arrive or something is broken, write to the person who runs the Platform settings.",
     "loadError": "Could not load requests",
     "loadErrorText": "The server did not respond. Try again a bit later.",
     "retry": "Try again",
@@ -388,7 +388,7 @@
     "back": "All my requests",
     "page": "Page",
     "yourText": "Your text",
-    "answers": "Administrator's replies",
+    "answers": "Replies",
     "noAnswers": "No reply yet. It arrives in the bell, and in Telegram if it is linked.",
     "answerFrom": "{{name}}, {{when}}",
     "notFound": "No such request",
@@ -507,11 +507,11 @@
       },
       "bell": {
         "title": "The bell",
-        "text": "Decisions, client messages and the administrator's replies. If Telegram is linked they arrive there too."
+        "text": "Decisions, client messages and replies to your requests. If Telegram is linked they arrive there too."
       },
       "help": {
         "title": "Help",
-        "text": "The “?” button opens the article for the current screen. From there you can write to the administrator."
+        "text": "The “?” button opens the article for the current screen. From there you can write to the person who runs the Platform settings."
       }
     }
   }

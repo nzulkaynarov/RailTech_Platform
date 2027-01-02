@@ -118,7 +118,7 @@
     "ask": "Imkoniyat söraş",
     "askBody": "Menga bu yerda {{level}} ruxsat bering: «{{name}}» imkoniyati.",
     "grantors": "Imkoniyatlarni beradiganlar: {{names}}.",
-    "nobody": "Hozir imkoniyat beradigan odam yöq: xodimlarni hec kim yuritmaydi. Administratorga yozing.",
+    "nobody": "Hozir imkoniyat beradigan odam yöq: xodimlarni hec kim yuritmaydi.",
     "action": "Bu amal sizga mavjud emas.",
     "actionGrantors": "Imkoniyatni beradiganlar: {{names}}.",
     "cant": "Sizda {{what}} imkoniyati yöq.",
@@ -149,7 +149,8 @@
     "assignBy": "Tayinlay oladiganlar: {{names}}.",
     "titlePartial": "«{{name}}»: sizning darajangiz bu yerda yetarli emas",
     "grantByHolder": "Bu imkoniyatni u allaqaçon bor odam berişi mumkin.",
-    "grantSelfAction": "Özimga beriş"
+    "grantSelfAction": "Özimga beriş",
+    "nameless": "Ismsiz xodim"
   },
   "edit": {
     "saved": "Saqlandi",

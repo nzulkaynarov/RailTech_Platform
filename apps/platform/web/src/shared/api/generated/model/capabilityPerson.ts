@@ -11,4 +11,6 @@ export interface CapabilityPerson {
   initials: string;
   position?: string;
   avatar_url?: string;
+  /** WHO-CAN-TRUE-2: держатель есть, а имени у записи нет (`name` пустое) — экран называет его словами на языке читающего */
+  nameless?: boolean;
 }

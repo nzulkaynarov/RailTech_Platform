@@ -223,7 +223,7 @@ test.describe("роли и доступ", () => {
     }
   });
 
-  test("модуль вне роли не рендерится в рейле; раздел вне роли — Forbidden с кнопкой «Написать администратору»", async ({
+  test("модуль вне роли не рендерится в рейле; раздел вне роли — Forbidden с кнопкой «Написать»", async ({
     page,
   }) => {
     await loginAndWait(page, "manager@demo.example");
@@ -234,7 +234,7 @@ test.describe("роли и доступ", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Нет доступа" })).toBeVisible();
     // W15-H7: кнопка рабочая (раньше была неактивна с подсказкой «Появится к пилоту»)
     await expect(
-      page.getByRole("button", { name: /^(Написать администратору|Попросить возможность)$/ }),
+      page.getByRole("button", { name: /^(Написать|Попросить возможность)$/ }),
     ).toBeEnabled();
     await expect(page.getByRole("complementary", { name: "Боковое окно" })).toHaveCount(0);
     await settledScreenshot(page, "forbidden");

@@ -27492,7 +27492,8 @@ components:
         signing_refusal:
           type: string
           description: Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`,
-            `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет
+            `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`, `SIGNED_BY_US`); пусто — не
+            откажет
         total:
           allOf:
           - $ref: '#/components/schemas/ProjectMoney'
@@ -32361,7 +32362,8 @@ components:
         signing_refusal:
           type: string
           description: Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`,
-            `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет
+            `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`, `SIGNED_BY_US`); пусто — не
+            откажет
         template:
           allOf:
           - $ref: '#/components/schemas/ContractTemplateCard'
@@ -40679,7 +40681,8 @@ components:
         signing_refusal:
           type: string
           description: Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`,
-            `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`); пусто — не откажет
+            `DOCUMENT_CLOSED`, `NO_NUMBER`, `CONTRACT_REMARK_OPEN`, `AGREED_EDITION_OUTSIDE`, `SIGNED_BY_US`); пусто — не
+            откажет
       required:
       - balance_due
       - can_send

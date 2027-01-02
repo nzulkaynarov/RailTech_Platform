@@ -118,7 +118,7 @@
     "ask": "Ask for a capability",
     "askBody": "Please let me {{level}} here: capability “{{name}}”.",
     "grantors": "Capabilities are granted by: {{names}}.",
-    "nobody": "Nobody can grant capabilities right now: no one manages employees. Write to the administrator.",
+    "nobody": "Nobody can grant capabilities right now: no one manages employees.",
     "action": "This action is not available to you.",
     "actionGrantors": "The capability is granted by: {{names}}.",
     "cant": "You do not have the capability to {{what}}.",
@@ -149,7 +149,8 @@
     "assignBy": "Who can assign it: {{names}}.",
     "titlePartial": "“{{name}}”: your level is not enough here",
     "grantByHolder": "This capability can be granted by someone who already has it.",
-    "grantSelfAction": "Grant it to myself"
+    "grantSelfAction": "Grant it to myself",
+    "nameless": "An employee without a name"
   },
   "edit": {
     "saved": "Saved",
