@@ -271,7 +271,11 @@ async def test_unthreaded_letter_from_the_address_of_one_open_lead_joins_it(
     row = await env.mail(mail_id)
     assert (row.lead_id, row.status, row.outcome) == (lead_id, "done", "lead")
     assert env.told == [lead_id]
-    assert [i["text"] for i in env.thread(lead_id, me)] == ["Добрый день, как КП?"]
+    # the site request of the lead comes first (LEADS-WAIT-1), then the letter
+    assert [i["text"] for i in env.thread(lead_id, me)] == [
+        "Нужна интеграция POS с 1С",
+        "Добрый день, как КП?",
+    ]
 
 
 async def test_two_open_leads_of_the_address_keep_the_letter_in_the_queue(
@@ -446,7 +450,7 @@ async def test_letter_is_never_joined_by_address_unless_the_sender_is_verified(
     assert (row.lead_id, row.status) == (None, "new")
     assert row.sender_auth == ("unverified" if auth == "fail" else "unknown")
     assert env.told == []
-    assert env.thread(lead_id, me) == []
+    assert [i["meta"].get("site_request") for i in env.thread(lead_id, me)] == [True]  # no letter
 
 
 async def test_threaded_join_of_an_unverified_letter_is_marked_and_its_cc_is_not_offered(
@@ -492,7 +496,7 @@ async def test_personal_letter_is_never_joined_to_a_lead(
         staff.id,
     )
     assert row.to_staff_ids == [staff.id]
-    assert env.thread(lead_id, me) == []
+    assert [i["meta"].get("site_request") for i in env.thread(lead_id, me)] == [True]  # no letter
     assert env.told == []
 
 
@@ -677,7 +681,8 @@ async def test_letter_with_a_file_joins_the_lead_but_stays_in_the_registration_q
         None,
     ), "a root of the queue: the clerk registers the document"
     assert env.told == [lead_id]
-    items = env.thread(lead_id, me)
+    site, *items = env.thread(lead_id, me)
+    assert site["meta"]["site_request"] is True
     assert [i["text"] for i in items] == ["Счёт во вложении"]
     assert [a["name"] for a in items[0]["attachments"]] == ["счёт.pdf"]
 

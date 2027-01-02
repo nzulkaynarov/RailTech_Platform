@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.stages import Stage
+from app.domain.stages import OwnerMode, Stage
 from app.models.leads import Lead, LeadNote
 from app.models.qualification import Escalation, StageTransition
 from app.repositories import users as users_repo
@@ -13,6 +13,14 @@ from app.security.principal import Principal
 from app.services.escalation import OPEN_STATUSES
 
 ACTIVE_ESCALATION = (*OPEN_STATUSES, "taken")
+
+
+def give_to_bot(lead: Lead) -> None:
+    """The one door by which a lead passes to the bot. The old hand-over mark goes with it: the
+    next hand-over counts its own moment, and the old one must not cut the bot's later answers
+    out of «Ждёт» (LEADS-WAIT-1)."""
+    lead.owner_mode = OwnerMode.BOT.value
+    lead.handoff_notice_sent_at = None
 
 
 async def history(session: AsyncSession, lead_id: int) -> list[tuple[Stage, Stage]]:

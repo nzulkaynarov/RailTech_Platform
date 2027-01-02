@@ -332,8 +332,10 @@ async def test_web_lead_is_created_by_the_system(
         "1.2.3.4",
     )
 
-    (created,) = await outbox(sessions)
+    created, request = await outbox(sessions)
     assert created["type"] == "uz.railtech.crm.lead.created.v1"
+    # the request itself is the first message of the conversation (LEADS-WAIT-1)
+    assert request["type"] == "uz.railtech.crm.lead.message_added.v1"
     data = created["envelope"]["data"]
     assert data["actor"] == {"type": "system"}
     assert (data["lead"]["crm_lead_id"], data["lead"]["source"]) == (lead_id, "web")
